@@ -381,6 +381,17 @@ export function addPbrIblSemanticInfo(engine: Engine, additionalShaderSemanticIn
   });
 
   additionalShaderSemanticInfo.push({
+    semantic: 'iblMipLevelSkip',
+    componentType: ComponentType.Float,
+    compositionType: CompositionType.Scalar,
+    stage: shaderStage,
+    initialValue: Scalar.fromCopyNumber(4),
+    min: 0,
+    max: Number.MAX_VALUE,
+    isInternalSetting: true,
+  });
+
+  additionalShaderSemanticInfo.push({
     semantic: 'hdriFormat',
     componentType: ComponentType.Int,
     compositionType: CompositionType.Vec2,

@@ -14,9 +14,8 @@
 //   pnpm prefilter-ibl --input path/to/foo.hdr --output path/to/ibl [--diffuse-size 1024]
 //
 // The specular mapping matches the runtime shader: roughness 0..1 maps to the top (full mip levels - skipMips)
-// levels, and one extra level above roughness 1.0 is written for filtering continuity. The default skipMips is 4,
-// which is what src/webgl|webgpu/shaderity_shaders/common/iblDefinition.* expects. Changing it requires a matching
-// shader change.
+// levels, and one extra level above roughness 1.0 is written for filtering continuity. The default skipMips is 4.
+// When loading the result, pass the same value to CubeTexture.loadFromUrl({ iblMipLevelSkip }).
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -50,7 +49,7 @@ Options:
   --cube-size <n>      Environment and specular cubemap size (default 512)
   --diffuse-size <n>   Diffuse irradiance cubemap size (default 256)
   --sample-count <n>   Specular prefilter sample count (default 1024)
-  --skip-mips <n>      Specular levels skipped at the bottom (default 4; must match the shader)
+  --skip-mips <n>      Specular levels skipped at the bottom (default 4; must match the loader's iblMipLevelSkip)
   --no-rgb9e5          Do not write the RGB9_E5 specular variants
 `);
   process.exit(0);

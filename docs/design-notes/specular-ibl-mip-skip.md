@@ -20,15 +20,16 @@ material alone: it becomes visible whenever the roughness-to-LOD mapping reaches
 
 The lowest 4 mip levels are not used, and the bake writes one more level beyond the roughness range.
 
-* The prefilter bake fills the top `mipLevelCount - 4` levels with roughness `mip / (usedMipLevelCount - 1)`, so
-  the whole roughness range is remapped onto the baked levels, and then one extra level after that range at a
-  roughness above 1.0.
+* The prefilter bake fills the top `mipLevelCount - skip` levels with roughness `mip / (usedMipLevelCount - 1)`,
+  so the whole roughness range is remapped onto the baked levels, and then one extra level after that range at a
+  roughness above 1.0. `skip` is the `iblMipLevelSkip` of the cube texture (default 4).
   See `samples/test_e2e/IBLfromHDR/main.ts` and the editor's `src/rnapp/ops/newPrefilteringOps.ts`.
 * `getIBLRadianceGGX` in `src/webgl/shaderity_shaders/common/iblDefinition.glsl` and
-  `src/webgpu/shaderity_shaders/common/iblDefinition.wgsl` uses `max(iblParameter.x - 4, 1)` as the mip count.
-  `iblParameter.x` is the texture's mip level number, so the same clamp works for pre-baked textures that still
-  contain the bottom levels (the levels stay in memory but are never sampled) and for textures with fewer than
-  five levels (the clamp keeps the LOD at 0).
+  `src/webgpu/shaderity_shaders/common/iblDefinition.wgsl` uses
+  `max(iblParameter.x - iblMipLevelSkip, 1)` as the mip count. `iblParameter.x` is the texture's mip level number
+  and `iblMipLevelSkip` comes from the cube texture (default 4), so the same clamp works for pre-baked textures
+  that still contain the bottom levels (the levels stay in memory but are never sampled) and for textures with
+  fewer than five levels (the clamp keeps the LOD at 0).
 
 Skipping 4 levels always leaves the smallest used face at 16x16 pixels, regardless of the base resolution, so the
 same number works for 256, 512, 1024 and 2048 px cubemaps.
@@ -40,8 +41,8 @@ cube face seams to be visible, and sampling exactly at the last mapped level giv
 Following the glTF-Sample-Viewer implementation, the bake writes one more level after the mapped range at a
 roughness above 1.0. With the 10-level chain this is level 6, filtered at `6 / 5 = 1.2`.
 
-The shader still maps roughness 0..1 to levels 0..5 (`max(10 - 4, 1) = 6` levels), so the extra level is never
-part of the roughness mapping. It gives the trilinear filtering at the top edge a blurrier continuation instead of
+The shader still maps roughness 0..1 to levels 0..5 (`max(10 - 4, 1) = 6` levels with the default
+`iblMipLevelSkip = 4`), so the extra level is never part of the roughness mapping. It gives the trilinear filtering at the top edge a blurrier continuation instead of
 a clamped last level, which removes the streaks that survived the mip skip alone.
 
 ### Pre-baked environment maps

@@ -74,6 +74,7 @@ uniform float u_uvAnimationRotationSpeedFactor; // initialValue=0.0
 
 uniform bool u_inverseEnvironment; // initialValue=false
 uniform vec4 u_iblParameter; // initialValue=(1,1,1,1), isInternalSetting=true
+uniform float u_iblMipLevelSkip; // initialValue=4, isInternalSetting=true
 uniform ivec2 u_hdriFormat; // initialValue=(0,0), isInternalSetting=true
 uniform float u_alphaCutoff; // initialValue=0.5
 uniform bool u_makeOutputSrgb; // initialValue=false

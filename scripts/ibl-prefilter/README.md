@@ -59,11 +59,23 @@ specular/specular_<face>_<level>.RGB9_E5.PNG
 For a 512px cubemap the chain has 10 levels. `--skip-mips 4` maps the roughness range 0..1 to levels 0..5
 (`roughness = level / 5`) and bakes one extra level (level 6) at roughness 1.2 for filtering continuity. Levels
 7..9 are box-filtered copies of level 6 so the cube texture chain is valid; the runtime shader does not sample
-them. This matches `max(iblParameter.x - 4, 1)` in
+them. This matches `max(iblParameter.x - iblMipLevelSkip, 1)` in
 `src/webgl/shaderity_shaders/common/iblDefinition.glsl` and
-`src/webgpu/shaderity_shaders/common/iblDefinition.wgsl`.
+`src/webgpu/shaderity_shaders/common/iblDefinition.wgsl`, where `iblMipLevelSkip` comes from the cube texture.
 
-If you change `--skip-mips`, change the shader's skip constant to the same value.
+If you change `--skip-mips`, pass the same value when loading the texture:
+
+```typescript
+CubeTexture.loadFromUrl(engine, {
+  baseUrl: '.../specular/specular',
+  mipmapLevelNumber: 10,
+  isNamePosNeg: true,
+  hdriFormat: HdriFormat.RGB9_E5_PNG,
+  iblMipLevelSkip: 4,
+});
+```
+
+The default is 4.
 
 ## Notes
 

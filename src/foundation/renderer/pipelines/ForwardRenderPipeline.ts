@@ -2401,7 +2401,7 @@ export class ForwardRenderPipeline extends RnObject {
       specular.isTextureReady
     }:${this.__sheenCubeTexture?.objectUID ?? -1}:${this.__sheenCubeTexture?.isTextureReady ?? false}:${
       this.__iblRotation
-    }:${this.__diffuseIblContribution}:${this.__specularIblContribution}`;
+    }:${this.__diffuseIblContribution}:${this.__specularIblContribution}:${specular.iblMipLevelSkip}`;
     if (state === this.__raymarchingIblStates.get(material.objectUID)) {
       return;
     }
@@ -2429,6 +2429,7 @@ export class ForwardRenderPipeline extends RnObject {
         this.__iblRotation
       )
     );
+    material.setParameter('iblMipLevelSkip', specular.iblMipLevelSkip);
     material.setParameter('hdriFormat', Vector2.fromCopy2(diffuse.hdriFormat.index, specular.hdriFormat.index));
   }
 

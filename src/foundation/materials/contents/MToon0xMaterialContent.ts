@@ -853,6 +853,7 @@ export class MToon0xMaterialContent extends AbstractMaterialContent {
 
     const {
       mipmapLevelNumber,
+      iblMipLevelSkip,
       meshRenderComponent,
       diffuseHdriType,
       specularHdriType,
@@ -865,6 +866,7 @@ export class MToon0xMaterialContent extends AbstractMaterialContent {
     tmp_vector4.z = specularContribution;
     tmp_vector4.w = meshRenderComponent!.rotationOfCubeMap;
     material.setParameter('iblParameter', tmp_vector4);
+    material.setParameter('iblMipLevelSkip', iblMipLevelSkip);
     const tmp_vector2 = AbstractMaterialContent.__tmp_vector2;
     tmp_vector2.x = diffuseHdriType;
     tmp_vector2.y = specularHdriType;
@@ -884,6 +886,7 @@ export class MToon0xMaterialContent extends AbstractMaterialContent {
       iblParameterVec4.z = meshRendererComponent.specularCubeMapContribution;
       iblParameterVec4.w = meshRendererComponent.rotationOfCubeMap;
       material.setParameter('iblParameter', iblParameterVec4);
+      material.setParameter('iblMipLevelSkip', meshRendererComponent.specularCubeMap.iblMipLevelSkip);
 
       hdriFormatVec2.x = meshRendererComponent.diffuseCubeMap.hdriFormat.index;
       hdriFormatVec2.y = meshRendererComponent.specularCubeMap.hdriFormat.index;
@@ -986,6 +989,7 @@ export class MToon0xMaterialContent extends AbstractMaterialContent {
     // IBL Parameters
     const {
       mipmapLevelNumber,
+      iblMipLevelSkip,
       meshRenderComponent,
       diffuseHdriType,
       specularHdriType,
@@ -998,6 +1002,7 @@ export class MToon0xMaterialContent extends AbstractMaterialContent {
     tmp_vector4.z = specularContribution;
     tmp_vector4.w = meshRenderComponent!.rotationOfCubeMap;
     material.setParameter('iblParameter', tmp_vector4);
+    material.setParameter('iblMipLevelSkip', iblMipLevelSkip);
     const tmp_vector2 = AbstractMaterialContent.__tmp_vector2;
     tmp_vector2.x = diffuseHdriType;
     tmp_vector2.y = specularHdriType;
@@ -1067,8 +1072,10 @@ export class MToon0xMaterialContent extends AbstractMaterialContent {
    */
   private static __setupHdriParameters(args: RenderingArgWebGL | RenderingArgWebGpu) {
     let mipmapLevelNumber = 1;
+    let iblMipLevelSkip = 4;
     if (args.specularCube) {
       mipmapLevelNumber = args.specularCube.mipmapLevelNumber;
+      iblMipLevelSkip = args.specularCube.iblMipLevelSkip;
     }
     const meshRenderComponent = args.entity.getMeshRenderer();
     let diffuseHdriType = HdriFormat.LDR_SRGB.index;
@@ -1087,6 +1094,7 @@ export class MToon0xMaterialContent extends AbstractMaterialContent {
       meshRenderComponent.specularCubeMap != null ? meshRenderComponent.specularCubeMapContribution : 0;
     return {
       mipmapLevelNumber,
+      iblMipLevelSkip,
       meshRenderComponent,
       diffuseHdriType,
       specularHdriType,

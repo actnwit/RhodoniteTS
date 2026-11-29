@@ -131,6 +131,9 @@ const InverseEnvironment: ShaderSemanticsEnum = new ShaderSemanticsClass({
 const IBLParameter: ShaderSemanticsEnum = new ShaderSemanticsClass({
   str: 'iblParameter',
 });
+const IBLMipLevelSkip: ShaderSemanticsEnum = new ShaderSemanticsClass({
+  str: 'iblMipLevelSkip',
+});
 const ViewPosition: ShaderSemanticsEnum = new ShaderSemanticsClass({
   str: 'viewPosition',
 });
@@ -461,6 +464,7 @@ const typeList = [
   SheenEnvTexture,
   InverseEnvironment,
   IBLParameter,
+  IBLMipLevelSkip,
   ViewPosition,
   Wireframe,
   DiffuseColorFactor,
@@ -693,6 +697,7 @@ export const ShaderSemantics = Object.freeze({
   SheenEnvTexture,
   InverseEnvironment,
   IBLParameter,
+  IBLMipLevelSkip,
   ViewPosition,
   Wireframe,
   DiffuseColorFactor,
