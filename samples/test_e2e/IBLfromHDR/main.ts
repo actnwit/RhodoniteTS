@@ -153,12 +153,15 @@ const renderIBL = () => {
     prefilterIblMaterial.setParameter('distributionType', 1);
 
     // The lowest 4 mip levels (8x8, 4x4, 2x2 and 1x1 pixels per face) produce visible streaks and
-    // banding at high roughness, so they are not baked. The shader skips the same levels when it maps
-    // roughness to a LOD (see src/webgl/shaderity_shaders/common/iblDefinition.glsl).
+    // banding at high roughness, so the shader never samples them. The roughness range 0..1 maps to
+    // the top levels, and one extra level after that range is baked at a roughness above 1.0 so the
+    // filtering at the top edge stays continuous (glTF-Sample-Viewer trick).
+    // See src/webgl/shaderity_shaders/common/iblDefinition.glsl.
     const fullMipLevelCount = Math.floor(Math.log2(cubeMapSize)) + 1;
-    const mipLevelCount = Math.max(1, fullMipLevelCount - 4);
-    for (let i = 0; i < mipLevelCount; i++) {
-      const roughness = mipLevelCount > 1 ? i / (mipLevelCount - 1) : 0;
+    const roughnessMappedMipLevelCount = Math.max(1, fullMipLevelCount - 4);
+    const bakedMipLevelCount = Math.min(fullMipLevelCount, roughnessMappedMipLevelCount + 1);
+    for (let i = 0; i < bakedMipLevelCount; i++) {
+      const roughness = roughnessMappedMipLevelCount > 1 ? i / (roughnessMappedMipLevelCount - 1) : 0;
       prefilterIblMaterial.setParameter('roughness', roughness);
       for (let face = 0; face < 6; face++) {
         prefilterIblMaterial.setParameter('cubeMapFaceId', face);

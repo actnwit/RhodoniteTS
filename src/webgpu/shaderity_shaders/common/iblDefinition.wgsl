@@ -197,10 +197,11 @@ struct IblResult
 fn getIBLRadianceGGX(perceptualRoughness: f32, iblParameter: vec4f, hdriFormat: vec2<i32>, reflection: vec3f) -> vec3f
 {
   // get radiance
-  // Skip the lowest 4 mip levels. For a 512px base they are 8x8, 4x4, 2x2 and 1x1 pixels per face, and
-  // sampling them at high roughness produces the visible streaks and banding (cube face seams and filtering
-  // at those sizes). The prefilter bake leaves the same levels unbaked, so the roughness-to-LOD mapping
-  // covers only the top levels. See docs/design-notes/specular-ibl-mip-skip.md.
+  // The roughness-to-LOD mapping uses the top levels only: the prefiltered cubemap's lowest 4 levels
+  // (8x8, 4x4, 2x2 and 1x1 pixels per face for a 512px base) produce visible streaks and banding at high
+  // roughness, so the shader never samples them. The bake writes one extra level right after this range at
+  // a roughness above 1.0, which keeps the filtering at the top edge continuous (glTF-Sample-Viewer trick).
+  // See docs/design-notes/specular-ibl-mip-skip.md.
   let mipCount = max(iblParameter.x - 4.0, 1.0);
   let lod = (perceptualRoughness * (mipCount - 1.0));
   var radiance: vec3f = get_radiance(reflection, lod, hdriFormat);

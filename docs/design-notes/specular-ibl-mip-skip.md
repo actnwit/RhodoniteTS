@@ -18,10 +18,11 @@ material alone: it becomes visible whenever the roughness-to-LOD mapping reaches
 
 ## Change
 
-The lowest 4 mip levels are not used.
+The lowest 4 mip levels are not used, and the bake writes one more level beyond the roughness range.
 
-* The prefilter bake fills only the top `mipLevelCount - 4` levels. The roughness passed to the bake material is
-  `mip / (usedMipLevelCount - 1)`, so the whole roughness range is remapped onto the baked levels.
+* The prefilter bake fills the top `mipLevelCount - 4` levels with roughness `mip / (usedMipLevelCount - 1)`, so
+  the whole roughness range is remapped onto the baked levels, and then one extra level after that range at a
+  roughness above 1.0.
   See `samples/test_e2e/IBLfromHDR/main.ts` and the editor's `src/rnapp/ops/newPrefilteringOps.ts`.
 * `getIBLRadianceGGX` in `src/webgl/shaderity_shaders/common/iblDefinition.glsl` and
   `src/webgpu/shaderity_shaders/common/iblDefinition.wgsl` uses `max(iblParameter.x - 4, 1)` as the mip count.
@@ -32,6 +33,17 @@ The lowest 4 mip levels are not used.
 Skipping 4 levels always leaves the smallest used face at 16x16 pixels, regardless of the base resolution, so the
 same number works for 256, 512, 1024 and 2048 px cubemaps.
 
+### One level beyond roughness 1.0
+
+The top of the mapped range is where the remaining artifact shows: a 16x16 face is still small enough for the
+cube face seams to be visible, and sampling exactly at the last mapped level gives the filtering a hard stop.
+Following the glTF-Sample-Viewer implementation, the bake writes one more level after the mapped range at a
+roughness above 1.0. With the 10-level chain this is level 6, filtered at `6 / 5 = 1.2`.
+
+The shader still maps roughness 0..1 to levels 0..5 (`max(10 - 4, 1) = 6` levels), so the extra level is never
+part of the roughness mapping. It gives the trilinear filtering at the top edge a blurrier continuation instead of
+a clamped last level, which removes the streaks that survived the mip skip alone.
+
 ### Pre-baked environment maps
 
 Environment maps that were baked before this change still contain all levels, and their level `i` was filtered at
@@ -40,9 +52,9 @@ map the maximum effective roughness is `5 / 9` (about 0.56); rougher fragments a
 removes the artifact, but the top of the roughness range loses its extra blur.
 
 The bundled `assets/ibl/papermill` and `assets/ibl/shanghai_bund` specular maps (`.hdr` and `.RGBE.PNG`) and the
-website's `wooden_lounge` specular maps (`.RGBE.PNG`) were re-baked on 2026-11-29 with the loops above, so their
-level `i` is filtered at `i / 5` and the full roughness range maps to the top 6 levels. Levels 6-9 are kept as
-successive box-filtered copies of level 5 so the 10-level file chain stays valid; the shader does not sample them.
+website's `wooden_lounge` specular maps (`.RGBE.PNG`) were re-baked on 2026-11-29 with the loops above. Levels 0-6
+are filtered at `i / 5` (level 6 is the roughness 1.2 extra level), and levels 7-9 are kept as successive
+box-filtered copies of level 6 so the 10-level file chain stays valid; the shader does not sample them.
 
 The `shanghai_bund` `.jpg` variants are still the old bake. They are LDR and were produced with a tone mapping that
 the HDR outputs cannot reproduce exactly, so they were left as they are. They are still artifact free because of
