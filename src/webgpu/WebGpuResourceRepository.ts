@@ -23,6 +23,7 @@ import type { Buffer } from '../foundation/memory/Buffer';
 import { Is } from '../foundation/misc/Is';
 import { Logger } from '../foundation/misc/Logger';
 import { MiscUtil } from '../foundation/misc/MiscUtil';
+import { convertHdrpngRgb9E5ToNative, decodePngToRgba8 } from '../foundation/misc/PngDecoder';
 import {
   CGAPIResourceRepository,
   type DirectTextureData,
@@ -3033,6 +3034,9 @@ export class WebGpuResourceRepository extends CGAPIResourceRepository implements
     isNamePosNeg: boolean,
     hdriFormat: HdriFormatEnum
   ) {
+    if (hdriFormat === HdriFormat.RGB9_E5_PNG) {
+      return this.__createCubeTextureRgb9E5FromFiles(engine, baseUri, mipLevelCount, isNamePosNeg);
+    }
     const imageArgs: Array<{
       posX: DirectTextureData;
       negX: DirectTextureData;
@@ -3176,6 +3180,74 @@ export class WebGpuResourceRepository extends CGAPIResourceRepository implements
     }
     const [resourceHandle, sampler] = this.createCubeTexture(engine, mipLevelCount, imageArgs, width, height);
     return [resourceHandle, sampler, width, height] as [number, Sampler, number, number];
+  }
+
+  /**
+   * Loads RGB9_E5 PNG cubemap faces and uploads them as a native rgb9e5ufloat cube texture.
+   * rgb9e5ufloat is 4 bytes per texel and filterable; the hardware converts the shared-exponent
+   * values before filtering, so smooth prefiltered reflections do not band.
+   */
+  private async __createCubeTextureRgb9E5FromFiles(
+    engine: Engine,
+    baseUri: string,
+    mipLevelCount: Count,
+    isNamePosNeg: boolean
+  ): Promise<[number, Sampler, number, number]> {
+    const faceNames = isNamePosNeg
+      ? ['posx', 'negx', 'posy', 'negy', 'posz', 'negz']
+      : ['right', 'left', 'top', 'bottom', 'front', 'back'];
+    const levels: Uint32Array[][] = [];
+    let width = 0;
+    let height = 0;
+    for (let i = 0; i < mipLevelCount; i++) {
+      const faces: Uint32Array[] = [];
+      for (const face of faceNames) {
+        const url = `${baseUri}_${face}_${i}.RGB9_E5.PNG`;
+        const response = await fetch(url);
+        if (!response.ok) {
+          throw new Error(`Failed to load ${url}: ${response.status}`);
+        }
+        const png = await decodePngToRgba8(new Uint8Array(await response.arrayBuffer()));
+        if (i === 0) {
+          width = png.width;
+          height = png.height;
+        }
+        faces.push(convertHdrpngRgb9E5ToNative(png.data, png.width * png.height));
+      }
+      levels.push(faces);
+    }
+
+    const gpuDevice = this.__webGpuDeviceWrapper!.gpuDevice;
+    const cubemapTexture = gpuDevice.createTexture({
+      dimension: '2d',
+      size: [width, height, 6],
+      format: 'rgb9e5ufloat',
+      mipLevelCount,
+      usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST,
+    });
+    for (let i = 0; i < mipLevelCount; i++) {
+      const mipWidth = Math.max(1, width >> i);
+      const mipHeight = Math.max(1, height >> i);
+      for (let face = 0; face < 6; face++) {
+        gpuDevice.queue.writeTexture(
+          { texture: cubemapTexture, mipLevel: i, origin: [0, 0, face] },
+          levels[i][face],
+          { bytesPerRow: mipWidth * 4, rowsPerImage: mipHeight },
+          { width: mipWidth, height: mipHeight, depthOrArrayLayers: 1 }
+        );
+      }
+    }
+
+    const handle = this.__registerResource(cubemapTexture);
+    const sampler = new Sampler(engine, {
+      wrapS: TextureParameter.Repeat,
+      wrapT: TextureParameter.Repeat,
+      minFilter: mipLevelCount === 1 ? TextureParameter.Linear : TextureParameter.LinearMipmapLinear,
+      magFilter: TextureParameter.Linear,
+      anisotropy: false,
+    });
+    sampler.create();
+    return [handle, sampler, width, height] as [number, Sampler, number, number];
   }
 
   /**

@@ -42,6 +42,13 @@ export class CubeTexture extends AbstractTexture implements Disposable {
   /** The number of mipmap levels for this cube texture */
   public mipmapLevelNumber = 1;
 
+  /**
+   * The number of lowest specular IBL mip levels the runtime does not sample.
+   * The default is 0 (sample the whole chain), which keeps the behavior of applications that predate the
+   * mip-skip technique. Assets baked with scripts/prefilter-ibl.mjs set this to 4 (or 1 for compact output).
+   */
+  public iblMipLevelSkip = 0;
+
   /** The HDRI format used for this cube texture */
   public hdriFormat = HdriFormat.LDR_SRGB;
 
@@ -96,16 +103,19 @@ export class CubeTexture extends AbstractTexture implements Disposable {
     mipmapLevelNumber,
     isNamePosNeg,
     hdriFormat,
+    iblMipLevelSkip = 0,
   }: {
     baseUrl: string;
     mipmapLevelNumber: number;
     isNamePosNeg: boolean;
     hdriFormat: HdriFormatEnum;
+    iblMipLevelSkip?: number;
   }) {
     this.__startedToLoad = true;
 
     this.mipmapLevelNumber = mipmapLevelNumber;
     this.hdriFormat = hdriFormat;
+    this.iblMipLevelSkip = iblMipLevelSkip;
 
     const cgApiResourceRepository = this.__engine.cgApiResourceRepository;
     const [cubeTextureUid, sampler, width, height] = await cgApiResourceRepository.createCubeTextureFromFiles(
@@ -462,6 +472,7 @@ export class CubeTexture extends AbstractTexture implements Disposable {
    * @param options.mipmapLevelNumber - Number of mipmap levels to generate
    * @param options.isNamePosNeg - Whether to use positive/negative naming convention
    * @param options.hdriFormat - The HDRI format to use for the texture
+   * @param options.iblMipLevelSkip - Lowest specular IBL mip levels not sampled (default 0; set 4 for mip-skip bakes)
    * @returns Promise that resolves to a loaded CubeTexture instance
    *
    * @example
@@ -481,11 +492,13 @@ export class CubeTexture extends AbstractTexture implements Disposable {
       mipmapLevelNumber,
       isNamePosNeg,
       hdriFormat,
+      iblMipLevelSkip = 0,
     }: {
       baseUrl: string;
       mipmapLevelNumber: number;
       isNamePosNeg: boolean;
       hdriFormat: HdriFormatEnum;
+      iblMipLevelSkip?: number;
     }
   ) {
     const cubeTexture = new CubeTexture(engine);
@@ -494,6 +507,7 @@ export class CubeTexture extends AbstractTexture implements Disposable {
       mipmapLevelNumber,
       isNamePosNeg,
       hdriFormat,
+      iblMipLevelSkip,
     });
     return cubeTexture;
   }

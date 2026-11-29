@@ -2598,6 +2598,21 @@ export class WebGLResourceRepository extends CGAPIResourceRepository implements 
           gl.FLOAT,
           (image as any).dataFloat
         );
+      } else if ((image as any).rgb9e5 != null) {
+        // Native shared-exponent HDR format: 4 bytes per texel and filterable by the GPU in
+        // linear radiance. Avoids the extra memory of a float cubemap.
+        const gl2 = this.__glw!.getRawContextAsWebGL2();
+        gl2.texImage2D(
+          cubeMapSide,
+          i,
+          gl2.RGB9_E5,
+          (image as any).width,
+          (image as any).height,
+          0,
+          gl2.RGB,
+          gl2.UNSIGNED_INT_5_9_9_9_REV,
+          (image as any).rgb9e5
+        );
       } else if (image instanceof HTMLImageElement || image instanceof HTMLCanvasElement) {
         gl.texImage2D(cubeMapSide, i, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
       } else {
@@ -2643,6 +2658,16 @@ export class WebGLResourceRepository extends CGAPIResourceRepository implements 
     hdriFormat: HdriFormatEnum
   ) {
     const gl = this.__glw!.getRawContext();
+    const gl2 = this.__glw!.getRawContextAsWebGL2();
+    // RGB9_E5 PNG files store the packed RGB9_E5 word; the native texture is uploaded with the
+    // hardware shared-exponent format so filtering happens in linear radiance.
+    const isRgb9E5Png = hdriFormat === HdriFormat.RGB9_E5_PNG;
+    let decodeTexture: WebGLTexture | null = null;
+    let decodeFramebuffer: WebGLFramebuffer | null = null;
+    if (isRgb9E5Png) {
+      decodeTexture = gl2.createTexture();
+      decodeFramebuffer = gl2.createFramebuffer();
+    }
 
     const imageArgs: Array<{
       posX: DirectTextureData;
@@ -2664,6 +2689,8 @@ export class WebGLResourceRepository extends CGAPIResourceRepository implements 
             extension = '.hdr';
           } else if (hdriFormat === HdriFormat.RGBE_PNG) {
             extension = '.RGBE.PNG';
+          } else if (hdriFormat === HdriFormat.RGB9_E5_PNG) {
+            extension = '.RGB9_E5.PNG';
           }
 
           let posX = '_right_';
@@ -2692,7 +2719,7 @@ export class WebGLResourceRepository extends CGAPIResourceRepository implements 
           for (let j = 0; j < faces.length; j++) {
             const face = faces[j][1];
             let image: any;
-            if (hdriFormat === HdriFormat.HDR_LINEAR || hdriFormat === HdriFormat.RGB9_E5_PNG) {
+            if (hdriFormat === HdriFormat.HDR_LINEAR) {
               image = new HDRImage();
             } else {
               image = new Image();
@@ -2738,24 +2765,27 @@ export class WebGLResourceRepository extends CGAPIResourceRepository implements 
         negZ?: DirectTextureData;
       } = {};
       for (const image of images!) {
+        const data: DirectTextureData = isRgb9E5Png
+          ? this.__decodeRgb9E5PngToNative(gl2, image, decodeTexture!, decodeFramebuffer!)
+          : image;
         switch ((image as any).side) {
           case gl.TEXTURE_CUBE_MAP_POSITIVE_X:
-            imageObj.posX = image;
+            imageObj.posX = data;
             break;
           case gl.TEXTURE_CUBE_MAP_POSITIVE_Y:
-            imageObj.posY = image;
+            imageObj.posY = data;
             break;
           case gl.TEXTURE_CUBE_MAP_POSITIVE_Z:
-            imageObj.posZ = image;
+            imageObj.posZ = data;
             break;
           case gl.TEXTURE_CUBE_MAP_NEGATIVE_X:
-            imageObj.negX = image;
+            imageObj.negX = data;
             break;
           case gl.TEXTURE_CUBE_MAP_NEGATIVE_Y:
-            imageObj.negY = image;
+            imageObj.negY = data;
             break;
           case gl.TEXTURE_CUBE_MAP_NEGATIVE_Z:
-            imageObj.negZ = image;
+            imageObj.negZ = data;
             break;
         }
         if (i === 0) {
@@ -2776,7 +2806,51 @@ export class WebGLResourceRepository extends CGAPIResourceRepository implements 
     }
 
     const [resourceHandle, sampler] = this.createCubeTexture(engine, mipLevelCount, imageArgs, width, height);
+    if (decodeTexture != null) {
+      gl2.deleteTexture(decodeTexture);
+    }
+    if (decodeFramebuffer != null) {
+      gl2.deleteFramebuffer(decodeFramebuffer);
+    }
     return [resourceHandle, sampler, width, height] as [number, Sampler, number, number];
+  }
+
+  /**
+   * Reads back an RGB9_E5 PNG image (hdrpng.js layout, little-endian packed word) and repacks it
+   * to the native UNSIGNED_INT_5_9_9_9_REV layout: E[31:27], B[26:18], G[17:9], R[8:0].
+   */
+  private __decodeRgb9E5PngToNative(
+    gl2: WebGL2RenderingContext,
+    image: HTMLImageElement,
+    texture: WebGLTexture,
+    framebuffer: WebGLFramebuffer
+  ): DirectTextureData {
+    const width = image.width;
+    const height = image.height;
+    gl2.bindTexture(gl2.TEXTURE_2D, texture);
+    gl2.texImage2D(gl2.TEXTURE_2D, 0, gl2.RGBA, width, height, 0, gl2.RGBA, gl2.UNSIGNED_BYTE, image);
+    gl2.bindFramebuffer(gl2.FRAMEBUFFER, framebuffer);
+    gl2.framebufferTexture2D(gl2.FRAMEBUFFER, gl2.COLOR_ATTACHMENT0, gl2.TEXTURE_2D, texture, 0);
+    const bytes = new Uint8Array(width * height * 4);
+    gl2.readPixels(0, 0, width, height, gl2.RGBA, gl2.UNSIGNED_BYTE, bytes);
+    gl2.bindFramebuffer(gl2.FRAMEBUFFER, null);
+    gl2.bindTexture(gl2.TEXTURE_2D, null);
+
+    const rgb9e5 = new Uint32Array(width * height);
+    for (let i = 0; i < width * height; i++) {
+      const word = bytes[i * 4] | (bytes[i * 4 + 1] << 8) | (bytes[i * 4 + 2] << 16) | (bytes[i * 4 + 3] << 24);
+      const exponent = word & 31;
+      const r9 = (word >>> 23) & 511;
+      const g9 = (word >>> 14) & 511;
+      const b9 = (word >>> 5) & 511;
+      rgb9e5[i] = (exponent << 27) + (b9 << 18) + (g9 << 9) + r9;
+    }
+    return {
+      hdriFormat: HdriFormat.RGB9_E5_PNG,
+      width,
+      height,
+      rgb9e5,
+    } as unknown as DirectTextureData;
   }
 
   createCubeTextureFromBasis(

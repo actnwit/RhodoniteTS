@@ -33,19 +33,20 @@ const assets = await Rn.defaultAssetLoader.load({
     baseUrl: './../../../assets/ibl/papermill/environment/environment',
     mipmapLevelNumber: 1,
     isNamePosNeg: true,
-    hdriFormat: Rn.HdriFormat.LDR_SRGB,
+    hdriFormat: Rn.HdriFormat.RGB9_E5_PNG,
   }),
   diffuse: Rn.CubeTexture.loadFromUrl(engine, {
     baseUrl: './../../../assets/ibl/papermill/diffuse/diffuse',
     mipmapLevelNumber: 1,
     isNamePosNeg: true,
-    hdriFormat: Rn.HdriFormat.HDR_LINEAR,
+    hdriFormat: Rn.HdriFormat.RGB9_E5_PNG,
   }),
   specular: Rn.CubeTexture.loadFromUrl(engine, {
     baseUrl: './../../../assets/ibl/papermill/specular/specular',
-    mipmapLevelNumber: 10,
+    mipmapLevelNumber: 7,
+    iblMipLevelSkip: 1,
     isNamePosNeg: true,
-    hdriFormat: Rn.HdriFormat.HDR_LINEAR,
+    hdriFormat: Rn.HdriFormat.RGB9_E5_PNG,
   }),
 });
 

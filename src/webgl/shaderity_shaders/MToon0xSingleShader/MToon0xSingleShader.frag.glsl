@@ -23,6 +23,7 @@ in vec3 v_normal_inView;
 
 uniform bool u_inverseEnvironment; // initialValue=false
 uniform vec4 u_iblParameter; // initialValue=(1,1,1,1), isInternalSetting=true
+uniform float u_iblMipLevelSkip; // initialValue=0, isInternalSetting=true
 uniform ivec2 u_hdriFormat; // initialValue=(0,0), isInternalSetting=true
 
 uniform samplerCube u_diffuseEnvTexture; // initialValue=(6,black), isInternalSetting=true

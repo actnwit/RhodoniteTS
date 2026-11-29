@@ -27,6 +27,12 @@ export class RenderTargetTextureCube extends AbstractTexture implements IRendera
   private __fbo?: FrameBuffer;
   public hdriFormat = HdriFormat.HDR_LINEAR;
   public _textureViewAsRenderTargetResourceUid = -1;
+  /**
+   * The number of lowest specular IBL mip levels the runtime does not sample.
+   * The default is 0 (sample the whole chain); set this to the value used by the prefilter bake
+   * (4 for the mip-skip bake).
+   */
+  public iblMipLevelSkip = 0;
 
   /**
    * Creates and initializes the cube render target texture with the specified parameters.

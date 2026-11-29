@@ -21,6 +21,7 @@ Chrome; ANGLE-Metal for WebGL2, Dawn-Metal for WebGPU). Re-measure before relyin
 | WebGPU depth prepass | `Config.isDepthPrepassEnabled` (`false`) | `src/webgpu/WebGpuStrategyBasic.ts` | — | [webgpu-depth-prepass.md](./webgpu-depth-prepass.md) |
 | Temporal anti-aliasing | `ForwardRenderPipeline.setup({ isTemporalAA })` (`false`) | `src/foundation/renderer/TemporalAA/` | `TemporalAA`, `TemporalAADeformation` | [temporal-aa.md](./temporal-aa.md) |
 | Scene graph update | — | `src/foundation/components/SceneGraph/SceneGraphComponent.ts` | — | [scenegraph-update.md](./scenegraph-update.md) |
+| Specular IBL mip skip | always on | `src/webgl` and `src/webgpu` `shaderity_shaders/common/iblDefinition.*`, IBL bake loops | `IBLfromHDR` | [specular-ibl-mip-skip.md](./specular-ibl-mip-skip.md) |
 | Tree-shakeable ESM build | `package.json` `exports` / `sideEffects`, `__RN_WEBGL__` / `__RN_WEBGPU__` | `config/esbuild/unbundled.mjs`, `build.mjs` | `TreeShaking` | [tree-shaking.md](./tree-shaking.md) |
 | WebGPU CPU/GPU cost findings | — | `src/webgpu/WebGpuBufferArena.ts`, generated shader code | — | [webgpu-performance-findings.md](./webgpu-performance-findings.md) |
 

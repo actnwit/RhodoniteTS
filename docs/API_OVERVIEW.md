@@ -149,9 +149,16 @@ const diffuse = await Rn.CubeTexture.loadFromUrl(engine, {
   baseUrl: './assets/ibl/papermill/diffuse/diffuse',
   mipmapLevelNumber: 1,
   isNamePosNeg: true,
-  hdriFormat: Rn.HdriFormat.RGBE_PNG,
+  hdriFormat: Rn.HdriFormat.RGB9_E5_PNG,
 });
-// ... load `specular` the same way (with its mip count) ...
+
+const specular = await Rn.CubeTexture.loadFromUrl(engine, {
+  baseUrl: './assets/ibl/papermill/specular/specular',
+  mipmapLevelNumber: 7,
+  isNamePosNeg: true,
+  hdriFormat: Rn.HdriFormat.RGB9_E5_PNG,
+  iblMipLevelSkip: 1,
+});
 pipeline.setIBLTextures(diffuse, specular);
 
 pipeline.startRenderLoop(frame => {

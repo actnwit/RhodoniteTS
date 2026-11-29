@@ -22,7 +22,7 @@ export class CustomMaterialContent extends AbstractMaterialContent {
   /** Material and values of the last IBL parameter write (WebGL2 mode). */
   private __lastIblMaterial?: Material;
   private __lastIblMaterialStateVersion = -1;
-  private __lastIblValues = new Float64Array(6);
+  private __lastIblValues = new Float64Array(7);
   /**
    * Creates a new CustomMaterialContent instance with custom shaders and configuration.
    *
@@ -106,6 +106,7 @@ export class CustomMaterialContent extends AbstractMaterialContent {
   _setInternalSettingParametersToGpuWebGpu({ material, args }: { material: Material; args: RenderingArgWebGpu }) {
     const {
       mipmapLevelNumber,
+      iblMipLevelSkip,
       meshRenderComponent,
       diffuseHdriType,
       specularHdriType,
@@ -118,6 +119,7 @@ export class CustomMaterialContent extends AbstractMaterialContent {
     tmp_vector4.z = specularContribution;
     tmp_vector4.w = meshRenderComponent!.rotationOfCubeMap;
     material.setParameter('iblParameter', tmp_vector4);
+    material.setParameter('iblMipLevelSkip', iblMipLevelSkip);
     const tmp_vector2 = AbstractMaterialContent.__tmp_vector2;
     tmp_vector2.x = diffuseHdriType;
     tmp_vector2.y = specularHdriType;
@@ -137,6 +139,7 @@ export class CustomMaterialContent extends AbstractMaterialContent {
       iblParameterVec4.z = meshRendererComponent.specularCubeMapContribution;
       iblParameterVec4.w = meshRendererComponent.rotationOfCubeMap;
       material.setParameter('iblParameter', iblParameterVec4);
+      material.setParameter('iblMipLevelSkip', meshRendererComponent.specularCubeMap.iblMipLevelSkip);
 
       hdriFormatVec2.x = meshRendererComponent.diffuseCubeMap.hdriFormat.index;
       hdriFormatVec2.y = meshRendererComponent.specularCubeMap.hdriFormat.index;
@@ -195,6 +198,7 @@ export class CustomMaterialContent extends AbstractMaterialContent {
     // IBL Parameters
     const {
       mipmapLevelNumber,
+      iblMipLevelSkip,
       meshRenderComponent,
       diffuseHdriType,
       specularHdriType,
@@ -213,7 +217,8 @@ export class CustomMaterialContent extends AbstractMaterialContent {
       last[2] === specularContribution &&
       last[3] === rotationOfCubeMap &&
       last[4] === diffuseHdriType &&
-      last[5] === specularHdriType
+      last[5] === specularHdriType &&
+      last[6] === iblMipLevelSkip
     ) {
       return;
     }
@@ -223,6 +228,7 @@ export class CustomMaterialContent extends AbstractMaterialContent {
     tmp_vector4.z = specularContribution;
     tmp_vector4.w = rotationOfCubeMap;
     material.setParameter('iblParameter', tmp_vector4);
+    material.setParameter('iblMipLevelSkip', iblMipLevelSkip);
     const tmp_vector2 = AbstractMaterialContent.__tmp_vector2;
     tmp_vector2.x = diffuseHdriType;
     tmp_vector2.y = specularHdriType;
@@ -236,6 +242,7 @@ export class CustomMaterialContent extends AbstractMaterialContent {
     last[3] = rotationOfCubeMap;
     last[4] = diffuseHdriType;
     last[5] = specularHdriType;
+    last[6] = iblMipLevelSkip;
   }
 
   /**
@@ -368,8 +375,10 @@ export class CustomMaterialContent extends AbstractMaterialContent {
    */
   private static __setupHdriParameters(args: RenderingArgWebGL | RenderingArgWebGpu) {
     let mipmapLevelNumber = 1;
+    let iblMipLevelSkip = 0;
     if (args.specularCube) {
       mipmapLevelNumber = args.specularCube.mipmapLevelNumber;
+      iblMipLevelSkip = args.specularCube.iblMipLevelSkip;
     }
     const meshRenderComponent = args.entity.getMeshRenderer();
     let diffuseHdriType = HdriFormat.LDR_SRGB.index;
@@ -388,6 +397,7 @@ export class CustomMaterialContent extends AbstractMaterialContent {
       meshRenderComponent.specularCubeMap != null ? meshRenderComponent.specularCubeMapContribution : 0;
     return {
       mipmapLevelNumber,
+      iblMipLevelSkip,
       meshRenderComponent,
       diffuseHdriType,
       specularHdriType,

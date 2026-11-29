@@ -194,10 +194,16 @@ struct IblResult
   FssEss: vec3f,
 };
 
-fn getIBLRadianceGGX(perceptualRoughness: f32, iblParameter: vec4f, hdriFormat: vec2<i32>, reflection: vec3f) -> vec3f
+fn getIBLRadianceGGX(perceptualRoughness: f32, iblParameter: vec4f, hdriFormat: vec2<i32>, reflection: vec3f, iblMipLevelSkip: f32) -> vec3f
 {
   // get radiance
-  let mipCount = iblParameter.x;
+  // The roughness-to-LOD mapping uses the top levels only: the prefiltered cubemap's lowest iblMipLevelSkip
+  // levels (0 by default; 4 for mip-skip bakes, such as 8x8, 4x4, 2x2 and 1x1 pixels per face for a 512px
+  // base) produce visible streaks and banding at high roughness, so those bakes set 4 and the shader never
+  // samples them. The bake writes one extra level right after this range at
+  // a roughness above 1.0, which keeps the filtering at the top edge continuous (glTF-Sample-Viewer trick).
+  // See docs/design-notes/specular-ibl-mip-skip.md.
+  let mipCount = max(iblParameter.x - iblMipLevelSkip, 1.0);
   let lod = (perceptualRoughness * (mipCount - 1.0));
   var radiance: vec3f = get_radiance(reflection, lod, hdriFormat);
 
@@ -270,7 +276,7 @@ fn IBLContribution(materialSID: u32, cameraSID: u32,
 #endif
 
   // take account of anisotropy with reflection
-  let specularMetal: vec3f = getIBLRadianceGGX(perceptualRoughness, iblParameter, hdriFormat, reflection);
+  let specularMetal: vec3f = getIBLRadianceGGX(perceptualRoughness, iblParameter, hdriFormat, reflection, get_iblMipLevelSkip(materialSID, 0));
   let specularDielectric: vec3f = specularMetal;
 
   // Calculate fresnel mix
@@ -286,7 +292,7 @@ fn IBLContribution(materialSID: u32, cameraSID: u32,
 
 #ifdef RN_USE_CLEARCOAT
   let clearcoatReflection: vec3f = getReflection(rotEnvMatrix, viewDirection, clearcoatProps.clearcoatNormal_inWorld, materialSID, clearcoatProps.clearcoatRoughness, 0.0, vec3(0.0));
-  let clearcoatContrib: vec3f = getIBLRadianceGGX(clearcoatProps.clearcoatRoughness, iblParameter, hdriFormat, clearcoatReflection);
+  let clearcoatContrib: vec3f = getIBLRadianceGGX(clearcoatProps.clearcoatRoughness, iblParameter, hdriFormat, clearcoatReflection, get_iblMipLevelSkip(materialSID, 0));
 #else
   let clearcoatContrib: vec3f = vec3(0.0);
 #endif

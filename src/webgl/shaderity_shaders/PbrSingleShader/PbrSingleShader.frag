@@ -18,6 +18,7 @@ uniform sampler2D u_metallicRoughnessTexture; // initialValue=(2,white)
 uniform bool u_isOutputHDR; // initialValue=0
 uniform bool u_makeOutputSrgb; // initialValue=1
 uniform vec4 u_iblParameter; // initialValue=(1,1,1,1), isInternalSetting=true
+uniform float u_iblMipLevelSkip; // initialValue=0, isInternalSetting=true
 uniform ivec2 u_hdriFormat; // initialValue=(0,0), isInternalSetting=true
 uniform samplerCube u_diffuseEnvTexture; // initialValue=(6,black), isInternalSetting=true
 uniform samplerCube u_specularEnvTexture; // initialValue=(7,black), isInternalSetting=true
@@ -567,6 +568,7 @@ vec3 emissiveFactor = get_emissiveFactor(materialSID, 0u);
   /* shaderity: @{wireframe} */
 
   /* shaderity: @{outputSrgb} */
+
 rt0.rgb = rt0.rgb * rt0.a; // alpha premultiplied
 rt1 = rt0;
 rt2 = rt0;

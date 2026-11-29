@@ -34,19 +34,20 @@ const assets = await Rn.defaultAssetLoader.load({
     baseUrl: './../../../assets/ibl/shanghai_bund/environment/environment',
     mipmapLevelNumber: 1,
     isNamePosNeg: true,
-    hdriFormat: Rn.HdriFormat.LDR_SRGB,
+    hdriFormat: Rn.HdriFormat.RGB9_E5_PNG,
   }),
   diffuse: Rn.CubeTexture.loadFromUrl(engine, {
     baseUrl: './../../../assets/ibl/shanghai_bund/diffuse/diffuse',
     mipmapLevelNumber: 1,
     isNamePosNeg: true,
-    hdriFormat: Rn.HdriFormat.LDR_SRGB,
+    hdriFormat: Rn.HdriFormat.RGB9_E5_PNG,
   }),
   specular: Rn.CubeTexture.loadFromUrl(engine, {
     baseUrl: './../../../assets/ibl/shanghai_bund/specular/specular',
-    mipmapLevelNumber: 10,
+    mipmapLevelNumber: 7,
+    iblMipLevelSkip: 1,
     isNamePosNeg: true,
-    hdriFormat: Rn.HdriFormat.LDR_SRGB,
+    hdriFormat: Rn.HdriFormat.RGB9_E5_PNG,
   }),
 });
 

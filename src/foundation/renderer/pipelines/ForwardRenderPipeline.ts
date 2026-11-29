@@ -740,7 +740,8 @@ export class ForwardRenderPipeline extends RnObject {
    * The diffuse texture provides ambient lighting, while the specular texture provides
    * reflections and specular highlights.
    *
-   * The sheen texture is optional and used for materials with fabric-like properties.
+   * The sheen texture is optional and used for materials with fabric-like properties. Omitting it clears
+   * a previously set sheen texture, so switching to an IBL without sheen falls back to the specular cube.
    *
    * @example
    * ```typescript
@@ -759,9 +760,7 @@ export class ForwardRenderPipeline extends RnObject {
   setIBLTextures(diffuse: CubeTexture, specular: CubeTexture, sheen?: CubeTexture) {
     this.__diffuseCubeTexture = diffuse;
     this.__specularCubeTexture = specular;
-    if (Is.exist(sheen)) {
-      this.__sheenCubeTexture = sheen;
-    }
+    this.__sheenCubeTexture = sheen;
     this.__setIblInner();
     this.__setIblInnerForTransparentOnly();
     this.__applyIblToRaymarchingMaterial();
@@ -2401,7 +2400,7 @@ export class ForwardRenderPipeline extends RnObject {
       specular.isTextureReady
     }:${this.__sheenCubeTexture?.objectUID ?? -1}:${this.__sheenCubeTexture?.isTextureReady ?? false}:${
       this.__iblRotation
-    }:${this.__diffuseIblContribution}:${this.__specularIblContribution}`;
+    }:${this.__diffuseIblContribution}:${this.__specularIblContribution}:${specular.iblMipLevelSkip}`;
     if (state === this.__raymarchingIblStates.get(material.objectUID)) {
       return;
     }
@@ -2429,6 +2428,7 @@ export class ForwardRenderPipeline extends RnObject {
         this.__iblRotation
       )
     );
+    material.setParameter('iblMipLevelSkip', specular.iblMipLevelSkip);
     material.setParameter('hdriFormat', Vector2.fromCopy2(diffuse.hdriFormat.index, specular.hdriFormat.index));
   }
 
