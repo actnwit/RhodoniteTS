@@ -91,16 +91,14 @@ quantization as broad Mach bands in the shading. A dither applied after the deco
 that quantizes the same values to RGBE but uploads the decoded floats is smooth, while the RGBA8 RGBE texture
 bands.
 
-`HdriFormat.RGB9_E5_PNG` selects an RGB9_E5 PNG cubemap. The loader reads the hdrpng.js packed word from each face
-(the word is stored as four RGBA8 bytes), repacks it to the native `UNSIGNED_INT_5_9_9_9_REV` layout and uploads a
-native RGB9_E5 cube texture. RGB9_E5 uses 4 bytes per texel (the same as RGBA8) and the hardware converts the
-shared-exponent values before filtering, so the filtering is linear in radiance and the bands disappear without
-the memory cost of a float cubemap. The PBR orbs demo uses RGB9_E5 for the specular map; the diffuse and
-environment maps stay RGBE to limit texture memory. The RGB9_E5 PNGs are generated from the re-baked specular
-maps.
-
-`CubeTexture.loadFromUrl({ decodeRgbeToFloat: true })` remains available as a higher-precision alternative on
-WebGL2 with `OES_texture_float_linear`, at the cost of 12 bytes per texel.
+`HdriFormat.RGB9_E5_PNG` selects an RGB9_E5 PNG cubemap. On WebGL2 the loader reads the hdrpng.js packed word from
+each face (the word is stored as four RGBA8 bytes), repacks it to the native `UNSIGNED_INT_5_9_9_9_REV` layout and
+uploads a native RGB9_E5 cube texture. On WebGPU it decodes the PNG faces with `PngDecoder` and uploads a native
+`rgb9e5ufloat` cube texture with `queue.writeTexture`. RGB9_E5 uses 4 bytes per texel (the same as RGBA8) and the
+hardware converts the shared-exponent values before filtering, so the filtering is linear in radiance and the
+bands disappear without the memory cost of a float cubemap. The PBR orbs demo uses RGB9_E5 for the specular map;
+the diffuse and environment maps stay RGBE to limit texture memory. The RGB9_E5 PNGs are generated from the
+re-baked specular maps.
 
 ## Alternatives
 

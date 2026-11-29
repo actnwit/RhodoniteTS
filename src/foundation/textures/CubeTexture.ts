@@ -96,13 +96,11 @@ export class CubeTexture extends AbstractTexture implements Disposable {
     mipmapLevelNumber,
     isNamePosNeg,
     hdriFormat,
-    decodeRgbeToFloat = false,
   }: {
     baseUrl: string;
     mipmapLevelNumber: number;
     isNamePosNeg: boolean;
     hdriFormat: HdriFormatEnum;
-    decodeRgbeToFloat?: boolean;
   }) {
     this.__startedToLoad = true;
 
@@ -110,19 +108,13 @@ export class CubeTexture extends AbstractTexture implements Disposable {
     this.hdriFormat = hdriFormat;
 
     const cgApiResourceRepository = this.__engine.cgApiResourceRepository;
-    const [cubeTextureUid, sampler, width, height, isDecodedToLinear] =
-      await cgApiResourceRepository.createCubeTextureFromFiles(
-        this.__engine,
-        baseUrl,
-        mipmapLevelNumber,
-        isNamePosNeg,
-        hdriFormat,
-        decodeRgbeToFloat
-      );
-    // The decoded texture holds linear radiance, so the shader must not apply the RGBE decode again.
-    if (isDecodedToLinear) {
-      this.hdriFormat = HdriFormat.HDR_LINEAR;
-    }
+    const [cubeTextureUid, sampler, width, height] = await cgApiResourceRepository.createCubeTextureFromFiles(
+      this.__engine,
+      baseUrl,
+      mipmapLevelNumber,
+      isNamePosNeg,
+      hdriFormat
+    );
     this.__setTextureResourceUid(cubeTextureUid, this.uniqueName);
     this._recommendedTextureSampler = sampler;
     this._samplerResourceUid = sampler._samplerResourceUid;
@@ -470,9 +462,6 @@ export class CubeTexture extends AbstractTexture implements Disposable {
    * @param options.mipmapLevelNumber - Number of mipmap levels to generate
    * @param options.isNamePosNeg - Whether to use positive/negative naming convention
    * @param options.hdriFormat - The HDRI format to use for the texture
-   * @param options.decodeRgbeToFloat - Decode RGBE images to a linearly filterable float cubemap
-   *   (WebGL2 with OES_texture_float_linear only). Use for prefiltered IBL maps whose smooth
-   *   reflection gradients would otherwise show RGBE quantization banding.
    * @returns Promise that resolves to a loaded CubeTexture instance
    *
    * @example
@@ -492,13 +481,11 @@ export class CubeTexture extends AbstractTexture implements Disposable {
       mipmapLevelNumber,
       isNamePosNeg,
       hdriFormat,
-      decodeRgbeToFloat = false,
     }: {
       baseUrl: string;
       mipmapLevelNumber: number;
       isNamePosNeg: boolean;
       hdriFormat: HdriFormatEnum;
-      decodeRgbeToFloat?: boolean;
     }
   ) {
     const cubeTexture = new CubeTexture(engine);
@@ -507,7 +494,6 @@ export class CubeTexture extends AbstractTexture implements Disposable {
       mipmapLevelNumber,
       isNamePosNeg,
       hdriFormat,
-      decodeRgbeToFloat,
     });
     return cubeTexture;
   }

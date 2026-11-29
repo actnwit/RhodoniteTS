@@ -360,18 +360,15 @@ export interface ICGAPIResourceRepository {
    * @param mipLevelCount - Number of mipmap levels to generate
    * @param isNamePosNeg - Whether to use positive/negative naming convention
    * @param hdriFormat - HDRI format specification for high dynamic range textures
-   * @param decodeRgbeToFloat - Decode RGBE images to a linearly filterable float texture (WebGL2 with
-   *   OES_texture_float_linear only). The texture's hdriFormat is changed to HDR_LINEAR by the caller.
-   * @returns Promise resolving to a tuple of [texture handle, sampler, width, height, isDecodedToLinear]
+   * @returns Promise resolving to a tuple of [texture handle, sampler, width, height]
    */
   createCubeTextureFromFiles(
     engine: Engine,
     baseUri: string,
     mipLevelCount: Count,
     isNamePosNeg: boolean,
-    hdriFormat: HdriFormatEnum,
-    decodeRgbeToFloat?: boolean
-  ): Promise<[number, Sampler, number, number, boolean]>;
+    hdriFormat: HdriFormatEnum
+  ): Promise<[number, Sampler, number, number]>;
 
   /**
    * Allocates a texture with specified dimensions and format without initial data.
