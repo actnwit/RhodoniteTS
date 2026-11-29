@@ -65,6 +65,17 @@ The sheen specular path (`sheenIBL`) is unchanged: this note and the book techni
 specular lobe. Its texture may have a different prefilter distribution, and its bottom levels have not shown the
 same artifact.
 
+### Diffuse irradiance maps
+
+The diffuse term uses a separate irradiance cubemap and is not affected by the specular mip rules above. It can
+still show a faint bright/dark crease where the cubemap faces meet when the irradiance gradient is very smooth;
+this was visible on the high-roughness dielectric spheres of the PBR orbs demo even with shadows disabled and with
+the specular contribution set to zero. The Wooden Lounge diffuse map (website demo) and the bundled `papermill` and `shanghai_bund` diffuse maps (`.hdr`
+and `.RGBE.PNG`) were re-baked on 2026-11-29 from their decoded linear environment sources with the Lambertian
+prefilter (256px faces, 2048 samples). The previous Wooden Lounge diffuse asset produced a visible bright/dark
+crease at the cubemap face boundaries on the high-roughness spheres; the re-baked maps are smooth. The
+`shanghai_bund` `.jpg` variants are still the old bake, for the same tone-mapping reason as its specular maps.
+
 ## Alternatives
 
 * Allocate the render target with `mipLevelCount - 4` instead of keeping the full chain. This saves memory, but it
