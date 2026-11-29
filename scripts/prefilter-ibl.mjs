@@ -15,8 +15,9 @@
 //
 // The specular mapping matches the runtime shader: roughness 0..1 maps to the top (full mip levels - skipMips)
 // levels, and one extra level above roughness 1.0 is written for filtering continuity. The default skipMips is 4.
-// When loading the result, use HdriFormat.RGB9_E5_PNG and pass the same value to
-// CubeTexture.loadFromUrl({ iblMipLevelSkip }).
+// When loading the result, use HdriFormat.RGB9_E5_PNG and the loader values printed by the tool.
+// Full mode uses the full mip count and iblMipLevelSkip = skipMips; compact mode prints its reduced
+// mip count and the matching skip.
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -38,6 +39,7 @@ const { values } = parseArgs({
     'diffuse-size': { type: 'string', default: '256' },
     'sample-count': { type: 'string', default: '1024' },
     'skip-mips': { type: 'string', default: '4' },
+    'compact-mips': { type: 'boolean', default: false },
     'no-sheen': { type: 'boolean', default: false },
     help: { type: 'boolean', short: 'h', default: false },
   },
@@ -50,7 +52,8 @@ Options:
   --cube-size <n>      Environment, specular and sheen cubemap size (default 512)
   --diffuse-size <n>   Diffuse irradiance cubemap size (default 256)
   --sample-count <n>   Prefilter sample count for specular/sheen (default 1024; diffuse uses at least 1024)
-  --skip-mips <n>      Specular levels skipped at the bottom (default 4; must match the loader's iblMipLevelSkip)
+  --skip-mips <n>      Specular levels skipped at the bottom (default 4)
+  --compact-mips       Write only the baked specular/sheen levels (smaller output)
   --no-sheen           Do not write the sheen cubemap
 `);
   process.exit(0);
@@ -75,6 +78,7 @@ const cubeSize = Number(values['cube-size']);
 const diffuseSize = Number(values['diffuse-size']);
 const sampleCount = Number(values['sample-count']);
 const skipMips = Number(values['skip-mips']);
+const compactMips = values['compact-mips'];
 const bakeSheen = !values['no-sheen'];
 if (![cubeSize, diffuseSize, sampleCount, skipMips].every(Number.isFinite) || cubeSize < 1 || diffuseSize < 1) {
   console.error('Invalid numeric option.');
@@ -172,6 +176,7 @@ try {
     diffuseSize: String(diffuseSize),
     sampleCount: String(sampleCount),
     skipMips: String(skipMips),
+    compactMips: compactMips ? '1' : '0',
     sheen: bakeSheen ? '1' : '0',
   });
   await page.goto(`http://localhost:8082/scripts/ibl-prefilter/index.html?${query.toString()}`, {
@@ -210,7 +215,7 @@ try {
   }
 
   let fileCount = 12;
-  for (let level = 0; level < result.fullMipLevels; level++) {
+  for (let level = 0; level < result.specularMipLevels; level++) {
     const s = Math.max(1, result.cubeSize >> level);
     for (let face = 0; face < 6; face++) {
       writeRgbaPng(
@@ -223,7 +228,7 @@ try {
     }
   }
   if (result.sheen != null) {
-    for (let level = 0; level < result.fullMipLevels; level++) {
+    for (let level = 0; level < result.sheenMipLevels; level++) {
       const s = Math.max(1, result.cubeSize >> level);
       for (let face = 0; face < 6; face++) {
         writeRgbaPng(
@@ -239,10 +244,15 @@ try {
 
   console.log(
     `done: ${fileCount} files in ${output} (cube ${result.cubeSize}, diffuse ${result.diffuseSize}, ` +
-      `specular levels 0..${result.fullMipLevels - 1}, roughness mapped to 0..${result.mappedMipLevels - 1}` +
-      `${result.sheen != null ? ', sheen levels 0..' + (result.fullMipLevels - 1) : ''})`
+      `specular levels 0..${result.specularMipLevels - 1}, roughness mapped to 0..${result.mappedMipLevels - 1}` +
+      `${result.sheen != null ? ', sheen levels 0..' + (result.sheenMipLevels - 1) : ''})`
   );
-  if (result.mappedMipLevels > 1) {
+  console.log(
+    `loader: specular mipmapLevelNumber=${result.specularMipLevels}, ` +
+      `iblMipLevelSkip=${result.specularIblMipLevelSkip}` +
+      `${result.sheen != null ? `; sheen mipmapLevelNumber=${result.sheenMipLevels}` : ''}`
+  );
+  if (result.bakedMipLevels > result.mappedMipLevels && result.mappedMipLevels > 1) {
     console.log(
       `extra specular level ${result.mappedMipLevels} is baked at roughness ` +
         `${(result.mappedMipLevels / (result.mappedMipLevels - 1)).toFixed(3)}`

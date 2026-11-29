@@ -16,9 +16,15 @@ const DIFFUSE_SIZE = Number(params.get('diffuseSize') ?? 256);
 const SAMPLE_COUNT = Number(params.get('sampleCount') ?? 1024);
 const SKIP_MIPS = Number(params.get('skipMips') ?? 4);
 const BAKE_SHEEN = params.get('sheen') !== '0';
+const COMPACT_MIPS = params.get('compactMips') === '1';
 const FULL_MIP_LEVELS = Math.floor(Math.log2(CUBE_SIZE)) + 1;
 const MAPPED_MIP_LEVELS = Math.max(1, FULL_MIP_LEVELS - SKIP_MIPS);
 const BAKED_MIP_LEVELS = Math.min(FULL_MIP_LEVELS, MAPPED_MIP_LEVELS + 1);
+// Compact mode writes only the levels that were actually baked. The sheen chain must keep the same
+// physical level count because sheenIBL uses the specular cube's mip count for its LOD.
+const SPECULAR_MIP_LEVELS = COMPACT_MIPS ? BAKED_MIP_LEVELS : FULL_MIP_LEVELS;
+const SHEEN_MIP_LEVELS = SPECULAR_MIP_LEVELS;
+const SPECULAR_IBL_MIP_LEVEL_SKIP = SPECULAR_MIP_LEVELS - MAPPED_MIP_LEVELS;
 const FACE_FILE_NAMES = ['posx', 'negx', 'posy', 'negy', 'posz', 'negz'];
 
 const engine = await Rn.Engine.init({
@@ -221,7 +227,8 @@ async function bake() {
   specularPass.setFramebuffer(specularFramebuffer);
   specularExpression.addRenderPasses([specularPass]);
   for (let level = 0; level < BAKED_MIP_LEVELS; level++) {
-    const roughness = level / (Math.max(1, MAPPED_MIP_LEVELS) - 1);
+    const roughness =
+      MAPPED_MIP_LEVELS > 1 ? level / (MAPPED_MIP_LEVELS - 1) : level === 0 ? 0 : 1;
     specularMaterial.setParameter('roughness', roughness);
     const s = Math.max(1, CUBE_SIZE >> level);
     for (let face = 0; face < 6; face++) {
@@ -242,18 +249,20 @@ async function bake() {
     }
     specularLevels.push(faces);
   }
-  // The shader does not sample the levels after the mapped range; keep the file chain valid with downsamples.
-  for (let level = BAKED_MIP_LEVELS; level < FULL_MIP_LEVELS; level++) {
-    const prev = specularLevels[level - 1];
-    const s = Math.max(1, CUBE_SIZE >> (level - 1));
-    const faces = [];
-    for (let face = 0; face < 6; face++) {
-      faces.push(downsampleFace(prev[face], s, s));
+  // In full mode keep the file chain valid with downsamples. Compact mode stops at the baked levels.
+  if (!COMPACT_MIPS) {
+    for (let level = BAKED_MIP_LEVELS; level < FULL_MIP_LEVELS; level++) {
+      const prev = specularLevels[level - 1];
+      const s = Math.max(1, CUBE_SIZE >> (level - 1));
+      const faces = [];
+      for (let face = 0; face < 6; face++) {
+        faces.push(downsampleFace(prev[face], s, s));
+      }
+      specularLevels.push(faces);
     }
-    specularLevels.push(faces);
   }
   const specular = [];
-  for (let level = 0; level < FULL_MIP_LEVELS; level++) {
+  for (let level = 0; level < SPECULAR_MIP_LEVELS; level++) {
     const s = Math.max(1, CUBE_SIZE >> level);
     const faces = [];
     for (let face = 0; face < 6; face++) {
@@ -262,7 +271,8 @@ async function bake() {
     specular.push(faces);
   }
 
-  // 4. Sheen: the runtime samples this with the sheen roughness over the full chain (Charlie distribution).
+  // 4. Sheen: the runtime samples this with the sheen roughness over the same physical level count as
+  // the specular cube (Charlie distribution).
   let sheen = null;
   if (BAKE_SHEEN) {
     const sheenMaterial = Rn.MaterialHelper.createPrefilterIBLMaterial(engine);
@@ -286,8 +296,8 @@ async function bake() {
     sheenPass.isDepthTest = false;
     sheenPass.setFramebuffer(sheenFramebuffer);
     sheenExpression.addRenderPasses([sheenPass]);
-    for (let level = 0; level < FULL_MIP_LEVELS; level++) {
-      const roughness = FULL_MIP_LEVELS > 1 ? level / (FULL_MIP_LEVELS - 1) : 0;
+    for (let level = 0; level < SHEEN_MIP_LEVELS; level++) {
+      const roughness = SHEEN_MIP_LEVELS > 1 ? level / (SHEEN_MIP_LEVELS - 1) : 0;
       sheenMaterial.setParameter('roughness', roughness);
       const s = Math.max(1, CUBE_SIZE >> level);
       for (let face = 0; face < 6; face++) {
@@ -301,7 +311,7 @@ async function bake() {
 
     const sheenTexture = engine.webglResourceRepository.getWebGLResource(sheenCube._textureResourceUid);
     sheen = [];
-    for (let level = 0; level < FULL_MIP_LEVELS; level++) {
+    for (let level = 0; level < SHEEN_MIP_LEVELS; level++) {
       const s = Math.max(1, CUBE_SIZE >> level);
       const faces = [];
       for (let face = 0; face < 6; face++) {
@@ -353,6 +363,10 @@ async function bake() {
     fullMipLevels: FULL_MIP_LEVELS,
     mappedMipLevels: MAPPED_MIP_LEVELS,
     bakedMipLevels: BAKED_MIP_LEVELS,
+    specularMipLevels: SPECULAR_MIP_LEVELS,
+    specularIblMipLevelSkip: SPECULAR_IBL_MIP_LEVEL_SKIP,
+    sheenMipLevels: SHEEN_MIP_LEVELS,
+    compactMips: COMPACT_MIPS,
     sampleCount: SAMPLE_COUNT,
     environment: environmentFaces,
     diffuse: diffuseFaces,
