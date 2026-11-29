@@ -20,20 +20,20 @@ async function loadAssetsWithAssetLoader(engine: Rn.Engine) {
         baseUrl: `${basePathIBL}/environment/environment`,
         mipmapLevelNumber: 1,
         isNamePosNeg: true,
-        hdriFormat: Rn.HdriFormat.HDR_LINEAR,
+        hdriFormat: Rn.HdriFormat.RGB9_E5_PNG,
       }),
       specular: Rn.CubeTexture.loadFromUrl(engine, {
         baseUrl: `${basePathIBL}/specular/specular`,
-        mipmapLevelNumber: 10,
-        iblMipLevelSkip: 4,
+        mipmapLevelNumber: 7,
+        iblMipLevelSkip: 1,
         isNamePosNeg: true,
-        hdriFormat: Rn.HdriFormat.RGBE_PNG,
+        hdriFormat: Rn.HdriFormat.RGB9_E5_PNG,
       }),
       diffuse: Rn.CubeTexture.loadFromUrl(engine, {
         baseUrl: `${basePathIBL}/diffuse/diffuse`,
         mipmapLevelNumber: 1,
         isNamePosNeg: true,
-        hdriFormat: Rn.HdriFormat.RGBE_PNG,
+        hdriFormat: Rn.HdriFormat.RGB9_E5_PNG,
       }),
     });
 
@@ -48,7 +48,7 @@ async function loadAssetsWithAssetLoader(engine: Rn.Engine) {
         baseUrl: `${basePathIBL}/environment/environment`,
         mipmapLevelNumber: 1,
         isNamePosNeg: true,
-        hdriFormat: Rn.HdriFormat.HDR_LINEAR,
+        hdriFormat: Rn.HdriFormat.RGB9_E5_PNG,
       })
     );
     console.log('Single texture loaded:', singleTexture);
@@ -61,7 +61,7 @@ async function loadAssetsWithAssetLoader(engine: Rn.Engine) {
           baseUrl: `${basePathIBL}/environment/environment`,
           mipmapLevelNumber: 1,
           isNamePosNeg: true,
-          hdriFormat: Rn.HdriFormat.HDR_LINEAR,
+          hdriFormat: Rn.HdriFormat.RGB9_E5_PNG,
         }),
       () =>
         Rn.CubeTexture.loadFromUrl(engine, {
@@ -78,16 +78,16 @@ async function loadAssetsWithAssetLoader(engine: Rn.Engine) {
     const [texture1, texture2] = await assetLoader.loadArray([
       Rn.CubeTexture.loadFromUrl(engine, {
         baseUrl: `${basePathIBL}/specular/specular`,
-        mipmapLevelNumber: 10,
-        iblMipLevelSkip: 4,
+        mipmapLevelNumber: 7,
+        iblMipLevelSkip: 1,
         isNamePosNeg: true,
-        hdriFormat: Rn.HdriFormat.RGBE_PNG,
+        hdriFormat: Rn.HdriFormat.RGB9_E5_PNG,
       }),
       Rn.CubeTexture.loadFromUrl(engine, {
         baseUrl: `${basePathIBL}/diffuse/diffuse`,
         mipmapLevelNumber: 1,
         isNamePosNeg: true,
-        hdriFormat: Rn.HdriFormat.RGBE_PNG,
+        hdriFormat: Rn.HdriFormat.RGB9_E5_PNG,
       }),
     ]);
     console.log('Array textures loaded:', texture1, texture2);
@@ -107,7 +107,7 @@ async function loadAssetsWithAssetLoader(engine: Rn.Engine) {
         baseUrl: `${basePathIBL}/environment/environment`,
         mipmapLevelNumber: 1,
         isNamePosNeg: true,
-        hdriFormat: Rn.HdriFormat.HDR_LINEAR,
+        hdriFormat: Rn.HdriFormat.RGB9_E5_PNG,
       }),
       texture: createTexturePromise(),
     });
@@ -123,7 +123,7 @@ async function loadAssetsWithAssetLoader(engine: Rn.Engine) {
             baseUrl: `${basePathIBL}/environment/environment`,
             mipmapLevelNumber: 1,
             isNamePosNeg: true,
-            hdriFormat: Rn.HdriFormat.HDR_LINEAR,
+            hdriFormat: Rn.HdriFormat.RGB9_E5_PNG,
           }),
         // First retry: Attempt with different parameters
         () =>
@@ -147,10 +147,10 @@ async function loadAssetsWithAssetLoader(engine: Rn.Engine) {
         () =>
           Rn.CubeTexture.loadFromUrl(engine, {
             baseUrl: `${basePathIBL}/specular/specular`,
-            mipmapLevelNumber: 10,
-            iblMipLevelSkip: 4,
+            mipmapLevelNumber: 7,
+            iblMipLevelSkip: 1,
             isNamePosNeg: true,
-            hdriFormat: Rn.HdriFormat.RGBE_PNG,
+            hdriFormat: Rn.HdriFormat.RGB9_E5_PNG,
           }),
         // Attempt backup path
         () =>
@@ -175,7 +175,7 @@ async function loadAssetsWithAssetLoader(engine: Rn.Engine) {
             baseUrl: `${basePathIBL}/environment/environment`,
             mipmapLevelNumber: 1,
             isNamePosNeg: true,
-            hdriFormat: Rn.HdriFormat.HDR_LINEAR,
+            hdriFormat: Rn.HdriFormat.RGB9_E5_PNG,
           }),
         // Retry 1: Different mipmap level
         () =>
@@ -191,10 +191,10 @@ async function loadAssetsWithAssetLoader(engine: Rn.Engine) {
         () =>
           Rn.CubeTexture.loadFromUrl(engine, {
             baseUrl: `${basePathIBL}/specular/specular`,
-            mipmapLevelNumber: 10,
-            iblMipLevelSkip: 4,
+            mipmapLevelNumber: 7,
+            iblMipLevelSkip: 1,
             isNamePosNeg: true,
-            hdriFormat: Rn.HdriFormat.RGBE_PNG,
+            hdriFormat: Rn.HdriFormat.RGB9_E5_PNG,
           }),
         // Retry 1: Backup path
         () =>
@@ -312,20 +312,20 @@ async function replaceOriginalCodeWithAssetLoader(engine: Rn.Engine) {
       baseUrl: `${basePathIBL}/environment/environment`,
       mipmapLevelNumber: 1,
       isNamePosNeg: true,
-      hdriFormat: Rn.HdriFormat.HDR_LINEAR,
+      hdriFormat: Rn.HdriFormat.RGB9_E5_PNG,
     }),
     specular: Rn.CubeTexture.loadFromUrl(engine, {
       baseUrl: `${basePathIBL}/specular/specular`,
-      mipmapLevelNumber: 10,
-      iblMipLevelSkip: 4,
+      mipmapLevelNumber: 7,
+      iblMipLevelSkip: 1,
       isNamePosNeg: true,
-      hdriFormat: Rn.HdriFormat.RGBE_PNG,
+      hdriFormat: Rn.HdriFormat.RGB9_E5_PNG,
     }),
     diffuse: Rn.CubeTexture.loadFromUrl(engine, {
       baseUrl: `${basePathIBL}/diffuse/diffuse`,
       mipmapLevelNumber: 1,
       isNamePosNeg: true,
-      hdriFormat: Rn.HdriFormat.RGBE_PNG,
+      hdriFormat: Rn.HdriFormat.RGB9_E5_PNG,
     }),
   });
 
@@ -348,7 +348,7 @@ function demonstrateTypeSafety(engine: Rn.Engine) {
         baseUrl: `${basePathIBL}/environment/environment`,
         mipmapLevelNumber: 1,
         isNamePosNeg: true,
-        hdriFormat: Rn.HdriFormat.HDR_LINEAR,
+        hdriFormat: Rn.HdriFormat.RGB9_E5_PNG,
       }),
       texture: (async () => {
         const texture = new Rn.Texture(engine);

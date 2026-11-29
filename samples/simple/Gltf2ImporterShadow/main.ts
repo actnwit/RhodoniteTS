@@ -91,11 +91,11 @@ async function createEntityEnvironmentCube(basePathIBL: string) {
     baseUrl: `${basePathIBL}/environment/environment`,
     mipmapLevelNumber: 1,
     isNamePosNeg: true,
-    hdriFormat: Rn.HdriFormat.HDR_LINEAR,
+    hdriFormat: Rn.HdriFormat.RGB9_E5_PNG,
   });
 
   const materialSphere = Rn.MaterialHelper.createEnvConstantMaterial(engine);
-  materialSphere.setParameter('envHdriFormat', Rn.HdriFormat.HDR_LINEAR.index);
+  materialSphere.setParameter('envHdriFormat', Rn.HdriFormat.RGB9_E5_PNG.index);
   const samplerSphere = new Rn.Sampler(engine, {
     magFilter: Rn.TextureParameter.Linear,
     minFilter: Rn.TextureParameter.LinearMipmapLinear,
@@ -189,10 +189,10 @@ async function setIBLTexture(basePathIBL: string) {
   const cubeTextureSpecular = new Rn.CubeTexture(engine);
   await cubeTextureSpecular.loadTextureImages({
     baseUrl: `${basePathIBL}/specular/specular`,
-    mipmapLevelNumber: 10,
-    iblMipLevelSkip: 4,
+    mipmapLevelNumber: 7,
+    iblMipLevelSkip: 1,
     isNamePosNeg: true,
-    hdriFormat: Rn.HdriFormat.RGBE_PNG,
+    hdriFormat: Rn.HdriFormat.RGB9_E5_PNG,
   });
 
   const cubeTextureDiffuse = new Rn.CubeTexture(engine);
@@ -200,7 +200,7 @@ async function setIBLTexture(basePathIBL: string) {
     baseUrl: `${basePathIBL}/diffuse/diffuse`,
     mipmapLevelNumber: 1,
     isNamePosNeg: true,
-    hdriFormat: Rn.HdriFormat.RGBE_PNG,
+    hdriFormat: Rn.HdriFormat.RGB9_E5_PNG,
   });
 
   const meshRendererComponents = engine.componentRepository.getComponentsWithType(

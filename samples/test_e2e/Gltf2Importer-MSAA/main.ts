@@ -24,20 +24,20 @@ const assets = await Rn.defaultAssetLoader.load({
     baseUrl: `${basePathIBL}/environment/environment`,
     mipmapLevelNumber: 1,
     isNamePosNeg: true,
-    hdriFormat: Rn.HdriFormat.LDR_SRGB,
+    hdriFormat: Rn.HdriFormat.RGB9_E5_PNG,
   }),
   specular: Rn.CubeTexture.loadFromUrl(engine, {
     baseUrl: `${basePathIBL}/specular/specular`,
-    mipmapLevelNumber: 10,
-    iblMipLevelSkip: 4,
+    mipmapLevelNumber: 7,
+    iblMipLevelSkip: 1,
     isNamePosNeg: true,
-    hdriFormat: Rn.HdriFormat.RGBE_PNG,
+    hdriFormat: Rn.HdriFormat.RGB9_E5_PNG,
   }),
   diffuse: Rn.CubeTexture.loadFromUrl(engine, {
     baseUrl: `${basePathIBL}/diffuse/diffuse`,
     mipmapLevelNumber: 1,
     isNamePosNeg: true,
-    hdriFormat: Rn.HdriFormat.RGBE_PNG,
+    hdriFormat: Rn.HdriFormat.RGB9_E5_PNG,
   }),
 });
 
@@ -93,7 +93,7 @@ async function createEntityEnvironmentCube() {
   const materialSphere = Rn.MaterialHelper.createEnvConstantMaterial(engine, {
     makeOutputSrgb: false,
   });
-  materialSphere.setParameter('envHdriFormat', Rn.HdriFormat.HDR_LINEAR.index);
+  materialSphere.setParameter('envHdriFormat', Rn.HdriFormat.RGB9_E5_PNG.index);
   const sampler = new Rn.Sampler(engine, {
     wrapS: Rn.TextureParameter.ClampToEdge,
     wrapT: Rn.TextureParameter.ClampToEdge,

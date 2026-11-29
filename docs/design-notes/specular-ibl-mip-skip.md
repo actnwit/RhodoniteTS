@@ -55,32 +55,24 @@ level `fullMipLevelCount - 5`, so for a 10-level map the maximum effective rough
 rougher fragments are clamped to that level. This removes the artifact, but the top of the roughness range loses
 its extra blur. Textures loaded with the default 0 keep the whole roughness range.
 
-The bundled `assets/ibl/papermill` and `assets/ibl/shanghai_bund` specular maps (`.hdr` and `.RGBE.PNG`) and the
-website's `wooden_lounge` specular maps (`.RGBE.PNG`) were re-baked on 2026-11-29 with the loops above. Levels 0-6
-are filtered at `i / 5` (level 6 is the roughness 1.2 extra level), and levels 7-9 are kept as successive
-box-filtered copies of level 6 so the 10-level file chain stays valid; the shader does not sample them. The
-Wooden Lounge environment, diffuse and specular maps were regenerated from the original 2K equirectangular HDR
-(`wooden_lounge_2k.hdr`), so the background and the IBL maps share one source and one orientation.
+The bundled `assets/ibl/papermill` and `assets/ibl/shanghai_bund` maps were regenerated on 2026-11-30 from
+`papermill.hdr` and `shanghai_bund.hdr` with the compact prefilter output (all maps RGB9_E5; 7 specular levels).
+Levels 0-5 are filtered at `i / 5`, and level 6 is the roughness 1.2 extra level. These compact chains contain
+only the baked levels; load them with `mipmapLevelNumber: 7` and `iblMipLevelSkip: 1`. The website's Wooden Lounge
+specular maps remain a 10-level `.RGB9_E5.PNG` chain and load with `iblMipLevelSkip: 4`.
 
-The `shanghai_bund` `.jpg` variants are still the old bake. They are LDR and were produced with a tone mapping that
-the HDR outputs cannot reproduce exactly, so they were left as they are. They are still artifact free because of
-the shader clamp, but their effective maximum roughness stays at `5 / 9`. Re-generate them from the new HDR output
-if that matters for an LDR-only target.
-
-The sheen specular path (`sheenIBL`) is unchanged: this note and the book technique it follows address the GGX
-specular lobe. Its texture may have a different prefilter distribution, and its bottom levels have not shown the
-same artifact.
+The sheen maps use the Charlie prefilter over the same 7-level compact chain. `sheenIBL` uses the specular cube's
+physical mip count for its LOD, so the sheen chain is kept at the same level count as specular and does not use
+the specular mip skip.
 
 ### Diffuse irradiance maps
 
 The diffuse term uses a separate irradiance cubemap and is not affected by the specular mip rules above. It can
 still show a faint bright/dark crease where the cubemap faces meet when the irradiance gradient is very smooth;
 this was visible on the high-roughness dielectric spheres of the PBR orbs demo even with shadows disabled and with
-the specular contribution set to zero. The bundled `papermill` and `shanghai_bund` diffuse maps (`.hdr` and
-`.RGBE.PNG`) were re-baked on 2026-11-29 from their decoded linear environment sources with the Lambertian
-prefilter (256px faces, 2048 samples). The website's Wooden Lounge diffuse map was regenerated from the original
-2K equirectangular HDR with the same prefilter, together with its environment and specular maps. The
-`shanghai_bund` `.jpg` variants are still the old bake, for the same tone-mapping reason as its specular maps.
+the specular contribution set to zero. The bundled `papermill` and `shanghai_bund` diffuse maps (RGB9_E5) were regenerated on
+2026-11-30 with the Lambertian prefilter (256px faces). The website's Wooden Lounge diffuse map was regenerated
+from the original 2K equirectangular HDR with the same prefilter, together with its environment and specular maps.
 
 The remaining faint crease at a face boundary is the C1 discontinuity of bilinear cubemap filtering: the values
 match across the face edges, but the interpolation basis changes. It is strongest on very smooth gradients. The

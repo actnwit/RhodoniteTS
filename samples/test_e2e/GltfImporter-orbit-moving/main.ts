@@ -34,20 +34,20 @@ const assets = await Rn.defaultAssetLoader.load({
     baseUrl: './../../../assets/ibl/papermill/environment/environment',
     mipmapLevelNumber: 1,
     isNamePosNeg: true,
-    hdriFormat: Rn.HdriFormat.LDR_SRGB,
+    hdriFormat: Rn.HdriFormat.RGB9_E5_PNG,
   }),
   diffuse: Rn.CubeTexture.loadFromUrl(engine, {
     baseUrl: './../../../assets/ibl/papermill/diffuse/diffuse',
     mipmapLevelNumber: 1,
     isNamePosNeg: true,
-    hdriFormat: Rn.HdriFormat.RGBE_PNG,
+    hdriFormat: Rn.HdriFormat.RGB9_E5_PNG,
   }),
   specular: Rn.CubeTexture.loadFromUrl(engine, {
     baseUrl: './../../../assets/ibl/papermill/specular/specular',
-    mipmapLevelNumber: 10,
-    iblMipLevelSkip: 4,
+    mipmapLevelNumber: 7,
+    iblMipLevelSkip: 1,
     isNamePosNeg: true,
-    hdriFormat: Rn.HdriFormat.RGBE_PNG,
+    hdriFormat: Rn.HdriFormat.RGB9_E5_PNG,
   }),
 });
 
@@ -128,7 +128,7 @@ async function createEnvCubeExpression() {
     magFilter: Rn.TextureParameter.Linear,
   });
   sphereMaterial.setTextureParameter('colorEnvTexture', assets.environment, sampler);
-  sphereMaterial.setParameter('envHdriFormat', Rn.HdriFormat.LDR_SRGB.index);
+  sphereMaterial.setParameter('envHdriFormat', Rn.HdriFormat.RGB9_E5_PNG.index);
 
   const spherePrimitive = new Rn.Sphere(engine);
   spherePrimitive.generate({
