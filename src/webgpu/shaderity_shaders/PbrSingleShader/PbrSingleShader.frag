@@ -567,6 +567,13 @@ let emissiveFactor = get_emissiveFactor(materialSID, 0);
 
   /* shaderity: @{outputSrgb} */
 
+#ifdef RN_OUTPUT_DITHER
+  // Break up 8-bit gradient banding on smooth IBL shading. Opt-in from the material
+  // (material.addShaderDefine('RN_OUTPUT_DITHER')); the value is in the final 8-bit space.
+  let ditherNoise = fract(sin(dot(input.position.xy, vec2f(12.9898, 78.233))) * 43758.5453);
+  rt0 = vec4f(rt0.rgb + (ditherNoise - 0.5) / 255.0, rt0.a);
+#endif
+
   rt0 = vec4f(rt0.rgb * rt0.a, rt0.a);
 
   return rt0;

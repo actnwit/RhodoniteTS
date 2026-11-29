@@ -54,7 +54,9 @@ removes the artifact, but the top of the roughness range loses its extra blur.
 The bundled `assets/ibl/papermill` and `assets/ibl/shanghai_bund` specular maps (`.hdr` and `.RGBE.PNG`) and the
 website's `wooden_lounge` specular maps (`.RGBE.PNG`) were re-baked on 2026-11-29 with the loops above. Levels 0-6
 are filtered at `i / 5` (level 6 is the roughness 1.2 extra level), and levels 7-9 are kept as successive
-box-filtered copies of level 6 so the 10-level file chain stays valid; the shader does not sample them.
+box-filtered copies of level 6 so the 10-level file chain stays valid; the shader does not sample them. The
+Wooden Lounge environment, diffuse and specular maps were regenerated from the original 2K equirectangular HDR
+(`wooden_lounge_2k.hdr`), so the background and the IBL maps share one source and one orientation.
 
 The `shanghai_bund` `.jpg` variants are still the old bake. They are LDR and were produced with a tone mapping that
 the HDR outputs cannot reproduce exactly, so they were left as they are. They are still artifact free because of
@@ -70,11 +72,18 @@ same artifact.
 The diffuse term uses a separate irradiance cubemap and is not affected by the specular mip rules above. It can
 still show a faint bright/dark crease where the cubemap faces meet when the irradiance gradient is very smooth;
 this was visible on the high-roughness dielectric spheres of the PBR orbs demo even with shadows disabled and with
-the specular contribution set to zero. The Wooden Lounge diffuse map (website demo) and the bundled `papermill` and `shanghai_bund` diffuse maps (`.hdr`
-and `.RGBE.PNG`) were re-baked on 2026-11-29 from their decoded linear environment sources with the Lambertian
-prefilter (256px faces, 2048 samples). The previous Wooden Lounge diffuse asset produced a visible bright/dark
-crease at the cubemap face boundaries on the high-roughness spheres; the re-baked maps are smooth. The
+the specular contribution set to zero. The bundled `papermill` and `shanghai_bund` diffuse maps (`.hdr` and
+`.RGBE.PNG`) were re-baked on 2026-11-29 from their decoded linear environment sources with the Lambertian
+prefilter (256px faces, 2048 samples). The website's Wooden Lounge diffuse map was regenerated from the original
+2K equirectangular HDR with the same prefilter, together with its environment and specular maps. The
 `shanghai_bund` `.jpg` variants are still the old bake, for the same tone-mapping reason as its specular maps.
+
+### Output dithering
+
+The remaining fine concentric rings on the smooth high-roughness spheres are 8-bit gradient banding, not a
+cubemap artifact. The PBR single shader has an opt-in `RN_OUTPUT_DITHER` define that adds a half-LSB noise to the
+final sRGB output; the PBR orbs demo enables it with `material.addShaderDefine('RN_OUTPUT_DITHER')`. It is off by
+default, so HDR render targets and the other samples are unaffected.
 
 ## Alternatives
 
