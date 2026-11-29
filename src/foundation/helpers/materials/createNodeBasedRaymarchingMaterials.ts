@@ -175,7 +175,7 @@ export function addRaymarchingPbrIblSemanticInfo(engine: Engine, additionalShade
     componentType: ComponentType.Float,
     compositionType: CompositionType.Scalar,
     stage,
-    initialValue: Scalar.fromCopyNumber(4),
+    initialValue: Scalar.fromCopyNumber(0),
     min: 0,
     max: Number.MAX_VALUE,
   });

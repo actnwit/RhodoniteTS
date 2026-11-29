@@ -95,6 +95,8 @@ const [specularIblFramebuffer, specularIblRenderTargetCube] = Rn.RenderableHelpe
   height: cubeMapSize,
   textureFormat: Rn.TextureFormat.RGBA32F,
 });
+// This sample bakes with the mip-skip mapping below (the lowest 4 levels are not sampled).
+specularIblRenderTargetCube.iblMipLevelSkip = 4;
 const [sheenIblFramebuffer, sheenIblRenderTargetCube] = Rn.RenderableHelper.createFrameBufferCubeMap(engine, {
   width: cubeMapSize,
   height: cubeMapSize,

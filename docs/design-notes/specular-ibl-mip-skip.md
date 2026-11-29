@@ -19,15 +19,17 @@ material alone: it becomes visible whenever the roughness-to-LOD mapping reaches
 ## Change
 
 The lowest 4 mip levels are not used, and the bake writes one more level beyond the roughness range.
+`CubeTexture.iblMipLevelSkip` defaults to 0 (the whole chain) for applications that predate this technique;
+the assets and tools that use the mip skip set it to 4 (or 1 for the prefilter tool's compact output).
 
 * The prefilter bake fills the top `mipLevelCount - skip` levels with roughness `mip / (usedMipLevelCount - 1)`,
   so the whole roughness range is remapped onto the baked levels, and then one extra level after that range at a
-  roughness above 1.0. `skip` is the `iblMipLevelSkip` of the cube texture (default 4).
+  roughness above 1.0. `skip` is the `iblMipLevelSkip` of the cube texture (4 for these mip-skip assets).
   See `samples/test_e2e/IBLfromHDR/main.ts` and the editor's `src/rnapp/ops/newPrefilteringOps.ts`.
 * `getIBLRadianceGGX` in `src/webgl/shaderity_shaders/common/iblDefinition.glsl` and
   `src/webgpu/shaderity_shaders/common/iblDefinition.wgsl` uses
   `max(iblParameter.x - iblMipLevelSkip, 1)` as the mip count. `iblParameter.x` is the texture's mip level number
-  and `iblMipLevelSkip` comes from the cube texture (default 4), so the same clamp works for pre-baked textures
+  and `iblMipLevelSkip` comes from the cube texture (4 for these mip-skip assets; 0 for the legacy default), so the same clamp works for pre-baked textures
   that still contain the bottom levels (the levels stay in memory but are never sampled) and for textures with
   fewer than five levels (the clamp keeps the LOD at 0).
 
@@ -41,16 +43,17 @@ cube face seams to be visible, and sampling exactly at the last mapped level giv
 Following the glTF-Sample-Viewer implementation, the bake writes one more level after the mapped range at a
 roughness above 1.0. With the 10-level chain this is level 6, filtered at `6 / 5 = 1.2`.
 
-The shader still maps roughness 0..1 to levels 0..5 (`max(10 - 4, 1) = 6` levels with the default
+The shader still maps roughness 0..1 to levels 0..5 (`max(10 - 4, 1) = 6` levels with
 `iblMipLevelSkip = 4`), so the extra level is never part of the roughness mapping. It gives the trilinear filtering at the top edge a blurrier continuation instead of
 a clamped last level, which removes the streaks that survived the mip skip alone.
 
 ### Pre-baked environment maps
 
 Environment maps that were baked before this change still contain all levels, and their level `i` was filtered at
-roughness `i / (fullMipLevelCount - 1)`. The shader now stops at level `fullMipLevelCount - 5`, so for a 10-level
-map the maximum effective roughness is `5 / 9` (about 0.56); rougher fragments are clamped to that level. This
-removes the artifact, but the top of the roughness range loses its extra blur.
+roughness `i / (fullMipLevelCount - 1)`. For a texture loaded with `iblMipLevelSkip = 4`, the shader stops at
+level `fullMipLevelCount - 5`, so for a 10-level map the maximum effective roughness is `5 / 9` (about 0.56);
+rougher fragments are clamped to that level. This removes the artifact, but the top of the roughness range loses
+its extra blur. Textures loaded with the default 0 keep the whole roughness range.
 
 The bundled `assets/ibl/papermill` and `assets/ibl/shanghai_bund` specular maps (`.hdr` and `.RGBE.PNG`) and the
 website's `wooden_lounge` specular maps (`.RGBE.PNG`) were re-baked on 2026-11-29 with the loops above. Levels 0-6

@@ -309,7 +309,7 @@ export class MToon1MaterialContent extends AbstractMaterialContent {
    */
   private static __setupHdriParameters(args: RenderingArgWebGL | RenderingArgWebGpu) {
     let mipmapLevelNumber = 1;
-    let iblMipLevelSkip = 4;
+    let iblMipLevelSkip = 0;
     if (args.specularCube) {
       mipmapLevelNumber = args.specularCube.mipmapLevelNumber;
       iblMipLevelSkip = args.specularCube.iblMipLevelSkip;

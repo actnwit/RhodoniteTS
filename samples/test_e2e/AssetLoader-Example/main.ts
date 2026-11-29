@@ -25,6 +25,7 @@ async function loadAssetsWithAssetLoader(engine: Rn.Engine) {
       specular: Rn.CubeTexture.loadFromUrl(engine, {
         baseUrl: `${basePathIBL}/specular/specular`,
         mipmapLevelNumber: 10,
+        iblMipLevelSkip: 4,
         isNamePosNeg: true,
         hdriFormat: Rn.HdriFormat.RGBE_PNG,
       }),
@@ -78,6 +79,7 @@ async function loadAssetsWithAssetLoader(engine: Rn.Engine) {
       Rn.CubeTexture.loadFromUrl(engine, {
         baseUrl: `${basePathIBL}/specular/specular`,
         mipmapLevelNumber: 10,
+        iblMipLevelSkip: 4,
         isNamePosNeg: true,
         hdriFormat: Rn.HdriFormat.RGBE_PNG,
       }),
@@ -146,6 +148,7 @@ async function loadAssetsWithAssetLoader(engine: Rn.Engine) {
           Rn.CubeTexture.loadFromUrl(engine, {
             baseUrl: `${basePathIBL}/specular/specular`,
             mipmapLevelNumber: 10,
+            iblMipLevelSkip: 4,
             isNamePosNeg: true,
             hdriFormat: Rn.HdriFormat.RGBE_PNG,
           }),
@@ -154,6 +157,7 @@ async function loadAssetsWithAssetLoader(engine: Rn.Engine) {
           Rn.CubeTexture.loadFromUrl(engine, {
             baseUrl: `${basePathIBL}/specular/specular_backup`,
             mipmapLevelNumber: 10,
+            iblMipLevelSkip: 4,
             isNamePosNeg: true,
             hdriFormat: Rn.HdriFormat.RGBE_PNG,
           }),
@@ -188,6 +192,7 @@ async function loadAssetsWithAssetLoader(engine: Rn.Engine) {
           Rn.CubeTexture.loadFromUrl(engine, {
             baseUrl: `${basePathIBL}/specular/specular`,
             mipmapLevelNumber: 10,
+            iblMipLevelSkip: 4,
             isNamePosNeg: true,
             hdriFormat: Rn.HdriFormat.RGBE_PNG,
           }),
@@ -196,6 +201,7 @@ async function loadAssetsWithAssetLoader(engine: Rn.Engine) {
           Rn.CubeTexture.loadFromUrl(engine, {
             baseUrl: `${basePathIBL}/specular/specular_backup`,
             mipmapLevelNumber: 10,
+            iblMipLevelSkip: 4,
             isNamePosNeg: true,
             hdriFormat: Rn.HdriFormat.RGBE_PNG,
           }),
@@ -204,6 +210,7 @@ async function loadAssetsWithAssetLoader(engine: Rn.Engine) {
           Rn.CubeTexture.loadFromUrl(engine, {
             baseUrl: `${basePathIBL}/specular/specular`,
             mipmapLevelNumber: 10,
+            iblMipLevelSkip: 4,
             isNamePosNeg: true,
             hdriFormat: Rn.HdriFormat.HDR_LINEAR,
           }),
@@ -310,6 +317,7 @@ async function replaceOriginalCodeWithAssetLoader(engine: Rn.Engine) {
     specular: Rn.CubeTexture.loadFromUrl(engine, {
       baseUrl: `${basePathIBL}/specular/specular`,
       mipmapLevelNumber: 10,
+      iblMipLevelSkip: 4,
       isNamePosNeg: true,
       hdriFormat: Rn.HdriFormat.RGBE_PNG,
     }),

@@ -190,6 +190,7 @@ async function setIBLTexture(basePathIBL: string) {
   await cubeTextureSpecular.loadTextureImages({
     baseUrl: `${basePathIBL}/specular/specular`,
     mipmapLevelNumber: 10,
+    iblMipLevelSkip: 4,
     isNamePosNeg: true,
     hdriFormat: Rn.HdriFormat.RGBE_PNG,
   });

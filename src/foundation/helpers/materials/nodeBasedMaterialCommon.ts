@@ -385,7 +385,7 @@ export function addPbrIblSemanticInfo(engine: Engine, additionalShaderSemanticIn
     componentType: ComponentType.Float,
     compositionType: CompositionType.Scalar,
     stage: shaderStage,
-    initialValue: Scalar.fromCopyNumber(4),
+    initialValue: Scalar.fromCopyNumber(0),
     min: 0,
     max: Number.MAX_VALUE,
     isInternalSetting: true,

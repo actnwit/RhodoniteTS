@@ -45,6 +45,7 @@ const assets = await Rn.defaultAssetLoader.load({
   specular: Rn.CubeTexture.loadFromUrl(engine, {
     baseUrl: './../../../assets/ibl/shanghai_bund/specular/specular',
     mipmapLevelNumber: 10,
+    iblMipLevelSkip: 4,
     isNamePosNeg: true,
     hdriFormat: Rn.HdriFormat.LDR_SRGB,
   }),

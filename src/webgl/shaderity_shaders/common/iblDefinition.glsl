@@ -135,8 +135,9 @@ vec3 getIBLRadianceGGX(float perceptualRoughness, vec4 iblParameter, ivec2 hdriF
 {
   // get radiance
   // The roughness-to-LOD mapping uses the top levels only: the prefiltered cubemap's lowest iblMipLevelSkip
-  // levels (4 by default; 8x8, 4x4, 2x2 and 1x1 pixels per face for a 512px base) produce visible streaks and
-  // banding at high roughness, so the shader never samples them. The bake writes one extra level right after this range at
+  // levels (0 by default; 4 for mip-skip bakes, such as 8x8, 4x4, 2x2 and 1x1 pixels per face for a 512px
+  // base) produce visible streaks and banding at high roughness, so those bakes set 4 and the shader never
+  // samples them. The bake writes one extra level right after this range at
   // a roughness above 1.0, which keeps the filtering at the top edge continuous (glTF-Sample-Viewer trick).
   // See docs/design-notes/specular-ibl-mip-skip.md.
   float mipCount = max(iblParameter.x - iblMipLevelSkip, 1.0);

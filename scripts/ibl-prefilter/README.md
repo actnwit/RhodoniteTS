@@ -65,8 +65,9 @@ does not sample them. This matches `max(iblParameter.x - iblMipLevelSkip, 1)` in
 `src/webgl/shaderity_shaders/common/iblDefinition.glsl` and
 `src/webgpu/shaderity_shaders/common/iblDefinition.wgsl`, where `iblMipLevelSkip` comes from the cube texture.
 
-If you change `--skip-mips`, pass the matching loader values printed by the tool. For the full default
-(512px, skip 4):
+`CubeTexture.iblMipLevelSkip` defaults to 0 (sample the whole chain) so applications that predate the mip-skip
+technique keep their behavior. The maps from this tool were baked with the skip, so pass the matching loader
+values explicitly. For the full default (512px, skip 4):
 
 ```typescript
 const specular = await CubeTexture.loadFromUrl(engine, {
