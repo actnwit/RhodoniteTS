@@ -134,7 +134,11 @@ struct IblResult
 vec3 getIBLRadianceGGX(float perceptualRoughness, vec4 iblParameter, ivec2 hdriFormat, vec3 reflection)
 {
   // get radiance
-  float mipCount = iblParameter.x;
+  // Skip the lowest 4 mip levels. For a 512px base they are 8x8, 4x4, 2x2 and 1x1 pixels per face, and
+  // sampling them at high roughness produces the visible streaks and banding (cube face seams and filtering
+  // at those sizes). The prefilter bake leaves the same levels unbaked, so the roughness-to-LOD mapping
+  // covers only the top levels. See docs/design-notes/specular-ibl-mip-skip.md.
+  float mipCount = max(iblParameter.x - 4.0, 1.0);
   float lod = (perceptualRoughness * (mipCount - 1.0));
   vec3 radiance = get_radiance(reflection, lod, hdriFormat);
 
