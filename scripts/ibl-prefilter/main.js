@@ -1,7 +1,7 @@
 // Browser worker for scripts/prefilter-ibl.mjs.
 //
 // Loads an equirectangular HDR, converts it to a linear float cubemap, bakes the diffuse irradiance map and the
-// prefiltered specular mip chain with the Rhodonite prefilter material, and returns RGBE / RGB9_E5 PNG bytes.
+// prefiltered specular mip chain with the Rhodonite prefilter material, and returns RGB9_E5 PNG bytes.
 //
 // The specular mip mapping matches the runtime shader (src/webgl|webgpu/shaderity_shaders/common/iblDefinition.*):
 // the roughness range 0..1 maps to the top (fullLevels - skipMips) levels, and one extra level after that range
@@ -19,7 +19,6 @@ const FULL_MIP_LEVELS = Math.floor(Math.log2(CUBE_SIZE)) + 1;
 const MAPPED_MIP_LEVELS = Math.max(1, FULL_MIP_LEVELS - SKIP_MIPS);
 const BAKED_MIP_LEVELS = Math.min(FULL_MIP_LEVELS, MAPPED_MIP_LEVELS + 1);
 const FACE_FILE_NAMES = ['posx', 'negx', 'posy', 'negy', 'posz', 'negz'];
-const FACE_OBJECT_NAMES = ['posX', 'negX', 'posY', 'negY', 'posZ', 'negZ'];
 
 const engine = await Rn.Engine.init({
   approach: Rn.ProcessApproach.WebGL2,
@@ -97,24 +96,6 @@ function toBase64(bytes) {
   return btoa(binary);
 }
 
-function encodeRgbeFace(data, size) {
-  const out = new Uint8Array(size * size * 4);
-  for (let i = 0; i < size * size; i++) {
-    const r = data[i * 4];
-    const g = data[i * 4 + 1];
-    const b = data[i * 4 + 2];
-    const v = Math.max(r, g, b);
-    if (!(v > 1e-32)) continue;
-    const e = Math.ceil(Math.log2(v));
-    const scale = 256 / 2 ** e;
-    out[i * 4] = Math.min(255, Math.round(r * scale));
-    out[i * 4 + 1] = Math.min(255, Math.round(g * scale));
-    out[i * 4 + 2] = Math.min(255, Math.round(b * scale));
-    out[i * 4 + 3] = e + 128;
-  }
-  return out;
-}
-
 // hdrpng.js RGB9_E5 PNG layout: R[31:23], G[22:14], B[13:5], E[4:0], stored as four RGBA8 bytes (little-endian).
 function encodeRgb9E5Face(data, size) {
   const out = new Uint8Array(size * size * 4);
@@ -139,14 +120,6 @@ function encodeRgb9E5Face(data, size) {
     out[i * 4 + 3] = (word >>> 24) & 255;
   }
   return out;
-}
-
-function makeCubeEntry(faces) {
-  const entry = {};
-  for (let f = 0; f < 6; f++) {
-    entry[FACE_OBJECT_NAMES[f]] = faces[f];
-  }
-  return entry;
 }
 
 async function bake() {
@@ -211,7 +184,7 @@ async function bake() {
   const environmentFaces = [];
   for (let face = 0; face < 6; face++) {
     environmentFaces.push(
-      toBase64(encodeRgbeFace(readCubeFace(environmentTexture, 0, face, CUBE_SIZE), CUBE_SIZE))
+      toBase64(encodeRgb9E5Face(readCubeFace(environmentTexture, 0, face, CUBE_SIZE), CUBE_SIZE))
     );
   }
 
@@ -278,18 +251,14 @@ async function bake() {
     }
     specularLevels.push(faces);
   }
-  const specularRgbe = [];
-  const specularRgb9e5 = [];
+  const specular = [];
   for (let level = 0; level < FULL_MIP_LEVELS; level++) {
     const s = Math.max(1, CUBE_SIZE >> level);
-    const rgbeFaces = [];
-    const rgb9e5Faces = [];
+    const faces = [];
     for (let face = 0; face < 6; face++) {
-      rgbeFaces.push(toBase64(encodeRgbeFace(specularLevels[level][face], s)));
-      rgb9e5Faces.push(toBase64(encodeRgb9E5Face(specularLevels[level][face], s)));
+      faces.push(toBase64(encodeRgb9E5Face(specularLevels[level][face], s)));
     }
-    specularRgbe.push(rgbeFaces);
-    specularRgb9e5.push(rgb9e5Faces);
+    specular.push(faces);
   }
 
   // 4. Diffuse irradiance (Lambertian).
@@ -325,7 +294,7 @@ async function bake() {
   const diffuseTexture = engine.webglResourceRepository.getWebGLResource(diffuseCube._textureResourceUid);
   const diffuseFaces = [];
   for (let face = 0; face < 6; face++) {
-    diffuseFaces.push(toBase64(encodeRgbeFace(readCubeFace(diffuseTexture, 0, face, DIFFUSE_SIZE), DIFFUSE_SIZE)));
+    diffuseFaces.push(toBase64(encodeRgb9E5Face(readCubeFace(diffuseTexture, 0, face, DIFFUSE_SIZE), DIFFUSE_SIZE)));
   }
 
   return {
@@ -337,8 +306,7 @@ async function bake() {
     sampleCount: SAMPLE_COUNT,
     environment: environmentFaces,
     diffuse: diffuseFaces,
-    specularRgbe,
-    specularRgb9e5,
+    specular,
   };
 }
 

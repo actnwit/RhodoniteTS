@@ -7,9 +7,9 @@ Generates Rhodonite IBL cubemaps from an equirectangular HDR file:
 - `specular/` — the prefiltered specular mip chain (GGX)
 
 The prefilter uses the engine's shaders in headless Chrome, so the result matches what the runtime samples.
-Specular PNGs are written in both RGBE and RGB9_E5. `HdriFormat.RGB9_E5_PNG` loads the RGB9_E5 variant as a
-native `RGB9_E5` / `rgb9e5ufloat` texture (4 bytes per texel, filtered in linear radiance), which avoids the
-Mach bands that packed RGBE filtering produces on smooth reflections.
+All maps are written as RGB9_E5 PNGs. `HdriFormat.RGB9_E5_PNG` loads them as native `RGB9_E5` /
+`rgb9e5ufloat` textures (4 bytes per texel, filtered in linear radiance), which avoids the Mach bands that
+packed RGBE filtering produces on smooth gradients.
 
 ## Usage
 
@@ -27,7 +27,6 @@ Options:
 --diffuse-size <n>   Diffuse irradiance cubemap size (default 256)
 --sample-count <n>   Specular prefilter sample count (default 1024)
 --skip-mips <n>      Specular levels skipped at the bottom (default 4)
---no-rgb9e5          Do not write the RGB9_E5 specular variants
 ```
 
 Example with the Wooden Lounge 2K HDR:
@@ -45,14 +44,13 @@ the input HDR into this directory only while it runs and deletes it on exit.
 ## Output
 
 ```
-environment/environment_<face>_0.RGBE.PNG
-diffuse/diffuse_<face>_0.RGBE.PNG
-specular/specular_<face>_<level>.RGBE.PNG
+environment/environment_<face>_0.RGB9_E5.PNG
+diffuse/diffuse_<face>_0.RGB9_E5.PNG
 specular/specular_<face>_<level>.RGB9_E5.PNG
 ```
 
-`<face>` is `posx`, `negx`, `posy`, `negy`, `posz`, `negz`. Load them with `isNamePosNeg: true` and the matching
-`hdriFormat` (`RGBE_PNG` or `RGB9_E5_PNG`).
+`<face>` is `posx`, `negx`, `posy`, `negy`, `posz`, `negz`. Load all three with `isNamePosNeg: true` and
+`hdriFormat: HdriFormat.RGB9_E5_PNG`.
 
 ## Specular mip mapping
 
@@ -63,10 +61,10 @@ them. This matches `max(iblParameter.x - iblMipLevelSkip, 1)` in
 `src/webgl/shaderity_shaders/common/iblDefinition.glsl` and
 `src/webgpu/shaderity_shaders/common/iblDefinition.wgsl`, where `iblMipLevelSkip` comes from the cube texture.
 
-If you change `--skip-mips`, pass the same value when loading the texture:
+If you change `--skip-mips`, pass the same value when loading the specular texture:
 
 ```typescript
-CubeTexture.loadFromUrl(engine, {
+const specular = await CubeTexture.loadFromUrl(engine, {
   baseUrl: '.../specular/specular',
   mipmapLevelNumber: 10,
   isNamePosNeg: true,
@@ -75,13 +73,16 @@ CubeTexture.loadFromUrl(engine, {
 });
 ```
 
-The default is 4.
+The default is 4. The environment and diffuse maps use the same `RGB9_E5_PNG` format (without
+`iblMipLevelSkip`).
 
 ## Notes
 
 - Input must be a Radiance `.hdr` equirectangular panorama.
 - The RGB9_E5 PNGs use the hdrpng.js packed-word byte order. The Rhodonite loader repacks each word to the
   native `UNSIGNED_INT_5_9_9_9_REV` / `rgb9e5ufloat` layout before uploading.
+- RGB9_E5 has a shared 5-bit exponent; components are clamped to its representable range (the encoder
+  clamps at 32768 per channel). Use a wider-range format if the source has extremely bright pixels.
 - `--diffuse-size 1024` reduces the cubemap C1 crease on very smooth gradients; the default 256 keeps the
   download small.
 - The worker page can be opened manually at `/scripts/ibl-prefilter/index.html` for debugging.

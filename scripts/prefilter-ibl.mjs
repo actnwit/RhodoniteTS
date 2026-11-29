@@ -5,9 +5,8 @@
 // runs the worker in headless Chrome, and writes the PNG files.
 //
 // Output (one directory per texture, face names posx/negx/posy/negy/posz/negz):
-//   environment/environment_<face>_0.RGBE.PNG
-//   diffuse/diffuse_<face>_0.RGBE.PNG
-//   specular/specular_<face>_<level>.RGBE.PNG
+//   environment/environment_<face>_0.RGB9_E5.PNG
+//   diffuse/diffuse_<face>_0.RGB9_E5.PNG
 //   specular/specular_<face>_<level>.RGB9_E5.PNG
 //
 // Usage:
@@ -15,7 +14,8 @@
 //
 // The specular mapping matches the runtime shader: roughness 0..1 maps to the top (full mip levels - skipMips)
 // levels, and one extra level above roughness 1.0 is written for filtering continuity. The default skipMips is 4.
-// When loading the result, pass the same value to CubeTexture.loadFromUrl({ iblMipLevelSkip }).
+// When loading the result, use HdriFormat.RGB9_E5_PNG and pass the same value to
+// CubeTexture.loadFromUrl({ iblMipLevelSkip }).
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -37,7 +37,6 @@ const { values } = parseArgs({
     'diffuse-size': { type: 'string', default: '256' },
     'sample-count': { type: 'string', default: '1024' },
     'skip-mips': { type: 'string', default: '4' },
-    'no-rgb9e5': { type: 'boolean', default: false },
     help: { type: 'boolean', short: 'h', default: false },
   },
 });
@@ -50,7 +49,6 @@ Options:
   --diffuse-size <n>   Diffuse irradiance cubemap size (default 256)
   --sample-count <n>   Specular prefilter sample count (default 1024)
   --skip-mips <n>      Specular levels skipped at the bottom (default 4; must match the loader's iblMipLevelSkip)
-  --no-rgb9e5          Do not write the RGB9_E5 specular variants
 `);
   process.exit(0);
 }
@@ -74,7 +72,6 @@ const cubeSize = Number(values['cube-size']);
 const diffuseSize = Number(values['diffuse-size']);
 const sampleCount = Number(values['sample-count']);
 const skipMips = Number(values['skip-mips']);
-const writeRgb9e5 = !values['no-rgb9e5'];
 if (![cubeSize, diffuseSize, sampleCount, skipMips].every(Number.isFinite) || cubeSize < 1 || diffuseSize < 1) {
   console.error('Invalid numeric option.');
   process.exit(1);
@@ -190,13 +187,13 @@ try {
 
   for (let face = 0; face < 6; face++) {
     writeRgbaPng(
-      path.join(environmentDir, `environment_${FACE_FILE_NAMES[face]}_0.RGBE.PNG`),
+      path.join(environmentDir, `environment_${FACE_FILE_NAMES[face]}_0.RGB9_E5.PNG`),
       result.cubeSize,
       result.cubeSize,
       Buffer.from(result.environment[face], 'base64')
     );
     writeRgbaPng(
-      path.join(diffuseDir, `diffuse_${FACE_FILE_NAMES[face]}_0.RGBE.PNG`),
+      path.join(diffuseDir, `diffuse_${FACE_FILE_NAMES[face]}_0.RGB9_E5.PNG`),
       result.diffuseSize,
       result.diffuseSize,
       Buffer.from(result.diffuse[face], 'base64')
@@ -208,21 +205,12 @@ try {
     const s = Math.max(1, result.cubeSize >> level);
     for (let face = 0; face < 6; face++) {
       writeRgbaPng(
-        path.join(specularDir, `specular_${FACE_FILE_NAMES[face]}_${level}.RGBE.PNG`),
+        path.join(specularDir, `specular_${FACE_FILE_NAMES[face]}_${level}.RGB9_E5.PNG`),
         s,
         s,
-        Buffer.from(result.specularRgbe[level][face], 'base64')
+        Buffer.from(result.specular[level][face], 'base64')
       );
       fileCount++;
-      if (writeRgb9e5) {
-        writeRgbaPng(
-          path.join(specularDir, `specular_${FACE_FILE_NAMES[face]}_${level}.RGB9_E5.PNG`),
-          s,
-          s,
-          Buffer.from(result.specularRgb9e5[level][face], 'base64')
-        );
-        fileCount++;
-      }
     }
   }
   console.log(
