@@ -83,7 +83,7 @@ match across the face edges, but the interpolation basis changes. It is stronges
 website's diffuse map is baked at 1024px, which shrinks the C1 crease below visibility; the bundled 256px maps can
 be re-baked at the same resolution if needed.
 
-### RGBE filtering and specular Mach bands
+### RGB9_E5 specular maps
 
 A packed RGBE cubemap is bilinearly filtered as RGBA8 bytes, including the shared exponent, and only then decoded
 in the shader. Filtering the exponent is not linear in radiance, so a smooth prefiltered reflection shows the RGBE
@@ -91,11 +91,16 @@ quantization as broad Mach bands in the shading. A dither applied after the deco
 that quantizes the same values to RGBE but uploads the decoded floats is smooth, while the RGBA8 RGBE texture
 bands.
 
-`CubeTexture.loadFromUrl` accepts `decodeRgbeToFloat: true`: on WebGL2 with `OES_texture_float_linear` it decodes
-each RGBE face to RGB32F at load time and reports the texture as `HDR_LINEAR`, so the shader skips the RGBE decode
-and the hardware filtering is linear in radiance. The PBR orbs demo enables it for the specular map only, to limit
-the extra texture memory (about 25 MB for the 512px, 10-level chain); devices without the extension keep the RGBE
-path.
+`HdriFormat.RGB9_E5_PNG` selects an RGB9_E5 PNG cubemap. The loader reads the hdrpng.js packed word from each face
+(the word is stored as four RGBA8 bytes), repacks it to the native `UNSIGNED_INT_5_9_9_9_REV` layout and uploads a
+native RGB9_E5 cube texture. RGB9_E5 uses 4 bytes per texel (the same as RGBA8) and the hardware converts the
+shared-exponent values before filtering, so the filtering is linear in radiance and the bands disappear without
+the memory cost of a float cubemap. The PBR orbs demo uses RGB9_E5 for the specular map; the diffuse and
+environment maps stay RGBE to limit texture memory. The RGB9_E5 PNGs are generated from the re-baked specular
+maps.
+
+`CubeTexture.loadFromUrl({ decodeRgbeToFloat: true })` remains available as a higher-precision alternative on
+WebGL2 with `OES_texture_float_linear`, at the cost of 12 bytes per texel.
 
 ## Alternatives
 

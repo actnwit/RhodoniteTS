@@ -362,7 +362,7 @@ export interface ICGAPIResourceRepository {
    * @param hdriFormat - HDRI format specification for high dynamic range textures
    * @param decodeRgbeToFloat - Decode RGBE images to a linearly filterable float texture (WebGL2 with
    *   OES_texture_float_linear only). The texture's hdriFormat is changed to HDR_LINEAR by the caller.
-   * @returns Promise resolving to a tuple of [texture handle, sampler, width, height, isDecodedToFloat]
+   * @returns Promise resolving to a tuple of [texture handle, sampler, width, height, isDecodedToLinear]
    */
   createCubeTextureFromFiles(
     engine: Engine,

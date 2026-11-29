@@ -110,7 +110,7 @@ export class CubeTexture extends AbstractTexture implements Disposable {
     this.hdriFormat = hdriFormat;
 
     const cgApiResourceRepository = this.__engine.cgApiResourceRepository;
-    const [cubeTextureUid, sampler, width, height, isDecodedToFloat] =
+    const [cubeTextureUid, sampler, width, height, isDecodedToLinear] =
       await cgApiResourceRepository.createCubeTextureFromFiles(
         this.__engine,
         baseUrl,
@@ -119,8 +119,8 @@ export class CubeTexture extends AbstractTexture implements Disposable {
         hdriFormat,
         decodeRgbeToFloat
       );
-    // The decoded float texture holds linear radiance, so the shader must not apply the RGBE decode again.
-    if (isDecodedToFloat) {
+    // The decoded texture holds linear radiance, so the shader must not apply the RGBE decode again.
+    if (isDecodedToLinear) {
       this.hdriFormat = HdriFormat.HDR_LINEAR;
     }
     this.__setTextureResourceUid(cubeTextureUid, this.uniqueName);
