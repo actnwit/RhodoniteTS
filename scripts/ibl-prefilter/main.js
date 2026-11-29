@@ -15,6 +15,7 @@ const CUBE_SIZE = Number(params.get('cubeSize') ?? 512);
 const DIFFUSE_SIZE = Number(params.get('diffuseSize') ?? 256);
 const SAMPLE_COUNT = Number(params.get('sampleCount') ?? 1024);
 const SKIP_MIPS = Number(params.get('skipMips') ?? 4);
+const BAKE_SHEEN = params.get('sheen') !== '0';
 const FULL_MIP_LEVELS = Math.floor(Math.log2(CUBE_SIZE)) + 1;
 const MAPPED_MIP_LEVELS = Math.max(1, FULL_MIP_LEVELS - SKIP_MIPS);
 const BAKED_MIP_LEVELS = Math.min(FULL_MIP_LEVELS, MAPPED_MIP_LEVELS + 1);
@@ -261,7 +262,56 @@ async function bake() {
     specular.push(faces);
   }
 
-  // 4. Diffuse irradiance (Lambertian).
+  // 4. Sheen: the runtime samples this with the sheen roughness over the full chain (Charlie distribution).
+  let sheen = null;
+  if (BAKE_SHEEN) {
+    const sheenMaterial = Rn.MaterialHelper.createPrefilterIBLMaterial(engine);
+    sheenMaterial.setParameter('cubeMapFaceId', 0);
+    sheenMaterial.setParameter('distributionType', 2);
+    sheenMaterial.setParameter('sampleCount', SAMPLE_COUNT);
+    const sheenExpression = new Rn.Expression();
+    const [sheenFramebuffer, sheenCube] = Rn.RenderableHelper.createFrameBufferCubeMap(engine, {
+      width: CUBE_SIZE,
+      height: CUBE_SIZE,
+      textureFormat: Rn.TextureFormat.RGBA32F,
+    });
+    const sheenPass = Rn.RenderPassHelper.createScreenDrawRenderPassWithBaseColorTexture(
+      engine,
+      sheenMaterial,
+      environmentCube,
+      sampler
+    );
+    sheenPass.toClearColorBuffer = false;
+    sheenPass.toClearDepthBuffer = false;
+    sheenPass.isDepthTest = false;
+    sheenPass.setFramebuffer(sheenFramebuffer);
+    sheenExpression.addRenderPasses([sheenPass]);
+    for (let level = 0; level < FULL_MIP_LEVELS; level++) {
+      const roughness = FULL_MIP_LEVELS > 1 ? level / (FULL_MIP_LEVELS - 1) : 0;
+      sheenMaterial.setParameter('roughness', roughness);
+      const s = Math.max(1, CUBE_SIZE >> level);
+      for (let face = 0; face < 6; face++) {
+        sheenMaterial.setParameter('cubeMapFaceId', face);
+        sheenFramebuffer.setColorAttachmentCubeAt(0, face, level, sheenCube);
+        sheenPass.setViewport(Rn.Vector4.fromCopy4(0, 0, s, s));
+        engine.process([sheenExpression]);
+      }
+    }
+    sheenCube.setIsTextureReady();
+
+    const sheenTexture = engine.webglResourceRepository.getWebGLResource(sheenCube._textureResourceUid);
+    sheen = [];
+    for (let level = 0; level < FULL_MIP_LEVELS; level++) {
+      const s = Math.max(1, CUBE_SIZE >> level);
+      const faces = [];
+      for (let face = 0; face < 6; face++) {
+        faces.push(toBase64(encodeRgb9E5Face(readCubeFace(sheenTexture, level, face, CUBE_SIZE), s)));
+      }
+      sheen.push(faces);
+    }
+  }
+
+  // 5. Diffuse irradiance (Lambertian).
   const diffuseMaterial = Rn.MaterialHelper.createPrefilterIBLMaterial(engine);
   diffuseMaterial.setParameter('cubeMapFaceId', 0);
   diffuseMaterial.setParameter('distributionType', 0);
@@ -307,6 +357,7 @@ async function bake() {
     environment: environmentFaces,
     diffuse: diffuseFaces,
     specular,
+    sheen,
   };
 }
 

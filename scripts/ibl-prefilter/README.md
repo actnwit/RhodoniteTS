@@ -5,6 +5,7 @@ Generates Rhodonite IBL cubemaps from an equirectangular HDR file:
 - `environment/` — the panorama converted to a cubemap (used for the background)
 - `diffuse/` — the Lambertian irradiance cubemap
 - `specular/` — the prefiltered specular mip chain (GGX)
+- `sheen/` — the Charlie-prefiltered sheen mip chain (full chain)
 
 The prefilter uses the engine's shaders in headless Chrome, so the result matches what the runtime samples.
 All maps are written as RGB9_E5 PNGs. `HdriFormat.RGB9_E5_PNG` loads them as native `RGB9_E5` /
@@ -23,10 +24,11 @@ pnpm prefilter-ibl --input path/to/equirect.hdr --output path/to/ibl
 Options:
 
 ```text
---cube-size <n>      Environment and specular cubemap size (default 512)
+--cube-size <n>      Environment, specular and sheen cubemap size (default 512)
 --diffuse-size <n>   Diffuse irradiance cubemap size (default 256)
---sample-count <n>   Specular prefilter sample count (default 1024)
+--sample-count <n>   Prefilter sample count for specular/sheen (default 1024; diffuse uses at least 1024)
 --skip-mips <n>      Specular levels skipped at the bottom (default 4)
+--no-sheen           Do not write the sheen cubemap
 ```
 
 Example with the Wooden Lounge 2K HDR:
@@ -46,10 +48,11 @@ the input HDR into this directory only while it runs and deletes it on exit.
 ```
 environment/environment_<face>_0.RGB9_E5.PNG
 diffuse/diffuse_<face>_0.RGB9_E5.PNG
+sheen/sheen_<face>_<level>.RGB9_E5.PNG
 specular/specular_<face>_<level>.RGB9_E5.PNG
 ```
 
-`<face>` is `posx`, `negx`, `posy`, `negy`, `posz`, `negz`. Load all three with `isNamePosNeg: true` and
+`<face>` is `posx`, `negx`, `posy`, `negy`, `posz`, `negz`. Load them with `isNamePosNeg: true` and
 `hdriFormat: HdriFormat.RGB9_E5_PNG`.
 
 ## Specular mip mapping
@@ -76,6 +79,26 @@ const specular = await CubeTexture.loadFromUrl(engine, {
 The default is 4. The environment and diffuse maps use the same `RGB9_E5_PNG` format (without
 `iblMipLevelSkip`).
 
+## Sheen mip mapping
+
+The sheen cubemap uses the engine's Charlie prefilter (`distributionType = 2`) and maps roughness 0..1 over the
+full mip chain (`roughness = level / (levelCount - 1)`), matching `sheenIBL` in
+`src/webgl/shaderity_shaders/common/iblDefinition.glsl` and the WGSL version. It does not use the specular mip
+skip. Load it with the same level count as the specular map:
+
+```typescript
+const sheen = await CubeTexture.loadFromUrl(engine, {
+  baseUrl: '.../sheen/sheen',
+  mipmapLevelNumber: 10,
+  isNamePosNeg: true,
+  hdriFormat: HdriFormat.RGB9_E5_PNG,
+});
+
+meshRendererComponent.setIBLCubeMap(diffuse, specular, sheen);
+```
+
+Use `--no-sheen` if the scene has no sheen materials.
+
 ## Notes
 
 - Input must be a Radiance `.hdr` equirectangular panorama.
@@ -85,4 +108,5 @@ The default is 4. The environment and diffuse maps use the same `RGB9_E5_PNG` fo
   clamps at 32768 per channel). Use a wider-range format if the source has extremely bright pixels.
 - `--diffuse-size 1024` reduces the cubemap C1 crease on very smooth gradients; the default 256 keeps the
   download small.
+- The sheen bake uses the same cube size as the specular chain and adds `6 * levelCount` files.
 - The worker page can be opened manually at `/scripts/ibl-prefilter/index.html` for debugging.

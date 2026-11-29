@@ -7,6 +7,7 @@
 // Output (one directory per texture, face names posx/negx/posy/negy/posz/negz):
 //   environment/environment_<face>_0.RGB9_E5.PNG
 //   diffuse/diffuse_<face>_0.RGB9_E5.PNG
+//   sheen/sheen_<face>_<level>.RGB9_E5.PNG
 //   specular/specular_<face>_<level>.RGB9_E5.PNG
 //
 // Usage:
@@ -37,6 +38,7 @@ const { values } = parseArgs({
     'diffuse-size': { type: 'string', default: '256' },
     'sample-count': { type: 'string', default: '1024' },
     'skip-mips': { type: 'string', default: '4' },
+    'no-sheen': { type: 'boolean', default: false },
     help: { type: 'boolean', short: 'h', default: false },
   },
 });
@@ -45,10 +47,11 @@ if (values.help) {
   console.log(`Usage: node scripts/prefilter-ibl.mjs --input <equirect.hdr> --output <dir> [options]
 
 Options:
-  --cube-size <n>      Environment and specular cubemap size (default 512)
+  --cube-size <n>      Environment, specular and sheen cubemap size (default 512)
   --diffuse-size <n>   Diffuse irradiance cubemap size (default 256)
-  --sample-count <n>   Specular prefilter sample count (default 1024)
+  --sample-count <n>   Prefilter sample count for specular/sheen (default 1024; diffuse uses at least 1024)
   --skip-mips <n>      Specular levels skipped at the bottom (default 4; must match the loader's iblMipLevelSkip)
+  --no-sheen           Do not write the sheen cubemap
 `);
   process.exit(0);
 }
@@ -72,6 +75,7 @@ const cubeSize = Number(values['cube-size']);
 const diffuseSize = Number(values['diffuse-size']);
 const sampleCount = Number(values['sample-count']);
 const skipMips = Number(values['skip-mips']);
+const bakeSheen = !values['no-sheen'];
 if (![cubeSize, diffuseSize, sampleCount, skipMips].every(Number.isFinite) || cubeSize < 1 || diffuseSize < 1) {
   console.error('Invalid numeric option.');
   process.exit(1);
@@ -168,6 +172,7 @@ try {
     diffuseSize: String(diffuseSize),
     sampleCount: String(sampleCount),
     skipMips: String(skipMips),
+    sheen: bakeSheen ? '1' : '0',
   });
   await page.goto(`http://localhost:8082/scripts/ibl-prefilter/index.html?${query.toString()}`, {
     waitUntil: 'networkidle0',
@@ -181,9 +186,13 @@ try {
   const environmentDir = path.join(output, 'environment');
   const diffuseDir = path.join(output, 'diffuse');
   const specularDir = path.join(output, 'specular');
+  const sheenDir = path.join(output, 'sheen');
   fs.mkdirSync(environmentDir, { recursive: true });
   fs.mkdirSync(diffuseDir, { recursive: true });
   fs.mkdirSync(specularDir, { recursive: true });
+  if (bakeSheen) {
+    fs.mkdirSync(sheenDir, { recursive: true });
+  }
 
   for (let face = 0; face < 6; face++) {
     writeRgbaPng(
@@ -213,9 +222,25 @@ try {
       fileCount++;
     }
   }
+  if (result.sheen != null) {
+    for (let level = 0; level < result.fullMipLevels; level++) {
+      const s = Math.max(1, result.cubeSize >> level);
+      for (let face = 0; face < 6; face++) {
+        writeRgbaPng(
+          path.join(sheenDir, `sheen_${FACE_FILE_NAMES[face]}_${level}.RGB9_E5.PNG`),
+          s,
+          s,
+          Buffer.from(result.sheen[level][face], 'base64')
+        );
+        fileCount++;
+      }
+    }
+  }
+
   console.log(
     `done: ${fileCount} files in ${output} (cube ${result.cubeSize}, diffuse ${result.diffuseSize}, ` +
-      `specular levels 0..${result.fullMipLevels - 1}, roughness mapped to 0..${result.mappedMipLevels - 1})`
+      `specular levels 0..${result.fullMipLevels - 1}, roughness mapped to 0..${result.mappedMipLevels - 1}` +
+      `${result.sheen != null ? ', sheen levels 0..' + (result.fullMipLevels - 1) : ''})`
   );
   if (result.mappedMipLevels > 1) {
     console.log(
