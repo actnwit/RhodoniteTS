@@ -84,7 +84,13 @@ The default is 4. The environment and diffuse maps use the same `RGB9_E5_PNG` fo
 The sheen cubemap uses the engine's Charlie prefilter (`distributionType = 2`) and maps roughness 0..1 over the
 full mip chain (`roughness = level / (levelCount - 1)`), matching `sheenIBL` in
 `src/webgl/shaderity_shaders/common/iblDefinition.glsl` and the WGSL version. It does not use the specular mip
-skip. Load it with the same level count as the specular map:
+skip.
+
+The runtime samples the sheen cube only for materials compiled with sheen (for example `KHR_materials_sheen`)
+when the mesh renderer has a sheen cube map; otherwise it deliberately falls back to the specular cube. The
+shader decodes the sheen cube with the **specular** HDRI format and uses the **specular** mip count for its LOD,
+so load the sheen cube with the same `hdriFormat` and `mipmapLevelNumber` as the specular cube. This tool writes
+both as RGB9_E5 with the same full chain. Load it with the same level count as the specular map:
 
 ```typescript
 const sheen = await CubeTexture.loadFromUrl(engine, {
