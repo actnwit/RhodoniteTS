@@ -2640,9 +2640,22 @@ export class WebGLResourceRepository extends CGAPIResourceRepository implements 
     baseUri: string,
     mipLevelCount: Count,
     isNamePosNeg: boolean,
-    hdriFormat: HdriFormatEnum
+    hdriFormat: HdriFormatEnum,
+    decodeRgbeToFloat = false
   ) {
     const gl = this.__glw!.getRawContext();
+    const gl2 = this.__glw!.getRawContextAsWebGL2();
+    // Packed RGBE textures are filtered as RGBA8 bytes (including the exponent) by the GPU, which
+    // turns the quantization into visible banding on smooth reflections. Decoding the RGBE values
+    // to a float texture at load time makes the filtering linear in radiance.
+    const canDecodeRgbeToFloat =
+      decodeRgbeToFloat && hdriFormat === HdriFormat.RGBE_PNG && this.__glw!.webgl2ExtTFL != null;
+    let decodeTexture: WebGLTexture | null = null;
+    let decodeFramebuffer: WebGLFramebuffer | null = null;
+    if (canDecodeRgbeToFloat) {
+      decodeTexture = gl2.createTexture();
+      decodeFramebuffer = gl2.createFramebuffer();
+    }
 
     const imageArgs: Array<{
       posX: DirectTextureData;
@@ -2738,24 +2751,27 @@ export class WebGLResourceRepository extends CGAPIResourceRepository implements 
         negZ?: DirectTextureData;
       } = {};
       for (const image of images!) {
+        const data: DirectTextureData = canDecodeRgbeToFloat
+          ? this.__decodeRgbeImageToFloat(gl2, image, decodeTexture!, decodeFramebuffer!)
+          : image;
         switch ((image as any).side) {
           case gl.TEXTURE_CUBE_MAP_POSITIVE_X:
-            imageObj.posX = image;
+            imageObj.posX = data;
             break;
           case gl.TEXTURE_CUBE_MAP_POSITIVE_Y:
-            imageObj.posY = image;
+            imageObj.posY = data;
             break;
           case gl.TEXTURE_CUBE_MAP_POSITIVE_Z:
-            imageObj.posZ = image;
+            imageObj.posZ = data;
             break;
           case gl.TEXTURE_CUBE_MAP_NEGATIVE_X:
-            imageObj.negX = image;
+            imageObj.negX = data;
             break;
           case gl.TEXTURE_CUBE_MAP_NEGATIVE_Y:
-            imageObj.negY = image;
+            imageObj.negY = data;
             break;
           case gl.TEXTURE_CUBE_MAP_NEGATIVE_Z:
-            imageObj.negZ = image;
+            imageObj.negZ = data;
             break;
         }
         if (i === 0) {
@@ -2776,7 +2792,50 @@ export class WebGLResourceRepository extends CGAPIResourceRepository implements 
     }
 
     const [resourceHandle, sampler] = this.createCubeTexture(engine, mipLevelCount, imageArgs, width, height);
-    return [resourceHandle, sampler, width, height] as [number, Sampler, number, number];
+    if (decodeTexture != null) {
+      gl2.deleteTexture(decodeTexture);
+    }
+    if (decodeFramebuffer != null) {
+      gl2.deleteFramebuffer(decodeFramebuffer);
+    }
+    return [resourceHandle, sampler, width, height, canDecodeRgbeToFloat] as [number, Sampler, number, number, boolean];
+  }
+
+  /**
+   * Reads back an RGBE PNG image and decodes it to linear float radiance.
+   * The image is uploaded to a scratch 2D texture and read with readPixels so that the exponent
+   * (alpha) channel is not premultiplied or color-managed by a 2D canvas.
+   */
+  private __decodeRgbeImageToFloat(
+    gl2: WebGL2RenderingContext,
+    image: HTMLImageElement,
+    texture: WebGLTexture,
+    framebuffer: WebGLFramebuffer
+  ): DirectTextureData {
+    const width = image.width;
+    const height = image.height;
+    gl2.bindTexture(gl2.TEXTURE_2D, texture);
+    gl2.texImage2D(gl2.TEXTURE_2D, 0, gl2.RGBA, width, height, 0, gl2.RGBA, gl2.UNSIGNED_BYTE, image);
+    gl2.bindFramebuffer(gl2.FRAMEBUFFER, framebuffer);
+    gl2.framebufferTexture2D(gl2.FRAMEBUFFER, gl2.COLOR_ATTACHMENT0, gl2.TEXTURE_2D, texture, 0);
+    const bytes = new Uint8Array(width * height * 4);
+    gl2.readPixels(0, 0, width, height, gl2.RGBA, gl2.UNSIGNED_BYTE, bytes);
+    gl2.bindFramebuffer(gl2.FRAMEBUFFER, null);
+    gl2.bindTexture(gl2.TEXTURE_2D, null);
+
+    const dataFloat = new Float32Array(width * height * 3);
+    for (let i = 0; i < width * height; i++) {
+      const scale = 2 ** (bytes[i * 4 + 3] - 128) / 255;
+      dataFloat[i * 3] = bytes[i * 4] * scale;
+      dataFloat[i * 3 + 1] = bytes[i * 4 + 1] * scale;
+      dataFloat[i * 3 + 2] = bytes[i * 4 + 2] * scale;
+    }
+    return {
+      hdriFormat: HdriFormat.HDR_LINEAR,
+      width,
+      height,
+      dataFloat,
+    } as unknown as DirectTextureData;
   }
 
   createCubeTextureFromBasis(

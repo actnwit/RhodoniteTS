@@ -83,6 +83,20 @@ match across the face edges, but the interpolation basis changes. It is stronges
 website's diffuse map is baked at 1024px, which shrinks the C1 crease below visibility; the bundled 256px maps can
 be re-baked at the same resolution if needed.
 
+### RGBE filtering and specular Mach bands
+
+A packed RGBE cubemap is bilinearly filtered as RGBA8 bytes, including the shared exponent, and only then decoded
+in the shader. Filtering the exponent is not linear in radiance, so a smooth prefiltered reflection shows the RGBE
+quantization as broad Mach bands in the shading. A dither applied after the decode does not remove them; a test
+that quantizes the same values to RGBE but uploads the decoded floats is smooth, while the RGBA8 RGBE texture
+bands.
+
+`CubeTexture.loadFromUrl` accepts `decodeRgbeToFloat: true`: on WebGL2 with `OES_texture_float_linear` it decodes
+each RGBE face to RGB32F at load time and reports the texture as `HDR_LINEAR`, so the shader skips the RGBE decode
+and the hardware filtering is linear in radiance. The PBR orbs demo enables it for the specular map only, to limit
+the extra texture memory (about 25 MB for the 512px, 10-level chain); devices without the extension keep the RGBE
+path.
+
 ## Alternatives
 
 * Allocate the render target with `mipLevelCount - 4` instead of keeping the full chain. This saves memory, but it

@@ -3031,7 +3031,8 @@ export class WebGpuResourceRepository extends CGAPIResourceRepository implements
     baseUri: string,
     mipLevelCount: Count,
     isNamePosNeg: boolean,
-    hdriFormat: HdriFormatEnum
+    hdriFormat: HdriFormatEnum,
+    _decodeRgbeToFloat = false
   ) {
     const imageArgs: Array<{
       posX: DirectTextureData;
@@ -3175,7 +3176,7 @@ export class WebGpuResourceRepository extends CGAPIResourceRepository implements
       );
     }
     const [resourceHandle, sampler] = this.createCubeTexture(engine, mipLevelCount, imageArgs, width, height);
-    return [resourceHandle, sampler, width, height] as [number, Sampler, number, number];
+    return [resourceHandle, sampler, width, height, false] as [number, Sampler, number, number, boolean];
   }
 
   /**
