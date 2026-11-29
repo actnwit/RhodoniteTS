@@ -78,12 +78,10 @@ prefilter (256px faces, 2048 samples). The website's Wooden Lounge diffuse map w
 2K equirectangular HDR with the same prefilter, together with its environment and specular maps. The
 `shanghai_bund` `.jpg` variants are still the old bake, for the same tone-mapping reason as its specular maps.
 
-### Output dithering
-
-The remaining fine concentric rings on the smooth high-roughness spheres are 8-bit gradient banding, not a
-cubemap artifact. The PBR single shader has an opt-in `RN_OUTPUT_DITHER` define that adds a half-LSB noise to the
-final sRGB output; the PBR orbs demo enables it with `material.addShaderDefine('RN_OUTPUT_DITHER')`. It is off by
-default, so HDR render targets and the other samples are unaffected.
+The remaining faint crease at a face boundary is the C1 discontinuity of bilinear cubemap filtering: the values
+match across the face edges, but the interpolation basis changes. It is strongest on very smooth gradients. The
+website's diffuse map is baked at 1024px, which shrinks the C1 crease below visibility; the bundled 256px maps can
+be re-baked at the same resolution if needed.
 
 ## Alternatives
 
