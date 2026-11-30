@@ -47,6 +47,8 @@ export declare class LightComponent extends Component {
     private __lastRangeScale;
     /** The number of changes of all light components, per engine. */
     private static __updateCountMap;
+    /** The camera component SID and update count last applied to the light gizmos, per engine. */
+    private static __lastGizmoCameraStateMap;
     /**
      * Creates a new LightComponent instance.
      *
@@ -331,6 +333,18 @@ export declare class LightComponent extends Component {
     static common_$logic({ engine }: {
         engine: Engine;
     }): void;
+    /**
+     * Re-applies the screen-space scale of the light gizmos after the camera has been updated.
+     *
+     * The light gizmos keep a constant on-screen size, so they have to be rescaled whenever the
+     * camera changes. LightComponent (TID 7) is processed before CameraComponent (TID 9) in the
+     * Logic stage, so this is called by the Engine right after the Logic stage has finished,
+     * which also covers frames in which the Engine skips the Logic stage entirely.
+     *
+     * @param engine - The engine whose current camera may have changed
+     * @internal
+     */
+    static _updateLightGizmosByCameraChange(engine: Engine): void;
     /**
      * Updates the light component's state and uploads data to the GPU.
      * This method calculates the light direction, position, and properties,

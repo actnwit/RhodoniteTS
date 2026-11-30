@@ -4,7 +4,7 @@ import { nullishToEmptyArray } from "../misc/MiscUtil.js";
 var EventPubSub = class {
   constructor() {
     /** Map storing event types and their corresponding subscriber arrays */
-    this.HB = /* @__PURE__ */ new Map();
+    this.IB = /* @__PURE__ */ new Map();
   }
   /**
    * Subscribe to an event type with a handler function
@@ -21,10 +21,10 @@ var EventPubSub = class {
    * ```
    */
   subscribe(type, handler) {
-    let subscribers = this.HB.get(type);
+    let subscribers = this.IB.get(type);
     if (Is.not.exist(subscribers)) {
-      this.HB.set(type, []);
-      subscribers = this.HB.get(type);
+      this.IB.set(type, []);
+      subscribers = this.IB.get(type);
     }
     return subscribers.push(handler) - 1;
   }
@@ -41,7 +41,7 @@ var EventPubSub = class {
    * ```
    */
   unsubscribe(type, index) {
-    const subscribers = this.HB.get(type);
+    const subscribers = this.IB.get(type);
     if (subscribers == null) {
       return;
     }
@@ -58,7 +58,7 @@ var EventPubSub = class {
    * ```
    */
   unsubscribeAll(type) {
-    this.HB.delete(type);
+    this.IB.delete(type);
   }
   /**
    * Publish an event asynchronously to all subscribers
@@ -79,7 +79,7 @@ var EventPubSub = class {
    */
   publishAsync(type, event) {
     let count = 0;
-    const subscribers = nullishToEmptyArray(this.HB.get(type));
+    const subscribers = nullishToEmptyArray(this.IB.get(type));
     for (const sub of subscribers) {
       setTimeout(sub.bind(this, event), 0);
       count++;
@@ -104,7 +104,7 @@ var EventPubSub = class {
    */
   publishSync(type, event) {
     let count = 0;
-    const subscribers = nullishToEmptyArray(this.HB.get(type));
+    const subscribers = nullishToEmptyArray(this.IB.get(type));
     for (const sub of subscribers) {
       sub(event);
       count++;

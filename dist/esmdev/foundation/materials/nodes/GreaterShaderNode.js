@@ -22,17 +22,17 @@ var GreaterShaderNode = class extends AbstractShaderNode {
     super("greater", {
       codeGLSL: GreaterShaderityObject.code
     });
-    this.Ir.push({
+    this.Jr.push({
       compositionType,
       componentType,
       name: "lhs"
     });
-    this.Ir.push({
+    this.Jr.push({
       compositionType,
       componentType: ComponentType.Float,
       name: "rhs"
     });
-    this.Lr.push({
+    this.Mr.push({
       compositionType: CompositionType.Scalar,
       componentType: ComponentType.Bool,
       name: "outValue"

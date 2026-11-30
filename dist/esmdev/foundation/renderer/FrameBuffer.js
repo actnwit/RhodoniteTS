@@ -9,11 +9,11 @@ import { CGAPIResourceRepository } from "./CGAPIResourceRepository.js";
 var FrameBuffer = class extends RnObject {
   constructor(engine) {
     super();
-    this.yx = [];
+    this.zx = [];
     this.cgApiResourceUid = CGAPIResourceRepository.InvalidCGAPIResourceUid;
     this.width = 0;
     this.height = 0;
-    this.Ax = /* @__PURE__ */ new Map();
+    this.Bx = /* @__PURE__ */ new Map();
     this.c = engine;
   }
   /**
@@ -21,35 +21,35 @@ var FrameBuffer = class extends RnObject {
    * @returns Array of render buffer target enums for color attachments
    */
   get colorAttachmentsRenderBufferTargets() {
-    return Array.from(this.Ax.keys());
+    return Array.from(this.Bx.keys());
   }
   /**
    * Gets all color attachments as an array of renderable objects.
    * @returns Array of color attachment renderables
    */
   get colorAttachments() {
-    return this.yx;
+    return this.zx;
   }
   /**
    * Gets the depth attachment if one is set.
    * @returns The depth attachment renderable or undefined
    */
   get depthAttachment() {
-    return this.zx;
+    return this.Ax;
   }
   /**
    * Gets the stencil attachment if one is set.
    * @returns The stencil attachment renderable or undefined
    */
   get stencilAttachment() {
-    return this.Bx;
+    return this.Cx;
   }
   /**
    * Gets the depth-stencil attachment if one is set.
    * @returns The depth-stencil attachment renderable or undefined
    */
   get depthStencilAttachment() {
-    return this.Cx;
+    return this.Dx;
   }
   /**
    * Gets the render target texture attached to the specified color attachment index.
@@ -57,18 +57,18 @@ var FrameBuffer = class extends RnObject {
    * @returns The render target texture or undefined if not found or not a render target texture
    */
   getColorAttachedRenderTargetTexture(index) {
-    if (this.yx[index] == null || !(this.yx[index] instanceof RenderTargetTexture || this.yx[index] instanceof RenderTargetTexture2DArray || this.yx[index] instanceof RenderTargetTextureCube)) {
+    if (this.zx[index] == null || !(this.zx[index] instanceof RenderTargetTexture || this.zx[index] instanceof RenderTargetTexture2DArray || this.zx[index] instanceof RenderTargetTextureCube)) {
       return void 0;
     }
-    return this.yx[index];
+    return this.zx[index];
   }
   /**
    * Gets the render target texture attached as the depth attachment.
    * @returns The depth render target texture or undefined if not found or not a render target texture
    */
   getDepthAttachedRenderTargetTexture() {
-    if (this.zx instanceof RenderTargetTexture || this.zx instanceof RenderTargetTexture2DArray || this.zx instanceof RenderTargetTextureCube) {
-      return this.zx;
+    if (this.Ax instanceof RenderTargetTexture || this.Ax instanceof RenderTargetTexture2DArray || this.Ax instanceof RenderTargetTextureCube) {
+      return this.Ax;
     }
     return void 0;
   }
@@ -102,10 +102,10 @@ var FrameBuffer = class extends RnObject {
     if (renderable.width !== this.width || renderable.height !== this.height) {
       return false;
     }
-    this.yx[index] = renderable;
+    this.zx[index] = renderable;
     const cgApiResourceRepository = this.c.cgApiResourceRepository;
     cgApiResourceRepository.attachColorBufferToFrameBufferObject(this, index, renderable);
-    this.Ax.set(RenderBufferTarget.from(index), renderable);
+    this.Bx.set(RenderBufferTarget.from(index), renderable);
     return true;
   }
   /**
@@ -120,7 +120,7 @@ var FrameBuffer = class extends RnObject {
     if (renderable.width !== this.width || renderable.height !== this.height) {
       return false;
     }
-    this.yx[index] = renderable;
+    this.zx[index] = renderable;
     const cgApiResourceRepository = this.c.cgApiResourceRepository;
     if (this.c.engineState.currentProcessApproach === ProcessApproach.WebGPU) {
       if (renderable instanceof RenderTargetTexture2DArray) {
@@ -129,7 +129,7 @@ var FrameBuffer = class extends RnObject {
     } else {
       cgApiResourceRepository.attachColorBufferLayerToFrameBufferObject(this, index, renderable, layerIndex, mipLevel);
     }
-    this.Ax.set(RenderBufferTarget.from(index), renderable);
+    this.Bx.set(RenderBufferTarget.from(index), renderable);
     return true;
   }
   /**
@@ -144,7 +144,7 @@ var FrameBuffer = class extends RnObject {
     if (renderable.width !== this.width || renderable.height !== this.height) {
       return false;
     }
-    this.yx[attachmentIndex] = renderable;
+    this.zx[attachmentIndex] = renderable;
     const cgApiResourceRepository = this.c.cgApiResourceRepository;
     cgApiResourceRepository.attachColorBufferCubeToFrameBufferObject(
       this,
@@ -154,7 +154,7 @@ var FrameBuffer = class extends RnObject {
       renderable
     );
     renderable.createCubeTextureViewAsRenderTarget(faceIndex, mipLevel);
-    this.Ax.set(RenderBufferTarget.from(attachmentIndex), renderable);
+    this.Bx.set(RenderBufferTarget.from(attachmentIndex), renderable);
     return true;
   }
   /**
@@ -166,7 +166,7 @@ var FrameBuffer = class extends RnObject {
     if (renderable.width !== this.width || renderable.height !== this.height) {
       return false;
     }
-    this.zx = renderable;
+    this.Ax = renderable;
     const cgApiResourceRepository = this.c.cgApiResourceRepository;
     cgApiResourceRepository.attachDepthBufferToFrameBufferObject(this, renderable);
     return true;
@@ -180,7 +180,7 @@ var FrameBuffer = class extends RnObject {
     if (renderable.width !== this.width || renderable.height !== this.height) {
       return false;
     }
-    this.Bx = renderable;
+    this.Cx = renderable;
     const cgApiResourceRepository = this.c.cgApiResourceRepository;
     cgApiResourceRepository.attachStencilBufferToFrameBufferObject(this, renderable);
     return true;
@@ -194,7 +194,7 @@ var FrameBuffer = class extends RnObject {
     if (renderable.width !== this.width || renderable.height !== this.height) {
       return false;
     }
-    this.Cx = renderable;
+    this.Dx = renderable;
     const cgApiResourceRepository = this.c.cgApiResourceRepository;
     cgApiResourceRepository.attachDepthStencilBufferToFrameBufferObject(this, renderable);
     return true;
@@ -242,20 +242,20 @@ var FrameBuffer = class extends RnObject {
     this.height = 0;
     if (this.depthAttachment) {
       this.depthAttachment.destroy3DAPIResources();
-      this.zx = void 0;
+      this.Ax = void 0;
     }
     if (this.depthStencilAttachment) {
       this.depthStencilAttachment.destroy3DAPIResources();
-      this.Cx = void 0;
+      this.Dx = void 0;
     }
     if (this.stencilAttachment) {
       this.stencilAttachment.destroy3DAPIResources();
-      this.Bx = void 0;
+      this.Cx = void 0;
     }
     for (const colorAttachment of this.colorAttachments) {
       colorAttachment.destroy3DAPIResources();
     }
-    this.Ax = /* @__PURE__ */ new Map();
+    this.Bx = /* @__PURE__ */ new Map();
   }
   /**
    * Finds the index of the specified renderable in the color attachments array.
@@ -263,7 +263,7 @@ var FrameBuffer = class extends RnObject {
    * @returns The index of the renderable in color attachments, or -1 if not found
    */
   whichColorAttachment(renderable) {
-    return this.yx.indexOf(renderable);
+    return this.zx.indexOf(renderable);
   }
 };
 export {

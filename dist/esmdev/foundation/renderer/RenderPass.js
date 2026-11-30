@@ -13,12 +13,12 @@ var _RenderPass = class _RenderPass extends RnObject {
    */
   constructor(engine) {
     super();
-    this.Zi = [];
-    this.Kx = [];
-    this.Fx = [];
+    this._i = [];
+    this.Lx = [];
     this.Gx = [];
     this.Hx = [];
-    this.Lx = /* @__PURE__ */ new Map();
+    this.Ix = [];
+    this.Mx = /* @__PURE__ */ new Map();
     // Public RenderPass Settings
     /** Whether to clear the color buffer before rendering */
     this.toClearColorBuffer = false;
@@ -92,7 +92,7 @@ var _RenderPass = class _RenderPass extends RnObject {
     this.toRenderEffekseerEffects = false;
     this.c = engine;
     this._dummyPrimitiveForBufferLessRendering = new Primitive(engine);
-    this.Rx = ++_RenderPass.ql;
+    this.Sx = ++_RenderPass.rl;
   }
   /**
    * Sets whether to render opaque primitives in this render pass.
@@ -100,7 +100,7 @@ var _RenderPass = class _RenderPass extends RnObject {
    */
   setToRenderOpaquePrimitives(toRender) {
     this._toRenderOpaquePrimitives = toRender;
-    this.Ox();
+    this.Px();
   }
   /**
    * Sets whether to render blend without Z-write primitives in this render pass.
@@ -108,7 +108,7 @@ var _RenderPass = class _RenderPass extends RnObject {
    */
   setToRenderBlendWithoutZWritePrimitives(toRender) {
     this._toRenderBlendWithoutZWritePrimitives = toRender;
-    this.Ox();
+    this.Px();
   }
   /**
    * Sets whether to render blend with Z-write primitives in this render pass.
@@ -116,7 +116,7 @@ var _RenderPass = class _RenderPass extends RnObject {
    */
   setToRenderBlendWithZWritePrimitives(toRender) {
     this._toRenderBlendWithZWritePrimitives = toRender;
-    this.Ox();
+    this.Px();
   }
   /**
    * Sets whether to render translucent primitives in this render pass.
@@ -124,7 +124,7 @@ var _RenderPass = class _RenderPass extends RnObject {
    */
   setToRenderTranslucentPrimitives(toRender) {
     this._toRenderTranslucentPrimitives = toRender;
-    this.Ox();
+    this.Px();
   }
   /**
    * Checks if this render pass is in buffer-less rendering mode.
@@ -146,7 +146,7 @@ var _RenderPass = class _RenderPass extends RnObject {
   setBufferLessRendering(primitiveMode, drawVertexNumberWithoutEntities, material) {
     this._primitiveModeForBufferLessRendering = primitiveMode;
     this._drawVertexNumberForBufferLessRendering = drawVertexNumberWithoutEntities;
-    this.Pl = material;
+    this.Ql = material;
     this._renderedSomethingBefore = true;
   }
   /**
@@ -159,7 +159,7 @@ var _RenderPass = class _RenderPass extends RnObject {
   setBufferLessFullScreenRendering(material) {
     this._primitiveModeForBufferLessRendering = PrimitiveMode.Triangles;
     this._drawVertexNumberForBufferLessRendering = 3;
-    this.Pl = material;
+    this.Ql = material;
     this._renderedSomethingBefore = true;
   }
   /**
@@ -172,15 +172,15 @@ var _RenderPass = class _RenderPass extends RnObject {
     var _a, _b;
     const renderPass = new _RenderPass(this.c);
     renderPass.tryToSetUniqueName(`${this.uniqueName}_cloned`, true);
-    renderPass.Zi = this.Zi.concat();
-    renderPass.Kx = this.Kx.concat();
-    renderPass.Fx = this.Fx.concat();
+    renderPass._i = this._i.concat();
+    renderPass.Lx = this.Lx.concat();
     renderPass.Gx = this.Gx.concat();
     renderPass.Hx = this.Hx.concat();
-    renderPass.Dx = this.Dx;
-    renderPass.Jx = this.Jx;
+    renderPass.Ix = this.Ix.concat();
     renderPass.Ex = this.Ex;
-    renderPass.Ix = (_a = this.Ix) == null ? void 0 : _a.clone();
+    renderPass.Kx = this.Kx;
+    renderPass.Fx = this.Fx;
+    renderPass.Jx = (_a = this.Jx) == null ? void 0 : _a.clone();
     renderPass.toClearColorBuffer = this.toClearColorBuffer;
     renderPass.toClearDepthBuffer = this.toClearDepthBuffer;
     renderPass.toClearStencilBuffer = this.toClearStencilBuffer;
@@ -189,16 +189,16 @@ var _RenderPass = class _RenderPass extends RnObject {
     renderPass.clearDepth = this.clearDepth;
     renderPass.clearStencil = this.clearStencil;
     renderPass.cameraComponent = this.cameraComponent;
-    renderPass.Pl = this.Pl;
-    renderPass.Lx = new Map(this.Lx);
+    renderPass.Ql = this.Ql;
+    renderPass.Mx = new Map(this.Mx);
     renderPass.isVrRendering = this.isVrRendering;
     renderPass.isOutputForVr = this.isOutputForVr;
     renderPass._toRenderOpaquePrimitives = this._toRenderOpaquePrimitives;
     renderPass._toRenderTranslucentPrimitives = this._toRenderTranslucentPrimitives;
     renderPass._toRenderBlendWithoutZWritePrimitives = this._toRenderBlendWithoutZWritePrimitives;
-    renderPass.Mx = this.Mx;
     renderPass.Nx = this.Nx;
-    renderPass.Px = (_b = this.Px) == null ? void 0 : _b.concat();
+    renderPass.Ox = this.Ox;
+    renderPass.Qx = (_b = this.Qx) == null ? void 0 : _b.concat();
     renderPass._lastOpaqueIndex = this._lastOpaqueIndex;
     renderPass._lastTranslucentIndex = this._lastTranslucentIndex;
     renderPass._lastBlendWithZWriteIndex = this._lastBlendWithZWriteIndex;
@@ -218,7 +218,7 @@ var _RenderPass = class _RenderPass extends RnObject {
    * @param func - The function to call before rendering
    */
   setPreRenderFunction(func) {
-    this.Mx = func;
+    this.Nx = func;
   }
   /**
    * Sets a function to be called after each render operation.
@@ -227,7 +227,7 @@ var _RenderPass = class _RenderPass extends RnObject {
    * @param func - The function to call after rendering
    */
   setPostRenderFunction(func) {
-    this.Nx = func;
+    this.Ox = func;
   }
   /**
    * Executes the pre-render function if one has been set.
@@ -236,8 +236,8 @@ var _RenderPass = class _RenderPass extends RnObject {
    * @internal
    */
   doPreRender() {
-    if (this.Mx != null) {
-      this.Mx();
+    if (this.Nx != null) {
+      this.Nx();
     }
   }
   /**
@@ -247,8 +247,8 @@ var _RenderPass = class _RenderPass extends RnObject {
    * @internal
    */
   doPostRender() {
-    if (this.Nx != null) {
-      this.Nx();
+    if (this.Ox != null) {
+      this.Ox();
     }
   }
   /**
@@ -264,18 +264,18 @@ var _RenderPass = class _RenderPass extends RnObject {
         continue;
       }
       const sceneGraphComponent = entity.getSceneGraph();
-      this.Kx.push(sceneGraphComponent);
+      this.Lx.push(sceneGraphComponent);
       const collectedSgComponents = flattenHierarchy(sceneGraphComponent, false);
       const collectedEntities = collectedSgComponents.map((sg) => sg.entity).filter((e) => e != null);
-      const map = this.Zi.concat(collectedEntities).reduce((map2, entity2) => {
+      const map = this._i.concat(collectedEntities).reduce((map2, entity2) => {
         map2.set(entity2.entityUID, entity2);
         return map2;
       }, /* @__PURE__ */ new Map());
-      this.Zi = Array.from(map.values());
+      this._i = Array.from(map.values());
     }
-    this.Ox();
-    this.Fx = [];
-    this.Ux();
+    this.Px();
+    this.Gx = [];
+    this.Vx();
   }
   /**
    * Recalculates and updates the mesh components collections.
@@ -283,17 +283,17 @@ var _RenderPass = class _RenderPass extends RnObject {
    *
    * @private
    */
-  Ox() {
-    this.Gx = [];
+  Px() {
     this.Hx = [];
-    this.Vx();
+    this.Ix = [];
+    this.Wx();
   }
   /**
    * Gets the list of all entities in this render pass.
    * @returns An array of scene graph entities
    */
   get entities() {
-    return this.Zi;
+    return this._i;
   }
   /**
    * Removes all entities from this render pass and clears related collections.
@@ -307,11 +307,11 @@ var _RenderPass = class _RenderPass extends RnObject {
    * makes `sceneTopLevelGraphComponents` retain the roots of previously cleared entities.
    */
   clearEntities() {
-    this.Gx = [];
     this.Hx = [];
-    this.Fx = [];
-    this.Kx = [];
-    this.Zi = [];
+    this.Ix = [];
+    this.Gx = [];
+    this.Lx = [];
+    this._i = [];
   }
   /**
    * Collects and organizes the top-level scene graph components.
@@ -319,18 +319,18 @@ var _RenderPass = class _RenderPass extends RnObject {
    *
    * @private
    */
-  Ux() {
+  Vx() {
     const goToTopLevel = (sg) => {
       if (sg.parent) {
         goToTopLevel(sg.parent);
       }
       return sg;
     };
-    this.Fx = this.Kx.map((sg) => {
+    this.Gx = this.Lx.map((sg) => {
       return goToTopLevel(sg);
     });
-    const set = new Set(this.Fx);
-    this.Fx = Array.from(set);
+    const set = new Set(this.Gx);
+    this.Gx = Array.from(set);
   }
   /**
    * Collects mesh components from entities and creates optimized collections.
@@ -338,13 +338,13 @@ var _RenderPass = class _RenderPass extends RnObject {
    *
    * @private
    */
-  Vx() {
-    this.Gx = [];
+  Wx() {
     this.Hx = [];
-    for (const entity of this.Zi) {
+    this.Ix = [];
+    for (const entity of this._i) {
       const meshComponent = entity.getComponentByComponentTID(WellKnownComponentTIDs.MeshComponentTID);
       if (meshComponent != null && meshComponent.mesh != null) {
-        this.Gx.push(meshComponent);
+        this.Hx.push(meshComponent);
         if (!this._toRenderOpaquePrimitives && meshComponent.mesh.isExistOpaque()) {
           continue;
         }
@@ -357,7 +357,7 @@ var _RenderPass = class _RenderPass extends RnObject {
         if (!this._toRenderBlendWithoutZWritePrimitives && meshComponent.mesh.isExistBlendWithoutZWrite()) {
           continue;
         }
-        this.Hx.push(meshComponent);
+        this.Ix.push(meshComponent);
       }
     }
   }
@@ -368,7 +368,7 @@ var _RenderPass = class _RenderPass extends RnObject {
    * @returns An array of all mesh components
    */
   get meshComponents() {
-    return this.Gx;
+    return this.Hx;
   }
   /**
    * Gets the optimized mesh components collection for rendering.
@@ -378,7 +378,7 @@ var _RenderPass = class _RenderPass extends RnObject {
    * @internal
    */
   get _optimizedMeshComponents() {
-    return this.Hx;
+    return this.Ix;
   }
   /**
    * Gets all top-level scene graph components in this render pass.
@@ -387,7 +387,7 @@ var _RenderPass = class _RenderPass extends RnObject {
    * @returns An array of top-level scene graph components
    */
   get sceneTopLevelGraphComponents() {
-    return this.Fx;
+    return this.Gx;
   }
   /**
    * Sets the target framebuffer for this render pass.
@@ -397,11 +397,11 @@ var _RenderPass = class _RenderPass extends RnObject {
    * @param framebuffer - The framebuffer to render to, or undefined to render to the default framebuffer
    */
   setFramebuffer(framebuffer) {
-    this.Dx = framebuffer;
+    this.Ex = framebuffer;
     if (framebuffer != null) {
       this.setViewport(Vector4.fromCopyArray([0, 0, framebuffer.width, framebuffer.height]));
     } else {
-      this.Ix = void 0;
+      this.Jx = void 0;
     }
   }
   /**
@@ -411,28 +411,28 @@ var _RenderPass = class _RenderPass extends RnObject {
    * @param indeces - Array of render buffer target enums, or undefined to use default targets
    */
   setRenderTargetColorAttachments(indeces) {
-    this.Px = indeces;
+    this.Qx = indeces;
   }
   /**
    * Gets the current render target color attachments.
    * @returns Array of render buffer target enums, or undefined if using defaults
    */
   getRenderTargetColorAttachments() {
-    return this.Px;
+    return this.Qx;
   }
   /**
    * Gets the current framebuffer assigned to this render pass.
    * @returns The framebuffer, or undefined if rendering to the default framebuffer
    */
   getFramebuffer() {
-    return this.Dx;
+    return this.Ex;
   }
   /**
    * Removes the current framebuffer assignment.
    * After calling this, the render pass will render to the default framebuffer.
    */
   removeFramebuffer() {
-    this.Dx = void 0;
+    this.Ex = void 0;
   }
   /**
    * Sets the viewport for this render pass.
@@ -441,10 +441,10 @@ var _RenderPass = class _RenderPass extends RnObject {
    * @param vec - A Vector4 containing (x, y, width, height) of the viewport
    */
   setViewport(vec) {
-    if (this.Ix != null) {
-      this.Ix.copyComponents(vec);
+    if (this.Jx != null) {
+      this.Jx.copyComponents(vec);
     } else {
-      this.Ix = MutableVector4.fromCopyArray([vec.x, vec.y, vec.z, vec.w]);
+      this.Jx = MutableVector4.fromCopyArray([vec.x, vec.y, vec.z, vec.w]);
     }
   }
   /**
@@ -452,9 +452,9 @@ var _RenderPass = class _RenderPass extends RnObject {
    * @returns A Vector4 containing (x, y, width, height) of the viewport, or undefined if not set
    */
   getViewport() {
-    let viewport = this.Ix;
+    let viewport = this.Jx;
     if (viewport != null) {
-      viewport = _RenderPass.Tx.copyComponents(viewport);
+      viewport = _RenderPass.Ux.copyComponents(viewport);
     }
     return viewport;
   }
@@ -469,10 +469,10 @@ var _RenderPass = class _RenderPass extends RnObject {
    */
   setScissorRect(rect) {
     if (rect == null) {
-      this.Qx = void 0;
+      this.Rx = void 0;
       return;
     }
-    this.Qx = {
+    this.Rx = {
       x: Math.floor(rect.x),
       y: Math.floor(rect.y),
       width: Math.max(0, Math.floor(rect.width)),
@@ -484,7 +484,7 @@ var _RenderPass = class _RenderPass extends RnObject {
    * @returns The scissor rectangle, or undefined when the whole target is rendered
    */
   getScissorRect() {
-    return this.Qx;
+    return this.Rx;
   }
   /**
    * Sets the resolve framebuffer for multisampling.
@@ -493,14 +493,14 @@ var _RenderPass = class _RenderPass extends RnObject {
    * @param framebuffer - The resolve framebuffer, or undefined to disable resolving
    */
   setResolveFramebuffer(framebuffer) {
-    this.Jx = framebuffer;
+    this.Kx = framebuffer;
   }
   /**
    * Gets the current resolve framebuffer.
    * @returns The resolve framebuffer, or undefined if not set
    */
   getResolveFramebuffer() {
-    return this.Jx;
+    return this.Kx;
   }
   /**
    * Sets the secondary resolve framebuffer.
@@ -509,14 +509,14 @@ var _RenderPass = class _RenderPass extends RnObject {
    * @param framebuffer - The secondary resolve framebuffer, or undefined to disable
    */
   setResolveFramebuffer2(framebuffer) {
-    this.Ex = framebuffer;
+    this.Fx = framebuffer;
   }
   /**
    * Gets the current secondary resolve framebuffer.
    * @returns The secondary resolve framebuffer, or undefined if not set
    */
   getResolveFramebuffer2() {
-    return this.Ex;
+    return this.Fx;
   }
   /**
    * Copies the main framebuffer content to both resolve framebuffers using WebGL.
@@ -525,8 +525,8 @@ var _RenderPass = class _RenderPass extends RnObject {
    * @internal
    */
   _copyFramebufferToResolveFramebuffersWebGL() {
-    this.Sx(this.Jx);
-    this.Sx(this.Ex);
+    this.Tx(this.Kx);
+    this.Tx(this.Fx);
   }
   /**
    * Internal helper method for copying framebuffer content to a resolve framebuffer.
@@ -534,12 +534,12 @@ var _RenderPass = class _RenderPass extends RnObject {
    * @param resolveFrameBuffer - The target resolve framebuffer
    * @private
    */
-  Sx(resolveFrameBuffer) {
+  Tx(resolveFrameBuffer) {
     if (resolveFrameBuffer == null) {
       return;
     }
     const repo = this.c.webglResourceRepository;
-    const webGLResourceFrameBuffer = repo.getWebGLResource(this.Dx.cgApiResourceUid);
+    const webGLResourceFrameBuffer = repo.getWebGLResource(this.Ex.cgApiResourceUid);
     const webGLResourceResolveFramebuffer = repo.getWebGLResource(
       resolveFrameBuffer.cgApiResourceUid
     );
@@ -553,8 +553,8 @@ var _RenderPass = class _RenderPass extends RnObject {
     gl.blitFramebuffer(
       0,
       0,
-      this.Dx.width,
-      this.Dx.height,
+      this.Ex.width,
+      this.Ex.height,
       0,
       0,
       resolveFrameBuffer.width,
@@ -573,19 +573,19 @@ var _RenderPass = class _RenderPass extends RnObject {
    */
   _copyResolve1ToResolve2WebGpu() {
     var _a, _b;
-    const source = (_a = this.Jx) != null ? _a : this.Dx;
-    if (source == null || this.Ex == null) {
+    const source = (_a = this.Kx) != null ? _a : this.Ex;
+    if (source == null || this.Fx == null) {
       return;
     }
     const webGpuResourceRepository = this.c.webGpuResourceRepository;
     for (let i = 0; i < source.colorAttachments.length; i++) {
-      if (source.colorAttachments[i] == null || this.Ex.colorAttachments[i] == null || !(source.colorAttachments[i]._textureResourceUid >= 0) || // A multisampled attachment cannot be copied (it needs a resolve target).
-      ((_b = source.colorAttachments[i].sampleCount) != null ? _b : 1) > 1 || this.Ex.colorAttachments[i]._textureResourceUid === -1) {
+      if (source.colorAttachments[i] == null || this.Fx.colorAttachments[i] == null || !(source.colorAttachments[i]._textureResourceUid >= 0) || // A multisampled attachment cannot be copied (it needs a resolve target).
+      ((_b = source.colorAttachments[i].sampleCount) != null ? _b : 1) > 1 || this.Fx.colorAttachments[i]._textureResourceUid === -1) {
         continue;
       }
       webGpuResourceRepository.copyTextureData(
         source.colorAttachments[i]._textureResourceUid,
-        this.Ex.colorAttachments[i]._textureResourceUid
+        this.Fx.colorAttachments[i]._textureResourceUid
       );
     }
   }
@@ -598,7 +598,7 @@ var _RenderPass = class _RenderPass extends RnObject {
    * @param primitive - The target primitive to override the material for
    */
   setMaterialForPrimitive(material, primitive) {
-    this.Lx.set(primitive.objectUID, new WeakRef(material));
+    this.Mx.set(primitive.objectUID, new WeakRef(material));
   }
   /**
    * Sets a default material for all primitives in this render pass.
@@ -608,14 +608,14 @@ var _RenderPass = class _RenderPass extends RnObject {
    * @param material - The default material to use for all primitives
    */
   setMaterial(material) {
-    this.Pl = material;
+    this.Ql = material;
   }
   /**
    * Gets the default material assigned to this render pass.
    * @returns The default material, or undefined if none is set
    */
   get material() {
-    return this.Pl;
+    return this.Ql;
   }
   /**
    * Gets the specific material assigned to a primitive, if any.
@@ -626,7 +626,7 @@ var _RenderPass = class _RenderPass extends RnObject {
    */
   _getMaterialOf(primitive) {
     var _a;
-    return (_a = this.Lx.get(primitive.objectUID)) == null ? void 0 : _a.deref();
+    return (_a = this.Mx.get(primitive.objectUID)) == null ? void 0 : _a.deref();
   }
   /**
    * Determines the appropriate material to use for rendering a primitive.
@@ -639,10 +639,10 @@ var _RenderPass = class _RenderPass extends RnObject {
    * @returns The material that should be used for rendering the primitive
    */
   getAppropriateMaterial(primitive) {
-    let material = this.Lx.size !== 0 ? this._getMaterialOf(primitive) : void 0;
+    let material = this.Mx.size !== 0 ? this._getMaterialOf(primitive) : void 0;
     if (material != null) {
-    } else if (this.Pl != null) {
-      material = this.Pl;
+    } else if (this.Ql != null) {
+      material = this.Ql;
     } else {
       material = primitive.material;
     }
@@ -653,13 +653,13 @@ var _RenderPass = class _RenderPass extends RnObject {
    * @returns The render pass UID
    */
   get renderPassUID() {
-    return this.Rx;
+    return this.Sx;
   }
 };
 /** @internal Temporary Vector4 for internal calculations */
-_RenderPass.Tx = MutableVector4.zero();
+_RenderPass.Ux = MutableVector4.zero();
 /** @internal Static counter for generating unique mesh UIDs */
-_RenderPass.ql = -1;
+_RenderPass.rl = -1;
 var RenderPass = _RenderPass;
 export {
   RenderPass

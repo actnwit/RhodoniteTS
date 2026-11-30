@@ -6,13 +6,13 @@ import { PixelFormat } from "./PixelFormat.js";
 var TextureFormatClass = class extends EnumClass {
   constructor({ index, str, webgpu }) {
     super({ index, str });
-    this.tj = webgpu;
+    this.uj = webgpu;
   }
   get webgpu() {
-    if (this.tj === void 0) {
+    if (this.uj === void 0) {
       throw new Error(`does not support ${this.str}`);
     }
-    return this.tj;
+    return this.uj;
   }
 };
 var RGB8 = new TextureFormatClass({

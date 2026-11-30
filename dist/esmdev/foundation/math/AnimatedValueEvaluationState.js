@@ -1,32 +1,32 @@
 // src/foundation/math/AnimatedValueEvaluationState.ts
 var AnimatedValueEvaluationState = class {
   constructor() {
-    this.Et = false;
-    this.Gt = 0;
+    this.Ft = false;
     this.Ht = 0;
     this.It = 0;
+    this.Jt = 0;
     /** Segment cursor for the first active sampler (used by keyframe search memoization). */
     this.firstCursor = { i: -1 };
     /** Segment cursor for the second active sampler (used by keyframe search memoization). */
     this.secondCursor = { i: -1 };
     /** Reused scratch buffers for two-track blending (double precision to match the previous math). */
-    this.Ft = new Float64Array(0);
-    this.Jt = new Float64Array(0);
+    this.Gt = new Float64Array(0);
+    this.Kt = new Float64Array(0);
   }
   /**
    * Ensures the blending scratch buffers can hold `length` components.
    */
   ensureScratch(length) {
-    if (this.Ft.length < length) {
-      this.Ft = new Float64Array(length);
-      this.Jt = new Float64Array(length);
+    if (this.Gt.length < length) {
+      this.Gt = new Float64Array(length);
+      this.Kt = new Float64Array(length);
     }
   }
   get scratchFirst() {
-    return this.Ft;
+    return this.Gt;
   }
   get scratchSecond() {
-    return this.Jt;
+    return this.Kt;
   }
   /**
    * Returns true when the animated value must be re-evaluated.
@@ -35,13 +35,13 @@ var AnimatedValueEvaluationState = class {
    * @param hasSecondSampler - Whether a second sampler contributes to the result
    */
   shouldEvaluate(effectiveTime, blendingRatio, hasSecondSampler) {
-    if (!this.Et) {
+    if (!this.Ft) {
       return true;
     }
-    if (this.Gt !== effectiveTime) {
+    if (this.Ht !== effectiveTime) {
       return true;
     }
-    if (hasSecondSampler && this.Ht !== blendingRatio) {
+    if (hasSecondSampler && this.It !== blendingRatio) {
       return true;
     }
     return false;
@@ -50,16 +50,16 @@ var AnimatedValueEvaluationState = class {
    * Records a completed evaluation and increments the evaluation counter.
    */
   markEvaluated(effectiveTime, blendingRatio) {
-    this.Et = true;
-    this.Gt = effectiveTime;
-    this.Ht = blendingRatio;
-    this.It++;
+    this.Ft = true;
+    this.Ht = effectiveTime;
+    this.It = blendingRatio;
+    this.Jt++;
   }
   /**
    * Drops the memoized result and resets the keyframe cursors.
    */
   invalidate() {
-    this.Et = false;
+    this.Ft = false;
     this.resetCursors();
   }
   /**
@@ -73,7 +73,7 @@ var AnimatedValueEvaluationState = class {
    * Number of actual interpolations performed. Intended for tests and benchmarks.
    */
   get evaluationCount() {
-    return this.It;
+    return this.Jt;
   }
 };
 export {

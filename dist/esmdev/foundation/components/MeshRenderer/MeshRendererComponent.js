@@ -22,12 +22,12 @@ var _MeshRendererComponent = class _MeshRendererComponent extends Component {
    */
   constructor(engine, entityUid, componentSid, entityRepository, isReUse) {
     super(engine, entityUid, componentSid, entityRepository, isReUse);
-    this.ee = 1;
     this.fe = 1;
-    this.ge = 0;
-    this.ia = 0;
-    this.$d = "";
+    this.ge = 1;
     this.he = 0;
+    this.ia = 0;
+    this.ae = "";
+    this.ie = 0;
     this.calcFingerPrint();
   }
   /**
@@ -49,21 +49,21 @@ var _MeshRendererComponent = class _MeshRendererComponent extends Component {
    * @returns The diffuse cube map texture or undefined if not set
    */
   get diffuseCubeMap() {
-    return this.Xd;
+    return this.Yd;
   }
   /**
    * Gets the specular cube map used for IBL lighting.
    * @returns The specular cube map texture or undefined if not set
    */
   get specularCubeMap() {
-    return this.Yd;
+    return this.Zd;
   }
   /**
    * Gets the sheen cube map used for IBL lighting.
    * @returns The sheen cube map texture or undefined if not set
    */
   get sheenCubeMap() {
-    return this.Zd;
+    return this._d;
   }
   /**
    * Gets the update count for this component instance.
@@ -84,14 +84,14 @@ var _MeshRendererComponent = class _MeshRendererComponent extends Component {
    * @returns The diffuse cube map contribution factor (0.0 to 1.0)
    */
   get diffuseCubeMapContribution() {
-    return this.ee;
+    return this.fe;
   }
   /**
    * Sets the contribution factor for the diffuse cube map in IBL calculations.
    * @param contribution - The contribution factor (0.0 to 1.0)
    */
   set diffuseCubeMapContribution(contribution) {
-    this.ee = contribution;
+    this.fe = contribution;
     this.ia++;
     _MeshRendererComponent.ia++;
   }
@@ -100,14 +100,14 @@ var _MeshRendererComponent = class _MeshRendererComponent extends Component {
    * @returns The specular cube map contribution factor (0.0 to 1.0)
    */
   get specularCubeMapContribution() {
-    return this.fe;
+    return this.ge;
   }
   /**
    * Sets the contribution factor for the specular cube map in IBL calculations.
    * @param contribution - The contribution factor (0.0 to 1.0)
    */
   set specularCubeMapContribution(contribution) {
-    this.fe = contribution;
+    this.ge = contribution;
     this.ia++;
     _MeshRendererComponent.ia++;
   }
@@ -116,14 +116,14 @@ var _MeshRendererComponent = class _MeshRendererComponent extends Component {
    * @returns The rotation angle in radians
    */
   get rotationOfCubeMap() {
-    return this.ge;
+    return this.he;
   }
   /**
    * Sets the rotation angle of the cube map in radians.
    * @param rotation - The rotation angle in radians
    */
   set rotationOfCubeMap(rotation) {
-    this.ge = rotation;
+    this.he = rotation;
     this.ia++;
     _MeshRendererComponent.ia++;
   }
@@ -132,14 +132,14 @@ var _MeshRendererComponent = class _MeshRendererComponent extends Component {
    * The fingerprint is used for caching and optimization purposes.
    */
   calcFingerPrint() {
-    this.$d = `${this.Xd != null ? this.Xd.textureUID : -1} ${this.Yd != null ? this.Yd.textureUID : -1} ${this.Zd != null ? this.Zd.textureUID : -1}`;
-    this.he = _MeshRendererComponent.oe(this.$d);
+    this.ae = `${this.Yd != null ? this.Yd.textureUID : -1} ${this.Zd != null ? this.Zd.textureUID : -1} ${this._d != null ? this._d.textureUID : -1}`;
+    this.ie = _MeshRendererComponent.pe(this.ae);
   }
-  static oe(fingerPrint) {
-    let id = _MeshRendererComponent.ie.get(fingerPrint);
+  static pe(fingerPrint) {
+    let id = _MeshRendererComponent.je.get(fingerPrint);
     if (id == null) {
-      id = ++_MeshRendererComponent.ne;
-      _MeshRendererComponent.ie.set(fingerPrint, id);
+      id = ++_MeshRendererComponent.oe;
+      _MeshRendererComponent.je.set(fingerPrint, id);
     }
     return id;
   }
@@ -148,7 +148,7 @@ var _MeshRendererComponent = class _MeshRendererComponent extends Component {
    * @returns The fingerprint string
    */
   getFingerPrint() {
-    return this.$d;
+    return this.ae;
   }
   /**
    * Gets the interned numeric id of the fingerprint. Numeric ids keep the per-frame
@@ -156,7 +156,7 @@ var _MeshRendererComponent = class _MeshRendererComponent extends Component {
    * @returns The fingerprint id
    */
   getFingerPrintId() {
-    return this.he;
+    return this.ie;
   }
   /**
    * Sets the IBL (Image-Based Lighting) cube maps for this mesh renderer.
@@ -168,9 +168,9 @@ var _MeshRendererComponent = class _MeshRendererComponent extends Component {
     if (diffuseCubeTexture == null || specularCubeTexture == null) {
       return;
     }
-    this.Xd = diffuseCubeTexture;
-    this.Yd = specularCubeTexture;
-    this.Zd = sheenCubeTexture;
+    this.Yd = diffuseCubeTexture;
+    this.Zd = specularCubeTexture;
+    this._d = sheenCubeTexture;
     this.calcFingerPrint();
     this.ia++;
     _MeshRendererComponent.ia++;
@@ -186,20 +186,20 @@ var _MeshRendererComponent = class _MeshRendererComponent extends Component {
     if (processApproach === ProcessApproach.WebGPU) {
       const moduleName = "webgpu";
       const webgpuModule = moduleManager.getModule(moduleName);
-      if (!_MeshRendererComponent.Wd.has(engineUid)) {
-        _MeshRendererComponent.Wd.set(engineUid, webgpuModule.WebGpuStrategyBasic.init(engine));
+      if (!_MeshRendererComponent.Xd.has(engineUid)) {
+        _MeshRendererComponent.Xd.set(engineUid, webgpuModule.WebGpuStrategyBasic.init(engine));
       }
-      _MeshRendererComponent.Wd.get(engineUid).common_$load();
+      _MeshRendererComponent.Xd.get(engineUid).common_$load();
     } else {
       const moduleName = "webgl";
       const webglModule = moduleManager.getModule(moduleName);
-      if (!_MeshRendererComponent.Wd.has(engineUid)) {
-        _MeshRendererComponent.Wd.set(
+      if (!_MeshRendererComponent.Xd.has(engineUid)) {
+        _MeshRendererComponent.Xd.set(
           engineUid,
           webglModule.getRenderingStrategy(engine, processApproach)
         );
       }
-      _MeshRendererComponent.Wd.get(engineUid).common_$load();
+      _MeshRendererComponent.Xd.get(engineUid).common_$load();
     }
   }
   /**
@@ -207,7 +207,7 @@ var _MeshRendererComponent = class _MeshRendererComponent extends Component {
    * Sets up the component for rendering by loading the associated mesh.
    */
   $load() {
-    const strategy = _MeshRendererComponent.Wd.get(this.c.objectUID);
+    const strategy = _MeshRendererComponent.Xd.get(this.c.objectUID);
     const ready = strategy.$load(this.entity.tryToGetMesh());
     if (ready) {
       this.moveStageTo(ProcessStage.Unknown);
@@ -224,7 +224,7 @@ var _MeshRendererComponent = class _MeshRendererComponent extends Component {
     var _a;
     const webglResourceRepository = engine.webglResourceRepository;
     const multiDrawGroupVersion = webglResourceRepository != null ? webglResourceRepository.getMultiDrawRepository(engine).version : 0;
-    const scratch = _MeshRendererComponent.pe(renderPass);
+    const scratch = _MeshRendererComponent.qe(renderPass);
     const isGpuCullingActive = _MeshRendererComponent._isGpuCullingActive(engine, renderPass);
     if (TransformComponent.getUpdateCount(engine) === renderPass._lastTransformComponentsUpdateCount && _getCameraControllerUpdateCount(engine) === renderPass._lastCameraControllerComponentsUpdateCount && SceneGraphComponent.getUpdateCount(engine) === renderPass._lastSceneGraphComponentsUpdateCount && multiDrawGroupVersion === renderPass._lastMultiDrawGroupVersion && isGpuCullingActive === scratch.isGpuCullingActive && engine.config.isComputeSkinningEnabled === scratch.isComputeSkinningEnabled) {
       return renderPass._lastPrimitiveUids;
@@ -249,16 +249,16 @@ var _MeshRendererComponent = class _MeshRendererComponent extends Component {
         cameraComponent = webxrSystem._getCameraComponentAt(0);
       }
     }
-    const primitives = _MeshRendererComponent.qe(
+    const primitives = _MeshRendererComponent.re(
       cameraComponent,
       renderPass._optimizedMeshComponents,
       scratch.primitives,
       scratch,
       isGpuCullingActive
     );
-    _MeshRendererComponent.re(primitives, scratch);
+    _MeshRendererComponent.se(primitives, scratch);
     if (primitives.length > 1) {
-      primitives.sort(_MeshRendererComponent.se);
+      primitives.sort(_MeshRendererComponent.te);
     }
     let _lastOpaqueIndex = primitives.length - 1;
     let _lastTranslucentIndex = primitives.length - 1;
@@ -326,7 +326,7 @@ var _MeshRendererComponent = class _MeshRendererComponent extends Component {
         primitives[i] = keyed[i].primitive;
       }
     }
-    const primitiveUids = _MeshRendererComponent.te(primitives);
+    const primitiveUids = _MeshRendererComponent.ue(primitives);
     let resultChanged = false;
     if (_lastOpaqueIndex !== renderPass._lastOpaqueIndex) {
       renderPass._lastOpaqueIndex = _lastOpaqueIndex;
@@ -380,7 +380,7 @@ var _MeshRendererComponent = class _MeshRendererComponent extends Component {
    *                  list (and the WebGPU render bundles) does not change when the camera moves
    * @returns The `outPrimitives` array (same reference) for convenience
    */
-  static qe(cameraComponent, meshComponents, outPrimitives, scratch, isGpuCullingActive) {
+  static re(cameraComponent, meshComponents, outPrimitives, scratch, isGpuCullingActive) {
     var _a;
     outPrimitives.length = 0;
     let cullTick = scratch.cullTick + 1;
@@ -395,7 +395,7 @@ var _MeshRendererComponent = class _MeshRendererComponent extends Component {
     scratch.culledEntityCount = 0;
     const culledInstancedMeshComponents = scratch.culledInstancedMeshComponents;
     culledInstancedMeshComponents.length = 0;
-    scratch.cullingId = ++_MeshRendererComponent.me;
+    scratch.cullingId = ++_MeshRendererComponent.ne;
     const isFrustumCullingEnabled = cameraComponent != null && _MeshRendererComponent._isFrustumCullingEnabled;
     let frustum;
     if (isFrustumCullingEnabled) {
@@ -412,7 +412,7 @@ var _MeshRendererComponent = class _MeshRendererComponent extends Component {
         continue;
       }
       const sceneGraph = entity.getSceneGraph();
-      scratch.handledEntityStamp = _MeshRendererComponent.je(
+      scratch.handledEntityStamp = _MeshRendererComponent.ke(
         scratch.handledEntityStamp,
         meshComponent.entityUID,
         cullTick
@@ -427,13 +427,13 @@ var _MeshRendererComponent = class _MeshRendererComponent extends Component {
           }
           skeletal._isCulled = !visible;
         }
-        _MeshRendererComponent.ce(meshComponent, cameraComponent, outPrimitives);
-        _MeshRendererComponent.ke(meshComponent, scratch, cullTick);
+        _MeshRendererComponent.de(meshComponent, cameraComponent, outPrimitives);
+        _MeshRendererComponent.le(meshComponent, scratch, cullTick);
         continue;
       }
       if (!sceneGraph.isVisible) {
-        _MeshRendererComponent.de(scratch, meshComponent.entityUID, cullTick);
-        _MeshRendererComponent.le(meshComponent, scratch);
+        _MeshRendererComponent.ee(scratch, meshComponent.entityUID, cullTick);
+        _MeshRendererComponent.me(meshComponent, scratch);
         continue;
       }
       if (frustum != null) {
@@ -445,16 +445,16 @@ var _MeshRendererComponent = class _MeshRendererComponent extends Component {
           skeletal._isCulled = !visible;
         }
         if (!visible) {
-          _MeshRendererComponent.de(scratch, meshComponent.entityUID, cullTick);
-          _MeshRendererComponent.le(meshComponent, scratch);
+          _MeshRendererComponent.ee(scratch, meshComponent.entityUID, cullTick);
+          _MeshRendererComponent.me(meshComponent, scratch);
           continue;
         }
       }
-      _MeshRendererComponent.ce(meshComponent, cameraComponent, outPrimitives);
-      _MeshRendererComponent.ke(meshComponent, scratch, cullTick);
+      _MeshRendererComponent.de(meshComponent, cameraComponent, outPrimitives);
+      _MeshRendererComponent.le(meshComponent, scratch, cullTick);
     }
-    _MeshRendererComponent.ue(meshComponents, frustum, scratch, cullTick, isGpuCullingActive);
-    _MeshRendererComponent.ve(cameraComponent, outPrimitives, scratch, cullTick);
+    _MeshRendererComponent.ve(meshComponents, frustum, scratch, cullTick, isGpuCullingActive);
+    _MeshRendererComponent.we(cameraComponent, outPrimitives, scratch, cullTick);
     return outPrimitives;
   }
   /**
@@ -470,7 +470,7 @@ var _MeshRendererComponent = class _MeshRendererComponent extends Component {
    * siblings included, are culled per instance by the culling compute pass, so testing them here would only cost
    * CPU time.
    */
-  static ue(meshComponents, frustum, scratch, cullTick, isGpuCullingActive) {
+  static ve(meshComponents, frustum, scratch, cullTick, isGpuCullingActive) {
     for (let i = 0; i < meshComponents.length; i++) {
       const meshComponent = meshComponents[i];
       if (!meshComponent._isAlive) {
@@ -499,7 +499,7 @@ var _MeshRendererComponent = class _MeshRendererComponent extends Component {
           visible = frustum.culling(sibling.getMesh());
         }
         if (!visible) {
-          _MeshRendererComponent.de(scratch, entityUID, cullTick);
+          _MeshRendererComponent.ee(scratch, entityUID, cullTick);
         }
       }
     }
@@ -508,13 +508,13 @@ var _MeshRendererComponent = class _MeshRendererComponent extends Component {
    * Remembers a culled mesh component whose mesh is shared by other instances: an instanced draw call renders
    * every instance of the mesh, so the mesh must still be drawn when another instance is visible.
    */
-  static le(meshComponent, scratch) {
+  static me(meshComponent, scratch) {
     const mesh = meshComponent.mesh;
     if (mesh !== void 0 && mesh.meshEntitiesInner.length > 1) {
       scratch.culledInstancedMeshComponents.push(meshComponent);
     }
   }
-  static ke(meshComponent, scratch, cullTick) {
+  static le(meshComponent, scratch, cullTick) {
     const mesh = meshComponent.mesh;
     if (mesh !== void 0) {
       scratch.meshAppendTick.set(mesh, cullTick);
@@ -533,7 +533,7 @@ var _MeshRendererComponent = class _MeshRendererComponent extends Component {
    *
    * Must run after `__cullSiblingInstances`, which stamps the culled instances that are not registered in the pass.
    */
-  static ve(cameraComponent, outPrimitives, scratch, cullTick) {
+  static we(cameraComponent, outPrimitives, scratch, cullTick) {
     const meshComponents = scratch.culledInstancedMeshComponents;
     const culledEntityStamp = scratch.culledEntityStamp;
     for (let i = 0; i < meshComponents.length; i++) {
@@ -553,20 +553,20 @@ var _MeshRendererComponent = class _MeshRendererComponent extends Component {
         }
       }
       if (hasVisibleInstance) {
-        _MeshRendererComponent.ce(meshComponent, cameraComponent, outPrimitives);
+        _MeshRendererComponent.de(meshComponent, cameraComponent, outPrimitives);
       }
     }
     meshComponents.length = 0;
   }
-  static de(scratch, entityUID, cullTick) {
-    scratch.culledEntityStamp = _MeshRendererComponent.je(scratch.culledEntityStamp, entityUID, cullTick);
+  static ee(scratch, entityUID, cullTick) {
+    scratch.culledEntityStamp = _MeshRendererComponent.ke(scratch.culledEntityStamp, entityUID, cullTick);
     scratch.culledEntityCount++;
   }
   /**
    * Writes `cullTick` into `stamp[entityUID]`, growing the array up to the largest EntityUID seen so far.
    * @returns The stamp array, which is a new array when it has grown
    */
-  static je(stamp, entityUID, cullTick) {
+  static ke(stamp, entityUID, cullTick) {
     let result = stamp;
     if (entityUID >= stamp.length) {
       result = new Uint32Array(Math.max(entityUID + 1, stamp.length * 2, 64));
@@ -599,7 +599,7 @@ var _MeshRendererComponent = class _MeshRendererComponent extends Component {
    * @internal
    */
   static _getInstanceCullingState(renderPass) {
-    const scratch = _MeshRendererComponent.ae.get(renderPass);
+    const scratch = _MeshRendererComponent.be.get(renderPass);
     if (scratch === void 0 || scratch.cullTick === 0) {
       return void 0;
     }
@@ -609,7 +609,7 @@ var _MeshRendererComponent = class _MeshRendererComponent extends Component {
    * Appends the primitives of a mesh component to `outPrimitives` and computes the
    * view depth for blended primitives.
    */
-  static ce(meshComponent, cameraComponent, outPrimitives) {
+  static de(meshComponent, cameraComponent, outPrimitives) {
     const mesh = meshComponent.mesh;
     if (mesh === void 0) {
       return;
@@ -636,7 +636,7 @@ var _MeshRendererComponent = class _MeshRendererComponent extends Component {
    * A primitive UID is unique, so a stamp array indexed by the UID is enough to detect
    * duplicates. `primitives.length` is updated to the deduplicated length.
    */
-  static re(primitives, scratch) {
+  static se(primitives, scratch) {
     const length = primitives.length;
     if (length <= 1) {
       return;
@@ -671,7 +671,7 @@ var _MeshRendererComponent = class _MeshRendererComponent extends Component {
     primitives.length = uniqueLength;
   }
   /** Sort comparator shared by every render pass (avoids allocating a closure per frame). */
-  static se(a, b) {
+  static te(a, b) {
     const delta = a._sortkey - b._sortkey;
     if (delta !== 0) {
       return delta;
@@ -682,7 +682,7 @@ var _MeshRendererComponent = class _MeshRendererComponent extends Component {
    * Builds the primitive UID list used for drawing. The trailing `-1` is the sentinel
    * that terminates the list.
    */
-  static te(primitives) {
+  static ue(primitives) {
     const primitiveCount = primitives.length;
     const primitiveUids = new Array(primitiveCount + 1);
     for (let i = 0; i < primitiveCount; i++) {
@@ -692,8 +692,8 @@ var _MeshRendererComponent = class _MeshRendererComponent extends Component {
     return primitiveUids;
   }
   /** Returns (and lazily creates) the reusable scratch buffers of a render pass. */
-  static pe(renderPass) {
-    let scratch = _MeshRendererComponent.ae.get(renderPass);
+  static qe(renderPass) {
+    let scratch = _MeshRendererComponent.be.get(renderPass);
     if (scratch === void 0) {
       scratch = {
         primitives: [],
@@ -711,7 +711,7 @@ var _MeshRendererComponent = class _MeshRendererComponent extends Component {
         culledInstancedMeshComponents: [],
         meshAppendTick: /* @__PURE__ */ new WeakMap()
       };
-      _MeshRendererComponent.ae.set(renderPass, scratch);
+      _MeshRendererComponent.be.set(renderPass, scratch);
     }
     return scratch;
   }
@@ -721,19 +721,19 @@ var _MeshRendererComponent = class _MeshRendererComponent extends Component {
    */
   static common_$prerender(engine) {
     const engineUid = engine.objectUID;
-    let strategy = _MeshRendererComponent.be;
-    if (strategy === void 0 || _MeshRendererComponent._d !== engineUid) {
-      strategy = _MeshRendererComponent.Wd.get(engineUid);
+    let strategy = _MeshRendererComponent.ce;
+    if (strategy === void 0 || _MeshRendererComponent.$d !== engineUid) {
+      strategy = _MeshRendererComponent.Xd.get(engineUid);
       if (strategy === void 0) {
         const processApproach = engine.engineState.currentProcessApproach;
         this.common_$load({ processApproach, engine });
-        strategy = _MeshRendererComponent.Wd.get(engineUid);
+        strategy = _MeshRendererComponent.Xd.get(engineUid);
         if (strategy === void 0) {
           return;
         }
       }
-      _MeshRendererComponent._d = engineUid;
-      _MeshRendererComponent.be = strategy;
+      _MeshRendererComponent.$d = engineUid;
+      _MeshRendererComponent.ce = strategy;
     }
     strategy.prerender();
   }
@@ -754,7 +754,7 @@ var _MeshRendererComponent = class _MeshRendererComponent extends Component {
     displayIdx,
     engine
   }) {
-    return _MeshRendererComponent.Wd.get(engine.objectUID).common_$render(primitiveUids, renderPass, renderPassTickCount, displayIdx);
+    return _MeshRendererComponent.Xd.get(engine.objectUID).common_$render(primitiveUids, renderPass, renderPassTickCount, displayIdx);
   }
   /**
    * Instance-specific render method for this mesh renderer component.
@@ -772,8 +772,8 @@ var _MeshRendererComponent = class _MeshRendererComponent extends Component {
    */
   _shallowCopyFrom(component_) {
     const component = component_;
-    this.Xd = component.Xd;
     this.Yd = component.Yd;
+    this.Zd = component.Zd;
     this.diffuseCubeMapContribution = component.diffuseCubeMapContribution;
     this.specularCubeMapContribution = component.specularCubeMapContribution;
     this.rotationOfCubeMap = component.rotationOfCubeMap;
@@ -784,8 +784,8 @@ var _MeshRendererComponent = class _MeshRendererComponent extends Component {
    */
   _destroy() {
     super._destroy();
-    this.Xd = void 0;
     this.Yd = void 0;
+    this.Zd = void 0;
   }
   /**
    * Adds the MeshRenderer component functionality to an entity class.
@@ -811,34 +811,34 @@ var _MeshRendererComponent = class _MeshRendererComponent extends Component {
    * @internal
    */
   static _cleanupForEngine(engine) {
-    const strategy = _MeshRendererComponent.Wd.get(engine.objectUID);
+    const strategy = _MeshRendererComponent.Xd.get(engine.objectUID);
     if (strategy != null) {
       strategy.destroy();
     }
-    _MeshRendererComponent.Wd.delete(engine.objectUID);
-    if (_MeshRendererComponent._d === engine.objectUID) {
-      _MeshRendererComponent._d = -1;
-      _MeshRendererComponent.be = void 0;
+    _MeshRendererComponent.Xd.delete(engine.objectUID);
+    if (_MeshRendererComponent.$d === engine.objectUID) {
+      _MeshRendererComponent.$d = -1;
+      _MeshRendererComponent.ce = void 0;
     }
   }
 };
-_MeshRendererComponent.Wd = /* @__PURE__ */ new Map();
-_MeshRendererComponent.we = /* @__PURE__ */ new Map();
+_MeshRendererComponent.Xd = /* @__PURE__ */ new Map();
+_MeshRendererComponent.xe = /* @__PURE__ */ new Map();
 _MeshRendererComponent.ia = 0;
 _MeshRendererComponent._isFrustumCullingEnabled = true;
 /** Monotonic id of the latest culling pass, used as a per-mesh visit stamp. */
-_MeshRendererComponent.me = 0;
+_MeshRendererComponent.ne = 0;
 /**
  * Interned ids of mesh renderer fingerprints. The fingerprint changes only when the IBL cube
  * maps change, and two mesh renderers with the same cube maps must share a multi-draw batch,
  * so the id is interned by value instead of being unique per component.
  */
-_MeshRendererComponent.ie = /* @__PURE__ */ new Map();
-_MeshRendererComponent.ne = 0;
+_MeshRendererComponent.je = /* @__PURE__ */ new Map();
+_MeshRendererComponent.oe = 0;
 /** Per-render-pass scratch buffers reused by sort_$render to avoid per-frame allocations. */
-_MeshRendererComponent.ae = /* @__PURE__ */ new WeakMap();
+_MeshRendererComponent.be = /* @__PURE__ */ new WeakMap();
 /** Memoized rendering strategy for common_$prerender (the hot path runs once per frame). */
-_MeshRendererComponent._d = -1;
+_MeshRendererComponent.$d = -1;
 var MeshRendererComponent = _MeshRendererComponent;
 export {
   MeshRendererComponent

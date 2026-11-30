@@ -1,1 +1,1 @@
-var r={version:"v0.27.0-0-g712c7dc1d-dirty",branch:"main"};var n=r;export{n as VERSION};
+var r={version:"v0.27.0-3-g1c3c187bb-dirty",branch:"main"};var n=r;export{n as VERSION};

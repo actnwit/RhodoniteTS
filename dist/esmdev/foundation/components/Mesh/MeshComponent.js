@@ -15,7 +15,7 @@ import { WellKnownComponentTIDs } from "../WellKnownComponentTIDs.js";
 var _MeshComponent = class _MeshComponent extends Component {
   constructor() {
     super(...arguments);
-    this.Sd = -Number.MAX_VALUE;
+    this.Td = -Number.MAX_VALUE;
     this.isPickable = true;
   }
   /**
@@ -38,13 +38,13 @@ var _MeshComponent = class _MeshComponent extends Component {
    */
   setMesh(mesh) {
     var _a;
-    if (this.Rd === mesh) {
+    if (this.Sd === mesh) {
       return;
     }
-    if (this.Rd) {
-      this.Rd._removeMeshComponent(this);
+    if (this.Sd) {
+      this.Sd._removeMeshComponent(this);
     }
-    this.Rd = mesh;
+    this.Sd = mesh;
     mesh._belongToMeshComponent(this);
     (_a = this.entity.tryToGetSceneGraph()) == null ? void 0 : _a.setWorldAABBDirtyParentRecursively();
   }
@@ -54,11 +54,11 @@ var _MeshComponent = class _MeshComponent extends Component {
    */
   unsetMesh() {
     var _a;
-    if (this.Rd == null) {
+    if (this.Sd == null) {
       return false;
     }
-    this.Rd._removeMeshComponent(this);
-    this.Rd = void 0;
+    this.Sd._removeMeshComponent(this);
+    this.Sd = void 0;
     (_a = this.entity.tryToGetSceneGraph()) == null ? void 0 : _a.setWorldAABBDirtyParentRecursively();
     return true;
   }
@@ -67,7 +67,7 @@ var _MeshComponent = class _MeshComponent extends Component {
    * @returns The mesh instance, or undefined if no mesh is set
    */
   get mesh() {
-    return this.Rd;
+    return this.Sd;
   }
   /**
    * Calculates the view depth of the mesh center from the given camera's perspective.
@@ -76,13 +76,13 @@ var _MeshComponent = class _MeshComponent extends Component {
    * @returns The depth value in view space (negative Z value), or Number.MAX_VALUE if no mesh is set
    */
   calcViewDepth(cameraComponent) {
-    if (Is.not.exist(this.Rd)) {
+    if (Is.not.exist(this.Sd)) {
       return Number.MAX_VALUE;
     }
-    const centerPosition_inLocal = this.Rd.AABB.centerPoint;
+    const centerPosition_inLocal = this.Sd.AABB.centerPoint;
     const skeletal = this.entity.tryToGetSkeletal();
     if (Is.exist(skeletal) && Is.exist(skeletal._bindShapeMatrix)) {
-      skeletal._bindShapeMatrix.multiplyVector3To(this.Rd.AABB.centerPoint, centerPosition_inLocal);
+      skeletal._bindShapeMatrix.multiplyVector3To(this.Sd.AABB.centerPoint, centerPosition_inLocal);
     }
     const worldMatrixInner = this.entity.getSceneGraph().matrixInner;
     const centerPosition_inWorld = worldMatrixInner.multiplyVector3To(
@@ -91,15 +91,15 @@ var _MeshComponent = class _MeshComponent extends Component {
     );
     const viewMatrix = cameraComponent.viewMatrix;
     const centerPosition_inView = viewMatrix.multiplyVector3To(centerPosition_inWorld, _MeshComponent.Dc);
-    this.Sd = centerPosition_inView.z;
-    return this.Sd;
+    this.Td = centerPosition_inView.z;
+    return this.Td;
   }
   /**
    * Gets the cached view depth value.
    * @returns The current view depth value
    */
   get viewDepth() {
-    return this.Sd;
+    return this.Td;
   }
   /**
    * Logs a debug message when no mesh is set on a MeshComponent.
@@ -116,7 +116,7 @@ var _MeshComponent = class _MeshComponent extends Component {
    * @returns Ray casting result with intersection information
    */
   castRay(srcPointInWorld, directionInWorld, dotThreshold = 0) {
-    if (this.Rd) {
+    if (this.Sd) {
       let srcPointInLocal = srcPointInWorld;
       let directionInLocal = directionInWorld;
       const sceneGraphComponent = this.entity.tryToGetSceneGraph();
@@ -130,7 +130,7 @@ var _MeshComponent = class _MeshComponent extends Component {
           invWorldMatrix.multiplyVector(Vector4.fromCopyVector3(distVecInWorld))
         );
         directionInLocal = Vector3.normalize(Vector3.subtract(distVecInLocal, srcPointInLocal));
-        const result = this.Rd.castRay(srcPointInLocal, directionInLocal, dotThreshold);
+        const result = this.Sd.castRay(srcPointInLocal, directionInLocal, dotThreshold);
         let intersectPositionInWorld = null;
         if (Is.defined(result.data) && result.data.t >= 0) {
           intersectPositionInWorld = Vector3.fromCopyVector4(
@@ -162,7 +162,7 @@ var _MeshComponent = class _MeshComponent extends Component {
    * @returns Ray casting result with intersection information in local space
    */
   castRayFromScreenInLocal(x, y, camera, viewport, dotThreshold = 0) {
-    if (this.Rd) {
+    if (this.Sd) {
       const sceneGraphComponent = this.entity.tryToGetSceneGraph();
       if (sceneGraphComponent != null) {
         const invPVW = MutableMatrix44.multiplyTo(
@@ -177,7 +177,7 @@ var _MeshComponent = class _MeshComponent extends Component {
           srcPointInLocal,
           _MeshComponent.Ec
         ).normalize();
-        const result = this.Rd.castRay(srcPointInLocal, directionInLocal, dotThreshold);
+        const result = this.Sd.castRay(srcPointInLocal, directionInLocal, dotThreshold);
         if (Is.defined(result.data) && result.data.t >= 0) {
           return {
             result: true,
@@ -207,11 +207,11 @@ var _MeshComponent = class _MeshComponent extends Component {
   castRayFromScreenInWorld(x, y, camera, viewport, dotThreshold = 0) {
     const result = this.castRayFromScreenInLocal(x, y, camera, viewport, dotThreshold);
     const sceneGraphComponent = this.entity.tryToGetSceneGraph();
-    if (this.Rd && sceneGraphComponent != null && result.result) {
+    if (this.Sd && sceneGraphComponent != null && result.result) {
       assertExist(result.data);
       const intersectedPositionInWorld = sceneGraphComponent.matrixInner.multiplyVector3To(
         result.data.position,
-        _MeshComponent.Td
+        _MeshComponent.Ud
       );
       return {
         result: true,
@@ -231,14 +231,14 @@ var _MeshComponent = class _MeshComponent extends Component {
    * if blend shapes are present, then moves to the Logic processing stage.
    */
   $load() {
-    if (this.Rd == null) {
+    if (this.Sd == null) {
       return;
     }
-    this.Rd._calcTangents();
-    this.Rd._calcFaceNormalsIfNonNormal();
+    this.Sd._calcTangents();
+    this.Sd._calcFaceNormalsIfNonNormal();
     const blendShapeComponent = this.entity.tryToGetBlendShape();
     if (blendShapeComponent != null && blendShapeComponent.weights.length > 0) {
-      this.Rd._calcBaryCentricCoord();
+      this.Sd._calcBaryCentricCoord();
     }
     this.moveStageTo(ProcessStage.Logic);
   }
@@ -247,10 +247,10 @@ var _MeshComponent = class _MeshComponent extends Component {
    * This is called internally when vertex data needs to be refreshed.
    * @private
    */
-  Ud() {
-    if (this.Rd != null) {
-      this.Rd.delete3DAPIVertexData();
-      this.Rd._updateVBOAndVAO();
+  Vd() {
+    if (this.Sd != null) {
+      this.Sd.delete3DAPIVertexData();
+      this.Sd._updateVBOAndVAO();
     }
   }
   /**
@@ -259,13 +259,13 @@ var _MeshComponent = class _MeshComponent extends Component {
    * the 3D API vertex data afterwards.
    */
   calcBaryCentricCoord() {
-    if (this.Rd != null) {
-      for (const primitive of this.Rd.primitives) {
+    if (this.Sd != null) {
+      for (const primitive of this.Sd.primitives) {
         primitive.convertToUnindexedGeometry();
       }
-      this.Rd._calcBaryCentricCoord();
+      this.Sd._calcBaryCentricCoord();
     }
-    this.Ud();
+    this.Vd();
   }
   /**
    * Logic processing stage method. Currently empty but can be overridden
@@ -280,9 +280,9 @@ var _MeshComponent = class _MeshComponent extends Component {
    */
   _shallowCopyFrom(component_) {
     const component = component_;
-    this.Sd = component.Sd;
-    if (Is.exist(component.Rd)) {
-      this.setMesh(component.Rd);
+    this.Td = component.Td;
+    if (Is.exist(component.Sd)) {
+      this.setMesh(component.Sd);
     }
     this.isPickable = component.isPickable;
   }
@@ -293,15 +293,15 @@ var _MeshComponent = class _MeshComponent extends Component {
    */
   _destroy() {
     super._destroy();
-    if (this.Rd) {
-      const mesh = this.Rd;
+    if (this.Sd) {
+      const mesh = this.Sd;
       mesh._removeMeshComponent(this);
       const isShared = mesh.meshEntitiesInner.length > 0;
       if (!isShared) {
         mesh.delete3DAPIVertexData();
         mesh.deleteVAO();
       }
-      this.Rd = void 0;
+      this.Sd = void 0;
     }
   }
   /**
@@ -333,9 +333,9 @@ var _MeshComponent = class _MeshComponent extends Component {
 _MeshComponent.Hc = MutableVector3.zero();
 _MeshComponent.Dc = MutableVector3.zero();
 _MeshComponent.Ec = MutableVector3.zero();
-_MeshComponent.Td = MutableVector3.zero();
+_MeshComponent.Ud = MutableVector3.zero();
 _MeshComponent.zc = MutableMatrix44.zero();
-_MeshComponent.Vd = 0;
+_MeshComponent.Wd = 0;
 var MeshComponent = _MeshComponent;
 export {
   MeshComponent

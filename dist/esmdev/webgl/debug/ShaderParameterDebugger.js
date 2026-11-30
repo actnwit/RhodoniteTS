@@ -194,7 +194,7 @@ var ShaderParameterDebugger = class _ShaderParameterDebugger {
     const isWebGPU = backend === "WebGPU";
     const materialCountPerBufferView = (_a = engine.materialRepository.getMaterialCountPerBufferView(material.materialTypeName)) != null ? _a : 1;
     const bufferViewIndex = Math.floor(material.materialSID / materialCountPerBufferView);
-    const shaderProgramUid = _ShaderParameterDebugger.CF(material, primitive);
+    const shaderProgramUid = _ShaderParameterDebugger.DF(material, primitive);
     const realUniforms = !isWebGPU && shaderProgramUid >= 0 ? _ShaderParameterDebugger.readRealUniforms(engine, shaderProgramUid) : null;
     const entries = [];
     for (const info of material.fieldsInfoArray) {
@@ -251,7 +251,7 @@ var ShaderParameterDebugger = class _ShaderParameterDebugger {
       bufferViewIndex,
       shaderProgramUid,
       bufferWidth,
-      sharedProgramMaterialMismatch: !isWebGPU && shaderProgramUid >= 0 ? _ShaderParameterDebugger.DF(engine, shaderProgramUid, material) : false,
+      sharedProgramMaterialMismatch: !isWebGPU && shaderProgramUid >= 0 ? _ShaderParameterDebugger.EF(engine, shaderProgramUid, material) : false,
       entries
     };
   }
@@ -597,7 +597,7 @@ var ShaderParameterDebugger = class _ShaderParameterDebugger {
       dumpPrimitive: (primitive) => _ShaderParameterDebugger.dumpPrimitive(engine, primitive)
     };
   }
-  static CF(material, primitive) {
+  static DF(material, primitive) {
     if (primitive != null) {
       return material.getShaderProgramUid(primitive);
     }
@@ -606,7 +606,7 @@ var ShaderParameterDebugger = class _ShaderParameterDebugger {
     }
     return -1;
   }
-  static DF(engine, shaderProgramUid, material) {
+  static EF(engine, shaderProgramUid, material) {
     const program = engine.webglResourceRepository.getWebGLResource(shaderProgramUid);
     if (program == null || program._material == null) {
       return false;

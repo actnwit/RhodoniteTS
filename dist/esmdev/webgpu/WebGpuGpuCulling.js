@@ -282,29 +282,29 @@ var ChunkByteSize = 8;
 var InitialCapacities = { instances: 8192, groups: 2048, draws: 4096, chunks: 4096 };
 var WebGpuGpuCulling = class {
   constructor(device) {
-    this.vH = new Uint32Array(ParamsByteSize / 4);
-    this.LG = 0;
-    this.nH = new Float32Array(0);
+    this.wH = new Uint32Array(ParamsByteSize / 4);
+    this.MG = 0;
     this.oH = new Float32Array(0);
-    this.eH = new DirtyRange();
-    this.SG = new DirtyRange();
+    this.pH = new Float32Array(0);
+    this.fH = new DirtyRange();
     this.TG = new DirtyRange();
-    this.jH = new DirtyRange();
     this.UG = new DirtyRange();
+    this.kH = new DirtyRange();
+    this.VG = new DirtyRange();
     /**
      * The live group of each group slot, with the vertex buffer range of its visible instances and the source of its
      * records. `positionUpdateCount` is the mesh's `primitivePositionUpdateCount` the local AABB was written for.
      */
-    this.MG = [];
-    this.kH = [];
-    this.pH = /* @__PURE__ */ new Map();
-    this.VG = true;
+    this.NG = [];
+    this.lH = [];
+    this.qH = /* @__PURE__ */ new Map();
+    this.WG = true;
     /** `Mesh._primitivePositionUpdateVersion` when the records were last revalidated. */
-    this.qH = -1;
     this.rH = -1;
-    this.AG = device;
-    this.GG = new GpuCullingRegistry(InitialCapacities);
-    this.HG = new WebGpuVertexDeformer(device);
+    this.sH = -1;
+    this.BG = device;
+    this.HG = new GpuCullingRegistry(InitialCapacities);
+    this.IG = new WebGpuVertexDeformer(device);
     const createStage = (label, code, entryPoint, types) => {
       const layout = device.createBindGroupLayout({
         label: `GpuCulling.${label}`,
@@ -320,57 +320,57 @@ var WebGpuGpuCulling = class {
     const r = "read-only-storage";
     const w = "storage";
     const u = "uniform";
-    this.XG = {
+    this.YG = {
       cull: createStage("cullChunks", cullChunksWgsl, "cullChunks", [r, u, r, r, r, r, w, w, r]),
       prefix: createStage("prefixGroups", prefixGroupsWgsl, "prefixGroups", [u, r, r, w, w]),
       scatter: createStage("scatter", scatterWgsl, "scatter", [u, r, r, r, r, r, w]),
       finalize: createStage("finalize", finalizeWgsl, "finalize", [u, r, r, w])
     };
-    this.IG = device.createBuffer({
+    this.JG = device.createBuffer({
       label: "GpuCulling.params",
       size: ParamsByteSize,
       usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST
     });
-    this.sH(InitialCapacities);
+    this.tH(InitialCapacities);
   }
   /** The bookkeeping of the allocations (exposed for tests and statistics). */
   get registry() {
-    return this.GG;
+    return this.HG;
   }
   /** The vertex deformation of the deformed meshes (exposed for tests and statistics). */
   get deformer() {
-    return this.HG;
+    return this.IG;
   }
   /** The deformed vertices, bound at group 0, binding 4 of the draws (see processGeometry). */
   get deformedVerticesBuffer() {
-    return this.HG.deformedVerticesBuffer;
+    return this.IG.deformedVerticesBuffer;
   }
   /** Starts a render bundle recording. See GpuCullingRegistry.beginRecording. */
   beginRecording() {
-    this.GG.beginRecording();
+    this.HG.beginRecording();
   }
   /** Whether a render bundle recording is in progress. */
   get isRecording() {
-    return this.GG.isRecording;
+    return this.HG.isRecording;
   }
   /** Finishes a render bundle recording. See GpuCullingRegistry.finishRecording. */
   finishRecording(bundleKey) {
-    this.GG.finishRecording(bundleKey);
+    this.HG.finishRecording(bundleKey);
   }
   /** Drops the render bundle recording in progress. See GpuCullingRegistry.abortRecording. */
   abortRecording() {
-    this.GG.abortRecording();
+    this.HG.abortRecording();
   }
   /** Retires the allocations of all the cached render bundles (the bundle cache is cleared). */
   retireAllBundles() {
-    this.GG.retireAllBundles();
+    this.HG.retireAllBundles();
   }
   /**
    * Marks the inputs of the culling (the GPU instance data: transforms, visibility, cameras) as changed, so the
    * next `encode` dispatches the culling.
    */
   markInputsDirty() {
-    this.VG = true;
+    this.WG = true;
   }
   /**
    * Registers an indirect draw of a primitive of `mesh` in the render bundle being recorded.
@@ -383,7 +383,7 @@ var WebGpuGpuCulling = class {
    * @returns The draw, or undefined when the draw cannot be culled on the GPU (draw it without culling)
    */
   registerDraw(engine, mesh, primitive, cameraSID, elementCount) {
-    const registry = this.GG;
+    const registry = this.HG;
     if (!registry.isRecording) {
       return void 0;
     }
@@ -392,7 +392,7 @@ var WebGpuGpuCulling = class {
     if (entityInfo === void 0 || entityInfo.length !== instanceCount * 4 || instanceCount === 0) {
       return void 0;
     }
-    const viewIndex = this.wH(engine, cameraSID);
+    const viewIndex = this.xH(engine, cameraSID);
     if (viewIndex < 0) {
       return void 0;
     }
@@ -400,14 +400,14 @@ var WebGpuGpuCulling = class {
     if (group === void 0) {
       return void 0;
     }
-    let groupEntry = this.MG[group.index];
+    let groupEntry = this.NG[group.index];
     if (groupEntry === void 0 || groupEntry.group !== group) {
       const needsDeformation = mesh._needsComputeDeformation;
-      const deform = needsDeformation ? this.HG.acquire(engine, mesh, entityInfo) : void 0;
+      const deform = needsDeformation ? this.IG.acquire(engine, mesh, entityInfo) : void 0;
       groupEntry = {
         group,
         range: {
-          buffer: this.ZG,
+          buffer: this._G,
           offset: group.rangeBase * InstanceByteSize,
           size: instanceCount * InstanceByteSize
         },
@@ -418,15 +418,15 @@ var WebGpuGpuCulling = class {
         deform,
         isDeformFailed: needsDeformation && deform === void 0
       };
-      this.MG[group.index] = groupEntry;
-      this.tH(engine, mesh, group, entityInfo, deform);
+      this.NG[group.index] = groupEntry;
+      this.uH(engine, mesh, group, entityInfo, deform);
     }
     if (groupEntry.isDeformFailed) {
       return void 0;
     }
     let deformedVertexOffset;
     if (groupEntry.deform !== void 0) {
-      deformedVertexOffset = this.HG.getPrimitiveOffset(groupEntry.deform, primitive);
+      deformedVertexOffset = this.IG.getPrimitiveOffset(groupEntry.deform, primitive);
       if (deformedVertexOffset === void 0) {
         return void 0;
       }
@@ -435,19 +435,19 @@ var WebGpuGpuCulling = class {
     if (slot < 0) {
       return void 0;
     }
-    const args = this.iH;
+    const args = this.jH;
     const argsBase = slot * ArgsWordSize;
     args[argsBase] = elementCount;
     args[argsBase + 1] = 0;
     args[argsBase + 2] = 0;
     args[argsBase + 3] = 0;
     args[argsBase + 4] = 0;
-    this.jH.add(slot, slot + 1);
-    this.dH[slot] = group.index;
-    this.TG.add(slot, slot + 1);
+    this.kH.add(slot, slot + 1);
+    this.eH[slot] = group.index;
+    this.UG.add(slot, slot + 1);
     return {
       instanceVertexBuffer: groupEntry.range,
-      indirectBuffer: this.OG,
+      indirectBuffer: this.PG,
       indirectOffset: slot * GpuCullingArgsByteSize,
       deformedVertexOffset
     };
@@ -467,77 +467,77 @@ var WebGpuGpuCulling = class {
    */
   encode(storageBuffer, gpuTimer, morphBuffers = {}) {
     var _a, _b, _c, _d, _e, _f;
-    const registry = this.GG;
+    const registry = this.HG;
     const groupCount = registry.groupHighWater;
     const drawCount = registry.drawHighWater;
     if (storageBuffer == null || groupCount === 0) {
       return void 0;
     }
-    const viewsChanged = this.xH();
+    const viewsChanged = this.yH();
     const positionUpdateVersion = Mesh._primitivePositionUpdateVersion;
-    if (positionUpdateVersion !== this.qH) {
-      this.qH = positionUpdateVersion;
-      this.yH();
+    if (positionUpdateVersion !== this.rH) {
+      this.rH = positionUpdateVersion;
+      this.zH();
     }
-    const deformer = this.HG;
+    const deformer = this.IG;
     deformer.refresh();
-    const needsDeformation = deformer.hasEntries && (this.VG || deformer.isChanged || this.NG !== storageBuffer);
-    if (!this.VG && !needsDeformation && this.eH.isEmpty && !viewsChanged && registry.version === this.rH && this.NG === storageBuffer) {
+    const needsDeformation = deformer.hasEntries && (this.WG || deformer.isChanged || this.OG !== storageBuffer);
+    if (!this.WG && !needsDeformation && this.fH.isEmpty && !viewsChanged && registry.version === this.sH && this.OG === storageBuffer) {
       return void 0;
     }
-    this.VG = false;
-    this.rH = registry.version;
-    const device = this.AG;
-    this.WG(this.YG, this.hH, this.eH, RecordWordSize);
-    this.WG(this.KG, this.cH, this.SG, GroupByteSize / 4);
-    this.WG(this.PG, this.RG, this.UG, ChunkByteSize / 4);
-    this.WG(this.$G, this.dH, this.TG, 1);
-    this.WG(this.OG, this.iH, this.jH, ArgsWordSize);
+    this.WG = false;
+    this.sH = registry.version;
+    const device = this.BG;
+    this.XG(this.ZG, this.iH, this.fH, RecordWordSize);
+    this.XG(this.LG, this.dH, this.TG, GroupByteSize / 4);
+    this.XG(this.QG, this.SG, this.VG, ChunkByteSize / 4);
+    this.XG(this.aH, this.eH, this.UG, 1);
+    this.XG(this.PG, this.jH, this.kH, ArgsWordSize);
     const chunkCount = registry.chunkHighWater;
     const chunksPerRow = Math.max(1, Math.min(chunkCount, MaxWorkgroupsPerDimension));
-    const params = this.vH;
+    const params = this.wH;
     params[0] = groupCount;
     params[1] = drawCount;
     params[2] = chunkCount;
     params[3] = chunksPerRow;
-    device.queue.writeBuffer(this.IG, 0, params);
-    const passes = this.XG;
-    if (passes.cull.bindGroup == null || this.NG !== storageBuffer || this.lH !== deformer.boundsBuffer) {
-      passes.cull.bindGroup = this.fH(passes.cull, [
+    device.queue.writeBuffer(this.JG, 0, params);
+    const passes = this.YG;
+    if (passes.cull.bindGroup == null || this.OG !== storageBuffer || this.mH !== deformer.boundsBuffer) {
+      passes.cull.bindGroup = this.gH(passes.cull, [
         storageBuffer,
-        this.IG,
-        this.YG,
-        this.KG,
         this.JG,
-        this.PG,
-        this.bH,
+        this.ZG,
+        this.LG,
+        this.KG,
         this.QG,
+        this.cH,
+        this.RG,
         deformer.boundsBuffer
       ]);
-      this.NG = storageBuffer;
-      this.lH = deformer.boundsBuffer;
+      this.OG = storageBuffer;
+      this.mH = deformer.boundsBuffer;
     }
-    (_b = (_a = passes.prefix).bindGroup) != null ? _b : _a.bindGroup = this.fH(passes.prefix, [
-      this.IG,
-      this.KG,
+    (_b = (_a = passes.prefix).bindGroup) != null ? _b : _a.bindGroup = this.gH(passes.prefix, [
+      this.JG,
+      this.LG,
+      this.RG,
+      this.bH,
+      this.$G
+    ]);
+    (_d = (_c = passes.scatter).bindGroup) != null ? _d : _c.bindGroup = this.gH(passes.scatter, [
+      this.JG,
+      this.LG,
       this.QG,
-      this.aH,
+      this.RG,
+      this.bH,
+      this.cH,
       this._G
     ]);
-    (_d = (_c = passes.scatter).bindGroup) != null ? _d : _c.bindGroup = this.fH(passes.scatter, [
-      this.IG,
-      this.KG,
-      this.PG,
-      this.QG,
-      this.aH,
-      this.bH,
-      this.ZG
-    ]);
-    (_f = (_e = passes.finalize).bindGroup) != null ? _f : _e.bindGroup = this.fH(passes.finalize, [
-      this.IG,
-      this._G,
+    (_f = (_e = passes.finalize).bindGroup) != null ? _f : _e.bindGroup = this.gH(passes.finalize, [
+      this.JG,
       this.$G,
-      this.OG
+      this.aH,
+      this.PG
     ]);
     const encoder = device.createCommandEncoder({ label: "GpuCulling" });
     if (needsDeformation) {
@@ -571,8 +571,8 @@ var WebGpuGpuCulling = class {
     pass.end();
     return encoder.finish();
   }
-  fH(stage, buffers) {
-    return this.AG.createBindGroup({
+  gH(stage, buffers) {
+    return this.BG.createBindGroup({
       label: stage.pipeline.label,
       layout: stage.layout,
       entries: buffers.map((buffer, binding) => ({ binding, resource: { buffer } }))
@@ -585,60 +585,60 @@ var WebGpuGpuCulling = class {
    * @returns True when the tables were recreated: every render bundle recorded before must be dropped
    */
   afterSubmit() {
-    const registry = this.GG;
+    const registry = this.HG;
     const released = registry.releaseRetired();
     if (released !== void 0) {
-      const groups = this.cH;
+      const groups = this.dH;
       for (const group of released.groups) {
         groups[group.index * 4 + 1] = 0;
-        this.SG.add(group.index, group.index + 1);
-        const chunks = this.RG;
+        this.TG.add(group.index, group.index + 1);
+        const chunks = this.SG;
         for (let k = 0; k < group.chunkCount; k++) {
           chunks[(group.chunkBase + k) * 2] = InvalidGroup;
           chunks[(group.chunkBase + k) * 2 + 1] = 0;
         }
-        this.UG.add(group.chunkBase, group.chunkBase + group.chunkCount);
-        const groupEntry = this.MG[group.index];
+        this.VG.add(group.chunkBase, group.chunkBase + group.chunkCount);
+        const groupEntry = this.NG[group.index];
         if ((groupEntry == null ? void 0 : groupEntry.group) === group) {
           if (groupEntry.deform !== void 0) {
-            this.HG.release(groupEntry.deform);
+            this.IG.release(groupEntry.deform);
           }
-          this.MG[group.index] = void 0;
+          this.NG[group.index] = void 0;
         }
       }
-      const drawGroups = this.dH;
+      const drawGroups = this.eH;
       for (const draw of released.draws) {
         drawGroups[draw] = InvalidGroup;
-        this.TG.add(draw, draw + 1);
+        this.UG.add(draw, draw + 1);
       }
     }
-    const deformer = this.HG;
-    const cullingCapacities = this.zH();
+    const deformer = this.IG;
+    const cullingCapacities = this.AH();
     const deformCapacities = deformer.getGrownCapacities();
     if (cullingCapacities === void 0 && deformCapacities === void 0 && !deformer.isResetRequested) {
       return false;
     }
     const capacities = cullingCapacities != null ? cullingCapacities : { ...registry.capacities };
-    this.uH();
-    this.sH(capacities);
+    this.vH();
+    this.tH(capacities);
     registry.reset(capacities);
     deformer.reset(deformCapacities != null ? deformCapacities : { ...deformer.capacities });
-    this.MG.length = 0;
-    this.VG = true;
+    this.NG.length = 0;
+    this.WG = true;
     return true;
   }
   /**
    * The capacities the culling tables must grow to after an allocation failed, or undefined when they did not
    * overflow or cannot grow (the device limits are reached).
    */
-  zH() {
-    const registry = this.GG;
+  AH() {
+    const registry = this.HG;
     if (!registry.isOverflowed) {
       return void 0;
     }
     const required = registry.requiredCapacities;
     const current = registry.capacities;
-    const limits = this.AG.limits;
+    const limits = this.BG.limits;
     const maxBytes = Math.min(limits.maxStorageBufferBindingSize, limits.maxBufferSize);
     const grow = (capacity, needed, bytesPerSlot) => {
       let next = capacity;
@@ -663,150 +663,150 @@ var WebGpuGpuCulling = class {
    */
   destroy() {
     var _a;
-    this.uH();
-    this.HG.destroy();
+    this.vH();
     this.IG.destroy();
-    (_a = this.JG) == null ? void 0 : _a.destroy();
-    this.JG = void 0;
+    this.JG.destroy();
+    (_a = this.KG) == null ? void 0 : _a.destroy();
+    this.KG = void 0;
   }
-  sH(capacities) {
-    const device = this.AG;
+  tH(capacities) {
+    const device = this.BG;
     const usage = GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST;
-    this.YG = device.createBuffer({
+    this.ZG = device.createBuffer({
       label: "GpuCulling.records",
       size: capacities.instances * RecordByteSize,
       usage
     });
-    this.KG = device.createBuffer({
+    this.LG = device.createBuffer({
       label: "GpuCulling.groups",
       size: capacities.groups * GroupByteSize,
       usage
     });
-    this._G = device.createBuffer({
+    this.$G = device.createBuffer({
       label: "GpuCulling.visibleCounts",
       size: capacities.groups * 4,
       usage: GPUBufferUsage.STORAGE
     });
-    this.$G = device.createBuffer({
+    this.aH = device.createBuffer({
       label: "GpuCulling.drawGroups",
       size: capacities.draws * 4,
       usage
     });
-    this.ZG = device.createBuffer({
+    this._G = device.createBuffer({
       label: "GpuCulling.visibleIds",
       size: capacities.instances * InstanceByteSize,
       usage: GPUBufferUsage.VERTEX | GPUBufferUsage.STORAGE
     });
-    this.PG = device.createBuffer({
+    this.QG = device.createBuffer({
       label: "GpuCulling.chunks",
       size: capacities.chunks * ChunkByteSize,
       usage
     });
-    this.QG = device.createBuffer({
+    this.RG = device.createBuffer({
       label: "GpuCulling.chunkCounts",
       size: capacities.chunks * 4,
       usage: GPUBufferUsage.STORAGE
     });
-    this.aH = device.createBuffer({
+    this.bH = device.createBuffer({
       label: "GpuCulling.chunkOffsets",
       size: capacities.chunks * 4,
       usage: GPUBufferUsage.STORAGE
     });
-    this.bH = device.createBuffer({
+    this.cH = device.createBuffer({
       label: "GpuCulling.scratchIds",
       size: capacities.instances * InstanceByteSize,
       usage: GPUBufferUsage.STORAGE
     });
-    this.OG = device.createBuffer({
+    this.PG = device.createBuffer({
       label: "GpuCulling.args",
       size: capacities.draws * GpuCullingArgsByteSize,
       // COPY_SRC lets tests and tools read back the culled instance counts.
       usage: GPUBufferUsage.INDIRECT | GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST | GPUBufferUsage.COPY_SRC
     });
-    this.gH = new ArrayBuffer(capacities.instances * RecordByteSize);
-    this.hH = new Uint32Array(this.gH);
-    this.mH = new Float32Array(this.gH);
-    this.cH = new Uint32Array(capacities.groups * 4);
-    this.dH = new Uint32Array(capacities.draws).fill(InvalidGroup);
-    this.iH = new Uint32Array(capacities.draws * ArgsWordSize);
-    this.RG = new Uint32Array(capacities.chunks * 2);
+    this.hH = new ArrayBuffer(capacities.instances * RecordByteSize);
+    this.iH = new Uint32Array(this.hH);
+    this.nH = new Float32Array(this.hH);
+    this.dH = new Uint32Array(capacities.groups * 4);
+    this.eH = new Uint32Array(capacities.draws).fill(InvalidGroup);
+    this.jH = new Uint32Array(capacities.draws * ArgsWordSize);
+    this.SG = new Uint32Array(capacities.chunks * 2);
     for (let i = 0; i < capacities.chunks; i++) {
-      this.RG[i * 2] = InvalidGroup;
+      this.SG[i * 2] = InvalidGroup;
     }
-    this.eH.clear();
-    this.SG.clear();
-    this.SG.add(0, capacities.groups);
+    this.fH.clear();
     this.TG.clear();
-    this.TG.add(0, capacities.draws);
-    this.jH.clear();
+    this.TG.add(0, capacities.groups);
     this.UG.clear();
-    this.UG.add(0, capacities.chunks);
-    this.AH();
+    this.UG.add(0, capacities.draws);
+    this.kH.clear();
+    this.VG.clear();
+    this.VG.add(0, capacities.chunks);
+    this.BH();
   }
-  AH() {
-    const passes = this.XG;
+  BH() {
+    const passes = this.YG;
     passes.cull.bindGroup = void 0;
     passes.prefix.bindGroup = void 0;
     passes.scatter.bindGroup = void 0;
     passes.finalize.bindGroup = void 0;
-    this.NG = void 0;
+    this.OG = void 0;
   }
-  uH() {
+  vH() {
     var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j;
-    (_a = this.YG) == null ? void 0 : _a.destroy();
-    (_b = this.KG) == null ? void 0 : _b.destroy();
-    (_c = this._G) == null ? void 0 : _c.destroy();
-    (_d = this.$G) == null ? void 0 : _d.destroy();
-    (_e = this.ZG) == null ? void 0 : _e.destroy();
-    (_f = this.OG) == null ? void 0 : _f.destroy();
-    (_g = this.PG) == null ? void 0 : _g.destroy();
-    (_h = this.QG) == null ? void 0 : _h.destroy();
-    (_i = this.aH) == null ? void 0 : _i.destroy();
-    (_j = this.bH) == null ? void 0 : _j.destroy();
+    (_a = this.ZG) == null ? void 0 : _a.destroy();
+    (_b = this.LG) == null ? void 0 : _b.destroy();
+    (_c = this.$G) == null ? void 0 : _c.destroy();
+    (_d = this.aH) == null ? void 0 : _d.destroy();
+    (_e = this._G) == null ? void 0 : _e.destroy();
+    (_f = this.PG) == null ? void 0 : _f.destroy();
+    (_g = this.QG) == null ? void 0 : _g.destroy();
+    (_h = this.RG) == null ? void 0 : _h.destroy();
+    (_i = this.bH) == null ? void 0 : _i.destroy();
+    (_j = this.cH) == null ? void 0 : _j.destroy();
   }
-  WG(buffer, mirror, dirty, wordsPerSlot) {
+  XG(buffer, mirror, dirty, wordsPerSlot) {
     if (dirty.isEmpty) {
       return;
     }
     const begin = dirty.min * wordsPerSlot;
     const end = Math.min(dirty.max * wordsPerSlot, mirror.length);
-    this.AG.queue.writeBuffer(buffer, begin * 4, mirror, begin, end - begin);
+    this.BG.queue.writeBuffer(buffer, begin * 4, mirror, begin, end - begin);
     dirty.clear();
   }
   /**
    * Rewrites the records of the groups whose mesh vertex positions were updated after the records were written
    * (the local AABB changed while the render bundles stayed valid).
    */
-  yH() {
-    const entries = this.MG;
+  zH() {
+    const entries = this.NG;
     for (let i = 0; i < entries.length; i++) {
       const entry = entries[i];
       if (entry === void 0 || entry.mesh.primitivePositionUpdateCount === entry.positionUpdateCount) {
         continue;
       }
       entry.positionUpdateCount = entry.mesh.primitivePositionUpdateCount;
-      this.tH(entry.engine, entry.mesh, entry.group, entry.entityInfo, entry.deform);
+      this.uH(entry.engine, entry.mesh, entry.group, entry.entityInfo, entry.deform);
     }
   }
   /**
    * Writes the group table entry and the per-instance records of a group.
    * The records of a deformed group point to the deformed vertices (instance ids w) and bounding box of each instance.
    */
-  tH(engine, mesh, group, entityInfo, deform) {
+  uH(engine, mesh, group, entityInfo, deform) {
     var _a, _b, _c, _d, _e;
-    const groups = this.cH;
+    const groups = this.dH;
     const g = group.index * 4;
     groups[g] = group.rangeBase;
     groups[g + 1] = group.instanceCount;
     groups[g + 2] = group.viewIndex;
     groups[g + 3] = group.chunkBase;
-    this.SG.add(group.index, group.index + 1);
-    const chunks = this.RG;
+    this.TG.add(group.index, group.index + 1);
+    const chunks = this.SG;
     for (let k = 0; k < group.chunkCount; k++) {
       chunks[(group.chunkBase + k) * 2] = group.index;
       chunks[(group.chunkBase + k) * 2 + 1] = k * GpuCullingChunkSize;
     }
-    this.UG.add(group.chunkBase, group.chunkBase + group.chunkCount);
+    this.VG.add(group.chunkBase, group.chunkBase + group.chunkCount);
     const countPerBufferView = (_a = Component.getComponentCountPerBufferView(engine).get(SceneGraphComponent)) != null ? _a : 1;
     const worldMatrixOffsets = Component.getLocationOffsetOfMemberOfComponent(
       engine,
@@ -829,10 +829,10 @@ var WebGpuGpuCulling = class {
     const ex = (maxPoint[0] - minPoint[0]) * 0.5;
     const ey = (maxPoint[1] - minPoint[1]) * 0.5;
     const ez = (maxPoint[2] - minPoint[2]) * 0.5;
-    const u32 = this.hH;
-    const f32 = this.mH;
+    const u32 = this.iH;
+    const f32 = this.nH;
     const entities = mesh.meshEntitiesInner;
-    const deformer = this.HG;
+    const deformer = this.IG;
     for (let i = 0; i < group.instanceCount; i++) {
       const r = (group.rangeBase + i) * RecordWordSize;
       const sid = entityInfo[4 * i];
@@ -861,9 +861,9 @@ var WebGpuGpuCulling = class {
       }
       u32[r + 15] = 0;
     }
-    this.eH.add(group.rangeBase, group.rangeBase + group.instanceCount);
+    this.fH.add(group.rangeBase, group.rangeBase + group.instanceCount);
   }
-  wH(engine, cameraSID) {
+  xH(engine, cameraSID) {
     if (cameraSID < 0) {
       return -1;
     }
@@ -871,11 +871,11 @@ var WebGpuGpuCulling = class {
     if (camera == null) {
       return -1;
     }
-    let viewIndex = this.pH.get(camera);
+    let viewIndex = this.qH.get(camera);
     if (viewIndex === void 0) {
-      viewIndex = this.kH.length;
-      this.kH.push({ camera });
-      this.pH.set(camera, viewIndex);
+      viewIndex = this.lH.length;
+      this.lH.push({ camera });
+      this.qH.set(camera, viewIndex);
     }
     return viewIndex;
   }
@@ -883,28 +883,28 @@ var WebGpuGpuCulling = class {
    * Computes the frusta of the views from their cameras and uploads them when they changed.
    * @returns True when a view changed
    */
-  xH() {
+  yH() {
     var _a;
-    const views = this.kH;
+    const views = this.lH;
     const viewCount = views.length;
     if (viewCount === 0) {
       return false;
     }
     let resized = false;
-    if (this.JG == null || this.LG < viewCount) {
-      (_a = this.JG) == null ? void 0 : _a.destroy();
-      this.LG = Math.max(8, this.LG * 2, viewCount);
-      this.JG = this.AG.createBuffer({
+    if (this.KG == null || this.MG < viewCount) {
+      (_a = this.KG) == null ? void 0 : _a.destroy();
+      this.MG = Math.max(8, this.MG * 2, viewCount);
+      this.KG = this.BG.createBuffer({
         label: "GpuCulling.views",
-        size: this.LG * ViewByteSize,
+        size: this.MG * ViewByteSize,
         usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST
       });
-      this.nH = new Float32Array(this.LG * ViewWordSize);
-      this.oH = new Float32Array(this.LG * ViewWordSize);
-      this.XG.cull.bindGroup = void 0;
+      this.oH = new Float32Array(this.MG * ViewWordSize);
+      this.pH = new Float32Array(this.MG * ViewWordSize);
+      this.YG.cull.bindGroup = void 0;
       resized = true;
     }
-    const data = this.nH;
+    const data = this.oH;
     for (let v = 0; v < viewCount; v++) {
       const camera = views[v].camera;
       const base = v * ViewWordSize;
@@ -937,7 +937,7 @@ var WebGpuGpuCulling = class {
       }
     }
     const usedLength = viewCount * ViewWordSize;
-    const uploaded = this.oH;
+    const uploaded = this.pH;
     let changed = resized;
     if (!changed) {
       for (let i = 0; i < usedLength; i++) {
@@ -948,7 +948,7 @@ var WebGpuGpuCulling = class {
       }
     }
     if (changed) {
-      this.AG.queue.writeBuffer(this.JG, 0, data, 0, usedLength);
+      this.BG.queue.writeBuffer(this.KG, 0, data, 0, usedLength);
       uploaded.set(data.subarray(0, usedLength));
     }
     return changed;

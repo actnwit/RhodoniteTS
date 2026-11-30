@@ -33,7 +33,7 @@ var ConstantVector2VariableShaderNode = class extends ConstantVariableShaderNode
    * ```
    */
   setDefaultInputValue(value) {
-    this.Jr.setConstantValue(value);
+    this.Kr.setConstantValue(value);
   }
 };
 export {

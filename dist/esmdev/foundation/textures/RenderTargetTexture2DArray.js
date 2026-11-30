@@ -9,7 +9,7 @@ import { AbstractTexture } from "./AbstractTexture.js";
 var RenderTargetTexture2DArray = class extends AbstractTexture {
   constructor() {
     super(...arguments);
-    this.ju = 0;
+    this.ku = 0;
   }
   /**
    * Creates and initializes the 2D texture array with the specified parameters.
@@ -31,57 +31,57 @@ var RenderTargetTexture2DArray = class extends AbstractTexture {
     type = ComponentType.UnsignedByte,
     arrayLength
   }) {
-    this.lm = width;
-    this.jy = height;
-    this.ZB = level;
-    this.$B = internalFormat;
-    this.aC = format;
+    this.mm = width;
+    this.ky = height;
+    this._B = level;
+    this.aC = internalFormat;
+    this.bC = format;
     this.Gc = type;
-    this.ju = arrayLength;
-    this.iC();
+    this.ku = arrayLength;
+    this.jC();
   }
   /**
    * Sets the framebuffer object associated with this render target.
    * @param fbo - The framebuffer object to associate with this texture
    */
   set _fbo(fbo) {
-    this.fC = fbo;
+    this.gC = fbo;
   }
   /**
    * Gets the framebuffer object associated with this render target.
    * @returns The associated framebuffer object, or undefined if not set
    */
   get fbo() {
-    return this.fC;
+    return this.gC;
   }
   /**
    * Gets the number of layers in the texture array.
    * @returns The array length (number of layers)
    */
   get arrayLength() {
-    return this.ju;
+    return this.ku;
   }
   /**
    * Creates the underlying graphics API resources for the render target texture array.
    * This method handles both WebGL and WebGPU resource creation.
    * @private
    */
-  iC() {
+  jC() {
     const cgApiResourceRepository = this.c.cgApiResourceRepository;
     const texture = cgApiResourceRepository.createRenderTargetTextureArray({
-      width: this.lm,
-      height: this.jy,
-      level: this.ZB,
-      internalFormat: this.$B,
-      format: this.aC,
+      width: this.mm,
+      height: this.ky,
+      level: this._B,
+      internalFormat: this.aC,
+      format: this.bC,
       type: this.Gc,
-      arrayLength: this.ju
+      arrayLength: this.ku
     });
     this._textureResourceUid = texture;
     if (this.c.engineState.currentProcessApproach === ProcessApproach.WebGPU) {
       this._textureViewResourceUid = cgApiResourceRepository.createTextureView2dArray(
         this._textureResourceUid,
-        this.ju
+        this.ku
       );
       this._textureViewAsRenderTargetResourceUid = cgApiResourceRepository.createTextureView2dArrayAsRenderTarget(this._textureResourceUid, 0, 0);
     }
@@ -105,9 +105,9 @@ var RenderTargetTexture2DArray = class extends AbstractTexture {
    */
   resize(width, height) {
     this.destroy3DAPIResources();
-    this.lm = width;
-    this.jy = height;
-    this.iC();
+    this.mm = width;
+    this.ky = height;
+    this.jC();
   }
   /**
    * Destroys all graphics API resources associated with this texture.
@@ -129,10 +129,10 @@ var RenderTargetTexture2DArray = class extends AbstractTexture {
     const cgApiResourceRepository = this.c.cgApiResourceRepository;
     const data = cgApiResourceRepository.getTexturePixelData(
       this._textureResourceUid,
-      this.lm,
-      this.jy,
-      this.fC.framebufferUID,
-      this.fC.whichColorAttachment(this)
+      this.mm,
+      this.ky,
+      this.gC.framebufferUID,
+      this.gC.whichColorAttachment(this)
     );
     return data;
   }
@@ -144,8 +144,8 @@ var RenderTargetTexture2DArray = class extends AbstractTexture {
   async downloadTexturePixelData() {
     const data = await this.getTexturePixelData();
     const canvas = document.createElement("canvas");
-    canvas.width = this.lm;
-    canvas.height = this.jy;
+    canvas.width = this.mm;
+    canvas.height = this.ky;
     const ctx = canvas.getContext("2d");
     if (!(data.buffer instanceof ArrayBuffer)) {
       throw new Error("SharedArrayBuffer is not supported when downloading texture pixel data.");
@@ -155,8 +155,8 @@ var RenderTargetTexture2DArray = class extends AbstractTexture {
       data.byteOffset,
       data.byteLength / Uint8ClampedArray.BYTES_PER_ELEMENT
     );
-    const imageData = new ImageData(pixelData, this.lm, this.jy);
-    ctx.putImageData(imageData, this.lm, this.jy);
+    const imageData = new ImageData(pixelData, this.mm, this.ky);
+    ctx.putImageData(imageData, this.mm, this.ky);
     const dataUri = canvas.toDataURL("image/png");
     const a = document.createElement("a");
     const e = document.createEvent("MouseEvent");
@@ -201,13 +201,13 @@ var RenderTargetTexture2DArray = class extends AbstractTexture {
    * @param targetTexture2D - The target 2D texture to copy data to
    */
   blitToTexture2dFromTexture2dArray(targetTexture2D) {
-    if (this.ju === 0) {
+    if (this.ku === 0) {
       return;
     }
     const webglResourceRepository = this.c.webglResourceRepository;
     webglResourceRepository.blitToTexture2dFromTexture2dArray(
       this._textureResourceUid,
-      targetTexture2D.fC.cgApiResourceUid,
+      targetTexture2D.gC.cgApiResourceUid,
       targetTexture2D.width,
       targetTexture2D.height
     );
@@ -218,13 +218,13 @@ var RenderTargetTexture2DArray = class extends AbstractTexture {
    * @param targetTexture2D - The target 2D texture to copy data to
    */
   blitToTexture2dFromTexture2dArrayFake(targetTexture2D) {
-    if (this.ju === 0) {
+    if (this.ku === 0) {
       return;
     }
     const webglResourceRepository = this.c.webglResourceRepository;
     webglResourceRepository.blitToTexture2dFromTexture2dArrayFake(
       this._textureResourceUid,
-      targetTexture2D.fC.cgApiResourceUid,
+      targetTexture2D.gC.cgApiResourceUid,
       targetTexture2D.width,
       targetTexture2D.height
     );
@@ -235,7 +235,7 @@ var RenderTargetTexture2DArray = class extends AbstractTexture {
    * @param targetTexture2D - The target 2D texture to copy data to
    */
   blitToTexture2dFromTexture2dArray2(targetTexture2D) {
-    if (this.ju === 0) {
+    if (this.ku === 0) {
       return;
     }
     const webglResourceRepository = this.c.webglResourceRepository;

@@ -14,56 +14,56 @@ import { _setPhysicsBackend } from "../PhysicsBackend.js";
 import { resolveScaledBox, resolveScaledCapsule, resolveScaledCylinder } from "../ShapeTransformResolver.js";
 var _RapierPhysicsStrategy = class _RapierPhysicsStrategy {
   constructor() {
-    this.Ov = [];
-    this.Sv = Vector3.one();
-    this.Yv = Vector3.zero();
-    this.gw = Quaternion.identity();
-    this.Nv = Vector3.one();
+    this.Pv = [];
     this.Tv = Vector3.one();
-    this.aw = false;
-    this.xv = false;
+    this.Zv = Vector3.zero();
+    this.hw = Quaternion.identity();
+    this.Ov = Vector3.one();
+    this.Uv = Vector3.one();
     this.bw = false;
+    this.yv = false;
+    this.cw = false;
     /** Reusable quaternion for world-rotation lookups (avoids per-frame allocations) */
-    this.Bv = MutableQuaternion.identity();
+    this.Cv = MutableQuaternion.identity();
     /** Reusable Euler angles for rotation conversions (avoids per-frame allocations) */
-    this.sw = MutableVector3.zero();
-    /** Reusable Euler angles stored in the cached physics property */
     this.tw = MutableVector3.zero();
-    /** Reusable vectors for converting motion velocities */
+    /** Reusable Euler angles stored in the cached physics property */
     this.uw = MutableVector3.zero();
+    /** Reusable vectors for converting motion velocities */
     this.vw = MutableVector3.zero();
-    /** Reusable temporaries for the per-frame physics sync */
     this.ww = MutableVector3.zero();
-    this.xw = MutableQuaternion.identity();
-    _RapierPhysicsStrategy.dw();
+    /** Reusable temporaries for the per-frame physics sync */
+    this.xw = MutableVector3.zero();
+    this.yw = MutableQuaternion.identity();
+    _RapierPhysicsStrategy.ew();
   }
   /**
    * Injects Rapier.js bindings. Physics worlds are created lazily per Engine.
    * @param rapierModule - Rapier module or compat module default export
    * @param worldProperty - Optional world settings
    */
-  static async initialize(rapierModule, worldProperty = _RapierPhysicsStrategy.Uv) {
+  static async initialize(rapierModule, worldProperty = _RapierPhysicsStrategy.Vv) {
     var _a;
     const rapier = (_a = rapierModule.default) != null ? _a : rapierModule;
     if (rapier.init != null) {
       await rapier.init();
     }
-    _RapierPhysicsStrategy.cw(_RapierPhysicsStrategy.Vv);
-    for (const state of _RapierPhysicsStrategy.Mv.values()) {
-      _RapierPhysicsStrategy.cw(state);
+    _RapierPhysicsStrategy.dw(_RapierPhysicsStrategy.Wv);
+    for (const state of _RapierPhysicsStrategy.Nv.values()) {
+      _RapierPhysicsStrategy.dw(state);
     }
-    _RapierPhysicsStrategy.Xv = rapier;
-    _RapierPhysicsStrategy.Uv = worldProperty;
-    _RapierPhysicsStrategy.Vv = void 0;
-    _RapierPhysicsStrategy.Mv.clear();
-    _RapierPhysicsStrategy.Rv.clear();
-    _setPhysicsBackend(_RapierPhysicsStrategy.yw);
+    _RapierPhysicsStrategy.Yv = rapier;
+    _RapierPhysicsStrategy.Vv = worldProperty;
+    _RapierPhysicsStrategy.Wv = void 0;
+    _RapierPhysicsStrategy.Nv.clear();
+    _RapierPhysicsStrategy.Sv.clear();
+    _setPhysicsBackend(_RapierPhysicsStrategy.zw);
   }
   /**
    * Returns true when Rapier bindings have already been injected.
    */
   static get isInitialized() {
-    return _RapierPhysicsStrategy.Xv != null;
+    return _RapierPhysicsStrategy.Yv != null;
   }
   /**
    * Sets up a Rapier rigid body and collider for the given entity.
@@ -71,14 +71,14 @@ var _RapierPhysicsStrategy = class _RapierPhysicsStrategy {
    * @param entity - Scene graph entity associated with the physics body
    */
   setShape(prop, entity, worldScale = Vector3.one()) {
-    const preservedState = this.ew();
-    this.Zv(true);
-    this.xe = void 0;
+    const preservedState = this.fw();
+    this._v(true);
     this.ye = void 0;
-    this.Yv = Vector3.zero();
-    this.gw = Quaternion.identity();
-    this.Tv = Vector3.one();
-    this.hw(prop, entity, worldScale, preservedState);
+    this.ze = void 0;
+    this.Zv = Vector3.zero();
+    this.hw = Quaternion.identity();
+    this.Uv = Vector3.one();
+    this.iw(prop, entity, worldScale, preservedState);
   }
   setShapeInstance(shape, body, collider, entity, worldScale = Vector3.one(), motion) {
     this.setShapeInstances([{ shape, body, collider }], entity, worldScale, motion);
@@ -113,36 +113,36 @@ var _RapierPhysicsStrategy = class _RapierPhysicsStrategy {
         `Rapier ignores mass properties, initial velocity, and gravityFactor on ${isKinematic ? "kinematic" : "fixed"} bodies.`
       );
     }
-    if (isKinematic && _RapierPhysicsStrategy.Pv().RigidBodyDesc.kinematicPositionBased == null) {
+    if (isKinematic && _RapierPhysicsStrategy.Qv().RigidBodyDesc.kinematicPositionBased == null) {
       throw new Error("The injected Rapier module does not support position-based kinematic bodies.");
     }
     const scale = Vector3.fromCopy3(Math.abs(worldScale.x), Math.abs(worldScale.y), Math.abs(worldScale.z));
     for (const binding of bindings) {
-      _RapierPhysicsStrategy.zw(binding.shape, scale);
+      _RapierPhysicsStrategy.Aw(binding.shape, scale);
     }
-    const preservedState = this.ew();
-    this.xe = bindings.map((binding) => ({
+    const preservedState = this.fw();
+    this.ye = bindings.map((binding) => ({
       bindingId: binding.bindingId,
       shape: binding.shape,
       body: { ...binding.body },
       collider: { ...binding.collider }
     }));
-    this.ye = _RapierPhysicsStrategy.Be(resolvedMotion);
-    this.Nv = Vector3.fromCopy3(Math.abs(worldScale.x), Math.abs(worldScale.y), Math.abs(worldScale.z));
-    this.Tv = Vector3.fromCopy3(worldScale.x, worldScale.y, worldScale.z);
-    this.aw = false;
-    this.xv = false;
+    this.ze = _RapierPhysicsStrategy.Ce(resolvedMotion);
+    this.Ov = Vector3.fromCopy3(Math.abs(worldScale.x), Math.abs(worldScale.y), Math.abs(worldScale.z));
+    this.Uv = Vector3.fromCopy3(worldScale.x, worldScale.y, worldScale.z);
     this.bw = false;
+    this.yv = false;
+    this.cw = false;
     const first = bindings[0];
     const size = first.shape.shape.type === "box" ? first.shape.shape.size : Vector3.one();
     const willRebuild = scale.x > 0 && scale.y > 0 && scale.z > 0;
-    this.Zv(willRebuild);
-    this.hw(
+    this._v(willRebuild);
+    this.iw(
       {
         type: first.shape.shape.type === "box" ? PhysicsShape.Box : PhysicsShape.Sphere,
         size,
         position: entity.getSceneGraph().position,
-        rotation: entity.getSceneGraph().getQuaternionRecursivelyTo(this.Bv).toEulerAnglesTo(this.sw),
+        rotation: entity.getSceneGraph().getQuaternionRecursivelyTo(this.Cv).toEulerAnglesTo(this.tw),
         move: resolvedMotion.move,
         density: first.body.density,
         friction: first.collider.friction,
@@ -154,15 +154,15 @@ var _RapierPhysicsStrategy = class _RapierPhysicsStrategy {
     );
   }
   clearShapeInstances() {
-    this.Zv();
-    this.xe = void 0;
+    this._v();
     this.ye = void 0;
-    this.Lv = void 0;
+    this.ze = void 0;
+    this.Mv = void 0;
   }
-  hw(prop, entity, worldScale, preservedState) {
-    this.dv = entity;
-    this.Sv = Vector3.fromCopy3(prop.size.x, prop.size.y, prop.size.z);
-    this.Lv = {
+  iw(prop, entity, worldScale, preservedState) {
+    this.ev = entity;
+    this.Tv = Vector3.fromCopy3(prop.size.x, prop.size.y, prop.size.z);
+    this.Mv = {
       type: prop.type,
       size: Vector3.fromCopy3(prop.size.x, prop.size.y, prop.size.z),
       position: Vector3.fromCopy3(prop.position.x, prop.position.y, prop.position.z),
@@ -172,16 +172,16 @@ var _RapierPhysicsStrategy = class _RapierPhysicsStrategy {
       friction: prop.friction,
       restitution: prop.restitution
     };
-    if (this.xe != null && (this.Nv.x === 0 || this.Nv.y === 0 || this.Nv.z === 0)) {
+    if (this.ye != null && (this.Ov.x === 0 || this.Ov.y === 0 || this.Ov.z === 0)) {
       return;
     }
-    const scaledSize = this.iw(worldScale);
-    if (this.jw(this.Lv, scaledSize)) {
-      this.kw(
-        this.Lv,
+    const scaledSize = this.jw(worldScale);
+    if (this.kw(this.Mv, scaledSize)) {
+      this.lw(
+        this.Mv,
         scaledSize,
-        this.Lv.position,
-        _RapierPhysicsStrategy._v(this.Lv.rotation),
+        this.Mv.position,
+        _RapierPhysicsStrategy.$v(this.Mv.rotation),
         preservedState
       );
     }
@@ -190,61 +190,61 @@ var _RapierPhysicsStrategy = class _RapierPhysicsStrategy {
    * Updates the associated entity transform from the Rapier body state.
    */
   update(_config) {
-    if (this.dv == null || this.cv == null) {
+    if (this.ev == null || this.dv == null) {
       return;
     }
-    const pos = this.cv.translation();
-    const rot = this.cv.rotation();
-    this.dv.getSceneGraph().setPositionWithoutPhysics(this.ww.setComponents(pos.x, pos.y, pos.z));
-    this.dv.getSceneGraph().setRotationWithoutPhysics(this.xw.setComponents(rot.x, rot.y, rot.z, rot.w));
+    const pos = this.dv.translation();
+    const rot = this.dv.rotation();
+    this.ev.getSceneGraph().setPositionWithoutPhysics(this.xw.setComponents(pos.x, pos.y, pos.z));
+    this.ev.getSceneGraph().setRotationWithoutPhysics(this.yw.setComponents(rot.x, rot.y, rot.z, rot.w));
   }
   /**
    * Sets the Rapier body world position.
    * @param worldPosition - New world position
    */
   setPosition(worldPosition) {
-    if (this.Lv != null) {
-      this.Lv.position = Vector3.fromCopy3(worldPosition.x, worldPosition.y, worldPosition.z);
+    if (this.Mv != null) {
+      this.Mv.position = Vector3.fromCopy3(worldPosition.x, worldPosition.y, worldPosition.z);
     }
-    if (this.cv == null) {
+    if (this.dv == null) {
       return;
     }
-    if (this.Wv()) {
-      if (this.cv.setNextKinematicTranslation == null) {
+    if (this.Xv()) {
+      if (this.dv.setNextKinematicTranslation == null) {
         throw new Error("The injected Rapier rigid body does not support next kinematic translation.");
       }
-      this.cv.setNextKinematicTranslation({ x: worldPosition.x, y: worldPosition.y, z: worldPosition.z });
+      this.dv.setNextKinematicTranslation({ x: worldPosition.x, y: worldPosition.y, z: worldPosition.z });
       return;
     }
-    this.cv.setTranslation({ x: worldPosition.x, y: worldPosition.y, z: worldPosition.z }, true);
+    this.dv.setTranslation({ x: worldPosition.x, y: worldPosition.y, z: worldPosition.z }, true);
   }
   /**
    * Sets the Rapier body world rotation.
    * @param worldRotation - New world rotation
    */
   setRotation(worldRotation) {
-    if (this.Lv != null) {
-      this.Lv.rotation = worldRotation.toEulerAnglesTo(this.tw);
+    if (this.Mv != null) {
+      this.Mv.rotation = worldRotation.toEulerAnglesTo(this.uw);
     }
-    if (this.cv == null) {
+    if (this.dv == null) {
       return;
     }
-    const rotation = _RapierPhysicsStrategy.$v(worldRotation);
-    if (this.Wv()) {
-      if (this.cv.setNextKinematicRotation == null) {
+    const rotation = _RapierPhysicsStrategy.aw(worldRotation);
+    if (this.Xv()) {
+      if (this.dv.setNextKinematicRotation == null) {
         throw new Error("The injected Rapier rigid body does not support next kinematic rotation.");
       }
-      this.cv.setNextKinematicRotation(rotation);
+      this.dv.setNextKinematicRotation(rotation);
       return;
     }
-    this.cv.setRotation(rotation, true);
+    this.dv.setRotation(rotation, true);
   }
   /**
    * Sets the Rapier body world rotation from Euler angles.
    * @param eulerAngles - Euler angles in radians
    */
   setEulerAngle(eulerAngles) {
-    this.setRotation(_RapierPhysicsStrategy._v(eulerAngles));
+    this.setRotation(_RapierPhysicsStrategy.$v(eulerAngles));
   }
   /**
    * Recreates the Rapier body with a scaled collider shape.
@@ -252,25 +252,25 @@ var _RapierPhysicsStrategy = class _RapierPhysicsStrategy {
    */
   setScale(worldScale) {
     var _a, _b, _c, _d;
-    if (this.Lv == null) {
+    if (this.Mv == null) {
       return;
     }
-    const isKinematic = this.Wv();
-    const position = (_b = (_a = this.cv) == null ? void 0 : _a.translation()) != null ? _b : this.Lv.position;
-    const rotation = (_d = (_c = this.cv) == null ? void 0 : _c.rotation()) != null ? _d : _RapierPhysicsStrategy._v(this.Lv.rotation);
-    const nextKinematicPosition = isKinematic ? Vector3.fromCopy3(this.Lv.position.x, this.Lv.position.y, this.Lv.position.z) : void 0;
-    const nextKinematicRotation = isKinematic ? _RapierPhysicsStrategy._v(this.Lv.rotation) : void 0;
-    const preservedState = this.ew();
-    this.Nv = Vector3.fromCopy3(Math.abs(worldScale.x), Math.abs(worldScale.y), Math.abs(worldScale.z));
-    this.Tv = Vector3.fromCopy3(worldScale.x, worldScale.y, worldScale.z);
-    const scaledSize = this.iw(worldScale);
-    const willRebuild = this.xe != null ? this.Nv.x > 0 && this.Nv.y > 0 && this.Nv.z > 0 : this.jw(this.Lv, scaledSize);
-    this.Zv(willRebuild);
+    const isKinematic = this.Xv();
+    const position = (_b = (_a = this.dv) == null ? void 0 : _a.translation()) != null ? _b : this.Mv.position;
+    const rotation = (_d = (_c = this.dv) == null ? void 0 : _c.rotation()) != null ? _d : _RapierPhysicsStrategy.$v(this.Mv.rotation);
+    const nextKinematicPosition = isKinematic ? Vector3.fromCopy3(this.Mv.position.x, this.Mv.position.y, this.Mv.position.z) : void 0;
+    const nextKinematicRotation = isKinematic ? _RapierPhysicsStrategy.$v(this.Mv.rotation) : void 0;
+    const preservedState = this.fw();
+    this.Ov = Vector3.fromCopy3(Math.abs(worldScale.x), Math.abs(worldScale.y), Math.abs(worldScale.z));
+    this.Uv = Vector3.fromCopy3(worldScale.x, worldScale.y, worldScale.z);
+    const scaledSize = this.jw(worldScale);
+    const willRebuild = this.ye != null ? this.Ov.x > 0 && this.Ov.y > 0 && this.Ov.z > 0 : this.kw(this.Mv, scaledSize);
+    this._v(willRebuild);
     if (!willRebuild) {
       return;
     }
-    this.kw(
-      this.Lv,
+    this.lw(
+      this.Mv,
       scaledSize,
       Vector3.fromCopy3(position.x, position.y, position.z),
       Quaternion.fromCopy4(rotation.x, rotation.y, rotation.z, rotation.w),
@@ -281,14 +281,14 @@ var _RapierPhysicsStrategy = class _RapierPhysicsStrategy {
       this.setRotation(nextKinematicRotation);
     }
   }
-  iw(worldScale) {
+  jw(worldScale) {
     return Vector3.fromCopy3(
-      this.Sv.x * Math.abs(worldScale.x),
-      this.Sv.y * Math.abs(worldScale.y),
-      this.Sv.z * Math.abs(worldScale.z)
+      this.Tv.x * Math.abs(worldScale.x),
+      this.Tv.y * Math.abs(worldScale.y),
+      this.Tv.z * Math.abs(worldScale.z)
     );
   }
-  jw(prop, size) {
+  kw(prop, size) {
     if (prop.type === PhysicsShape.Sphere) {
       return Number.isFinite(size.x) && size.x > 0;
     }
@@ -299,25 +299,25 @@ var _RapierPhysicsStrategy = class _RapierPhysicsStrategy {
     if (!_RapierPhysicsStrategy.isInitialized) {
       return;
     }
-    const states = engine != null ? [_RapierPhysicsStrategy.Qv(engine)] : _RapierPhysicsStrategy.Mv.size > 0 ? [..._RapierPhysicsStrategy.Mv.values()] : [_RapierPhysicsStrategy.Qv()];
-    const safeDeltaTime = Number.isFinite(deltaTime) ? Math.max(deltaTime, 0) : _RapierPhysicsStrategy.qw;
-    const timestep = Math.min(safeDeltaTime, _RapierPhysicsStrategy.rw);
+    const states = engine != null ? [_RapierPhysicsStrategy.Rv(engine)] : _RapierPhysicsStrategy.Nv.size > 0 ? [..._RapierPhysicsStrategy.Nv.values()] : [_RapierPhysicsStrategy.Rv()];
+    const safeDeltaTime = Number.isFinite(deltaTime) ? Math.max(deltaTime, 0) : _RapierPhysicsStrategy.rw;
+    const timestep = Math.min(safeDeltaTime, _RapierPhysicsStrategy.sw);
     for (const state of states) {
       if (frameId != null && state.lastFrameId === frameId) {
         continue;
       }
       state.lastFrameId = frameId;
       state.world.timestep = timestep;
-      for (const [participant, participantEngine] of _RapierPhysicsStrategy.Rv) {
+      for (const [participant, participantEngine] of _RapierPhysicsStrategy.Sv) {
         if (participantEngine === state.engine) {
           participant.preStep(timestep);
         }
       }
       TriggerComponent._beginPhysicsStep(state.engine);
       state.world.step(state.eventQueue);
-      _RapierPhysicsStrategy.Aw(state);
+      _RapierPhysicsStrategy.Bw(state);
       TriggerComponent._finalizeRebuiltOverlaps(state.engine);
-      for (const [participant, participantEngine] of _RapierPhysicsStrategy.Rv) {
+      for (const [participant, participantEngine] of _RapierPhysicsStrategy.Sv) {
         if (participantEngine === state.engine) {
           participant.postStep();
         }
@@ -328,16 +328,16 @@ var _RapierPhysicsStrategy = class _RapierPhysicsStrategy {
   /** @internal Registers colliders created outside PhysicsComponent, such as a character controller. */
   static _registerExternalCollider(collider, entity) {
     if (collider.handle != null) {
-      this.Qv(entity.engine).colliderMetadata.set(collider.handle, { entity, isSensor: false });
+      this.Rv(entity.engine).colliderMetadata.set(collider.handle, { entity, isSensor: false });
     }
   }
   /** @internal */
   static _unregisterExternalCollider(collider, engine, isRebuilding = false) {
     if ((collider == null ? void 0 : collider.handle) != null) {
-      this.lw(this.Qv(engine), collider.handle, isRebuilding);
+      this.mw(this.Rv(engine), collider.handle, isRebuilding);
     }
   }
-  static lw(state, handle, isRebuilding = false) {
+  static mw(state, handle, isRebuilding = false) {
     const metadata = state.colliderMetadata.get(handle);
     if (metadata == null) {
       return;
@@ -359,7 +359,7 @@ var _RapierPhysicsStrategy = class _RapierPhysicsStrategy {
     }
     state.colliderMetadata.delete(handle);
   }
-  static Aw(state) {
+  static Bw(state) {
     var _a;
     (_a = state.eventQueue) == null ? void 0 : _a.drainCollisionEvents((handle1, handle2, started) => {
       const first = state.colliderMetadata.get(handle1);
@@ -393,51 +393,51 @@ var _RapierPhysicsStrategy = class _RapierPhysicsStrategy {
   }
   /** @internal */
   static _registerStepParticipant(participant, engine) {
-    _RapierPhysicsStrategy.Rv.set(participant, engine);
+    _RapierPhysicsStrategy.Sv.set(participant, engine);
   }
   /** @internal */
   static _unregisterStepParticipant(participant) {
-    _RapierPhysicsStrategy.Rv.delete(participant);
+    _RapierPhysicsStrategy.Sv.delete(participant);
   }
   /** @internal Releases the Rapier world owned by a destroyed Engine. */
   static _cleanupForEngine(engine) {
-    _RapierPhysicsStrategy.cw(_RapierPhysicsStrategy.Mv.get(engine));
-    _RapierPhysicsStrategy.Mv.delete(engine);
-    for (const [participant, participantEngine] of _RapierPhysicsStrategy.Rv) {
+    _RapierPhysicsStrategy.dw(_RapierPhysicsStrategy.Nv.get(engine));
+    _RapierPhysicsStrategy.Nv.delete(engine);
+    for (const [participant, participantEngine] of _RapierPhysicsStrategy.Sv) {
       if (participantEngine === engine) {
-        _RapierPhysicsStrategy.Rv.delete(participant);
+        _RapierPhysicsStrategy.Sv.delete(participant);
       }
     }
   }
   /** @internal */
   static _getRapier() {
-    return _RapierPhysicsStrategy.Pv();
+    return _RapierPhysicsStrategy.Qv();
   }
   /** @internal */
   static _getWorld(engine) {
-    return _RapierPhysicsStrategy.Bw(engine);
+    return _RapierPhysicsStrategy.Cw(engine);
   }
   /** @internal */
   static _getColliderMetadata(collider, engine) {
-    return collider.handle == null ? void 0 : _RapierPhysicsStrategy.Qv(engine).colliderMetadata.get(collider.handle);
+    return collider.handle == null ? void 0 : _RapierPhysicsStrategy.Rv(engine).colliderMetadata.get(collider.handle);
   }
   /** @internal */
   static _packCollisionGroups(group, mask) {
-    return _RapierPhysicsStrategy.mw(group, mask);
+    return _RapierPhysicsStrategy.nw(group, mask);
   }
-  kw(prop, size, position, rotation, preservedState) {
+  lw(prop, size, position, rotation, preservedState) {
     var _a, _b, _c, _d, _e, _f, _g, _h, _i;
-    const rapier = _RapierPhysicsStrategy.Pv();
-    const state = _RapierPhysicsStrategy.Qv((_a = this.dv) == null ? void 0 : _a.engine);
+    const rapier = _RapierPhysicsStrategy.Qv();
+    const state = _RapierPhysicsStrategy.Rv((_a = this.ev) == null ? void 0 : _a.engine);
     const world = state.world;
-    const motion = this.ye;
-    const isKinematic = this.Wv();
+    const motion = this.ze;
+    const isKinematic = this.Xv();
     const rigidBodyDesc = isKinematic ? rapier.RigidBodyDesc.kinematicPositionBased() : prop.move ? rapier.RigidBodyDesc.dynamic() : rapier.RigidBodyDesc.fixed();
-    rigidBodyDesc.setTranslation(position.x, position.y, position.z).setRotation(_RapierPhysicsStrategy.$v(rotation));
+    rigidBodyDesc.setTranslation(position.x, position.y, position.z).setRotation(_RapierPhysicsStrategy.aw(rotation));
     if (prop.move && !isKinematic) {
-      const velocityRotation = (_c = (_b = this.dv) == null ? void 0 : _b.getSceneGraph().getQuaternionRecursivelyTo(this.Bv)) != null ? _c : rotation;
-      const linearVelocity = (_d = preservedState == null ? void 0 : preservedState.linearVelocity) != null ? _d : (motion == null ? void 0 : motion.linearVelocity) == null ? void 0 : velocityRotation.transformVector3To(motion.linearVelocity, this.uw);
-      const angularVelocity = (_e = preservedState == null ? void 0 : preservedState.angularVelocity) != null ? _e : (motion == null ? void 0 : motion.angularVelocity) == null ? void 0 : velocityRotation.transformVector3To(motion.angularVelocity, this.vw);
+      const velocityRotation = (_c = (_b = this.ev) == null ? void 0 : _b.getSceneGraph().getQuaternionRecursivelyTo(this.Cv)) != null ? _c : rotation;
+      const linearVelocity = (_d = preservedState == null ? void 0 : preservedState.linearVelocity) != null ? _d : (motion == null ? void 0 : motion.linearVelocity) == null ? void 0 : velocityRotation.transformVector3To(motion.linearVelocity, this.vw);
+      const angularVelocity = (_e = preservedState == null ? void 0 : preservedState.angularVelocity) != null ? _e : (motion == null ? void 0 : motion.angularVelocity) == null ? void 0 : velocityRotation.transformVector3To(motion.angularVelocity, this.ww);
       if (linearVelocity != null) {
         (_f = rigidBodyDesc.setLinvel) == null ? void 0 : _f.call(rigidBodyDesc, linearVelocity.x, linearVelocity.y, linearVelocity.z);
       }
@@ -448,43 +448,43 @@ var _RapierPhysicsStrategy = class _RapierPhysicsStrategy {
         (_h = rigidBodyDesc.setGravityScale) == null ? void 0 : _h.call(rigidBodyDesc, motion.gravityFactor);
       }
     }
-    this.cv = world.createRigidBody(rigidBodyDesc);
-    if (this.xe != null) {
-      for (const binding of this.xe) {
-        const colliderDesc = this.Cw(binding, state.eventQueue != null);
-        const collider = world.createCollider(colliderDesc, this.cv);
-        this.Ov.push(collider);
-        if (collider.handle != null && this.dv != null) {
+    this.dv = world.createRigidBody(rigidBodyDesc);
+    if (this.ye != null) {
+      for (const binding of this.ye) {
+        const colliderDesc = this.Dw(binding, state.eventQueue != null);
+        const collider = world.createCollider(colliderDesc, this.dv);
+        this.Pv.push(collider);
+        if (collider.handle != null && this.ev != null) {
           state.colliderMetadata.set(collider.handle, {
-            entity: this.dv,
+            entity: this.ev,
             bindingId: binding.bindingId,
             isSensor: (_i = binding.collider.isSensor) != null ? _i : false
           });
         }
       }
-      this.Dw(prop.move, isKinematic);
+      this.Ew(prop.move, isKinematic);
     } else {
-      const collider = world.createCollider(this.Ew(prop, size), this.cv);
-      this.Ov.push(collider);
-      if (collider.handle != null && this.dv != null) {
+      const collider = world.createCollider(this.Fw(prop, size), this.dv);
+      this.Pv.push(collider);
+      if (collider.handle != null && this.ev != null) {
         state.colliderMetadata.set(collider.handle, {
-          entity: this.dv,
+          entity: this.ev,
           isSensor: false
         });
       }
     }
   }
-  Wv() {
+  Xv() {
     var _a, _b, _c, _d, _e;
-    return (_e = (_d = (_a = this.ye) == null ? void 0 : _a.isKinematic) != null ? _d : (_c = (_b = this.xe) == null ? void 0 : _b[0]) == null ? void 0 : _c.body.isKinematic) != null ? _e : false;
+    return (_e = (_d = (_a = this.ze) == null ? void 0 : _a.isKinematic) != null ? _d : (_c = (_b = this.ye) == null ? void 0 : _b[0]) == null ? void 0 : _c.body.isKinematic) != null ? _e : false;
   }
-  ew() {
+  fw() {
     var _a, _b, _c, _d, _e;
-    if (this.cv == null || !((_a = this.Lv) == null ? void 0 : _a.move) || this.Wv()) {
+    if (this.dv == null || !((_a = this.Mv) == null ? void 0 : _a.move) || this.Xv()) {
       return void 0;
     }
-    const linearVelocity = (_c = (_b = this.cv).linvel) == null ? void 0 : _c.call(_b);
-    const angularVelocity = (_e = (_d = this.cv).angvel) == null ? void 0 : _e.call(_d);
+    const linearVelocity = (_c = (_b = this.dv).linvel) == null ? void 0 : _c.call(_b);
+    const angularVelocity = (_e = (_d = this.dv).angvel) == null ? void 0 : _e.call(_d);
     if (linearVelocity == null || angularVelocity == null) {
       return void 0;
     }
@@ -493,25 +493,25 @@ var _RapierPhysicsStrategy = class _RapierPhysicsStrategy {
       angularVelocity: { x: angularVelocity.x, y: angularVelocity.y, z: angularVelocity.z }
     };
   }
-  Dw(move, isKinematic) {
+  Ew(move, isKinematic) {
     var _a, _b, _c, _d, _e;
-    const motion = this.ye;
-    const rigidBody = this.cv;
+    const motion = this.ze;
+    const rigidBody = this.dv;
     if (motion == null || rigidBody == null || !move || isKinematic) {
       return;
     }
-    const hasOnlySensorColliders = ((_a = this.xe) == null ? void 0 : _a.every((binding) => binding.collider.isSensor === true)) === true;
+    const hasOnlySensorColliders = ((_a = this.ye) == null ? void 0 : _a.every((binding) => binding.collider.isSensor === true)) === true;
     const derivesSensorOnlyMass = hasOnlySensorColliders && motion.mass == null;
     const needsCompleteMassProperties = derivesSensorOnlyMass || motion.mass === 0 || hasOnlySensorColliders && motion.mass != null && motion.mass > 0 || motion.centerOfMass != null || motion.inertiaDiagonal != null || motion.inertiaOrientation != null;
     if (!needsCompleteMassProperties) {
       return;
     }
-    if (rigidBody.mass == null || rigidBody.localCom == null || rigidBody.principalInertia == null || rigidBody.principalInertiaLocalFrame == null || rigidBody.recomputeMassPropertiesFromColliders == null || rigidBody.setAdditionalMassProperties == null || this.Ov.some((collider) => collider.setDensity == null)) {
+    if (rigidBody.mass == null || rigidBody.localCom == null || rigidBody.principalInertia == null || rigidBody.principalInertiaLocalFrame == null || rigidBody.recomputeMassPropertiesFromColliders == null || rigidBody.setAdditionalMassProperties == null || this.Pv.some((collider) => collider.setDensity == null)) {
       throw new Error("The injected Rapier module does not support complete rigid-body mass properties.");
     }
     if (derivesSensorOnlyMass) {
-      for (let i = 0; i < this.Ov.length; i++) {
-        this.Ov[i].setDensity(this.xe[i].body.density);
+      for (let i = 0; i < this.Pv.length; i++) {
+        this.Pv[i].setDensity(this.ye[i].body.density);
       }
     }
     rigidBody.recomputeMassPropertiesFromColliders();
@@ -519,7 +519,7 @@ var _RapierPhysicsStrategy = class _RapierPhysicsStrategy {
     const automaticCenterOfMass = rigidBody.localCom();
     const automaticInertia = rigidBody.principalInertia();
     const automaticInertiaOrientation = rigidBody.principalInertiaLocalFrame();
-    for (const collider of this.Ov) {
+    for (const collider of this.Pv) {
       collider.setDensity(0);
     }
     rigidBody.recomputeMassPropertiesFromColliders();
@@ -539,9 +539,9 @@ var _RapierPhysicsStrategy = class _RapierPhysicsStrategy {
       false
     );
   }
-  Ew(prop, size) {
+  Fw(prop, size) {
     var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j;
-    const rapier = _RapierPhysicsStrategy.Pv();
+    const rapier = _RapierPhysicsStrategy.Qv();
     let colliderDesc;
     if (prop.type === PhysicsShape.Box) {
       colliderDesc = rapier.ColliderDesc.cuboid(size.x * 0.5, size.y * 0.5, size.z * 0.5);
@@ -555,24 +555,24 @@ var _RapierPhysicsStrategy = class _RapierPhysicsStrategy {
     colliderDesc = (_f = (_e = colliderDesc.setRestitution) == null ? void 0 : _e.call(colliderDesc, prop.restitution)) != null ? _f : colliderDesc;
     colliderDesc = (_h = (_g = colliderDesc.setTranslation) == null ? void 0 : _g.call(
       colliderDesc,
-      this.Yv.x * Math.abs(size.x / this.Sv.x),
-      this.Yv.y * Math.abs(size.y / this.Sv.y),
-      this.Yv.z * Math.abs(size.z / this.Sv.z)
+      this.Zv.x * Math.abs(size.x / this.Tv.x),
+      this.Zv.y * Math.abs(size.y / this.Tv.y),
+      this.Zv.z * Math.abs(size.z / this.Tv.z)
     )) != null ? _h : colliderDesc;
-    colliderDesc = (_j = (_i = colliderDesc.setRotation) == null ? void 0 : _i.call(colliderDesc, _RapierPhysicsStrategy.$v(this.gw))) != null ? _j : colliderDesc;
+    colliderDesc = (_j = (_i = colliderDesc.setRotation) == null ? void 0 : _i.call(colliderDesc, _RapierPhysicsStrategy.aw(this.hw))) != null ? _j : colliderDesc;
     return colliderDesc;
   }
-  Cw(binding, hasEventQueue) {
+  Dw(binding, hasEventQueue) {
     var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n, _o, _p, _q;
-    const rapier = _RapierPhysicsStrategy.Pv();
+    const rapier = _RapierPhysicsStrategy.Qv();
     const shapeInstance = binding.shape;
     const shape = shapeInstance.shape;
-    const scale = this.Tv;
-    const absoluteScale = this.Nv;
+    const scale = this.Uv;
+    const absoluteScale = this.Ov;
     let colliderDesc;
     let colliderRotation = shapeInstance.localRotation;
     if (shape.type === "box") {
-      const resolvedBox = this.nw(shapeInstance);
+      const resolvedBox = this.ow(shapeInstance);
       colliderDesc = rapier.ColliderDesc.cuboid(
         resolvedBox.halfExtents.x,
         resolvedBox.halfExtents.y,
@@ -581,16 +581,16 @@ var _RapierPhysicsStrategy = class _RapierPhysicsStrategy {
       colliderRotation = resolvedBox.rotation;
     } else if (shape.type === "sphere") {
       const radialScale = Math.max(absoluteScale.x, absoluteScale.y, absoluteScale.z);
-      this.fw(shape.type, absoluteScale);
+      this.gw(shape.type, absoluteScale);
       colliderDesc = rapier.ColliderDesc.ball(shape.radius * radialScale);
     } else if (shape.type === "cylinder") {
       if (rapier.ColliderDesc.cylinder == null) {
         throw new Error("The injected Rapier module does not support cylinder colliders.");
       }
-      const radius = this.ow(shape.radiusBottom, shape.radiusTop, shape.type);
+      const radius = this.pw(shape.radiusBottom, shape.radiusTop, shape.type);
       const resolvedCylinder = resolveScaledCylinder(shape.height, radius, shapeInstance.localRotation, scale);
       if (resolvedCylinder.approximated) {
-        this.fw(shape.type, absoluteScale);
+        this.gw(shape.type, absoluteScale);
       }
       colliderDesc = rapier.ColliderDesc.cylinder(resolvedCylinder.halfHeight, resolvedCylinder.radius);
       colliderRotation = resolvedCylinder.rotation;
@@ -598,17 +598,17 @@ var _RapierPhysicsStrategy = class _RapierPhysicsStrategy {
       if (rapier.ColliderDesc.capsule == null) {
         throw new Error("The injected Rapier module does not support capsule colliders.");
       }
-      const radius = this.ow(shape.radiusBottom, shape.radiusTop, shape.type);
+      const radius = this.pw(shape.radiusBottom, shape.radiusTop, shape.type);
       const resolvedCapsule = resolveScaledCapsule(shape.height, radius, shapeInstance.localRotation, scale);
       if (resolvedCapsule.approximated) {
-        this.fw(shape.type, absoluteScale);
+        this.gw(shape.type, absoluteScale);
       }
       colliderDesc = rapier.ColliderDesc.capsule(resolvedCapsule.halfHeight, resolvedCapsule.radius);
       colliderRotation = resolvedCapsule.rotation;
     }
-    const explicitMass = ((_a = this.ye) == null ? void 0 : _a.move) && !this.ye.isKinematic ? this.ye.mass : void 0;
-    const density = binding.collider.isSensor ? 0 : explicitMass != null && explicitMass > 0 ? explicitMass / this.xe.reduce(
-      (sum, item) => item.collider.isSensor ? sum : sum + this.Fw(item),
+    const explicitMass = ((_a = this.ze) == null ? void 0 : _a.move) && !this.ze.isKinematic ? this.ze.mass : void 0;
+    const density = binding.collider.isSensor ? 0 : explicitMass != null && explicitMass > 0 ? explicitMass / this.ye.reduce(
+      (sum, item) => item.collider.isSensor ? sum : sum + this.Gw(item),
       0
     ) : binding.body.density;
     colliderDesc = (_c = (_b = colliderDesc.setDensity) == null ? void 0 : _b.call(colliderDesc, density)) != null ? _c : colliderDesc;
@@ -616,14 +616,14 @@ var _RapierPhysicsStrategy = class _RapierPhysicsStrategy {
     colliderDesc = (_g = (_f = colliderDesc.setRestitution) == null ? void 0 : _f.call(colliderDesc, binding.collider.restitution)) != null ? _g : colliderDesc;
     colliderDesc = (_k = (_j = colliderDesc.setCollisionGroups) == null ? void 0 : _j.call(
       colliderDesc,
-      _RapierPhysicsStrategy.mw(
+      _RapierPhysicsStrategy.nw(
         (_h = binding.collider.collisionGroup) != null ? _h : 65535,
         (_i = binding.collider.collisionMask) != null ? _i : 65535
       )
     )) != null ? _k : colliderDesc;
     if (binding.collider.isSensor) {
-      const activeEvents = (_l = _RapierPhysicsStrategy.Pv().ActiveEvents) == null ? void 0 : _l.COLLISION_EVENTS;
-      const activeCollisionTypes = (_m = _RapierPhysicsStrategy.Pv().ActiveCollisionTypes) == null ? void 0 : _m.ALL;
+      const activeEvents = (_l = _RapierPhysicsStrategy.Qv().ActiveEvents) == null ? void 0 : _l.COLLISION_EVENTS;
+      const activeCollisionTypes = (_m = _RapierPhysicsStrategy.Qv().ActiveCollisionTypes) == null ? void 0 : _m.ALL;
       if (colliderDesc.setSensor == null || colliderDesc.setActiveEvents == null || activeEvents == null || colliderDesc.setActiveCollisionTypes == null || activeCollisionTypes == null || !hasEventQueue) {
         throw new Error("The injected Rapier module does not support sensor collision events.");
       }
@@ -637,10 +637,10 @@ var _RapierPhysicsStrategy = class _RapierPhysicsStrategy {
       shapeInstance.localPosition.y * scale.y,
       shapeInstance.localPosition.z * scale.z
     )) != null ? _o : colliderDesc;
-    colliderDesc = (_q = (_p = colliderDesc.setRotation) == null ? void 0 : _p.call(colliderDesc, _RapierPhysicsStrategy.$v(colliderRotation))) != null ? _q : colliderDesc;
+    colliderDesc = (_q = (_p = colliderDesc.setRotation) == null ? void 0 : _p.call(colliderDesc, _RapierPhysicsStrategy.aw(colliderRotation))) != null ? _q : colliderDesc;
     return colliderDesc;
   }
-  static mw(group, mask) {
+  static nw(group, mask) {
     if (!Number.isInteger(group) || group < 0 || group > 65535) {
       throw new Error(`Rapier collisionGroup must be a 16-bit unsigned integer: ${group}`);
     }
@@ -649,12 +649,12 @@ var _RapierPhysicsStrategy = class _RapierPhysicsStrategy {
     }
     return (group << 16 | mask) >>> 0;
   }
-  Fw(binding) {
+  Gw(binding) {
     const shape = binding.shape.shape;
-    const scale = this.Tv;
-    const absoluteScale = this.Nv;
+    const scale = this.Uv;
+    const absoluteScale = this.Ov;
     if (shape.type === "box") {
-      const halfExtents = this.nw(binding.shape).halfExtents;
+      const halfExtents = this.ow(binding.shape).halfExtents;
       return 8 * halfExtents.x * halfExtents.y * halfExtents.z;
     }
     if (shape.type === "sphere") {
@@ -678,24 +678,24 @@ var _RapierPhysicsStrategy = class _RapierPhysicsStrategy {
     );
     return Math.PI * resolved.radius ** 2 * resolved.halfHeight * 2 + 4 / 3 * Math.PI * resolved.radius ** 3;
   }
-  nw(shapeInstance) {
+  ow(shapeInstance) {
     if (shapeInstance.shape.type !== "box") {
       throw new Error("A box ShapeInstance is required.");
     }
     const resolved = resolveScaledBox(
       shapeInstance.shape.size,
       shapeInstance.localRotation,
-      this.Tv
+      this.Uv
     );
-    if (resolved.approximated && !this.bw) {
+    if (resolved.approximated && !this.cw) {
       Logger.default.warn(
         "Rapier conservatively approximates a locally rotated box under non-uniform scale with an axis-aligned box."
       );
-      this.bw = true;
+      this.cw = true;
     }
     return resolved;
   }
-  static Be(motion) {
+  static Ce(motion) {
     return {
       ...motion,
       linearVelocity: motion.linearVelocity == null ? void 0 : Vector3.fromCopy3(motion.linearVelocity.x, motion.linearVelocity.y, motion.linearVelocity.z),
@@ -705,46 +705,46 @@ var _RapierPhysicsStrategy = class _RapierPhysicsStrategy {
       inertiaOrientation: motion.inertiaOrientation == null ? void 0 : Quaternion.fromCopyQuaternion(motion.inertiaOrientation)
     };
   }
-  ow(radiusBottom, radiusTop, shapeType) {
-    if (radiusBottom !== radiusTop && !this.aw) {
+  pw(radiusBottom, radiusTop, shapeType) {
+    if (radiusBottom !== radiusTop && !this.bw) {
       Logger.default.warn(
         `Rapier approximates asymmetric ${shapeType} radii (${radiusBottom}, ${radiusTop}) with the maximum radius.`
       );
-      this.aw = true;
+      this.bw = true;
     }
     return Math.max(radiusBottom, radiusTop);
   }
-  fw(shapeType, scale) {
-    if (!this.xv && (Math.abs(scale.x - scale.y) > 1e-6 || Math.abs(scale.y - scale.z) > 1e-6)) {
+  gw(shapeType, scale) {
+    if (!this.yv && (Math.abs(scale.x - scale.y) > 1e-6 || Math.abs(scale.y - scale.z) > 1e-6)) {
       Logger.default.warn(`Rapier conservatively approximates non-uniform scale for ${shapeType} shapes.`);
-      this.xv = true;
+      this.yv = true;
     }
   }
-  Zv(isRebuilding = false) {
+  _v(isRebuilding = false) {
     var _a;
-    if (this.cv == null) {
+    if (this.dv == null) {
       return;
     }
-    const state = _RapierPhysicsStrategy.Qv((_a = this.dv) == null ? void 0 : _a.engine);
+    const state = _RapierPhysicsStrategy.Rv((_a = this.ev) == null ? void 0 : _a.engine);
     const world = state.world;
     if (world.removeRigidBody == null) {
       throw new Error("The injected Rapier world does not support removeRigidBody.");
     }
-    for (const collider of this.Ov) {
+    for (const collider of this.Pv) {
       if (collider.handle != null) {
-        _RapierPhysicsStrategy.lw(state, collider.handle, isRebuilding);
+        _RapierPhysicsStrategy.mw(state, collider.handle, isRebuilding);
       }
     }
-    world.removeRigidBody(this.cv);
-    this.cv = void 0;
-    this.Ov.length = 0;
+    world.removeRigidBody(this.dv);
+    this.dv = void 0;
+    this.Pv.length = 0;
   }
-  static zw(shapeInstance, scale) {
+  static Aw(shapeInstance, scale) {
     if (scale.x === 0 || scale.y === 0 || scale.z === 0) {
       return;
     }
     const shape = shapeInstance.shape;
-    const rapier = _RapierPhysicsStrategy.Pv();
+    const rapier = _RapierPhysicsStrategy.Qv();
     if (shape.type === "cylinder" && rapier.ColliderDesc.cylinder == null) {
       throw new Error("The injected Rapier module does not support cylinder colliders.");
     }
@@ -752,61 +752,61 @@ var _RapierPhysicsStrategy = class _RapierPhysicsStrategy {
       throw new Error("The injected Rapier module does not support capsule colliders.");
     }
   }
-  static dw() {
+  static ew() {
     if (!_RapierPhysicsStrategy.isInitialized) {
       throw new Error("RapierPhysicsStrategy.initialize(RAPIER) must be called before use.");
     }
   }
-  static Pv() {
-    _RapierPhysicsStrategy.dw();
-    return _RapierPhysicsStrategy.Xv;
+  static Qv() {
+    _RapierPhysicsStrategy.ew();
+    return _RapierPhysicsStrategy.Yv;
   }
-  static Bw(engine) {
-    return _RapierPhysicsStrategy.Qv(engine).world;
+  static Cw(engine) {
+    return _RapierPhysicsStrategy.Rv(engine).world;
   }
-  static Qv(engine) {
-    _RapierPhysicsStrategy.dw();
+  static Rv(engine) {
+    _RapierPhysicsStrategy.ew();
     if (engine != null) {
-      let state = _RapierPhysicsStrategy.Mv.get(engine);
+      let state = _RapierPhysicsStrategy.Nv.get(engine);
       if (state == null) {
-        state = _RapierPhysicsStrategy.pw(engine);
-        _RapierPhysicsStrategy.Mv.set(engine, state);
+        state = _RapierPhysicsStrategy.qw(engine);
+        _RapierPhysicsStrategy.Nv.set(engine, state);
       }
       return state;
     }
-    if (_RapierPhysicsStrategy.Mv.size === 1) {
-      return _RapierPhysicsStrategy.Mv.values().next().value;
+    if (_RapierPhysicsStrategy.Nv.size === 1) {
+      return _RapierPhysicsStrategy.Nv.values().next().value;
     }
-    if (_RapierPhysicsStrategy.Mv.size > 1) {
+    if (_RapierPhysicsStrategy.Nv.size > 1) {
       throw new Error("An Engine must be specified when more than one Rapier physics world exists.");
     }
-    if (_RapierPhysicsStrategy.Vv == null) {
-      _RapierPhysicsStrategy.Vv = _RapierPhysicsStrategy.pw();
+    if (_RapierPhysicsStrategy.Wv == null) {
+      _RapierPhysicsStrategy.Wv = _RapierPhysicsStrategy.qw();
     }
-    return _RapierPhysicsStrategy.Vv;
+    return _RapierPhysicsStrategy.Wv;
   }
-  static pw(engine) {
-    const rapier = _RapierPhysicsStrategy.Xv;
+  static qw(engine) {
+    const rapier = _RapierPhysicsStrategy.Yv;
     return {
       engine,
       world: new rapier.World({
-        x: _RapierPhysicsStrategy.Uv.gravity.x,
-        y: _RapierPhysicsStrategy.Uv.gravity.y,
-        z: _RapierPhysicsStrategy.Uv.gravity.z
+        x: _RapierPhysicsStrategy.Vv.gravity.x,
+        y: _RapierPhysicsStrategy.Vv.gravity.y,
+        z: _RapierPhysicsStrategy.Vv.gravity.z
       }),
       eventQueue: rapier.EventQueue == null ? void 0 : new rapier.EventQueue(true),
       colliderMetadata: /* @__PURE__ */ new Map()
     };
   }
-  static cw(state) {
+  static dw(state) {
     var _a, _b, _c, _d;
     (_b = (_a = state == null ? void 0 : state.eventQueue) == null ? void 0 : _a.free) == null ? void 0 : _b.call(_a);
     (_d = state == null ? void 0 : (_c = state.world).free) == null ? void 0 : _d.call(_c);
   }
-  static _v(eulerAngles) {
+  static $v(eulerAngles) {
     return Quaternion.fromMatrix(Matrix44.rotateXYZ(eulerAngles.x, eulerAngles.y, eulerAngles.z));
   }
-  static $v(quaternion) {
+  static aw(quaternion) {
     return {
       x: quaternion.x,
       y: quaternion.y,
@@ -815,19 +815,19 @@ var _RapierPhysicsStrategy = class _RapierPhysicsStrategy {
     };
   }
 };
-_RapierPhysicsStrategy.qw = 1 / 60;
-_RapierPhysicsStrategy.rw = 1 / 15;
-_RapierPhysicsStrategy.Uv = {
+_RapierPhysicsStrategy.rw = 1 / 60;
+_RapierPhysicsStrategy.sw = 1 / 15;
+_RapierPhysicsStrategy.Vv = {
   gravity: Vector3.fromCopy3(0, -9.8, 0),
   random: true
 };
-_RapierPhysicsStrategy.Mv = /* @__PURE__ */ new Map();
-_RapierPhysicsStrategy.Rv = /* @__PURE__ */ new Map();
+_RapierPhysicsStrategy.Nv = /* @__PURE__ */ new Map();
+_RapierPhysicsStrategy.Sv = /* @__PURE__ */ new Map();
 /**
  * The backend through which engine-side code reaches Rapier once it is initialized
  * (see {@link PhysicsBackend}).
  */
-_RapierPhysicsStrategy.yw = {
+_RapierPhysicsStrategy.zw = {
   update: (frameId, deltaTime, engine) => _RapierPhysicsStrategy.update(frameId, deltaTime, engine),
   cleanupForEngine: (engine) => _RapierPhysicsStrategy._cleanupForEngine(engine),
   bindShapePhysics: (entity, shapeComponent, options) => {

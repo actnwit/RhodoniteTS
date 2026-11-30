@@ -5,26 +5,26 @@ var RangeAllocator = class {
    */
   constructor(capacity) {
     /** Sorted, non-overlapping, non-adjacent free ranges. */
-    this.wG = [];
     this.xG = [];
-    this.yG = 0;
-    this.my = capacity;
+    this.yG = [];
+    this.zG = 0;
+    this.ny = capacity;
     if (capacity > 0) {
-      this.wG.push(0);
-      this.xG.push(capacity);
+      this.xG.push(0);
+      this.yG.push(capacity);
     }
   }
   /** The size of the region in bytes. */
   get capacity() {
-    return this.my;
+    return this.ny;
   }
   /** The total size of the allocated ranges in bytes. */
   get usedSize() {
-    return this.yG;
+    return this.zG;
   }
   /** Whether no range is allocated. */
   get isEmpty() {
-    return this.yG === 0;
+    return this.zG === 0;
   }
   /**
    * Allocates a range.
@@ -33,8 +33,8 @@ var RangeAllocator = class {
    * @returns The offset of the range, or -1 if no free range is large enough
    */
   allocate(size, alignment) {
-    const offsets = this.wG;
-    const sizes = this.xG;
+    const offsets = this.xG;
+    const sizes = this.yG;
     for (let i = 0; i < offsets.length; i++) {
       const freeOffset = offsets[i];
       const freeSize = sizes[i];
@@ -57,7 +57,7 @@ var RangeAllocator = class {
       }
       offsets.splice(i, 1, ...replacementOffsets);
       sizes.splice(i, 1, ...replacementSizes);
-      this.yG += size;
+      this.zG += size;
       return alignedOffset;
     }
     return -1;
@@ -68,8 +68,8 @@ var RangeAllocator = class {
    * @param size - The size of the range in bytes
    */
   release(offset, size) {
-    const offsets = this.wG;
-    const sizes = this.xG;
+    const offsets = this.xG;
+    const sizes = this.yG;
     let low = 0;
     let high = offsets.length;
     while (low < high) {
@@ -97,11 +97,11 @@ var RangeAllocator = class {
       offsets.splice(next, 0, offset);
       sizes.splice(next, 0, size);
     }
-    this.yG -= size;
+    this.zG -= size;
   }
   /** The free ranges as [offset, size] pairs, for tests and debugging. */
   getFreeRanges() {
-    return this.wG.map((offset, i) => [offset, this.xG[i]]);
+    return this.xG.map((offset, i) => [offset, this.yG[i]]);
   }
 };
 export {

@@ -17,16 +17,16 @@ var PbrBaseColorPropsShaderNode = class extends AbstractShaderNode {
       codeGLSL: PbrBaseColorPropsShaderityObjectGLSL.code,
       codeWGSL: PbrBaseColorPropsShaderityObjectWGSL.code
     });
-    this.Ir.push(
+    this.Jr.push(
       new Socket("vertexColor", CompositionType.Vec4, ComponentType.Float, Vector4.fromCopy4(1, 1, 1, 1))
     );
-    this.Ir.push(
+    this.Jr.push(
       new Socket("baseColorFactor", CompositionType.Vec4, ComponentType.Float, Vector4.fromCopy4(1, 1, 1, 1))
     );
-    this.Ir.push(
+    this.Jr.push(
       new Socket("baseColorTexture", CompositionType.Vec4, ComponentType.Float, Vector4.fromCopy4(1, 1, 1, 1))
     );
-    this.Lr.push(new Socket("outColor", CompositionType.Vec4, ComponentType.Float));
+    this.Mr.push(new Socket("outColor", CompositionType.Vec4, ComponentType.Float));
   }
   /**
    * Gets the output socket that contains the result of the PBR shading operation.
@@ -34,7 +34,7 @@ var PbrBaseColorPropsShaderNode = class extends AbstractShaderNode {
    * @returns The output socket containing the PBR shading result
    */
   getSocketOutput() {
-    return this.Lr[0];
+    return this.Mr[0];
   }
 };
 export {

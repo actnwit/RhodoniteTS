@@ -26,9 +26,9 @@ var NotEqualShaderNode = class extends AbstractShaderNode {
       codeGLSL: NotEqualShaderityObjectGLSL.code,
       codeWGSL: NotEqualShaderityObjectWGSL.code
     });
-    this.Ir.push(new Socket("lhs", CompositionType.Scalar, componentType));
-    this.Ir.push(new Socket("rhs", CompositionType.Scalar, componentType));
-    this.Lr.push(new Socket("outValue", CompositionType.Scalar, ComponentType.Bool));
+    this.Jr.push(new Socket("lhs", CompositionType.Scalar, componentType));
+    this.Jr.push(new Socket("rhs", CompositionType.Scalar, componentType));
+    this.Mr.push(new Socket("outValue", CompositionType.Scalar, ComponentType.Bool));
   }
   /**
    * Gets the input socket for the left-hand side value.
@@ -36,7 +36,7 @@ var NotEqualShaderNode = class extends AbstractShaderNode {
    * @returns The input socket for the left operand
    */
   getSocketInputLhs() {
-    return this.Ir[0];
+    return this.Jr[0];
   }
   /**
    * Gets the input socket for the right-hand side value.
@@ -44,7 +44,7 @@ var NotEqualShaderNode = class extends AbstractShaderNode {
    * @returns The input socket for the right operand
    */
   getSocketInputRhs() {
-    return this.Ir[1];
+    return this.Jr[1];
   }
   /**
    * Gets the output socket that provides the comparison result.
@@ -52,7 +52,7 @@ var NotEqualShaderNode = class extends AbstractShaderNode {
    * @returns The output socket containing the boolean comparison result
    */
   getSocketOutput() {
-    return this.Lr[0];
+    return this.Mr[0];
   }
   /**
    * Gets the appropriate shader function name based on the current rendering approach and input type.
@@ -65,18 +65,18 @@ var NotEqualShaderNode = class extends AbstractShaderNode {
    */
   getShaderFunctionNameDerivative(engine) {
     if (engine.engineState.currentProcessApproach === ProcessApproach.WebGPU) {
-      if (this.Ir[0].componentType === ComponentType.Float) {
+      if (this.Jr[0].componentType === ComponentType.Float) {
         return "_notEqualF32";
       }
-      if (this.Ir[0].componentType === ComponentType.Int) {
+      if (this.Jr[0].componentType === ComponentType.Int) {
         return "_notEqualI32";
       }
-      if (this.Ir[0].componentType === ComponentType.UnsignedInt) {
+      if (this.Jr[0].componentType === ComponentType.UnsignedInt) {
         return "_notEqualU32";
       }
       throw new Error("Not supported component type.");
     }
-    return this.Kr;
+    return this.Lr;
   }
 };
 export {

@@ -27,7 +27,7 @@ var _CubeTexture = class _CubeTexture extends AbstractTexture {
    * @param uniqueName - A unique name for the texture used in logging
    * @private
    */
-  cC(textureResourceUid, uniqueName) {
+  dC(textureResourceUid, uniqueName) {
     this._textureResourceUid = textureResourceUid;
     _CubeTexture.managedRegistry.register(this, { textureResourceUid, engine: this.c, uniqueName }, this);
   }
@@ -59,7 +59,7 @@ var _CubeTexture = class _CubeTexture extends AbstractTexture {
     hdriFormat,
     iblMipLevelSkip = 0
   }) {
-    this.XB = true;
+    this.YB = true;
     this.mipmapLevelNumber = mipmapLevelNumber;
     this.hdriFormat = hdriFormat;
     this.iblMipLevelSkip = iblMipLevelSkip;
@@ -71,17 +71,17 @@ var _CubeTexture = class _CubeTexture extends AbstractTexture {
       isNamePosNeg,
       hdriFormat
     );
-    this.cC(cubeTextureUid, this.uniqueName);
+    this.dC(cubeTextureUid, this.uniqueName);
     this._recommendedTextureSampler = sampler;
     this._samplerResourceUid = sampler._samplerResourceUid;
-    this.lm = width;
-    this.jy = height;
+    this.mm = width;
+    this.ky = height;
     if (this.c.engineState.currentProcessApproach === ProcessApproach.WebGPU) {
       this._textureViewResourceUid = cgApiResourceRepository.createTextureViewCube(
         this._textureResourceUid
       );
     }
-    this.UB = true;
+    this.VB = true;
   }
   /**
    * Loads cube texture from Basis compressed texture data.
@@ -112,7 +112,7 @@ var _CubeTexture = class _CubeTexture extends AbstractTexture {
     wrapS = TextureParameter.Repeat,
     wrapT = TextureParameter.Repeat
   } = {}) {
-    this.XB = true;
+    this.YB = true;
     if (typeof BASIS === "undefined") {
       Logger.default.error("Failed to call BASIS() function. Please check to import basis_transcoder.js.");
     }
@@ -134,10 +134,10 @@ var _CubeTexture = class _CubeTexture extends AbstractTexture {
         wrapS,
         wrapT
       });
-      this.cC(resourceHandle, this.uniqueName);
-      this.lm = width;
-      this.jy = height;
-      this.UB = true;
+      this.dC(resourceHandle, this.uniqueName);
+      this.mm = width;
+      this.ky = height;
+      this.VB = true;
       basisFile.close();
       basisFile.delete();
     });
@@ -183,15 +183,15 @@ var _CubeTexture = class _CubeTexture extends AbstractTexture {
       1,
       1
     );
-    this.cC(resourceUid, this.uniqueName);
+    this.dC(resourceUid, this.uniqueName);
     this._recommendedTextureSampler = sampler;
     this._samplerResourceUid = sampler._samplerResourceUid;
-    this.lm = 1;
-    this.jy = 1;
+    this.mm = 1;
+    this.ky = 1;
     if (this.c.engineState.currentProcessApproach === ProcessApproach.WebGPU) {
       this._textureViewResourceUid = cgApiResourceRepository.createTextureViewCube(this._textureResourceUid);
     }
-    this.UB = true;
+    this.VB = true;
   }
   /**
    * Generates a cube texture from typed arrays containing raw image data.
@@ -227,11 +227,11 @@ var _CubeTexture = class _CubeTexture extends AbstractTexture {
       baseLevelHeight
     );
     this._recommendedTextureSampler = sampler;
-    this.cC(resourceId, this.uniqueName);
-    this.lm = baseLevelWidth;
-    this.jy = baseLevelHeight;
-    this.UB = true;
-    this.XB = true;
+    this.dC(resourceId, this.uniqueName);
+    this.mm = baseLevelWidth;
+    this.ky = baseLevelHeight;
+    this.VB = true;
+    this.YB = true;
   }
   /**
    * Imports an existing WebGL texture directly into this CubeTexture instance.
@@ -249,13 +249,13 @@ var _CubeTexture = class _CubeTexture extends AbstractTexture {
    * ```
    */
   importWebGLTextureDirectly(webGLTexture, width = 0, height = 0) {
-    this.lm = width;
-    this.jy = height;
+    this.mm = width;
+    this.ky = height;
     const webGLResourceRepository = this.c.webglResourceRepository;
     const texture = webGLResourceRepository.setWebGLTextureDirectly(webGLTexture);
-    this.cC(texture, this.uniqueName);
-    this.XB = true;
-    this.UB = true;
+    this.dC(texture, this.uniqueName);
+    this.YB = true;
+    this.VB = true;
   }
   /**
    * Deletes the internal texture resource from the graphics API.
@@ -265,7 +265,7 @@ var _CubeTexture = class _CubeTexture extends AbstractTexture {
    * @param textureResourceUid - The unique identifier of the texture resource to delete
    * @private
    */
-  static dC(engine, textureResourceUid) {
+  static eC(engine, textureResourceUid) {
     const cgApiResourceRepository = engine.cgApiResourceRepository;
     cgApiResourceRepository.deleteTexture(textureResourceUid);
   }
@@ -275,14 +275,14 @@ var _CubeTexture = class _CubeTexture extends AbstractTexture {
    * After calling this method, the texture cannot be used for rendering until reloaded.
    */
   destroy3DAPIResources() {
-    _CubeTexture.dC(this.c, this._textureResourceUid);
+    _CubeTexture.eC(this.c, this._textureResourceUid);
     this._textureResourceUid = CGAPIResourceRepository.InvalidCGAPIResourceUid;
     this._samplerResourceUid = CGAPIResourceRepository.InvalidCGAPIResourceUid;
     if (this._recommendedTextureSampler) {
       this._recommendedTextureSampler.destroy();
     }
-    this.UB = false;
-    this.XB = false;
+    this.VB = false;
+    this.YB = false;
   }
   /**
    * Implements the Disposable interface for automatic resource cleanup.
@@ -320,8 +320,8 @@ var _CubeTexture = class _CubeTexture extends AbstractTexture {
     const cgApiResourceRepository = this.c.cgApiResourceRepository;
     const data = await cgApiResourceRepository.getCubeTexturePixelData(
       this._textureResourceUid,
-      this.lm,
-      this.jy,
+      this.mm,
+      this.ky,
       faceIndex
     );
     return data;
@@ -410,7 +410,7 @@ _CubeTexture.managedRegistry = new FinalizationRegistry((texObj) => {
   Logger.default.info(
     `WebGL/WebGPU cube texture "${texObj.uniqueName}" was automatically released along with GC. But explicit release is recommended.`
   );
-  _CubeTexture.dC(texObj.engine, texObj.textureResourceUid);
+  _CubeTexture.eC(texObj.engine, texObj.textureResourceUid);
 });
 var CubeTexture = _CubeTexture;
 export {

@@ -15,16 +15,16 @@ var AnimatedVectorN = class extends VectorN {
   constructor(animationSamplers, activeAnimationTrackName) {
     super(new Float32Array());
     this.pc = 0;
-    this.vt = new AnimatedValueEvaluationState();
+    this.wt = new AnimatedValueEvaluationState();
     this.isLoop = true;
-    this.wt = animationSamplers;
-    this.zt = activeAnimationTrackName;
+    this.xt = animationSamplers;
     this.At = activeAnimationTrackName;
-    const animationSampler = this.wt.get(this.zt);
+    this.Bt = activeAnimationTrackName;
+    const animationSampler = this.xt.get(this.At);
     if (animationSampler === void 0) {
       throw new Error("Animation channel not found");
     }
-    this.yt = animationSampler;
+    this.zt = animationSampler;
     this.setFloat32Array(new Float32Array(animationSampler.outputComponentN));
   }
   /**
@@ -38,13 +38,13 @@ var AnimatedVectorN = class extends VectorN {
    * Drops the memoized interpolation result. Call this after mutating sampler data directly.
    */
   invalidateAnimationCache() {
-    this.vt.invalidate();
+    this.wt.invalidate();
   }
   /**
    * Number of actual interpolations performed. Intended for tests and benchmarks.
    */
   getEvaluationCount() {
-    return this.vt.evaluationCount;
+    return this.wt.evaluationCount;
   }
   /**
    * Gets the internal value array without allocating a copy. Do not mutate the returned array.
@@ -56,7 +56,7 @@ var AnimatedVectorN = class extends VectorN {
    * Sets the time and blending ratio and evaluates the value at most once.
    */
   setTimeAndBlendingRatio(time, blendingRatio) {
-    this.Dt = time;
+    this.Et = time;
     this.pc = blendingRatio;
     this.update();
   }
@@ -69,7 +69,7 @@ var AnimatedVectorN = class extends VectorN {
       return;
     }
     this._v = array;
-    this.vt.invalidate();
+    this.wt.invalidate();
     this.update();
   }
   /**
@@ -77,14 +77,14 @@ var AnimatedVectorN = class extends VectorN {
    * @param time - The time value to set for animation evaluation
    */
   setTime(time) {
-    this.Dt = time;
+    this.Et = time;
     this.update();
   }
   /**
    * Switches back to using the global animation time instead of a specific time.
    */
   useGlobalTime() {
-    this.Dt = void 0;
+    this.Et = void 0;
     this.update();
   }
   /**
@@ -108,49 +108,49 @@ var AnimatedVectorN = class extends VectorN {
    */
   update() {
     var _a;
-    let time = (_a = this.Dt) != null ? _a : 0;
+    let time = (_a = this.Et) != null ? _a : 0;
     if (this.isLoop) {
-      let duration = this.yt.input[this.yt.input.length - 1];
-      if (this.xt !== void 0) {
+      let duration = this.zt.input[this.zt.input.length - 1];
+      if (this.yt !== void 0) {
         duration = Math.min(
           duration,
-          this.xt.input[this.xt.input.length - 1]
+          this.yt.input[this.yt.input.length - 1]
         );
       }
       time = time % duration;
     }
-    const hasSecondSampler = this.xt !== void 0;
-    if (!this.vt.shouldEvaluate(time, this.pc, hasSecondSampler)) {
+    const hasSecondSampler = this.yt !== void 0;
+    if (!this.wt.shouldEvaluate(time, this.pc, hasSecondSampler)) {
       return;
     }
-    if (this.xt === void 0) {
+    if (this.yt === void 0) {
       __interpolateTo(
-        this.yt,
+        this.zt,
         time,
         AnimationAttribute.VectorN.index,
         this._v,
-        this.vt.firstCursor
+        this.wt.firstCursor
       );
     } else {
-      const evaluation = this.vt;
+      const evaluation = this.wt;
       evaluation.ensureScratch(
         Math.max(
           this._v.length,
-          this.yt.outputComponentN,
-          this.xt.outputComponentN
+          this.zt.outputComponentN,
+          this.yt.outputComponentN
         )
       );
       const firstValue = evaluation.scratchFirst;
       const secondValue = evaluation.scratchSecond;
       __interpolateTo(
-        this.yt,
+        this.zt,
         time,
         AnimationAttribute.VectorN.index,
         firstValue,
         evaluation.firstCursor
       );
       __interpolateTo(
-        this.xt,
+        this.yt,
         time,
         AnimationAttribute.VectorN.index,
         secondValue,
@@ -160,7 +160,7 @@ var AnimatedVectorN = class extends VectorN {
         this._v[i] = firstValue[i] * (1 - this.blendingRatio) + secondValue[i] * this.blendingRatio;
       }
     }
-    this.vt.markEvaluated(time, this.pc);
+    this.wt.markEvaluated(time, this.pc);
   }
   /**
    * Sets the first active animation track by name.
@@ -168,14 +168,14 @@ var AnimatedVectorN = class extends VectorN {
    */
   setFirstActiveAnimationTrackName(animationTrackName) {
     AnimationStateRepository.markAnimationBindingChanged();
-    this.vt.invalidate();
-    this.zt = animationTrackName;
-    const animationSampler = this.wt.get(this.zt);
+    this.wt.invalidate();
+    this.At = animationTrackName;
+    const animationSampler = this.xt.get(this.At);
     if (animationSampler === void 0) {
       Logger.default.info("Animation channel not found");
     } else {
-      this.yt = animationSampler;
-      this.At = animationTrackName;
+      this.zt = animationSampler;
+      this.Bt = animationTrackName;
     }
   }
   /**
@@ -184,14 +184,14 @@ var AnimatedVectorN = class extends VectorN {
    */
   setSecondActiveAnimationTrackName(animationTrackName) {
     AnimationStateRepository.markAnimationBindingChanged();
-    this.vt.invalidate();
-    this.Bt = animationTrackName;
-    const animationSampler = this.wt.get(this.Bt);
+    this.wt.invalidate();
+    this.Ct = animationTrackName;
+    const animationSampler = this.xt.get(this.Ct);
     if (animationSampler === void 0) {
       Logger.default.info("Animation channel not found");
     } else {
-      this.xt = animationSampler;
-      this.Ct = animationTrackName;
+      this.yt = animationSampler;
+      this.Dt = animationTrackName;
     }
   }
   /**
@@ -199,20 +199,20 @@ var AnimatedVectorN = class extends VectorN {
    * @returns The name of the first active animation track
    */
   getFirstActiveAnimationTrackName() {
-    return this.zt;
+    return this.At;
   }
   getFirstActiveAnimationSamplerTrackName() {
-    return this.At;
+    return this.Bt;
   }
   /**
    * Gets the name of the second active animation track.
    * @returns The name of the second active animation track, or undefined if not set
    */
   getSecondActiveAnimationTrackName() {
-    return this.Bt;
+    return this.Ct;
   }
   getSecondActiveAnimationSamplerTrackName() {
-    return this.Ct;
+    return this.Dt;
   }
   /**
    * Gets the minimum start time for a specific animation track.
@@ -221,7 +221,7 @@ var AnimatedVectorN = class extends VectorN {
    * @throws {Error} When the animation track is not found
    */
   getMinStartInputTime(trackName) {
-    const animationSampler = this.wt.get(trackName);
+    const animationSampler = this.xt.get(trackName);
     if (animationSampler === void 0) {
       throw new Error("Animation channel not found");
     }
@@ -234,7 +234,7 @@ var AnimatedVectorN = class extends VectorN {
    * @throws {Error} When the animation track is not found
    */
   getMaxEndInputTime(trackName) {
-    const animationSampler = this.wt.get(trackName);
+    const animationSampler = this.xt.get(trackName);
     if (animationSampler === void 0) {
       throw new Error("Animation channel not found");
     }
@@ -245,7 +245,7 @@ var AnimatedVectorN = class extends VectorN {
    * @returns An array containing all animation track names
    */
   getAllTrackNames() {
-    return Array.from(this.wt.keys());
+    return Array.from(this.xt.keys());
   }
   /**
    * Gets the animation sampler for a specific track.
@@ -254,7 +254,7 @@ var AnimatedVectorN = class extends VectorN {
    * @throws {Error} When the animation track is not found
    */
   getAnimationSampler(trackName) {
-    const animationSampler = this.wt.get(trackName);
+    const animationSampler = this.xt.get(trackName);
     if (animationSampler === void 0) {
       throw new Error("Animation channel not found");
     }
@@ -266,8 +266,8 @@ var AnimatedVectorN = class extends VectorN {
    */
   deleteAnimationSampler(trackName) {
     AnimationStateRepository.markAnimationBindingChanged();
-    this.vt.invalidate();
-    this.wt.delete(trackName);
+    this.wt.invalidate();
+    this.xt.delete(trackName);
   }
   /**
    * Adds or updates an animation sampler for a specific track.
@@ -276,16 +276,16 @@ var AnimatedVectorN = class extends VectorN {
    */
   setAnimationSampler(animationTrackName, animationSampler) {
     AnimationStateRepository.markAnimationBindingChanged();
-    this.wt.set(animationTrackName, animationSampler);
-    if (animationTrackName === this.At || animationTrackName === this.zt) {
+    this.xt.set(animationTrackName, animationSampler);
+    if (animationTrackName === this.Bt || animationTrackName === this.At) {
+      this.zt = animationSampler;
+      this.Bt = animationTrackName;
+    }
+    if (animationTrackName === this.Dt || animationTrackName === this.Ct) {
       this.yt = animationSampler;
-      this.At = animationTrackName;
+      this.Dt = animationTrackName;
     }
-    if (animationTrackName === this.Ct || animationTrackName === this.Bt) {
-      this.xt = animationSampler;
-      this.Ct = animationTrackName;
-    }
-    this.vt.invalidate();
+    this.wt.invalidate();
   }
 };
 export {
