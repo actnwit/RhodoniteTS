@@ -26,7 +26,6 @@ import type { VectorN } from '../foundation/math/VectorN';
 import type { Accessor } from '../foundation/memory/Accessor';
 import type { Buffer } from '../foundation/memory/Buffer';
 import { Logger } from '../foundation/misc/Logger';
-import { MiscUtil } from '../foundation/misc/MiscUtil';
 import { CGAPIResourceRepository } from '../foundation/renderer/CGAPIResourceRepository';
 import type { CGAPIStrategy } from '../foundation/renderer/CGAPIStrategy';
 import { subtractByteRanges } from '../foundation/renderer/lightCluster/LightClusterLayout';
@@ -104,7 +103,12 @@ export class WebGLStrategyWebGL2 implements CGAPIStrategy, WebGLStrategy {
   private __lastComponentSIDsProgram?: WebGLProgram;
   private __lastUploadedComponentSIDs?: Float32Array;
   public _totalSizeOfGPUShaderDataStorageExceptMorphData = 0;
-  private static __isDebugOperationToDataTextureBufferDone = true;
+  /**
+   * Total byte length of the GPUVertexData (morph target) buffers that the current data texture
+   * contains. They are appended after the instance data, so the texture has to be recreated when
+   * a mesh setup adds new ones.
+   */
+  private __dataTextureMorphDataByteLength = 0;
 
   private __uniformMorphOffsetsTypedArray?: Uint32Array;
   private __uniformMorphWeightsTypedArray?: Float32Array;
@@ -136,19 +140,6 @@ export class WebGLStrategyWebGL2 implements CGAPIStrategy, WebGLStrategy {
     // Initialize __currentComponentSIDs immediately to prevent null reference errors
     // This must be done after GlobalDataRepository.initialize() has been called in Engine.init()
     this.__currentComponentSIDs = this.__engine.globalDataRepository.getValue('currentComponentSIDs', 0);
-  }
-
-  /**
-   * Initiates the dumping of the data texture buffer for debugging purposes.
-   * This method flags the system to export the data texture buffer contents
-   * on the next rendering cycle.
-   *
-   * @remarks
-   * The dumped buffer will be downloaded as a binary file named 'Rhodonite_dataTextureBuffer.bin'.
-   * This is useful for debugging shader data layout and content issues.
-   */
-  public static dumpDataTextureBuffer() {
-    this.__isDebugOperationToDataTextureBufferDone = false;
   }
 
   /**
@@ -877,7 +868,7 @@ ${returnType} get_${methodName}(highp uint _instanceId, const uint idxOfArray) {
    * - Validates that the mesh component has a valid mesh
    * - Updates the current component SIDs for data texture access
    * - Triggers VBO/VAO setup if the mesh hasn't been set up yet
-   * - Deletes and recreates the data texture if needed for mesh updates
+   * - Recreates the data texture only when the setup added morph target data
    */
   $load(meshComponent: MeshComponent) {
     const mesh = meshComponent.mesh as Mesh;
@@ -890,11 +881,35 @@ ${returnType} get_${methodName}(highp uint _instanceId, const uint idxOfArray) {
 
     // update VBO and VAO
     if (!mesh.isSetUpDone()) {
-      this.deleteDataTexture(); // delete data texture to recreate one on next
       mesh._updateVBOAndVAO();
+      this.__recreateDataTextureIfMorphDataGrew();
     }
 
     return true;
+  }
+
+  /**
+   * Recreates the data texture when the mesh setup added morph target data.
+   *
+   * @remarks
+   * The GPUVertexData (morph target) buffers are laid out after the instance data in the data
+   * texture, so new buffers change the texture layout and the texture has to be recreated. Any
+   * other mesh setup only adds instance data within the already allocated layers, which the
+   * row-range update of `__createAndUpdateDataTextureInner` uploads without a full recreation.
+   */
+  private __recreateDataTextureIfMorphDataGrew() {
+    if (this.__dataTextureUid === CGAPIResourceRepository.InvalidCGAPIResourceUid) {
+      // The next prerender creates the texture with the current data.
+      return;
+    }
+    const morphBuffers = this.__engine.memoryManager.getBuffers(BufferUse.GPUVertexData);
+    let morphDataByteLength = 0;
+    for (const buffer of morphBuffers) {
+      morphDataByteLength += buffer.byteLength;
+    }
+    if (morphDataByteLength !== this.__dataTextureMorphDataByteLength) {
+      this.deleteDataTexture();
+    }
   }
 
   private __updateMorphOffsetsUniformBuffersInner() {
@@ -1038,10 +1053,10 @@ ${returnType} get_${methodName}(highp uint _instanceId, const uint idxOfArray) {
    * @remarks
    * This method performs several critical operations:
    * - Retrieves the GPU instance data buffer from memory manager
-   * - Calculates appropriate texture size based on available data
+   * - Calculates appropriate texture size based on the reserved layout
    * - Handles both texture creation (first time) and texture updates (subsequent calls)
    * - Combines GPU instance data with morph target data for complete texture
-   * - Provides debug functionality to dump texture contents
+   * - Uploads only the bytes in use, not the whole reserved capacity
    * - Manages texture alignment and padding requirements
    */
   private __createAndUpdateDataTextureInner() {
@@ -1072,10 +1087,8 @@ ${returnType} get_${methodName}(highp uint _instanceId, const uint idxOfArray) {
       let layerByteOffset = 0;
       for (let i = 0; i < gpuInstanceDataBuffers.length; i++) {
         const gpuInstanceDataBuffer = gpuInstanceDataBuffers[i];
-        const bufferSizeForDataTextureInByte =
-          i === gpuInstanceDataBuffers.length - 1
-            ? gpuInstanceDataBuffer.takenSizeInByte
-            : gpuInstanceDataBuffer.byteLength;
+        // Only the bytes in use are uploaded. The rest of the layer is allocated but never read.
+        const bufferSizeForDataTextureInByte = gpuInstanceDataBuffer.takenSizeInByte;
         if (bufferSizeForDataTextureInByte > dataTextureByteSize) {
           Logger.default.warn('The buffer size exceeds the size of the data texture.');
         }
@@ -1086,12 +1099,6 @@ ${returnType} get_${methodName}(highp uint _instanceId, const uint idxOfArray) {
           excludedByteRanges
         )) {
           this.__uploadDataTextureTexels(layerArray, layerByteOffset, start, end, dataTextureWidth);
-        }
-
-        // debug
-        if (!WebGLStrategyWebGL2.__isDebugOperationToDataTextureBufferDone) {
-          MiscUtil.downloadTypedArray('Rhodonite_dataTextureBuffer.bin', layerArray);
-          WebGLStrategyWebGL2.__isDebugOperationToDataTextureBufferDone = true;
         }
 
         layerByteOffset += gpuInstanceDataBuffer.byteLength;
@@ -1113,7 +1120,6 @@ ${returnType} get_${methodName}(highp uint _instanceId, const uint idxOfArray) {
       }
     } else {
       const morphBuffers = memoryManager.getBuffers(BufferUse.GPUVertexData);
-      const morphBufferArrayBuffers = morphBuffers.map(buffer => buffer.getArrayBuffer());
 
       // Reserve the whole capacity of each GPU instance data buffer (aligned to the rows of the texture),
       // and place the morph data after them. This layout matches the update path above and the locations
@@ -1148,39 +1154,46 @@ ${returnType} get_${methodName}(highp uint _instanceId, const uint idxOfArray) {
       this.__instanceSidBaseVec4 = this.__instanceSidBaseRow * dataTextureWidth;
       this.__instanceRemapBaseVec4 = this.__instanceRemapBaseRow * dataTextureWidth;
       this.__instanceSidCapacity = sidSlotCapacity;
+      this.__dataTextureMorphDataByteLength = morphBufferByteLength;
       if (isInstanceSidEnabled) {
         // The new texture starts zeroed, so both regions must be uploaded again.
         sidTable.markAllDirty();
       }
 
-      const dataTextureByteSize = dataTextureWidthInByte * dataTextureHeight;
-      const finalUint8Array = new Uint8Array(dataTextureByteSize);
+      this.__engine.engineState.totalSizeOfGPUShaderDataStorageExceptMorphData = instanceDataRegionTotalSize;
+
+      // Create the storage without uploading its whole (mostly unused) capacity. texStorage2D zero-fills
+      // the texture, and only the bytes in use are uploaded below, so a recreation costs the data in use
+      // (e.g. a few hundred KB) instead of the full reserved pool (128 MB at the default ratios).
+      this.__dataTextureUid = this.__engine.webglResourceRepository.createTexStorage2D({
+        levels: 1,
+        internalFormat: TextureFormat.RGBA32F,
+        width: dataTextureWidth,
+        height: dataTextureHeight,
+      });
       let dstByteOffset = 0;
       gpuInstanceDataBuffers.forEach((buffer, i) => {
         // The rest of the region is not taken yet, so it stays zero.
-        finalUint8Array.set(new Uint8Array(buffer.getArrayBuffer(), 0, buffer.takenSizeInByte), dstByteOffset);
+        this.__uploadDataTextureTexels(
+          new Float32Array(buffer.getArrayBuffer()),
+          dstByteOffset,
+          dstByteOffset,
+          dstByteOffset + buffer.takenSizeInByte,
+          dataTextureWidth
+        );
         dstByteOffset += instanceDataRegionSizes[i];
       });
-      morphBuffers.forEach((buffer, i) => {
-        finalUint8Array.set(new Uint8Array(morphBufferArrayBuffers[i], 0, buffer.byteLength), dstByteOffset);
+      morphBuffers.forEach(buffer => {
+        this.__uploadDataTextureTexels(
+          new Float32Array(buffer.getArrayBuffer()),
+          dstByteOffset,
+          dstByteOffset,
+          dstByteOffset + buffer.byteLength,
+          dataTextureWidth
+        );
         dstByteOffset += buffer.byteLength;
       });
 
-      const floatDataTextureBuffer = new Float32Array(finalUint8Array.buffer);
-      this.__engine.engineState.totalSizeOfGPUShaderDataStorageExceptMorphData = instanceDataRegionTotalSize;
-
-      // write data
-      this.__dataTextureUid = this.__engine.webglResourceRepository.createTextureFromTypedArray(
-        floatDataTextureBuffer!,
-        {
-          internalFormat: TextureFormat.RGBA32F,
-          width: dataTextureWidth,
-          height: dataTextureHeight,
-          format: PixelFormat.RGBA,
-          type: ComponentType.Float,
-          generateMipmap: false,
-        }
-      );
       // The new texture contains everything, including the light clusters built on the CPU.
       this.__engine.lightClusterSystem._takeDirtyByteRanges();
     }
@@ -1250,6 +1263,7 @@ ${returnType} get_${methodName}(highp uint _instanceId, const uint idxOfArray) {
     }
     this.__instanceSidCapacity = 0;
     this.__dataTextureWidth = 0;
+    this.__dataTextureMorphDataByteLength = 0;
     // The old texture object is gone, so the next draw must bind the program and the
     // data texture again even if the same shader program is still current.
     this.__lastShader = CGAPIResourceRepository.InvalidCGAPIResourceUid;
