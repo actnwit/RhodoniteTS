@@ -8,10 +8,10 @@ var _TriggerComponent = class _TriggerComponent extends Component {
   constructor(engine, entityUid, componentSid, entityRepository, isReUse) {
     super(engine, entityUid, componentSid, entityRepository, isReUse);
     this.Kb = new EventPubSub();
-    this.ii = /* @__PURE__ */ new Set();
-    this.di = /* @__PURE__ */ new Map();
+    this.ki = /* @__PURE__ */ new Set();
+    this.fi = /* @__PURE__ */ new Map();
     this.moveStageTo(ProcessStage.Logic);
-    _TriggerComponent.fi.add(this);
+    _TriggerComponent.hi.add(this);
   }
   static get componentTID() {
     return WellKnownComponentTIDs.TriggerComponentTID;
@@ -26,27 +26,27 @@ var _TriggerComponent = class _TriggerComponent extends Component {
     this.Kb.unsubscribe(type, index);
   }
   get activeOverlapCount() {
-    return this.di.size;
+    return this.fi.size;
   }
   /** @internal Associates a PhysicsComponent binding with this logical trigger. */
   _registerSensorBinding(physicsEntityUid, bindingId) {
-    const key = _TriggerComponent.gi(physicsEntityUid, bindingId);
-    let owners = _TriggerComponent.ei.get(this.c);
+    const key = _TriggerComponent.ii(physicsEntityUid, bindingId);
+    let owners = _TriggerComponent.gi.get(this.c);
     if (owners == null) {
       owners = /* @__PURE__ */ new Map();
-      _TriggerComponent.ei.set(this.c, owners);
+      _TriggerComponent.gi.set(this.c, owners);
     }
     const existing = owners.get(key);
     if (existing != null && existing !== this) {
       throw new Error(`Physics sensor binding ${key} is already owned by another TriggerComponent.`);
     }
     owners.set(key, this);
-    this.ii.add(key);
+    this.ki.add(key);
   }
   /** @internal Removes ownership when a sensor binding is permanently deleted. */
   static _unregisterSensorBinding(engine, physicsEntityUid, sensorBindingId) {
-    const key = this.gi(physicsEntityUid, sensorBindingId);
-    const owners = this.ei.get(engine);
+    const key = this.ii(physicsEntityUid, sensorBindingId);
+    const owners = this.gi.get(engine);
     if (owners == null) {
       return;
     }
@@ -57,81 +57,81 @@ var _TriggerComponent = class _TriggerComponent extends Component {
     this._deactivateSensorBinding(engine, physicsEntityUid, sensorBindingId);
     owners.delete(key);
     if (owners.size === 0) {
-      this.ei.delete(engine);
+      this.gi.delete(engine);
     }
-    trigger.ii.delete(key);
+    trigger.ki.delete(key);
   }
   /** @internal Called by the Rapier event bridge. */
   static _processOverlap(engine, sensorEntityUid, sensorBindingId, otherEntity, otherBindingId, started, otherColliderHandle) {
-    const owners = this.ei.get(engine);
-    const trigger = owners == null ? void 0 : owners.get(this.gi(sensorEntityUid, sensorBindingId));
-    if (trigger == null || otherEntity === trigger.entity || otherBindingId != null && otherEntity.engine === engine && (owners == null ? void 0 : owners.get(this.gi(otherEntity.entityUID, otherBindingId))) === trigger) {
+    const owners = this.gi.get(engine);
+    const trigger = owners == null ? void 0 : owners.get(this.ii(sensorEntityUid, sensorBindingId));
+    if (trigger == null || otherEntity === trigger.entity || otherBindingId != null && otherEntity.engine === engine && (owners == null ? void 0 : owners.get(this.ii(otherEntity.entityUID, otherBindingId))) === trigger) {
       return;
     }
     const otherKey = otherColliderHandle == null ? `binding:${otherBindingId != null ? otherBindingId : "external"}` : `collider:${otherColliderHandle}`;
     const pairKey = `${sensorEntityUid}:${sensorBindingId}:${otherKey}`;
-    let overlap = trigger.di.get(otherEntity);
+    let overlap = trigger.fi.get(otherEntity);
     if (started) {
       if (overlap == null) {
         overlap = { otherEntity, pairs: /* @__PURE__ */ new Map(), rebuildingPairs: /* @__PURE__ */ new Map(), enteredThisStep: true };
-        trigger.di.set(otherEntity, overlap);
+        trigger.fi.set(otherEntity, overlap);
       }
       const wasEmpty = overlap.pairs.size === 0 && overlap.rebuildingPairs.size === 0;
       overlap.pairs.set(pairKey, { sensorEntityUid, sensorBindingId, otherBindingId, otherColliderHandle });
       overlap.rebuildingPairs.clear();
       if (wasEmpty) {
-        trigger.hi("enter", overlap.otherEntity, sensorBindingId, otherBindingId);
+        trigger.ji("enter", overlap.otherEntity, sensorBindingId, otherBindingId);
       }
     } else if (overlap != null) {
       overlap.pairs.delete(pairKey);
       if (overlap.pairs.size === 0 && overlap.rebuildingPairs.size === 0) {
-        trigger.di.delete(otherEntity);
-        trigger.hi("exit", overlap.otherEntity, sensorBindingId, otherBindingId);
+        trigger.fi.delete(otherEntity);
+        trigger.ji("exit", overlap.otherEntity, sensorBindingId, otherBindingId);
       }
     }
   }
   /** @internal Starts reconciliation of collider pairs suspended before this physics step. */
   static _beginPhysicsStep(engine) {
     if (engine == null) {
-      this.li++;
+      this.ni++;
       return;
     }
-    this.ki.set(engine, this.ji(engine) + 1);
+    this.mi.set(engine, this.li(engine) + 1);
   }
   /** @internal Ends suspended overlaps that were not restored by the current physics step. */
   static _finalizeRebuiltOverlaps(engine) {
-    const physicsStep = this.ji(engine);
-    for (const trigger of this.fi) {
+    const physicsStep = this.li(engine);
+    for (const trigger of this.hi) {
       if (engine != null && trigger.entity.engine !== engine) {
         continue;
       }
-      for (const [otherEntity, overlap] of [...trigger.di]) {
+      for (const [otherEntity, overlap] of [...trigger.fi]) {
         const expired = [...overlap.rebuildingPairs.entries()].filter(([, pair]) => pair.suspendedAtStep < physicsStep);
         for (const [pairKey] of expired) {
           overlap.rebuildingPairs.delete(pairKey);
         }
         if (expired.length > 0 && overlap.pairs.size === 0 && overlap.rebuildingPairs.size === 0) {
-          trigger.di.delete(otherEntity);
+          trigger.fi.delete(otherEntity);
           const pair = expired[0][1];
-          trigger.hi("exit", overlap.otherEntity, pair.sensorBindingId, pair.otherBindingId);
+          trigger.ji("exit", overlap.otherEntity, pair.sensorBindingId, pair.otherBindingId);
         }
       }
     }
   }
   /** @internal Emits one Stay event per active logical overlap after each physics step. */
   static _publishStayEvents(engine) {
-    for (const trigger of this.fi) {
+    for (const trigger of this.hi) {
       if (engine != null && trigger.entity.engine !== engine) {
         continue;
       }
-      for (const overlap of trigger.di.values()) {
+      for (const overlap of trigger.fi.values()) {
         if (overlap.enteredThisStep) {
           overlap.enteredThisStep = false;
           continue;
         }
         const pair = overlap.pairs.values().next().value;
         if (pair != null) {
-          trigger.hi("stay", overlap.otherEntity, pair.sensorBindingId, pair.otherBindingId);
+          trigger.ji("stay", overlap.otherEntity, pair.sensorBindingId, pair.otherBindingId);
         }
       }
     }
@@ -139,33 +139,33 @@ var _TriggerComponent = class _TriggerComponent extends Component {
   /** @internal Temporarily suspends overlaps owned by a sensor collider that is being rebuilt. */
   static _suspendSensorBinding(engine, physicsEntityUid, sensorBindingId) {
     var _a;
-    const trigger = (_a = this.ei.get(engine)) == null ? void 0 : _a.get(this.gi(physicsEntityUid, sensorBindingId));
+    const trigger = (_a = this.gi.get(engine)) == null ? void 0 : _a.get(this.ii(physicsEntityUid, sensorBindingId));
     if (trigger == null) return;
-    for (const overlap of trigger.di.values()) {
+    for (const overlap of trigger.fi.values()) {
       const suspended = [...overlap.pairs.entries()].filter(
         ([, pair]) => pair.sensorEntityUid === physicsEntityUid && pair.sensorBindingId === sensorBindingId
       );
       for (const [pairKey, pair] of suspended) {
         overlap.pairs.delete(pairKey);
-        overlap.rebuildingPairs.set(pairKey, { ...pair, suspendedAtStep: this.ji(engine) });
+        overlap.rebuildingPairs.set(pairKey, { ...pair, suspendedAtStep: this.li(engine) });
       }
     }
   }
   /** @internal Temporarily suspends overlaps in which a collider being rebuilt is the non-owning side. */
   static _suspendOtherBinding(otherEntity, otherBindingId, otherColliderHandle) {
-    for (const trigger of this.fi) {
-      const overlap = trigger.di.get(otherEntity);
+    for (const trigger of this.hi) {
+      const overlap = trigger.fi.get(otherEntity);
       if (overlap == null) {
         continue;
       }
       const suspended = [...overlap.pairs.entries()].filter(
-        ([, pair]) => this.mi(pair, otherBindingId, otherColliderHandle)
+        ([, pair]) => this.oi(pair, otherBindingId, otherColliderHandle)
       );
       for (const [pairKey, pair] of suspended) {
         overlap.pairs.delete(pairKey);
         overlap.rebuildingPairs.set(pairKey, {
           ...pair,
-          suspendedAtStep: this.ji(otherEntity.engine)
+          suspendedAtStep: this.li(otherEntity.engine)
         });
       }
     }
@@ -173,30 +173,30 @@ var _TriggerComponent = class _TriggerComponent extends Component {
   /** @internal Ends overlaps owned by a sensor collider that is being permanently removed. */
   static _deactivateSensorBinding(engine, physicsEntityUid, sensorBindingId) {
     var _a, _b;
-    const trigger = (_a = this.ei.get(engine)) == null ? void 0 : _a.get(this.gi(physicsEntityUid, sensorBindingId));
+    const trigger = (_a = this.gi.get(engine)) == null ? void 0 : _a.get(this.ii(physicsEntityUid, sensorBindingId));
     if (trigger == null) return;
-    for (const [otherEntity, overlap] of [...trigger.di]) {
+    for (const [otherEntity, overlap] of [...trigger.fi]) {
       const matches = ([, pair]) => pair.sensorEntityUid === physicsEntityUid && pair.sensorBindingId === sensorBindingId;
       const removed = [...overlap.pairs.entries()].filter(matches);
       const removedRebuilding = [...overlap.rebuildingPairs.entries()].filter(matches);
       for (const [pairKey] of removed) overlap.pairs.delete(pairKey);
       for (const [pairKey] of removedRebuilding) overlap.rebuildingPairs.delete(pairKey);
       if (removed.length + removedRebuilding.length > 0 && overlap.pairs.size === 0 && overlap.rebuildingPairs.size === 0) {
-        trigger.di.delete(otherEntity);
+        trigger.fi.delete(otherEntity);
         const pair = ((_b = removed[0]) != null ? _b : removedRebuilding[0])[1];
-        trigger.hi("exit", overlap.otherEntity, pair.sensorBindingId, pair.otherBindingId);
+        trigger.ji("exit", overlap.otherEntity, pair.sensorBindingId, pair.otherBindingId);
       }
     }
   }
   /** @internal Ends overlaps in which a collider being removed is the non-owning side. */
   static _deactivateOtherBinding(otherEntity, otherBindingId, otherColliderHandle) {
     var _a;
-    for (const trigger of this.fi) {
-      const overlap = trigger.di.get(otherEntity);
+    for (const trigger of this.hi) {
+      const overlap = trigger.fi.get(otherEntity);
       if (overlap == null) {
         continue;
       }
-      const matches = ([, pair]) => this.mi(pair, otherBindingId, otherColliderHandle);
+      const matches = ([, pair]) => this.oi(pair, otherBindingId, otherColliderHandle);
       const removed = [...overlap.pairs.entries()].filter(matches);
       const removedRebuilding = [...overlap.rebuildingPairs.entries()].filter(matches);
       for (const [pairKey] of removed) {
@@ -206,13 +206,13 @@ var _TriggerComponent = class _TriggerComponent extends Component {
         overlap.rebuildingPairs.delete(pairKey);
       }
       if (removed.length + removedRebuilding.length > 0 && overlap.pairs.size === 0 && overlap.rebuildingPairs.size === 0) {
-        trigger.di.delete(otherEntity);
+        trigger.fi.delete(otherEntity);
         const pair = ((_a = removed[0]) != null ? _a : removedRebuilding[0])[1];
-        trigger.hi("exit", overlap.otherEntity, pair.sensorBindingId, pair.otherBindingId);
+        trigger.ji("exit", overlap.otherEntity, pair.sensorBindingId, pair.otherBindingId);
       }
     }
   }
-  hi(type, otherEntity, sensorBindingId, otherBindingId) {
+  ji(type, otherEntity, sensorBindingId, otherBindingId) {
     this.Kb.publishSync(type, {
       type,
       triggerComponent: this,
@@ -222,30 +222,30 @@ var _TriggerComponent = class _TriggerComponent extends Component {
       otherBindingId
     });
   }
-  static gi(entityUid, bindingId) {
+  static ii(entityUid, bindingId) {
     return `${entityUid}:${bindingId}`;
   }
-  static ji(engine) {
+  static li(engine) {
     var _a;
-    return engine == null ? this.li : (_a = this.ki.get(engine)) != null ? _a : 0;
+    return engine == null ? this.ni : (_a = this.mi.get(engine)) != null ? _a : 0;
   }
-  static mi(pair, otherBindingId, otherColliderHandle) {
+  static oi(pair, otherBindingId, otherColliderHandle) {
     if (otherBindingId != null) {
       return pair.otherBindingId === otherBindingId;
     }
     return otherColliderHandle == null ? pair.otherBindingId == null : pair.otherColliderHandle === otherColliderHandle;
   }
   _destroy() {
-    const owners = _TriggerComponent.ei.get(this.c);
-    for (const key of this.ii) {
+    const owners = _TriggerComponent.gi.get(this.c);
+    for (const key of this.ki) {
       owners == null ? void 0 : owners.delete(key);
     }
     if ((owners == null ? void 0 : owners.size) === 0) {
-      _TriggerComponent.ei.delete(this.c);
+      _TriggerComponent.gi.delete(this.c);
     }
-    this.ii.clear();
-    this.di.clear();
-    _TriggerComponent.fi.delete(this);
+    this.ki.clear();
+    this.fi.clear();
+    _TriggerComponent.hi.delete(this);
     super._destroy();
   }
   addThisComponentToEntity(base, _componentClass) {
@@ -258,10 +258,10 @@ var _TriggerComponent = class _TriggerComponent extends Component {
     return base;
   }
 };
-_TriggerComponent.ei = /* @__PURE__ */ new WeakMap();
-_TriggerComponent.fi = /* @__PURE__ */ new Set();
-_TriggerComponent.ki = /* @__PURE__ */ new WeakMap();
-_TriggerComponent.li = 0;
+_TriggerComponent.gi = /* @__PURE__ */ new WeakMap();
+_TriggerComponent.hi = /* @__PURE__ */ new Set();
+_TriggerComponent.mi = /* @__PURE__ */ new WeakMap();
+_TriggerComponent.ni = 0;
 var TriggerComponent = _TriggerComponent;
 export {
   TriggerComponent

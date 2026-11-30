@@ -32,11 +32,11 @@ var _SceneGraphComponent = class _SceneGraphComponent extends Component {
    */
   constructor(engine, entityUid, componentSid, entityRepository, isReUse) {
     super(engine, entityUid, componentSid, entityRepository, isReUse);
-    this.Nf = [];
-    this.ag = [];
+    this.Pf = [];
+    this.cg = [];
     /** True while this node is attached to its parent as a gizmo child (see _addGizmoChild). */
-    this.bg = false;
-    this.Rf = 0;
+    this.dg = false;
+    this.Tf = 0;
     this._worldMatrix = MutableMatrix44.dummy();
     this._worldMatrixRest = MutableMatrix44.identity();
     this._normalMatrix = MutableMatrix33.dummy();
@@ -44,35 +44,35 @@ var _SceneGraphComponent = class _SceneGraphComponent extends Component {
     // the motion vector pass reads it from the GPU instance data.
     this._previousWorldMatrix = MutableMatrix44.dummy();
     this._worldRotation = MutableQuaternion.identity();
-    this.Sf = false;
+    this.Uf = false;
     /**
      * Monotonically increasing counter that advances whenever this node's world matrix is invalidated.
      * Consumers such as SkeletalComponent sum these counters to detect whether any input changed.
      */
-    this.cg = 0;
-    this.dg = false;
-    this.eg = false;
-    this.Wf = false;
-    this.gg = new AABB();
-    this.qg = new AABB();
-    this.Xf = true;
+    this.eg = 0;
+    this.fg = false;
+    this.gg = false;
+    this.Yf = false;
+    this.ig = new AABB();
+    this.sg = new AABB();
+    this.Zf = true;
     /** Separate dirty flag: the skeletal and non-skeletal merged AABBs are cached independently. */
-    this.Yf = true;
+    this._f = true;
     /**
      * Epoch at which this node was last visited by {@link setWorldAABBDirtyParentRecursively}.
      * While it equals the static epoch, this node and all of its ancestors are known to be AABB-dirty,
      * so an upward propagation reaching this node can stop here.
      */
-    this.Vf = 0;
+    this.Xf = 0;
     /** `__worldMatrixVersion` when logicForce last ran; while unchanged, $logic has nothing to update. */
-    this.rg = -1;
+    this.tg = -1;
     /** Component creation count when logicForce last ran (a mesh may have been attached since). */
-    this.sg = -1;
+    this.ug = -1;
     this._isVisible = MutableScalar.dummy();
     this._isBillboard = MutableScalar.dummy();
     /** True when any gizmo of this node has been set up: skips the per-frame gizmo checks of plain nodes. */
-    this.Tf = false;
-    this.hg = "world";
+    this.Vf = false;
+    this.jg = "world";
     this.Wd = 0;
     this.toMakeWorldMatrixTheSameAsLocalMatrix = false;
     // Skeletal
@@ -80,7 +80,7 @@ var _SceneGraphComponent = class _SceneGraphComponent extends Component {
     this.jointIndex = -1;
     this._isCulled = false;
     this.Lc = -1;
-    _SceneGraphComponent.tg.push(new WeakRef(this));
+    _SceneGraphComponent.vg.push(new WeakRef(this));
     this.submitToAllocation(engine.config.scenegraphComponentCountPerBufferView, isReUse);
   }
   /**
@@ -123,7 +123,7 @@ var _SceneGraphComponent = class _SceneGraphComponent extends Component {
    */
   setVisibilityRecursively(flag) {
     this.isVisible = flag;
-    for (const child of this.Nf) {
+    for (const child of this.Pf) {
       child.setVisibilityRecursively(flag);
     }
   }
@@ -147,7 +147,7 @@ var _SceneGraphComponent = class _SceneGraphComponent extends Component {
    */
   setIsBillboardRecursively(flg) {
     this._isBillboard.setValue(flg ? 1 : 0);
-    for (const child of this.Nf) {
+    for (const child of this.Pf) {
       child.isBillboard = flg;
     }
   }
@@ -157,15 +157,15 @@ var _SceneGraphComponent = class _SceneGraphComponent extends Component {
    */
   set isAABBGizmoVisible(flg) {
     if (flg) {
-      this.Tf = true;
-      if (Is.not.defined(this.Of)) {
-        this.Of = new (_getGizmoClass("aabb"))(this.entity.engine, this.entity);
-        this.Of._setup();
+      this.Vf = true;
+      if (Is.not.defined(this.Qf)) {
+        this.Qf = new (_getGizmoClass("aabb"))(this.entity.engine, this.entity);
+        this.Qf._setup();
       }
-      this.Of.isVisible = true;
+      this.Qf.isVisible = true;
     } else {
-      if (Is.exist(this.Of)) {
-        this.Of.isVisible = false;
+      if (Is.exist(this.Qf)) {
+        this.Qf.isVisible = false;
       }
     }
   }
@@ -174,8 +174,8 @@ var _SceneGraphComponent = class _SceneGraphComponent extends Component {
    * @returns True if the AABB gizmo is visible, false otherwise
    */
   get isAABBGizmoVisible() {
-    if (Is.exist(this.Of)) {
-      return this.Of.isVisible;
+    if (Is.exist(this.Qf)) {
+      return this.Qf.isVisible;
     }
     return false;
   }
@@ -185,15 +185,15 @@ var _SceneGraphComponent = class _SceneGraphComponent extends Component {
    */
   set isLocatorGizmoVisible(flg) {
     if (flg) {
-      this.Tf = true;
-      if (Is.not.defined(this.Pf)) {
-        this.Pf = new (_getGizmoClass("locator"))(this.entity.engine, this.entity);
-        this.Pf._setup();
+      this.Vf = true;
+      if (Is.not.defined(this.Rf)) {
+        this.Rf = new (_getGizmoClass("locator"))(this.entity.engine, this.entity);
+        this.Rf._setup();
       }
-      this.Pf.isVisible = true;
+      this.Rf.isVisible = true;
     } else {
-      if (Is.exist(this.Pf)) {
-        this.Pf.isVisible = false;
+      if (Is.exist(this.Rf)) {
+        this.Rf.isVisible = false;
       }
     }
   }
@@ -202,8 +202,8 @@ var _SceneGraphComponent = class _SceneGraphComponent extends Component {
    * @returns True if the locator gizmo is visible, false otherwise
    */
   get isLocatorGizmoVisible() {
-    if (Is.exist(this.Pf)) {
-      return this.Pf.isVisible;
+    if (Is.exist(this.Rf)) {
+      return this.Rf.isVisible;
     }
     return false;
   }
@@ -213,20 +213,20 @@ var _SceneGraphComponent = class _SceneGraphComponent extends Component {
    */
   set isTranslationGizmoVisible(flg) {
     if (flg) {
-      this.Tf = true;
-      if (Is.not.defined(this.Lf)) {
-        this.Lf = new (_getGizmoClass("translation"))(this.entity.engine, this.entity);
-        this.Lf._setup();
+      this.Vf = true;
+      if (Is.not.defined(this.Nf)) {
+        this.Nf = new (_getGizmoClass("translation"))(this.entity.engine, this.entity);
+        this.Nf._setup();
       }
-      this.Lf.isVisible = true;
-      this.lg();
-      if (this.Lf.isSetup) {
-        this.Lf._update();
+      this.Nf.isVisible = true;
+      this.ng();
+      if (this.Nf.isSetup) {
+        this.Nf._update();
       }
     } else {
-      if (Is.exist(this.Lf)) {
-        this.Lf.isVisible = false;
-        this.mg();
+      if (Is.exist(this.Nf)) {
+        this.Nf.isVisible = false;
+        this.og();
       }
     }
   }
@@ -235,8 +235,8 @@ var _SceneGraphComponent = class _SceneGraphComponent extends Component {
    * @returns True if the translation gizmo is visible, false otherwise
    */
   get isTranslationGizmoVisible() {
-    if (Is.exist(this.Lf)) {
-      return this.Lf.isVisible;
+    if (Is.exist(this.Nf)) {
+      return this.Nf.isVisible;
     }
     return false;
   }
@@ -246,20 +246,20 @@ var _SceneGraphComponent = class _SceneGraphComponent extends Component {
    */
   set isRotationGizmoVisible(flg) {
     if (flg) {
-      this.Tf = true;
-      if (Is.not.defined(this.Kf)) {
-        this.Kf = new (_getGizmoClass("rotation"))(this.entity.engine, this.entity);
-        this.Kf._setup();
-        this.Kf.setSpace(this.hg);
+      this.Vf = true;
+      if (Is.not.defined(this.Mf)) {
+        this.Mf = new (_getGizmoClass("rotation"))(this.entity.engine, this.entity);
+        this.Mf._setup();
+        this.Mf.setSpace(this.jg);
       }
-      this.Kf.isVisible = true;
-      this.lg();
-      if (this.Kf.isSetup) {
-        this.Kf._update();
+      this.Mf.isVisible = true;
+      this.ng();
+      if (this.Mf.isSetup) {
+        this.Mf._update();
       }
-    } else if (Is.exist(this.Kf)) {
-      this.Kf.isVisible = false;
-      this.mg();
+    } else if (Is.exist(this.Mf)) {
+      this.Mf.isVisible = false;
+      this.og();
     }
   }
   /**
@@ -267,8 +267,8 @@ var _SceneGraphComponent = class _SceneGraphComponent extends Component {
    * @returns True if the rotation gizmo is visible, false otherwise
    */
   get isRotationGizmoVisible() {
-    if (Is.exist(this.Kf)) {
-      return this.Kf.isVisible;
+    if (Is.exist(this.Mf)) {
+      return this.Mf.isVisible;
     }
     return false;
   }
@@ -278,20 +278,20 @@ var _SceneGraphComponent = class _SceneGraphComponent extends Component {
    */
   set isScaleGizmoVisible(flg) {
     if (flg) {
-      this.Tf = true;
-      if (Is.not.defined(this.Mf)) {
-        this.Mf = new (_getGizmoClass("scale"))(this.entity.engine, this.entity);
-        this.Mf._setup();
+      this.Vf = true;
+      if (Is.not.defined(this.Of)) {
+        this.Of = new (_getGizmoClass("scale"))(this.entity.engine, this.entity);
+        this.Of._setup();
       }
-      this.Mf.isVisible = true;
-      this.lg();
-      if (this.Mf.isSetup) {
-        this.Mf._update();
+      this.Of.isVisible = true;
+      this.ng();
+      if (this.Of.isSetup) {
+        this.Of._update();
       }
     } else {
-      if (Is.exist(this.Mf)) {
-        this.Mf.isVisible = false;
-        this.mg();
+      if (Is.exist(this.Of)) {
+        this.Of.isVisible = false;
+        this.og();
       }
     }
   }
@@ -300,8 +300,8 @@ var _SceneGraphComponent = class _SceneGraphComponent extends Component {
    * @returns True if the scale gizmo is visible, false otherwise
    */
   get isScaleGizmoVisible() {
-    if (Is.exist(this.Mf)) {
-      return this.Mf.isVisible;
+    if (Is.exist(this.Of)) {
+      return this.Of.isVisible;
     }
     return false;
   }
@@ -311,14 +311,14 @@ var _SceneGraphComponent = class _SceneGraphComponent extends Component {
    */
   set isJointGizmoVisible(flg) {
     if (flg && this.isJoint()) {
-      this.Tf = true;
-      if (Is.not.defined(this.Qf)) {
-        this.Qf = new (_getGizmoClass("joint"))(this.entity.engine, this.entity);
-        this.Qf._setup();
+      this.Vf = true;
+      if (Is.not.defined(this.Sf)) {
+        this.Sf = new (_getGizmoClass("joint"))(this.entity.engine, this.entity);
+        this.Sf._setup();
       }
-      this.Qf.isVisible = true;
-    } else if (Is.exist(this.Qf)) {
-      this.Qf.isVisible = false;
+      this.Sf.isVisible = true;
+    } else if (Is.exist(this.Sf)) {
+      this.Sf.isVisible = false;
     }
   }
   /**
@@ -326,8 +326,8 @@ var _SceneGraphComponent = class _SceneGraphComponent extends Component {
    * @returns True if the joint gizmo is visible, false otherwise
    */
   get isJointGizmoVisible() {
-    if (Is.exist(this.Qf)) {
-      return this.Qf.isVisible;
+    if (Is.exist(this.Sf)) {
+      return this.Sf.isVisible;
     }
     return false;
   }
@@ -336,7 +336,7 @@ var _SceneGraphComponent = class _SceneGraphComponent extends Component {
    * @returns An array of scene graph components that are at the root level
    */
   static getTopLevelComponents() {
-    return _SceneGraphComponent.tg.map((sgRef) => sgRef.deref()).filter((sg) => {
+    return _SceneGraphComponent.vg.map((sgRef) => sgRef.deref()).filter((sg) => {
       if (sg !== void 0) {
         return sg.isTopLevel;
       }
@@ -363,14 +363,14 @@ var _SceneGraphComponent = class _SceneGraphComponent extends Component {
    * @returns The hierarchy version counter
    */
   static get hierarchyVersion() {
-    return _SceneGraphComponent.pg;
+    return _SceneGraphComponent.rg;
   }
   /**
    * Advances the hierarchy version after a parent-child relationship changed.
    */
-  static _f() {
-    _SceneGraphComponent.pg++;
-    _SceneGraphComponent.Vf++;
+  static ag() {
+    _SceneGraphComponent.rg++;
+    _SceneGraphComponent.Xf++;
   }
   static get componentTID() {
     return WellKnownComponentTIDs.SceneGraphComponentTID;
@@ -393,7 +393,7 @@ var _SceneGraphComponent = class _SceneGraphComponent extends Component {
    * Recursively marks the world matrix rest state as dirty for this node and all children.
    */
   setWorldMatrixRestDirtyRecursively() {
-    this.dg = false;
+    this.fg = false;
     for (const child of this.children) {
       child.setWorldMatrixRestDirtyRecursively();
     }
@@ -405,7 +405,7 @@ var _SceneGraphComponent = class _SceneGraphComponent extends Component {
    * @returns The world matrix version
    */
   get worldMatrixVersion() {
-    return this.cg;
+    return this.eg;
   }
   /**
    * The world matrix of the previous frame, used by the motion vectors of temporal anti-aliasing.
@@ -432,7 +432,7 @@ var _SceneGraphComponent = class _SceneGraphComponent extends Component {
   setWorldMatrixDirty() {
     var _a;
     this.setWorldMatrixDirtyRecursively();
-    if (!this.bg) {
+    if (!this.dg) {
       (_a = this.parent) == null ? void 0 : _a.setWorldAABBDirtyParentRecursively();
     }
   }
@@ -446,15 +446,15 @@ var _SceneGraphComponent = class _SceneGraphComponent extends Component {
    * Recursively marks the world matrix as dirty for this node and all children.
    */
   setWorldMatrixDirtyRecursively() {
-    if (!this.Sf && !this.eg && !this.Wf && this.Xf && this.Yf) {
+    if (!this.Uf && !this.gg && !this.Yf && this.Zf && this._f) {
       return;
     }
-    this.cg++;
-    this.Sf = false;
-    this.eg = false;
-    this.Wf = false;
-    this.Xf = true;
-    this.Yf = true;
+    this.eg++;
+    this.Uf = false;
+    this.gg = false;
+    this.Yf = false;
+    this.Zf = true;
+    this._f = true;
     for (const child of this.children) {
       child.setWorldMatrixDirtyRecursively();
     }
@@ -468,16 +468,16 @@ var _SceneGraphComponent = class _SceneGraphComponent extends Component {
    * O(changed nodes * depth).
    */
   setWorldAABBDirtyParentRecursively() {
-    const epoch = _SceneGraphComponent.Vf;
+    const epoch = _SceneGraphComponent.Xf;
     let node = this;
     while (node != null) {
-      node.Xf = true;
-      node.Yf = true;
-      if (node.Vf === epoch) {
+      node.Zf = true;
+      node._f = true;
+      if (node.Xf === epoch) {
         return;
       }
-      node.Vf = epoch;
-      node = node.Jf;
+      node.Xf = epoch;
+      node = node.Lf;
     }
   }
   /**
@@ -491,13 +491,13 @@ var _SceneGraphComponent = class _SceneGraphComponent extends Component {
       sg.logicForce();
       worldMatrixBeforeReparent = sg.matrix;
     }
-    if (Is.exist(sg.Jf)) {
-      sg.Jf.removeChild(sg);
+    if (Is.exist(sg.Lf)) {
+      sg.Lf.removeChild(sg);
     }
-    sg.Jf = this;
-    this.Nf.push(sg);
-    _SceneGraphComponent._f();
-    this.$f(sg.Rf);
+    sg.Lf = this;
+    this.Pf.push(sg);
+    _SceneGraphComponent.ag();
+    this.bg(sg.Tf);
     if (keepPoseInWorldSpace) {
       if (Is.exist(worldMatrixBeforeReparent)) {
         sg.matrix = worldMatrixBeforeReparent;
@@ -511,18 +511,18 @@ var _SceneGraphComponent = class _SceneGraphComponent extends Component {
    * @param sg - The SceneGraph component to remove
    */
   removeChild(sg) {
-    const index = this.Nf.indexOf(sg);
+    const index = this.Pf.indexOf(sg);
     if (index >= 0) {
-      this.$f(-sg.Rf);
-      this.Nf.splice(index, 1);
+      this.bg(-sg.Tf);
+      this.Pf.splice(index, 1);
     }
-    const gizmoIndex = this.ag.indexOf(sg);
+    const gizmoIndex = this.cg.indexOf(sg);
     if (gizmoIndex >= 0) {
-      this.ag.splice(gizmoIndex, 1);
+      this.cg.splice(gizmoIndex, 1);
     }
-    sg.Jf = void 0;
-    sg.bg = false;
-    _SceneGraphComponent._f();
+    sg.Lf = void 0;
+    sg.dg = false;
+    _SceneGraphComponent.ag();
     sg.setWorldMatrixDirtyRecursively();
     if (index >= 0) {
       this.setWorldAABBDirtyParentRecursively();
@@ -533,39 +533,39 @@ var _SceneGraphComponent = class _SceneGraphComponent extends Component {
    * @param sg - The SceneGraph component of a gizmo to add
    */
   _addGizmoChild(sg) {
-    sg.Jf = this;
-    sg.bg = true;
-    this.ag.push(sg);
-    _SceneGraphComponent._f();
+    sg.Lf = this;
+    sg.dg = true;
+    this.cg.push(sg);
+    _SceneGraphComponent.ag();
   }
   /**
    * Checks if this node is at the top level (has no parent).
    * @returns True if this is a root node, false otherwise
    */
   get isTopLevel() {
-    return this.Jf == null;
+    return this.Lf == null;
   }
   /**
    * Gets the child scene graph components of this node.
    * @returns An array of child scene graph components
    */
   get children() {
-    return this.Nf;
+    return this.Pf;
   }
   /**
    * Gets the parent scene graph component of this node.
    * @returns The parent component, or undefined if this is a root node
    */
   get parent() {
-    return this.Jf;
+    return this.Lf;
   }
   /**
    * Gets the internal world matrix (mutable reference).
    * @returns The internal world matrix
    */
   get matrixInner() {
-    if (!this.Sf) {
-      this.wg();
+    if (!this.Uf) {
+      this.yg();
     }
     return this._worldMatrix;
   }
@@ -577,37 +577,37 @@ var _SceneGraphComponent = class _SceneGraphComponent extends Component {
     return this.matrixInner.clone();
   }
   setMatrixWithoutPhysics(matrix) {
-    if (Is.not.exist(this.Jf)) {
+    if (Is.not.exist(this.Lf)) {
       this.entity.getTransform().localMatrixWithoutPhysics = matrix;
     } else {
-      const parent = this.Jf;
-      const invMatrix = Matrix44.invertTo(parent.matrixInner, _SceneGraphComponent.Gg);
+      const parent = this.Lf;
+      const invMatrix = Matrix44.invertTo(parent.matrixInner, _SceneGraphComponent.Ig);
       this.entity.getTransform().localMatrixWithoutPhysics = Matrix44.multiplyTo(
         invMatrix,
         matrix,
-        _SceneGraphComponent.fg
+        _SceneGraphComponent.hg
       ).clone();
     }
   }
   setMatrixToPhysics(matrix) {
-    this.xg(matrix, true, true, true);
-    this.ig(true, true, true);
+    this.zg(matrix, true, true, true);
+    this.kg(true, true, true);
   }
-  xg(matrix, updatePosition, updateRotation, updateScale) {
+  zg(matrix, updatePosition, updateRotation, updateScale) {
     const physicsComponent = this.entity.tryToGetPhysics();
     if (physicsComponent !== void 0) {
       if (physicsComponent.strategy !== void 0) {
         const strategy = physicsComponent.strategy;
         if (updateRotation) {
-          const worldRotation = this.getQuaternionRecursivelyTo(_SceneGraphComponent.Jg);
+          const worldRotation = this.getQuaternionRecursivelyTo(_SceneGraphComponent.Lg);
           if (strategy.setRotation != null) {
             strategy.setRotation(worldRotation);
           } else if (strategy.setEulerAngle != null) {
-            strategy.setEulerAngle(worldRotation.toEulerAnglesTo(_SceneGraphComponent.vg));
+            strategy.setEulerAngle(worldRotation.toEulerAnglesTo(_SceneGraphComponent.xg));
           }
         }
         if (updatePosition && strategy.setPosition != null) {
-          strategy.setPosition(matrix.getTranslateTo(_SceneGraphComponent.Pg));
+          strategy.setPosition(matrix.getTranslateTo(_SceneGraphComponent.Rg));
         }
         if (updateScale && strategy.setScale != null) {
           strategy.setScale(this._getPhysicsWorldScale(matrix));
@@ -615,27 +615,27 @@ var _SceneGraphComponent = class _SceneGraphComponent extends Component {
       }
     }
   }
-  ig(updatePosition, updateRotation, updateScale) {
+  kg(updatePosition, updateRotation, updateScale) {
     const ownPhysicsComponentCount = this.entity.tryToGetPhysics() === void 0 ? 0 : 1;
-    if (this.Rf === ownPhysicsComponentCount) {
+    if (this.Tf === ownPhysicsComponentCount) {
       return;
     }
     this.matrixInner;
     this.setWorldMatrixDirty();
-    for (const child of this.Nf) {
-      if (!child.toMakeWorldMatrixTheSameAsLocalMatrix && child.Rf > 0) {
-        child.yg(updatePosition, updateRotation, updateScale);
+    for (const child of this.Pf) {
+      if (!child.toMakeWorldMatrixTheSameAsLocalMatrix && child.Tf > 0) {
+        child.Ag(updatePosition, updateRotation, updateScale);
       }
     }
   }
-  yg(updatePosition, updateRotation, updateScale) {
-    if (this.Rf === 0) {
+  Ag(updatePosition, updateRotation, updateScale) {
+    if (this.Tf === 0) {
       return;
     }
-    this.xg(this.matrixInner, updatePosition, updateRotation, updateScale);
-    for (const child of this.Nf) {
-      if (!child.toMakeWorldMatrixTheSameAsLocalMatrix && child.Rf > 0) {
-        child.yg(updatePosition, updateRotation, updateScale);
+    this.zg(this.matrixInner, updatePosition, updateRotation, updateScale);
+    for (const child of this.Pf) {
+      if (!child.toMakeWorldMatrixTheSameAsLocalMatrix && child.Tf > 0) {
+        child.Ag(updatePosition, updateRotation, updateScale);
       }
     }
   }
@@ -644,27 +644,27 @@ var _SceneGraphComponent = class _SceneGraphComponent extends Component {
    * @internal
    */
   _onPhysicsComponentAdded() {
-    this.$f(1);
+    this.bg(1);
   }
   /**
    * Records that this entity lost its PhysicsComponent.
    * @internal
    */
   _onPhysicsComponentRemoved() {
-    this.$f(-1);
+    this.bg(-1);
   }
   /**
    * Returns whether this node or one of its descendants has a PhysicsComponent.
    * @internal
    */
   get _hasPhysicsComponentInSubtree() {
-    return this.Rf > 0;
+    return this.Tf > 0;
   }
-  $f(delta) {
-    this.Rf += delta;
-    const parent = this.Jf;
-    if (parent == null ? void 0 : parent.Nf.includes(this)) {
-      parent.$f(delta);
+  bg(delta) {
+    this.Tf += delta;
+    const parent = this.Lf;
+    if (parent == null ? void 0 : parent.Pf.includes(this)) {
+      parent.bg(delta);
     }
   }
   set matrix(matrix) {
@@ -676,8 +676,8 @@ var _SceneGraphComponent = class _SceneGraphComponent extends Component {
    * @returns The internal world matrix in rest pose
    */
   get matrixRestInner() {
-    if (!this.dg) {
-      this.zg();
+    if (!this.fg) {
+      this.Bg();
     }
     return this._worldMatrixRest;
   }
@@ -693,10 +693,10 @@ var _SceneGraphComponent = class _SceneGraphComponent extends Component {
    * @returns The internal normal matrix
    */
   get normalMatrixInner() {
-    if (!this.eg) {
+    if (!this.gg) {
       Matrix44.invertTo(this.matrixInner, _SceneGraphComponent.invertedMatrix44);
       this._normalMatrix.copyComponents(_SceneGraphComponent.invertedMatrix44.transpose());
-      this.eg = true;
+      this.gg = true;
     }
     return this._normalMatrix;
   }
@@ -731,9 +731,9 @@ var _SceneGraphComponent = class _SceneGraphComponent extends Component {
    * @returns True if the world matrix is up-to-date for this node and all its ancestors
    */
   isWorldMatrixUpToDateRecursively() {
-    if (this.Sf) {
-      if (this.Jf) {
-        const result = this.Jf.isWorldMatrixUpToDateRecursively();
+    if (this.Uf) {
+      if (this.Lf) {
+        const result = this.Lf.isWorldMatrixUpToDateRecursively();
         return result;
       }
       return true;
@@ -749,38 +749,38 @@ var _SceneGraphComponent = class _SceneGraphComponent extends Component {
    *
    * @returns The cached world matrix of this node
    */
-  wg() {
-    if (this.Sf) {
+  yg() {
+    if (this.Uf) {
       return this._worldMatrix;
     }
     const transform = this.entity.getTransform();
-    if (this.Jf == null || this.toMakeWorldMatrixTheSameAsLocalMatrix) {
+    if (this.Lf == null || this.toMakeWorldMatrixTheSameAsLocalMatrix) {
       transform.getLocalMatrixInnerTo(this._worldMatrix);
     } else {
-      const matrixFromAncestorToParent = this.Jf.wg();
-      transform.getLocalMatrixInnerTo(_SceneGraphComponent.fg);
-      MutableMatrix44.multiplyTo(matrixFromAncestorToParent, _SceneGraphComponent.fg, this._worldMatrix);
+      const matrixFromAncestorToParent = this.Lf.yg();
+      transform.getLocalMatrixInnerTo(_SceneGraphComponent.hg);
+      MutableMatrix44.multiplyTo(matrixFromAncestorToParent, _SceneGraphComponent.hg, this._worldMatrix);
     }
-    this.Sf = true;
+    this.Uf = true;
     return this._worldMatrix;
   }
   /**
    * Recursively calculates the world matrix in rest pose from this node up to the root.
    * @returns The calculated world matrix in rest pose
    */
-  zg() {
-    if (this.dg) {
+  Bg() {
+    if (this.fg) {
       return this._worldMatrixRest;
     }
     const transform = this.entity.getTransform();
-    if (this.Jf == null || this.toMakeWorldMatrixTheSameAsLocalMatrix) {
+    if (this.Lf == null || this.toMakeWorldMatrixTheSameAsLocalMatrix) {
       transform.getLocalMatrixInnerTo(this._worldMatrixRest);
     } else {
-      const matrixFromAncestorToParent = this.Jf.zg();
-      transform.getLocalMatrixInnerTo(_SceneGraphComponent.fg);
-      MutableMatrix44.multiplyTo(matrixFromAncestorToParent, _SceneGraphComponent.fg, this._worldMatrixRest);
+      const matrixFromAncestorToParent = this.Lf.Bg();
+      transform.getLocalMatrixInnerTo(_SceneGraphComponent.hg);
+      MutableMatrix44.multiplyTo(matrixFromAncestorToParent, _SceneGraphComponent.hg, this._worldMatrixRest);
     }
-    this.dg = true;
+    this.fg = true;
     return this._worldMatrixRest;
   }
   /**
@@ -790,7 +790,7 @@ var _SceneGraphComponent = class _SceneGraphComponent extends Component {
    * @returns The world rotation quaternion
    */
   getQuaternionRecursively() {
-    return Quaternion.fromCopyQuaternion(this.getQuaternionRecursivelyTo(_SceneGraphComponent.Hg));
+    return Quaternion.fromCopyQuaternion(this.getQuaternionRecursivelyTo(_SceneGraphComponent.Jg));
   }
   /**
    * Gets the world rotation quaternion by recursively combining local rotations
@@ -800,18 +800,18 @@ var _SceneGraphComponent = class _SceneGraphComponent extends Component {
    */
   getQuaternionRecursivelyTo(out) {
     const localRotation = this.entity.getTransform().localRotationInner;
-    if (this.Jf == null) {
+    if (this.Lf == null) {
       return out.copyComponents(localRotation);
     }
-    this.Jf.getQuaternionRecursivelyTo(_SceneGraphComponent.ug);
-    return Quaternion.multiplyTo(_SceneGraphComponent.ug, localRotation, out);
+    this.Lf.getQuaternionRecursivelyTo(_SceneGraphComponent.wg);
+    return Quaternion.multiplyTo(_SceneGraphComponent.wg, localRotation, out);
   }
   /**
    * Gets the world position of this node.
    * @returns The world position as a Vector3
    */
   get worldPosition() {
-    const zeroVector = _SceneGraphComponent.Cg;
+    const zeroVector = _SceneGraphComponent.Eg;
     this.matrixInner.multiplyVector3To(zeroVector, _SceneGraphComponent.returnVector3);
     return _SceneGraphComponent.returnVector3;
   }
@@ -847,7 +847,7 @@ var _SceneGraphComponent = class _SceneGraphComponent extends Component {
    * @returns The output vector containing the local position
    */
   getLocalPositionOfTo(worldPosition, out) {
-    return Matrix44.invertTo(this.matrixInner, _SceneGraphComponent.jg).multiplyVector3To(worldPosition, out);
+    return Matrix44.invertTo(this.matrixInner, _SceneGraphComponent.lg).multiplyVector3To(worldPosition, out);
   }
   /**
    * Gets the world-space AABB (Axis-Aligned Bounding Box) of this node.
@@ -858,18 +858,18 @@ var _SceneGraphComponent = class _SceneGraphComponent extends Component {
     const meshComponent = this.entity.tryToGetMesh();
     if (Is.exist(meshComponent) && Is.exist(meshComponent.mesh)) {
       aabb.mergeAABB(meshComponent.mesh.AABB);
-      AABB.multiplyMatrixTo(this.entity.getSceneGraph().matrixInner, aabb, _SceneGraphComponent.Uf);
+      AABB.multiplyMatrixTo(this.entity.getSceneGraph().matrixInner, aabb, _SceneGraphComponent.Wf);
     } else {
-      _SceneGraphComponent.Uf.initialize();
+      _SceneGraphComponent.Wf.initialize();
     }
     const raymarchingComponent = this.entity.tryToGetRaymarching();
     if (Is.exist(raymarchingComponent)) {
       const raymarchingAABB = raymarchingComponent.calcWorldAABB();
       if (raymarchingAABB != null) {
-        _SceneGraphComponent.Uf.mergeAABB(raymarchingAABB);
+        _SceneGraphComponent.Wf.mergeAABB(raymarchingAABB);
       }
     }
-    return _SceneGraphComponent.Uf;
+    return _SceneGraphComponent.Wf;
   }
   /**
    * Calculates the merged world AABB including all children.
@@ -881,7 +881,7 @@ var _SceneGraphComponent = class _SceneGraphComponent extends Component {
       const childAABB = child.calcWorldMergedAABB();
       aabb.mergeAABB(childAABB);
     }
-    this.qg = aabb;
+    this.sg = aabb;
     return aabb;
   }
   /**
@@ -889,12 +889,12 @@ var _SceneGraphComponent = class _SceneGraphComponent extends Component {
    * @returns The merged world AABB of this node and all its descendants
    */
   get worldMergedAABB() {
-    if (this.Xf) {
+    if (this.Zf) {
       this.calcWorldMergedAABB();
-      this.Xf = false;
-      _SceneGraphComponent.Vf++;
+      this.Zf = false;
+      _SceneGraphComponent.Xf++;
     }
-    return this.qg;
+    return this.sg;
   }
   /**
    * Gets the world-space AABB with skeletal animation applied.
@@ -908,19 +908,19 @@ var _SceneGraphComponent = class _SceneGraphComponent extends Component {
       AABB.multiplyMatrixTo(
         this.entity.getSceneGraph().entityWorldMatrixWithSkeletalInner,
         aabb,
-        _SceneGraphComponent.Uf
+        _SceneGraphComponent.Wf
       );
     } else {
-      _SceneGraphComponent.Uf.initialize();
+      _SceneGraphComponent.Wf.initialize();
     }
     const raymarchingComponent = this.entity.tryToGetRaymarching();
     if (Is.exist(raymarchingComponent)) {
       const raymarchingAABB = raymarchingComponent.calcWorldAABB();
       if (raymarchingAABB != null) {
-        _SceneGraphComponent.Uf.mergeAABB(raymarchingAABB);
+        _SceneGraphComponent.Wf.mergeAABB(raymarchingAABB);
       }
     }
-    return _SceneGraphComponent.Uf;
+    return _SceneGraphComponent.Wf;
   }
   /**
    * Calculates the merged world AABB with skeletal animation including all children.
@@ -932,7 +932,7 @@ var _SceneGraphComponent = class _SceneGraphComponent extends Component {
       const childAABB = child.calcWorldMergedAABBWithSkeletal();
       aabb.mergeAABB(childAABB);
     }
-    this.gg = aabb;
+    this.ig = aabb;
     return aabb;
   }
   /**
@@ -940,12 +940,12 @@ var _SceneGraphComponent = class _SceneGraphComponent extends Component {
    * @returns The merged world AABB with skeletal transformations
    */
   get worldMergedAABBWithSkeletal() {
-    if (this.Yf) {
+    if (this._f) {
       this.calcWorldMergedAABBWithSkeletal();
-      this.Yf = false;
-      _SceneGraphComponent.Vf++;
+      this._f = false;
+      _SceneGraphComponent.Xf++;
     }
-    return this.gg;
+    return this.ig;
   }
   /**
    * Performs ray casting against all mesh and raymarching components in this hierarchy.
@@ -1111,7 +1111,7 @@ var _SceneGraphComponent = class _SceneGraphComponent extends Component {
    * Executes logic stage processing including matrix updates and gizmo updates.
    */
   $logic() {
-    if (this.rg === this.cg && this.Sf && !this.Tf && this.sg === this.c.componentRepository._componentCreationCount) {
+    if (this.tg === this.eg && this.Uf && !this.Vf && this.ug === this.c.componentRepository._componentCreationCount) {
       return;
     }
     if (this.Lc === TransformComponent.getUpdateCount(this.c)) {
@@ -1125,70 +1125,70 @@ var _SceneGraphComponent = class _SceneGraphComponent extends Component {
     if (this.entity.tryToGetMesh() != null) {
       this.normalMatrixInner;
     }
-    this.Qg();
-    this.rg = this.cg;
-    this.sg = this.c.componentRepository._componentCreationCount;
+    this.Sg();
+    this.tg = this.eg;
+    this.ug = this.c.componentRepository._componentCreationCount;
   }
   /**
    * Updates all active gizmos for this scene graph node.
    */
-  Qg() {
-    if (!this.Tf) {
+  Sg() {
+    if (!this.Vf) {
       return;
     }
-    if (Is.exist(this.Of) && this.Of.isSetup && this.Of.isVisible) {
-      this.Of._update();
-    }
-    if (Is.exist(this.Pf) && this.Pf.isSetup && this.Pf.isVisible) {
-      this.Pf._update();
-    }
-    this.Ag();
     if (Is.exist(this.Qf) && this.Qf.isSetup && this.Qf.isVisible) {
       this.Qf._update();
+    }
+    if (Is.exist(this.Rf) && this.Rf.isSetup && this.Rf.isVisible) {
+      this.Rf._update();
+    }
+    this.Cg();
+    if (Is.exist(this.Sf) && this.Sf.isSetup && this.Sf.isVisible) {
+      this.Sf._update();
     }
   }
   /**
    * Updates the translation, rotation and scale gizmos.
    * Their size depends on the camera, so this is also called when only the camera changed.
    */
-  Ag() {
-    if (Is.exist(this.Lf) && this.Lf.isSetup && this.Lf.isVisible) {
-      this.Lf._update();
-    }
-    if (Is.exist(this.Kf) && this.Kf.isSetup && this.Kf.isVisible) {
-      this.Kf._update();
+  Cg() {
+    if (Is.exist(this.Nf) && this.Nf.isSetup && this.Nf.isVisible) {
+      this.Nf._update();
     }
     if (Is.exist(this.Mf) && this.Mf.isSetup && this.Mf.isVisible) {
       this.Mf._update();
+    }
+    if (Is.exist(this.Of) && this.Of.isSetup && this.Of.isVisible) {
+      this.Of._update();
     }
   }
   /**
    * Checks whether any transform gizmo is set up and visible on this node.
    * @returns True if at least one of the translation/rotation/scale gizmos is visible
    */
-  Rg() {
-    return Is.exist(this.Lf) && this.Lf.isSetup && this.Lf.isVisible || Is.exist(this.Kf) && this.Kf.isSetup && this.Kf.isVisible || Is.exist(this.Mf) && this.Mf.isSetup && this.Mf.isVisible;
+  Tg() {
+    return Is.exist(this.Nf) && this.Nf.isSetup && this.Nf.isVisible || Is.exist(this.Mf) && this.Mf.isSetup && this.Mf.isVisible || Is.exist(this.Of) && this.Of.isSetup && this.Of.isVisible;
   }
   /**
    * Registers this node as an owner of a visible transform gizmo so that the
    * gizmos can be rescaled when only the camera changed.
    */
-  lg() {
+  ng() {
     const engineUid = this.c.objectUID;
-    let owners = _SceneGraphComponent.Zf.get(engineUid);
+    let owners = _SceneGraphComponent.$f.get(engineUid);
     if (owners == null) {
       owners = /* @__PURE__ */ new Set();
-      _SceneGraphComponent.Zf.set(engineUid, owners);
+      _SceneGraphComponent.$f.set(engineUid, owners);
     }
     owners.add(this);
   }
   /**
    * Removes this node from the transform gizmo registry when no transform gizmo is visible.
    */
-  mg() {
+  og() {
     var _a;
-    if (!this.Rg()) {
-      (_a = _SceneGraphComponent.Zf.get(this.c.objectUID)) == null ? void 0 : _a.delete(this);
+    if (!this.Tg()) {
+      (_a = _SceneGraphComponent.$f.get(this.c.objectUID)) == null ? void 0 : _a.delete(this);
     }
   }
   /**
@@ -1206,17 +1206,17 @@ var _SceneGraphComponent = class _SceneGraphComponent extends Component {
     const componentSID = CameraComponent.getCurrent(engine);
     const updateCount = CameraComponent.getCurrentCameraUpdateCount(engine);
     const engineUid = engine.objectUID;
-    const lastCameraState = _SceneGraphComponent.kg.get(engineUid);
+    const lastCameraState = _SceneGraphComponent.mg.get(engineUid);
     if (lastCameraState != null && lastCameraState.componentSID === componentSID && lastCameraState.updateCount === updateCount) {
       return;
     }
-    _SceneGraphComponent.kg.set(engineUid, { componentSID, updateCount });
-    const owners = _SceneGraphComponent.Zf.get(engineUid);
+    _SceneGraphComponent.mg.set(engineUid, { componentSID, updateCount });
+    const owners = _SceneGraphComponent.$f.get(engineUid);
     if (owners == null) {
       return;
     }
     for (const sceneGraph of owners) {
-      sceneGraph.Ag();
+      sceneGraph.Cg();
     }
   }
   /**
@@ -1224,11 +1224,11 @@ var _SceneGraphComponent = class _SceneGraphComponent extends Component {
    * @param vec - The world position to set
    */
   setPositionWithoutPhysics(vec) {
-    if (Is.not.exist(this.Jf)) {
+    if (Is.not.exist(this.Lf)) {
       this.entity.getTransform().localPositionWithoutPhysics = vec;
     } else {
-      MutableMatrix44.invertTo(this.Jf.entity.getSceneGraph().matrixInner, _SceneGraphComponent.jg);
-      this.entity.getTransform().localPositionWithoutPhysics = _SceneGraphComponent.jg.multiplyVector3(vec);
+      MutableMatrix44.invertTo(this.Lf.entity.getSceneGraph().matrixInner, _SceneGraphComponent.lg);
+      this.entity.getTransform().localPositionWithoutPhysics = _SceneGraphComponent.lg.multiplyVector3(vec);
     }
   }
   /**
@@ -1251,7 +1251,7 @@ var _SceneGraphComponent = class _SceneGraphComponent extends Component {
         (_b = (_a = physicsComponent.strategy).setPosition) == null ? void 0 : _b.call(_a, vec);
       }
     }
-    this.ig(true, false, false);
+    this.kg(true, false, false);
   }
   /**
    * Gets the world position of this node.
@@ -1288,10 +1288,10 @@ var _SceneGraphComponent = class _SceneGraphComponent extends Component {
    * @param vec - The Euler angles (in radians) to set
    */
   set eulerAngles(vec) {
-    if (Is.not.exist(this.Jf)) {
+    if (Is.not.exist(this.Lf)) {
       this.entity.getTransform().localEulerAnglesWithoutPhysics = vec;
     } else {
-      const quat = Quaternion.fromMatrix(this.Jf.entity.getSceneGraph().matrixInner);
+      const quat = Quaternion.fromMatrix(this.Lf.entity.getSceneGraph().matrixInner);
       const invQuat = Quaternion.invert(quat);
       const rotation = Quaternion.fromMatrix(Matrix44.rotate(vec));
       const result = Quaternion.multiply(rotation, invQuat);
@@ -1315,7 +1315,7 @@ var _SceneGraphComponent = class _SceneGraphComponent extends Component {
         }
       }
     }
-    this.Bg();
+    this.Dg();
   }
   /**
    * Gets the world rotation as Euler angles.
@@ -1329,10 +1329,10 @@ var _SceneGraphComponent = class _SceneGraphComponent extends Component {
    * @param quat - The quaternion rotation to set
    */
   setRotationWithoutPhysics(quat) {
-    if (Is.not.exist(this.Jf)) {
+    if (Is.not.exist(this.Lf)) {
       this.entity.getTransform().localRotationWithoutPhysics = quat;
     } else {
-      const quatInner = this.Jf.entity.getSceneGraph().rotation;
+      const quatInner = this.Lf.entity.getSceneGraph().rotation;
       const invQuat = Quaternion.invert(quatInner);
       this.entity.getTransform().localRotationWithoutPhysics = Quaternion.multiply(quat, invQuat);
     }
@@ -1357,13 +1357,13 @@ var _SceneGraphComponent = class _SceneGraphComponent extends Component {
         if (strategy.setRotation != null) {
           strategy.setRotation(quat);
         } else if (strategy.setEulerAngle != null) {
-          strategy.setEulerAngle(quat.toEulerAnglesTo(_SceneGraphComponent.vg));
+          strategy.setEulerAngle(quat.toEulerAnglesTo(_SceneGraphComponent.xg));
         }
       }
     }
-    this.Bg();
+    this.Dg();
   }
-  Bg() {
+  Dg() {
     var _a;
     const strategy = (_a = this.entity.tryToGetPhysics()) == null ? void 0 : _a.strategy;
     if ((strategy == null ? void 0 : strategy.setScale) != null) {
@@ -1371,24 +1371,24 @@ var _SceneGraphComponent = class _SceneGraphComponent extends Component {
       this.setWorldMatrixDirty();
       strategy.setScale(this._getPhysicsWorldScale(this.matrixInner));
     }
-    this.ig(true, true, true);
+    this.kg(true, true, true);
   }
   /**
    * Updates the cached world rotation if it is dirty.
    * This avoids repeated recursive traversal across the hierarchy.
    */
-  ng() {
+  pg() {
     const localRotation = this.entity.getTransform().localRotationInner;
-    if (this.Jf == null || this.toMakeWorldMatrixTheSameAsLocalMatrix) {
-      if (!this.Wf) {
+    if (this.Lf == null || this.toMakeWorldMatrixTheSameAsLocalMatrix) {
+      if (!this.Yf) {
         this._worldRotation.copyComponents(localRotation);
-        this.Wf = true;
+        this.Yf = true;
       }
       return this._worldRotation;
     }
-    if (!this.Wf) {
-      Quaternion.multiplyTo(this.Jf.ng(), localRotation, this._worldRotation);
-      this.Wf = true;
+    if (!this.Yf) {
+      Quaternion.multiplyTo(this.Lf.pg(), localRotation, this._worldRotation);
+      this.Yf = true;
     }
     return this._worldRotation;
   }
@@ -1400,10 +1400,10 @@ var _SceneGraphComponent = class _SceneGraphComponent extends Component {
     return this.rotationInner.clone();
   }
   get rotationInner() {
-    if (this.Jf == null || this.toMakeWorldMatrixTheSameAsLocalMatrix) {
+    if (this.Lf == null || this.toMakeWorldMatrixTheSameAsLocalMatrix) {
       return this.entity.getTransform().localRotationInner;
     }
-    return this.ng();
+    return this.pg();
   }
   /**
    * Gets the world rotation and stores it in the output quaternion.
@@ -1411,7 +1411,7 @@ var _SceneGraphComponent = class _SceneGraphComponent extends Component {
    * @returns The output quaternion containing the world rotation
    */
   getRotationTo(outQuat) {
-    const worldRotation = this.ng();
+    const worldRotation = this.pg();
     outQuat.setComponents(worldRotation._v[0], worldRotation._v[1], worldRotation._v[2], worldRotation._v[3]);
     return outQuat;
   }
@@ -1443,10 +1443,10 @@ var _SceneGraphComponent = class _SceneGraphComponent extends Component {
    * @param vec - The scale vector to set
    */
   set scale(vec) {
-    if (Is.not.exist(this.Jf)) {
+    if (Is.not.exist(this.Lf)) {
       this.entity.getTransform().localScaleWithoutPhysics = vec;
     } else {
-      const mat = this.Jf.entity.getSceneGraph().matrix;
+      const mat = this.Lf.entity.getSceneGraph().matrix;
       mat._v[12] = 0;
       mat._v[13] = 0;
       mat._v[14] = 0;
@@ -1467,7 +1467,7 @@ var _SceneGraphComponent = class _SceneGraphComponent extends Component {
         (_b = (_a = physicsComponent.strategy).setScale) == null ? void 0 : _b.call(_a, vec);
       }
     }
-    this.ig(true, true, true);
+    this.kg(true, true, true);
   }
   /**
    * Gets the world scale of this node.
@@ -1485,15 +1485,15 @@ var _SceneGraphComponent = class _SceneGraphComponent extends Component {
    * @internal
    */
   _getPhysicsWorldScale(matrix = this.matrixInner) {
-    const rotation = this.getQuaternionRecursivelyTo(_SceneGraphComponent.Ig);
-    const axisX = rotation.transformVector3To(_SceneGraphComponent.Dg, _SceneGraphComponent.Kg);
-    const axisY = rotation.transformVector3To(_SceneGraphComponent.Eg, _SceneGraphComponent.Lg);
-    const axisZ = rotation.transformVector3To(_SceneGraphComponent.Fg, _SceneGraphComponent.Mg);
-    const scale = matrix.getScaleTo(_SceneGraphComponent.Ng);
+    const rotation = this.getQuaternionRecursivelyTo(_SceneGraphComponent.Kg);
+    const axisX = rotation.transformVector3To(_SceneGraphComponent.Fg, _SceneGraphComponent.Mg);
+    const axisY = rotation.transformVector3To(_SceneGraphComponent.Gg, _SceneGraphComponent.Ng);
+    const axisZ = rotation.transformVector3To(_SceneGraphComponent.Hg, _SceneGraphComponent.Og);
+    const scale = matrix.getScaleTo(_SceneGraphComponent.Pg);
     const projectionX = matrix.m00 * axisX.x + matrix.m10 * axisX.y + matrix.m20 * axisX.z;
     const projectionY = matrix.m01 * axisY.x + matrix.m11 * axisY.y + matrix.m21 * axisY.z;
     const projectionZ = matrix.m02 * axisZ.x + matrix.m12 * axisZ.y + matrix.m22 * axisZ.z;
-    return _SceneGraphComponent.Og.setComponents(
+    return _SceneGraphComponent.Qg.setComponents(
       projectionX < 0 ? -scale.x : scale.x,
       projectionY < 0 ? -scale.y : scale.y,
       projectionZ < 0 ? -scale.z : scale.z
@@ -1504,10 +1504,10 @@ var _SceneGraphComponent = class _SceneGraphComponent extends Component {
    * @param child - The child component to copy
    * @returns A new scene graph entity with copied component
    */
-  Sg(child) {
+  Ug(child) {
     const newChild = child.entity.engine.entityRepository._shallowCopyEntityInner(child.entity);
-    newChild.getSceneGraph().Jf = this;
-    _SceneGraphComponent._f();
+    newChild.getSceneGraph().Lf = this;
+    _SceneGraphComponent.ag();
     return newChild;
   }
   /**
@@ -1516,32 +1516,32 @@ var _SceneGraphComponent = class _SceneGraphComponent extends Component {
    */
   _shallowCopyFrom(component_) {
     const component = component_;
-    this.Jf = component.Jf;
-    this.Nf = [];
-    _SceneGraphComponent._f();
-    this.Rf = 0;
-    for (let i = 0; i < component.Nf.length; i++) {
-      const copyChild = this.Sg(component.Nf[i]).getSceneGraph();
-      this.Nf.push(copyChild);
-      this.$f(copyChild.Rf);
+    this.Lf = component.Lf;
+    this.Pf = [];
+    _SceneGraphComponent.ag();
+    this.Tf = 0;
+    for (let i = 0; i < component.Pf.length; i++) {
+      const copyChild = this.Ug(component.Pf[i]).getSceneGraph();
+      this.Pf.push(copyChild);
+      this.bg(copyChild.Tf);
     }
-    this.ag = component.ag.concat();
-    this.bg = component.bg;
+    this.cg = component.cg.concat();
+    this.dg = component.dg;
     this._worldMatrix.copyComponents(component._worldMatrix);
     this._previousWorldMatrix.copyComponents(component._previousWorldMatrix);
     this._worldMatrixRest.copyComponents(component._worldMatrixRest);
     this._normalMatrix.copyComponents(component._normalMatrix);
-    this.Sf = false;
-    this.dg = false;
-    this.eg = false;
-    this.Wf = false;
-    this.cg++;
-    this.gg = component.gg.clone();
-    this.Xf = true;
-    this.Yf = true;
+    this.Uf = false;
+    this.fg = false;
+    this.gg = false;
+    this.Yf = false;
+    this.eg++;
+    this.ig = component.ig.clone();
+    this.Zf = true;
+    this._f = true;
     this._isVisible.copyComponents(component._isVisible);
     this._isBillboard.copyComponents(component._isBillboard);
-    this.hg = component.hg;
+    this.jg = component.jg;
     this.Wd = component.Wd;
     this.toMakeWorldMatrixTheSameAsLocalMatrix = component.toMakeWorldMatrixTheSameAsLocalMatrix;
     this.isRootJoint = component.isRootJoint;
@@ -1560,10 +1560,10 @@ var _SceneGraphComponent = class _SceneGraphComponent extends Component {
    */
   setTransformGizmoSpace(space) {
     var _a, _b, _c;
-    this.hg = space;
-    (_a = this.Lf) == null ? void 0 : _a.setSpace(space);
-    (_b = this.Kf) == null ? void 0 : _b.setSpace(space);
-    (_c = this.Mf) == null ? void 0 : _c.setSpace(space);
+    this.jg = space;
+    (_a = this.Nf) == null ? void 0 : _a.setSpace(space);
+    (_b = this.Mf) == null ? void 0 : _b.setSpace(space);
+    (_c = this.Of) == null ? void 0 : _c.setSpace(space);
   }
   /**
    * Destroys this component and cleans up resources.
@@ -1571,14 +1571,14 @@ var _SceneGraphComponent = class _SceneGraphComponent extends Component {
   _destroy() {
     var _a, _b, _c, _d, _e, _f, _g, _h;
     super._destroy();
-    _SceneGraphComponent._f();
-    (_a = _SceneGraphComponent.Zf.get(this.c.objectUID)) == null ? void 0 : _a.delete(this);
-    (_b = this.Of) == null ? void 0 : _b._destroy();
-    (_c = this.Pf) == null ? void 0 : _c._destroy();
-    (_d = this.Lf) == null ? void 0 : _d._destroy();
-    (_e = this.Kf) == null ? void 0 : _e._destroy();
-    (_f = this.Mf) == null ? void 0 : _f._destroy();
-    (_g = this.Qf) == null ? void 0 : _g._destroy();
+    _SceneGraphComponent.ag();
+    (_a = _SceneGraphComponent.$f.get(this.c.objectUID)) == null ? void 0 : _a.delete(this);
+    (_b = this.Qf) == null ? void 0 : _b._destroy();
+    (_c = this.Rf) == null ? void 0 : _c._destroy();
+    (_d = this.Nf) == null ? void 0 : _d._destroy();
+    (_e = this.Mf) == null ? void 0 : _e._destroy();
+    (_f = this.Of) == null ? void 0 : _f._destroy();
+    (_g = this.Sf) == null ? void 0 : _g._destroy();
     (_h = this.parent) == null ? void 0 : _h.removeChild(this);
     this.children.forEach((child) => {
       var _a2;
@@ -1598,12 +1598,12 @@ var _SceneGraphComponent = class _SceneGraphComponent extends Component {
        * @returns The scene graph component instance
        */
       getSceneGraph() {
-        if (this.og === void 0) {
-          this.og = this.getComponentByComponentTID(
+        if (this.qg === void 0) {
+          this.qg = this.getComponentByComponentTID(
             WellKnownComponentTIDs.SceneGraphComponentTID
           );
         }
-        return this.og;
+        return this.qg;
       }
       /**
        * Gets the parent scene graph component of this entity.
@@ -1744,23 +1744,23 @@ var _SceneGraphComponent = class _SceneGraphComponent extends Component {
    */
   static _cleanupForEngine(engine) {
     _SceneGraphComponent.zd.delete(engine);
-    _SceneGraphComponent.Zf.delete(engine.objectUID);
-    _SceneGraphComponent.kg.delete(engine.objectUID);
+    _SceneGraphComponent.$f.delete(engine.objectUID);
+    _SceneGraphComponent.mg.delete(engine.objectUID);
   }
 };
-_SceneGraphComponent.pg = 0;
+_SceneGraphComponent.rg = 0;
 /**
  * Validity epoch of the per-node `__aabbDirtyChainEpoch` marks. Advancing it invalidates all marks at
  * once; this is required whenever an AABB-dirty flag is cleared or a parent-child link changes, since
  * either can break the "this node and all ancestors are AABB-dirty" guarantee of a mark.
  */
-_SceneGraphComponent.Vf = 1;
-_SceneGraphComponent.Cg = Vector3.zero();
-_SceneGraphComponent.Dg = Vector3.fromCopy3(1, 0, 0);
-_SceneGraphComponent.Eg = Vector3.fromCopy3(0, 1, 0);
-_SceneGraphComponent.Fg = Vector3.fromCopy3(0, 0, 1);
+_SceneGraphComponent.Xf = 1;
+_SceneGraphComponent.Eg = Vector3.zero();
+_SceneGraphComponent.Fg = Vector3.fromCopy3(1, 0, 0);
+_SceneGraphComponent.Gg = Vector3.fromCopy3(0, 1, 0);
+_SceneGraphComponent.Hg = Vector3.fromCopy3(0, 0, 1);
 _SceneGraphComponent.returnVector3 = MutableVector3.zero();
-_SceneGraphComponent.tg = [];
+_SceneGraphComponent.vg = [];
 _SceneGraphComponent.invertedMatrix44 = MutableMatrix44.fromCopyArray16ColumnMajor([
   0,
   0,
@@ -1779,27 +1779,27 @@ _SceneGraphComponent.invertedMatrix44 = MutableMatrix44.fromCopyArray16ColumnMaj
   0,
   0
 ]);
-_SceneGraphComponent.jg = MutableMatrix44.identity();
-_SceneGraphComponent.fg = MutableMatrix44.identity();
-_SceneGraphComponent.Gg = MutableMatrix44.identity();
-_SceneGraphComponent.ug = MutableQuaternion.identity();
-_SceneGraphComponent.Hg = MutableQuaternion.identity();
-_SceneGraphComponent.Ig = MutableQuaternion.identity();
+_SceneGraphComponent.lg = MutableMatrix44.identity();
+_SceneGraphComponent.hg = MutableMatrix44.identity();
+_SceneGraphComponent.Ig = MutableMatrix44.identity();
+_SceneGraphComponent.wg = MutableQuaternion.identity();
 _SceneGraphComponent.Jg = MutableQuaternion.identity();
-_SceneGraphComponent.Kg = MutableVector3.zero();
-_SceneGraphComponent.Lg = MutableVector3.zero();
+_SceneGraphComponent.Kg = MutableQuaternion.identity();
+_SceneGraphComponent.Lg = MutableQuaternion.identity();
 _SceneGraphComponent.Mg = MutableVector3.zero();
-_SceneGraphComponent.Ng = MutableVector3.one();
-_SceneGraphComponent.Og = MutableVector3.one();
-_SceneGraphComponent.vg = MutableVector3.zero();
-_SceneGraphComponent.Pg = MutableVector3.zero();
+_SceneGraphComponent.Ng = MutableVector3.zero();
+_SceneGraphComponent.Og = MutableVector3.zero();
+_SceneGraphComponent.Pg = MutableVector3.one();
+_SceneGraphComponent.Qg = MutableVector3.one();
+_SceneGraphComponent.xg = MutableVector3.zero();
+_SceneGraphComponent.Rg = MutableVector3.zero();
 /** Map to store update count per Engine instance for multi-engine support */
 _SceneGraphComponent.zd = /* @__PURE__ */ new Map();
-_SceneGraphComponent.Uf = new AABB();
+_SceneGraphComponent.Wf = new AABB();
 /** Scene graphs that currently own a visible transform gizmo, keyed by engine.objectUID. */
-_SceneGraphComponent.Zf = /* @__PURE__ */ new Map();
+_SceneGraphComponent.$f = /* @__PURE__ */ new Map();
 /** Last camera identity and update count applied to the transform gizmos, keyed by engine.objectUID. */
-_SceneGraphComponent.kg = /* @__PURE__ */ new Map();
+_SceneGraphComponent.mg = /* @__PURE__ */ new Map();
 var SceneGraphComponent = _SceneGraphComponent;
 SceneGraphComponent.registerMember({
   bufferUse: BufferUse.GPUInstanceData,

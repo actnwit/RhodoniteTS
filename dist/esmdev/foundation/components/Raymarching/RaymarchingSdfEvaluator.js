@@ -35,34 +35,34 @@ var _RaymarchingSdfEvaluator = class _RaymarchingSdfEvaluator {
    * @param uniformValueProvider - Optional resolver for Uniform node values
    */
   constructor(nodeJson, worldMatrix, uniformValueProvider) {
-    this.jf = /* @__PURE__ */ new Map();
-    this.hf = /* @__PURE__ */ new Map();
-    this.ff = [];
-    this.of = /* @__PURE__ */ new Map();
-    this.pf = /* @__PURE__ */ new Map();
+    this.lf = /* @__PURE__ */ new Map();
+    this.kf = /* @__PURE__ */ new Map();
+    this.hf = [];
     this.qf = /* @__PURE__ */ new Map();
     this.rf = /* @__PURE__ */ new Map();
     this.sf = /* @__PURE__ */ new Map();
     this.tf = /* @__PURE__ */ new Map();
-    this.lf = /* @__PURE__ */ new Map();
-    this.uf = 1;
-    this.vf = false;
-    this.kf = Matrix44.fromCopyMatrix44(worldMatrix);
-    this.nf = Matrix44.invert(this.kf);
-    this.Je = uniformValueProvider;
+    this.uf = /* @__PURE__ */ new Map();
+    this.vf = /* @__PURE__ */ new Map();
+    this.nf = /* @__PURE__ */ new Map();
+    this.wf = 1;
+    this.xf = false;
+    this.mf = Matrix44.fromCopyMatrix44(worldMatrix);
+    this.pf = Matrix44.invert(this.mf);
+    this.Le = uniformValueProvider;
     for (const node of nodeJson.nodes) {
-      this.jf.set(node.id, node);
+      this.lf.set(node.id, node);
     }
     for (const connection of nodeJson.connections) {
-      let links = this.hf.get(connection.to.id);
+      let links = this.kf.get(connection.to.id);
       if (links == null) {
         links = /* @__PURE__ */ new Map();
-        this.hf.set(connection.to.id, links);
+        this.kf.set(connection.to.id, links);
       }
       links.set(connection.to.portName, connection.from.id);
     }
-    this.ff = nodeJson.nodes.filter((node) => node.name === "OutUnion" || node.name === "OutDistance");
-    const world = this.kf;
+    this.hf = nodeJson.nodes.filter((node) => node.name === "OutUnion" || node.name === "OutDistance");
+    const world = this.mf;
     const axisX = [world.m00, world.m10, world.m20];
     const axisY = [world.m01, world.m11, world.m21];
     const axisZ = [world.m02, world.m12, world.m22];
@@ -75,12 +75,12 @@ var _RaymarchingSdfEvaluator = class _RaymarchingSdfEvaluator {
     if (orthoError <= orthoTolerance) {
       localToWorldScale = Math.min(lenX, lenY, lenZ);
     } else {
-      const inverse = this.nf;
+      const inverse = this.pf;
       const frobeniusSq = inverse.m00 ** 2 + inverse.m10 ** 2 + inverse.m20 ** 2 + inverse.m01 ** 2 + inverse.m11 ** 2 + inverse.m21 ** 2 + inverse.m02 ** 2 + inverse.m12 ** 2 + inverse.m22 ** 2;
       localToWorldScale = 1 / Math.sqrt(Math.max(frobeniusSq, 1e-8));
     }
-    this.uf = Math.max(Math.min(1, localToWorldScale), 1e-4);
-    this.vf = this.ff.some((node) => this.wf(node, /* @__PURE__ */ new Set()));
+    this.wf = Math.max(Math.min(1, localToWorldScale), 1e-4);
+    this.xf = this.hf.some((node) => this.yf(node, /* @__PURE__ */ new Set()));
   }
   /**
    * Returns true when the distance subtree of a node contains SdApplyWorldMatrix.
@@ -89,7 +89,7 @@ var _RaymarchingSdfEvaluator = class _RaymarchingSdfEvaluator {
    * @param node - Root of the distance subtree
    * @param visited - Node ids already visited
    */
-  wf(node, visited) {
+  yf(node, visited) {
     if (node.name === "SdApplyWorldMatrix") {
       return true;
     }
@@ -97,13 +97,13 @@ var _RaymarchingSdfEvaluator = class _RaymarchingSdfEvaluator {
       return false;
     }
     visited.add(node.id);
-    const links = this.hf.get(node.id);
+    const links = this.kf.get(node.id);
     if (links == null) {
       return false;
     }
     for (const fromId of links.values()) {
-      const inputNode = this.jf.get(fromId);
-      if (inputNode != null && this.wf(inputNode, visited)) {
+      const inputNode = this.lf.get(fromId);
+      if (inputNode != null && this.yf(inputNode, visited)) {
         return true;
       }
     }
@@ -115,12 +115,12 @@ var _RaymarchingSdfEvaluator = class _RaymarchingSdfEvaluator {
    * contains a node the evaluator does not understand.
    */
   calcBounds() {
-    if (this.ff.length === 0) {
+    if (this.hf.length === 0) {
       return null;
     }
     const merged = new AABB();
-    for (const output of this.ff) {
-      const bounds = this.bf(output);
+    for (const output of this.hf) {
+      const bounds = this.df(output);
       if (bounds == null || bounds.isVanilla()) {
         return null;
       }
@@ -141,26 +141,26 @@ var _RaymarchingSdfEvaluator = class _RaymarchingSdfEvaluator {
    */
   calcSphere() {
     var _a;
-    if (this.ff.length !== 1) {
+    if (this.hf.length !== 1) {
       return null;
     }
-    const output = this.ff[0];
-    const inputNode = (_a = this.Ye(output.id, "in1")) != null ? _a : this.Ye(output.id, "value");
+    const output = this.hf[0];
+    const inputNode = (_a = this._e(output.id, "in1")) != null ? _a : this._e(output.id, "value");
     if (inputNode == null || inputNode.name !== "SdSphere") {
       return null;
     }
-    const radius = this.Ze(inputNode, "radius", 1);
+    const radius = this.$e(inputNode, "radius", 1);
     if (radius == null) {
       return null;
     }
-    const positionNode = this.Ye(inputNode.id, "position");
+    const positionNode = this._e(inputNode.id, "position");
     if (positionNode == null) {
       return null;
     }
-    if (this.xf(positionNode)) {
+    if (this.zf(positionNode)) {
       return null;
     }
-    const chain = this.gf(positionNode);
+    const chain = this.jf(positionNode);
     if (chain == null) {
       return null;
     }
@@ -179,7 +179,7 @@ var _RaymarchingSdfEvaluator = class _RaymarchingSdfEvaluator {
     return {
       center,
       radius: sphereRadius,
-      usesWorldMatrix: this.Cf(positionNode)
+      usesWorldMatrix: this.Ef(positionNode)
     };
   }
   /**
@@ -196,16 +196,16 @@ var _RaymarchingSdfEvaluator = class _RaymarchingSdfEvaluator {
    * @returns The signed distance, or null when the graph is unsupported
    */
   evalDistanceAt(pointInWorld) {
-    if (this.ff.length === 0) {
+    if (this.hf.length === 0) {
       return null;
     }
     let distance = Number.POSITIVE_INFINITY;
-    for (const output of this.ff) {
-      const value = this.cf(output, pointInWorld);
+    for (const output of this.hf) {
+      const value = this.ef(output, pointInWorld);
       if (value == null) {
         return null;
       }
-      const transformScale = this.Df(output);
+      const transformScale = this.Ff(output);
       if (transformScale == null) {
         return null;
       }
@@ -214,7 +214,7 @@ var _RaymarchingSdfEvaluator = class _RaymarchingSdfEvaluator {
     if (!Number.isFinite(distance)) {
       return null;
     }
-    return this.vf ? distance * this.uf : distance;
+    return this.xf ? distance * this.wf : distance;
   }
   /**
    * Returns the conservative local-to-world scale of the `SdApplyTransform` nodes
@@ -227,20 +227,20 @@ var _RaymarchingSdfEvaluator = class _RaymarchingSdfEvaluator {
    * @param terminal - The OutUnion / OutDistance node
    * @returns The scale, or null when a transform scale cannot be evaluated
    */
-  Df(terminal) {
-    if (this.lf.has(terminal.id)) {
-      return this.lf.get(terminal.id);
+  Ff(terminal) {
+    if (this.nf.has(terminal.id)) {
+      return this.nf.get(terminal.id);
     }
     let scale = 1;
     const visited = /* @__PURE__ */ new Set();
     const stack = [];
     const pushSpatialInputs = (nodeId) => {
-      const links = this.hf.get(nodeId);
+      const links = this.kf.get(nodeId);
       if (links == null) {
         return;
       }
       for (const [portName, fromId] of links) {
-        if (_RaymarchingSdfEvaluator.Ef.has(portName)) {
+        if (_RaymarchingSdfEvaluator.Gf.has(portName)) {
           stack.push(fromId);
         }
       }
@@ -252,14 +252,14 @@ var _RaymarchingSdfEvaluator = class _RaymarchingSdfEvaluator {
         continue;
       }
       visited.add(nodeId);
-      const node = this.jf.get(nodeId);
+      const node = this.lf.get(nodeId);
       if (node == null) {
         continue;
       }
       if (node.name === "SdApplyTransform") {
-        const transformScale = this.$e(node, "scale", ONE);
+        const transformScale = this.bf(node, "scale", ONE);
         if (transformScale == null) {
-          this.lf.set(terminal.id, null);
+          this.nf.set(terminal.id, null);
           return null;
         }
         const axisScale = Math.min(Math.abs(transformScale.x), Math.abs(transformScale.y), Math.abs(transformScale.z));
@@ -267,7 +267,7 @@ var _RaymarchingSdfEvaluator = class _RaymarchingSdfEvaluator {
       }
       pushSpatialInputs(nodeId);
     }
-    this.lf.set(terminal.id, scale);
+    this.nf.set(terminal.id, scale);
     return scale;
   }
   /**
@@ -321,16 +321,16 @@ var _RaymarchingSdfEvaluator = class _RaymarchingSdfEvaluator {
     }
     return null;
   }
-  Ye(nodeId, portName) {
+  _e(nodeId, portName) {
     var _a;
-    const fromId = (_a = this.hf.get(nodeId)) == null ? void 0 : _a.get(portName);
-    return fromId == null ? void 0 : this.jf.get(fromId);
+    const fromId = (_a = this.kf.get(nodeId)) == null ? void 0 : _a.get(portName);
+    return fromId == null ? void 0 : this.lf.get(fromId);
   }
-  ef(node, key) {
+  gf(node, key) {
     var _a, _b;
     return (_b = (_a = node.controls) == null ? void 0 : _a[key]) == null ? void 0 : _b.value;
   }
-  df(value) {
+  ff(value) {
     if (typeof value === "number" && Number.isFinite(value)) {
       return value;
     }
@@ -342,7 +342,7 @@ var _RaymarchingSdfEvaluator = class _RaymarchingSdfEvaluator {
     }
     return null;
   }
-  Ff(value) {
+  Hf(value) {
     if (Array.isArray(value) && value.length >= 3) {
       const x = value[0];
       const y = value[1];
@@ -360,50 +360,50 @@ var _RaymarchingSdfEvaluator = class _RaymarchingSdfEvaluator {
     }
     return null;
   }
-  yf(name) {
-    if (this.Je == null) {
+  Af(name) {
+    if (this.Le == null) {
       return void 0;
     }
     try {
-      return this.Je(name);
+      return this.Le(name);
     } catch {
       return void 0;
     }
   }
-  zf(node) {
+  Bf(node) {
     var _a, _b;
     switch (node.name) {
       case "ConstantScalarFloat":
       case "ConstantScalarUint":
-        return this.df(this.ef(node, "in1"));
+        return this.ff(this.gf(node, "in1"));
       case "ConstantScalarBool": {
-        const value = this.ef(node, "in1");
+        const value = this.gf(node, "in1");
         if (typeof value === "boolean") {
           return value ? 1 : 0;
         }
-        return this.df(value);
+        return this.ff(value);
       }
       case "UniformScalarFloat": {
         const name = (_b = (_a = node.controls) == null ? void 0 : _a.name) == null ? void 0 : _b.value;
         if (typeof name === "string") {
-          const value = this.df(this.yf(name));
+          const value = this.ff(this.Af(name));
           if (value != null) {
             return value;
           }
         }
-        return this.df(this.ef(node, "initialValue"));
+        return this.ff(this.gf(node, "initialValue"));
       }
       default:
         return null;
     }
   }
-  Gf(node) {
+  If(node) {
     var _a, _b;
     switch (node.name) {
       case "ConstantVector3Float": {
-        const x = this.df(this.ef(node, "in1"));
-        const y = this.df(this.ef(node, "in2"));
-        const z = this.df(this.ef(node, "in3"));
+        const x = this.ff(this.gf(node, "in1"));
+        const y = this.ff(this.gf(node, "in2"));
+        const z = this.ff(this.gf(node, "in3"));
         if (x == null || y == null || z == null) {
           return null;
         }
@@ -412,14 +412,14 @@ var _RaymarchingSdfEvaluator = class _RaymarchingSdfEvaluator {
       case "UniformVector3Float": {
         const name = (_b = (_a = node.controls) == null ? void 0 : _a.name) == null ? void 0 : _b.value;
         if (typeof name === "string") {
-          const value = this.Ff(this.yf(name));
+          const value = this.Hf(this.Af(name));
           if (value != null) {
             return value;
           }
         }
-        const x = this.df(this.ef(node, "initialX"));
-        const y = this.df(this.ef(node, "initialY"));
-        const z = this.df(this.ef(node, "initialZ"));
+        const x = this.ff(this.gf(node, "initialX"));
+        const y = this.ff(this.gf(node, "initialY"));
+        const z = this.ff(this.gf(node, "initialZ"));
         if (x == null || y == null || z == null) {
           return null;
         }
@@ -429,33 +429,33 @@ var _RaymarchingSdfEvaluator = class _RaymarchingSdfEvaluator {
         return null;
     }
   }
-  Ze(node, portName, fallback) {
-    const cacheKey = `${node.id}:${portName}`;
-    if (this.of.has(cacheKey)) {
-      return this.of.get(cacheKey);
-    }
-    const source = this.Ye(node.id, portName);
-    const value = source == null ? fallback : this.zf(source);
-    this.of.set(cacheKey, value);
-    return value;
-  }
   $e(node, portName, fallback) {
     const cacheKey = `${node.id}:${portName}`;
-    if (this.pf.has(cacheKey)) {
-      return this.pf.get(cacheKey);
+    if (this.qf.has(cacheKey)) {
+      return this.qf.get(cacheKey);
     }
-    const source = this.Ye(node.id, portName);
-    const value = source == null ? fallback : this.Gf(source);
-    this.pf.set(cacheKey, value);
+    const source = this._e(node.id, portName);
+    const value = source == null ? fallback : this.Bf(source);
+    this.qf.set(cacheKey, value);
     return value;
   }
-  Af(node) {
-    if (this.qf.has(node.id)) {
-      return this.qf.get(node.id);
+  bf(node, portName, fallback) {
+    const cacheKey = `${node.id}:${portName}`;
+    if (this.rf.has(cacheKey)) {
+      return this.rf.get(cacheKey);
     }
-    const translation = this.$e(node, "translation", ZERO);
-    const euler = this.$e(node, "xyzEulerAngles", ZERO);
-    const scale = this.$e(node, "scale", ONE);
+    const source = this._e(node.id, portName);
+    const value = source == null ? fallback : this.If(source);
+    this.rf.set(cacheKey, value);
+    return value;
+  }
+  Cf(node) {
+    if (this.sf.has(node.id)) {
+      return this.sf.get(node.id);
+    }
+    const translation = this.bf(node, "translation", ZERO);
+    const euler = this.bf(node, "xyzEulerAngles", ZERO);
+    const scale = this.bf(node, "scale", ONE);
     let transform = null;
     if (translation != null && euler != null && scale != null) {
       const rotation = Matrix44.multiply(
@@ -467,45 +467,45 @@ var _RaymarchingSdfEvaluator = class _RaymarchingSdfEvaluator {
         Matrix44.multiply(rotation, Matrix44.scale(scale))
       );
     }
-    this.qf.set(node.id, transform);
+    this.sf.set(node.id, transform);
     return transform;
   }
-  Hf(node) {
-    if (this.rf.has(node.id)) {
-      return this.rf.get(node.id);
+  Jf(node) {
+    if (this.tf.has(node.id)) {
+      return this.tf.get(node.id);
     }
-    const transform = this.Af(node);
+    const transform = this.Cf(node);
     const inverse = transform == null ? null : Matrix44.invert(transform);
-    this.rf.set(node.id, inverse);
+    this.tf.set(node.id, inverse);
     return inverse;
   }
-  af(node, pointInWorld) {
-    const positionNode = this.Ye(node.id, "position");
+  cf(node, pointInWorld) {
+    const positionNode = this._e(node.id, "position");
     if (positionNode == null) {
       return ZERO;
     }
-    return this._e(positionNode, pointInWorld);
+    return this.af(positionNode, pointInWorld);
   }
-  _e(node, pointInWorld) {
+  af(node, pointInWorld) {
     switch (node.name) {
       case "InitialPosition":
         return pointInWorld;
       case "SdApplyTransform": {
-        const parent = this.Ye(node.id, "position");
-        const input = parent == null ? ZERO : this._e(parent, pointInWorld);
+        const parent = this._e(node.id, "position");
+        const input = parent == null ? ZERO : this.af(parent, pointInWorld);
         if (input == null) {
           return null;
         }
-        const inverse = this.Hf(node);
+        const inverse = this.Jf(node);
         return inverse == null ? null : inverse.multiplyVector3(input);
       }
       case "SdApplyWorldMatrix": {
-        const parent = this.Ye(node.id, "position");
-        const input = parent == null ? ZERO : this._e(parent, pointInWorld);
+        const parent = this._e(node.id, "position");
+        const input = parent == null ? ZERO : this.af(parent, pointInWorld);
         if (input == null) {
           return null;
         }
-        return this.nf.multiplyVector3(input);
+        return this.pf.multiplyVector3(input);
       }
       case "SdRepeat":
       case "SdRepeatX":
@@ -514,12 +514,12 @@ var _RaymarchingSdfEvaluator = class _RaymarchingSdfEvaluator {
       case "SdRepeatXY":
       case "SdRepeatYZ":
       case "SdRepeatZX": {
-        const parent = this.Ye(node.id, "position");
-        const input = parent == null ? ZERO : this._e(parent, pointInWorld);
+        const parent = this._e(node.id, "position");
+        const input = parent == null ? ZERO : this.af(parent, pointInWorld);
         if (input == null) {
           return null;
         }
-        const interval = this.Ze(node, "interval", 1);
+        const interval = this.$e(node, "interval", 1);
         if (interval == null || interval === 0) {
           return null;
         }
@@ -534,12 +534,12 @@ var _RaymarchingSdfEvaluator = class _RaymarchingSdfEvaluator {
         return Vector3.fromCopy3(wrap(input.x, axes.x), wrap(input.y, axes.y), wrap(input.z, axes.z));
       }
       case "TwistX": {
-        const parent = this.Ye(node.id, "position");
-        const input = parent == null ? ZERO : this._e(parent, pointInWorld);
+        const parent = this._e(node.id, "position");
+        const input = parent == null ? ZERO : this.af(parent, pointInWorld);
         if (input == null) {
           return null;
         }
-        const strength = this.Ze(node, "strength", 0.5);
+        const strength = this.$e(node, "strength", 0.5);
         if (strength == null) {
           return null;
         }
@@ -549,12 +549,12 @@ var _RaymarchingSdfEvaluator = class _RaymarchingSdfEvaluator {
         return Vector3.fromCopy3(input.x, c * input.y - s * input.z, s * input.y + c * input.z);
       }
       case "TwistY": {
-        const parent = this.Ye(node.id, "position");
-        const input = parent == null ? ZERO : this._e(parent, pointInWorld);
+        const parent = this._e(node.id, "position");
+        const input = parent == null ? ZERO : this.af(parent, pointInWorld);
         if (input == null) {
           return null;
         }
-        const strength = this.Ze(node, "strength", 0.5);
+        const strength = this.$e(node, "strength", 0.5);
         if (strength == null) {
           return null;
         }
@@ -564,12 +564,12 @@ var _RaymarchingSdfEvaluator = class _RaymarchingSdfEvaluator {
         return Vector3.fromCopy3(c * input.x - s * input.z, input.y, s * input.x + c * input.z);
       }
       case "TwistZ": {
-        const parent = this.Ye(node.id, "position");
-        const input = parent == null ? ZERO : this._e(parent, pointInWorld);
+        const parent = this._e(node.id, "position");
+        const input = parent == null ? ZERO : this.af(parent, pointInWorld);
         if (input == null) {
           return null;
         }
-        const strength = this.Ze(node, "strength", 0.5);
+        const strength = this.$e(node, "strength", 0.5);
         if (strength == null) {
           return null;
         }
@@ -579,12 +579,12 @@ var _RaymarchingSdfEvaluator = class _RaymarchingSdfEvaluator {
         return Vector3.fromCopy3(c * input.x - s * input.y, s * input.x + c * input.y, input.z);
       }
       case "BendXY": {
-        const parent = this.Ye(node.id, "position");
-        const input = parent == null ? ZERO : this._e(parent, pointInWorld);
+        const parent = this._e(node.id, "position");
+        const input = parent == null ? ZERO : this.af(parent, pointInWorld);
         if (input == null) {
           return null;
         }
-        const strength = this.Ze(node, "strength", 0.5);
+        const strength = this.$e(node, "strength", 0.5);
         if (strength == null) {
           return null;
         }
@@ -594,12 +594,12 @@ var _RaymarchingSdfEvaluator = class _RaymarchingSdfEvaluator {
         return Vector3.fromCopy3(c * input.x - s * input.y, s * input.x + c * input.y, input.z);
       }
       case "BendXZ": {
-        const parent = this.Ye(node.id, "position");
-        const input = parent == null ? ZERO : this._e(parent, pointInWorld);
+        const parent = this._e(node.id, "position");
+        const input = parent == null ? ZERO : this.af(parent, pointInWorld);
         if (input == null) {
           return null;
         }
-        const strength = this.Ze(node, "strength", 0.5);
+        const strength = this.$e(node, "strength", 0.5);
         if (strength == null) {
           return null;
         }
@@ -609,12 +609,12 @@ var _RaymarchingSdfEvaluator = class _RaymarchingSdfEvaluator {
         return Vector3.fromCopy3(c * input.x - s * input.z, input.y, s * input.x + c * input.z);
       }
       case "BendYZ": {
-        const parent = this.Ye(node.id, "position");
-        const input = parent == null ? ZERO : this._e(parent, pointInWorld);
+        const parent = this._e(node.id, "position");
+        const input = parent == null ? ZERO : this.af(parent, pointInWorld);
         if (input == null) {
           return null;
         }
-        const strength = this.Ze(node, "strength", 0.5);
+        const strength = this.$e(node, "strength", 0.5);
         if (strength == null) {
           return null;
         }
@@ -624,12 +624,12 @@ var _RaymarchingSdfEvaluator = class _RaymarchingSdfEvaluator {
         return Vector3.fromCopy3(input.x, c * input.y - s * input.z, s * input.y + c * input.z);
       }
       case "BendYX": {
-        const parent = this.Ye(node.id, "position");
-        const input = parent == null ? ZERO : this._e(parent, pointInWorld);
+        const parent = this._e(node.id, "position");
+        const input = parent == null ? ZERO : this.af(parent, pointInWorld);
         if (input == null) {
           return null;
         }
-        const strength = this.Ze(node, "strength", 0.5);
+        const strength = this.$e(node, "strength", 0.5);
         if (strength == null) {
           return null;
         }
@@ -639,12 +639,12 @@ var _RaymarchingSdfEvaluator = class _RaymarchingSdfEvaluator {
         return Vector3.fromCopy3(s * input.y + c * input.x, c * input.y - s * input.x, input.z);
       }
       case "BendZX": {
-        const parent = this.Ye(node.id, "position");
-        const input = parent == null ? ZERO : this._e(parent, pointInWorld);
+        const parent = this._e(node.id, "position");
+        const input = parent == null ? ZERO : this.af(parent, pointInWorld);
         if (input == null) {
           return null;
         }
-        const strength = this.Ze(node, "strength", 0.5);
+        const strength = this.$e(node, "strength", 0.5);
         if (strength == null) {
           return null;
         }
@@ -654,12 +654,12 @@ var _RaymarchingSdfEvaluator = class _RaymarchingSdfEvaluator {
         return Vector3.fromCopy3(s * input.z + c * input.x, input.y, c * input.z - s * input.x);
       }
       case "BendZY": {
-        const parent = this.Ye(node.id, "position");
-        const input = parent == null ? ZERO : this._e(parent, pointInWorld);
+        const parent = this._e(node.id, "position");
+        const input = parent == null ? ZERO : this.af(parent, pointInWorld);
         if (input == null) {
           return null;
         }
-        const strength = this.Ze(node, "strength", 0.5);
+        const strength = this.$e(node, "strength", 0.5);
         if (strength == null) {
           return null;
         }
@@ -672,20 +672,20 @@ var _RaymarchingSdfEvaluator = class _RaymarchingSdfEvaluator {
         return null;
     }
   }
-  cf(node, pointInWorld) {
+  ef(node, pointInWorld) {
     var _a;
     switch (node.name) {
       case "SdSphere": {
-        const position = this.af(node, pointInWorld);
-        const radius = this.Ze(node, "radius", 1);
+        const position = this.cf(node, pointInWorld);
+        const radius = this.$e(node, "radius", 1);
         if (position == null || radius == null) {
           return null;
         }
         return position.length() - radius;
       }
       case "SdBox": {
-        const position = this.af(node, pointInWorld);
-        const size = this.$e(node, "size", ONE);
+        const position = this.cf(node, pointInWorld);
+        const size = this.bf(node, "size", ONE);
         if (position == null || size == null) {
           return null;
         }
@@ -695,19 +695,19 @@ var _RaymarchingSdfEvaluator = class _RaymarchingSdfEvaluator {
         return Math.hypot(Math.max(qx, 0), Math.max(qy, 0), Math.max(qz, 0)) + Math.min(Math.max(qx, Math.max(qy, qz)), 0);
       }
       case "SdTorus": {
-        const position = this.af(node, pointInWorld);
-        const radius = this.Ze(node, "radius", 1);
-        const tubeRadius = this.Ze(node, "tubeRadius", 0.25);
+        const position = this.cf(node, pointInWorld);
+        const radius = this.$e(node, "radius", 1);
+        const tubeRadius = this.$e(node, "tubeRadius", 0.25);
         if (position == null || radius == null || tubeRadius == null) {
           return null;
         }
         return Math.hypot(Math.hypot(position.x, position.z) - radius, position.y) - tubeRadius;
       }
       case "SdCapsule": {
-        const position = this.af(node, pointInWorld);
-        const pointA = this.$e(node, "pointA", DEFAULT_CAPSULE_POINT_A);
-        const pointB = this.$e(node, "pointB", DEFAULT_CAPSULE_POINT_B);
-        const radius = this.Ze(node, "radius", 0.5);
+        const position = this.cf(node, pointInWorld);
+        const pointA = this.bf(node, "pointA", DEFAULT_CAPSULE_POINT_A);
+        const pointB = this.bf(node, "pointB", DEFAULT_CAPSULE_POINT_B);
+        const radius = this.$e(node, "radius", 0.5);
         if (position == null || pointA == null || pointB == null || radius == null) {
           return null;
         }
@@ -725,9 +725,9 @@ var _RaymarchingSdfEvaluator = class _RaymarchingSdfEvaluator {
         return Math.hypot(paX - baX * h, paY - baY * h, paZ - baZ * h) - radius;
       }
       case "SdRoundBox": {
-        const position = this.af(node, pointInWorld);
-        const size = this.$e(node, "size", ONE);
-        const radius = this.Ze(node, "radius", 0.25);
+        const position = this.cf(node, pointInWorld);
+        const size = this.bf(node, "size", ONE);
+        const radius = this.$e(node, "radius", 0.25);
         if (position == null || size == null || radius == null) {
           return null;
         }
@@ -737,74 +737,74 @@ var _RaymarchingSdfEvaluator = class _RaymarchingSdfEvaluator {
         return Math.hypot(Math.max(qx, 0), Math.max(qy, 0), Math.max(qz, 0)) - radius;
       }
       case "SdBarX": {
-        const position = this.af(node, pointInWorld);
-        const width = this.Ze(node, "width", 1);
+        const position = this.cf(node, pointInWorld);
+        const width = this.$e(node, "width", 1);
         if (position == null || width == null) {
           return null;
         }
         return Math.hypot(Math.max(Math.abs(position.y) - width, 0), Math.max(Math.abs(position.z) - width, 0));
       }
       case "SdBarY": {
-        const position = this.af(node, pointInWorld);
-        const width = this.Ze(node, "width", 1);
+        const position = this.cf(node, pointInWorld);
+        const width = this.$e(node, "width", 1);
         if (position == null || width == null) {
           return null;
         }
         return Math.hypot(Math.max(Math.abs(position.x) - width, 0), Math.max(Math.abs(position.z) - width, 0));
       }
       case "SdBarZ": {
-        const position = this.af(node, pointInWorld);
-        const width = this.Ze(node, "width", 1);
+        const position = this.cf(node, pointInWorld);
+        const width = this.$e(node, "width", 1);
         if (position == null || width == null) {
           return null;
         }
         return Math.hypot(Math.max(Math.abs(position.x) - width, 0), Math.max(Math.abs(position.y) - width, 0));
       }
       case "SdTubeX": {
-        const position = this.af(node, pointInWorld);
-        const width = this.Ze(node, "width", 1);
+        const position = this.cf(node, pointInWorld);
+        const width = this.$e(node, "width", 1);
         if (position == null || width == null) {
           return null;
         }
         return Math.hypot(position.y, position.z) - width;
       }
       case "SdTubeY": {
-        const position = this.af(node, pointInWorld);
-        const width = this.Ze(node, "width", 1);
+        const position = this.cf(node, pointInWorld);
+        const width = this.$e(node, "width", 1);
         if (position == null || width == null) {
           return null;
         }
         return Math.hypot(position.x, position.z) - width;
       }
       case "SdTubeZ": {
-        const position = this.af(node, pointInWorld);
-        const width = this.Ze(node, "width", 1);
+        const position = this.cf(node, pointInWorld);
+        const width = this.$e(node, "width", 1);
         if (position == null || width == null) {
           return null;
         }
         return Math.hypot(position.x, position.y) - width;
       }
       case "OpUnion": {
-        const lhsNode = this.Ye(node.id, "lhs");
-        const rhsNode = this.Ye(node.id, "rhs");
+        const lhsNode = this._e(node.id, "lhs");
+        const rhsNode = this._e(node.id, "rhs");
         if (lhsNode == null || rhsNode == null) {
           return null;
         }
-        const lhs = this.cf(lhsNode, pointInWorld);
-        const rhs = this.cf(rhsNode, pointInWorld);
+        const lhs = this.ef(lhsNode, pointInWorld);
+        const rhs = this.ef(rhsNode, pointInWorld);
         if (lhs == null || rhs == null) {
           return null;
         }
         return Math.min(lhs, rhs);
       }
       case "OpSubtraction": {
-        const baseNode = this.Ye(node.id, "base");
-        const subtractorNode = this.Ye(node.id, "subtractor");
+        const baseNode = this._e(node.id, "base");
+        const subtractorNode = this._e(node.id, "subtractor");
         if (baseNode == null || subtractorNode == null) {
           return null;
         }
-        const base = this.cf(baseNode, pointInWorld);
-        const subtractor = this.cf(subtractorNode, pointInWorld);
+        const base = this.ef(baseNode, pointInWorld);
+        const subtractor = this.ef(subtractorNode, pointInWorld);
         if (base == null || subtractor == null) {
           return null;
         }
@@ -812,17 +812,17 @@ var _RaymarchingSdfEvaluator = class _RaymarchingSdfEvaluator {
       }
       case "OpSmoothUnion":
       case "OpSmoothIntersection": {
-        const lhsNode = this.Ye(node.id, "lhs");
-        const rhsNode = this.Ye(node.id, "rhs");
+        const lhsNode = this._e(node.id, "lhs");
+        const rhsNode = this._e(node.id, "rhs");
         if (lhsNode == null || rhsNode == null) {
           return null;
         }
-        const lhs = this.cf(lhsNode, pointInWorld);
-        const rhs = this.cf(rhsNode, pointInWorld);
+        const lhs = this.ef(lhsNode, pointInWorld);
+        const rhs = this.ef(rhsNode, pointInWorld);
         if (lhs == null || rhs == null) {
           return null;
         }
-        const smoothness = this.Ze(node, "smoothness", 0.1);
+        const smoothness = this.$e(node, "smoothness", 0.1);
         if (smoothness == null) {
           return null;
         }
@@ -835,17 +835,17 @@ var _RaymarchingSdfEvaluator = class _RaymarchingSdfEvaluator {
         return rhs + (lhs - rhs) * h + k * h * (1 - h);
       }
       case "OpSmoothSubtraction": {
-        const baseNode = this.Ye(node.id, "base");
-        const subtractorNode = this.Ye(node.id, "subtractor");
+        const baseNode = this._e(node.id, "base");
+        const subtractorNode = this._e(node.id, "subtractor");
         if (baseNode == null || subtractorNode == null) {
           return null;
         }
-        const base = this.cf(baseNode, pointInWorld);
-        const subtractor = this.cf(subtractorNode, pointInWorld);
+        const base = this.ef(baseNode, pointInWorld);
+        const subtractor = this.ef(subtractorNode, pointInWorld);
         if (base == null || subtractor == null) {
           return null;
         }
-        const smoothness = this.Ze(node, "smoothness", 0.1);
+        const smoothness = this.$e(node, "smoothness", 0.1);
         if (smoothness == null) {
           return null;
         }
@@ -855,30 +855,30 @@ var _RaymarchingSdfEvaluator = class _RaymarchingSdfEvaluator {
       }
       case "OutUnion":
       case "OutDistance": {
-        const inputNode = (_a = this.Ye(node.id, "in1")) != null ? _a : this.Ye(node.id, "value");
-        return inputNode == null ? null : this.cf(inputNode, pointInWorld);
+        const inputNode = (_a = this._e(node.id, "in1")) != null ? _a : this._e(node.id, "value");
+        return inputNode == null ? null : this.ef(inputNode, pointInWorld);
       }
       default:
-        return this.zf(node);
+        return this.Bf(node);
     }
   }
-  bf(node) {
+  df(node) {
     var _a;
-    if (this.sf.has(node.id)) {
-      const cached = this.sf.get(node.id);
+    if (this.uf.has(node.id)) {
+      const cached = this.uf.get(node.id);
       return cached == null ? null : cached.clone();
     }
     let bounds = null;
     switch (node.name) {
       case "SdSphere": {
-        const radius = this.Ze(node, "radius", 1);
-        bounds = radius == null ? null : this.If(node, Math.abs(radius));
+        const radius = this.$e(node, "radius", 1);
+        bounds = radius == null ? null : this.Kf(node, Math.abs(radius));
         break;
       }
       case "SdBox": {
-        const size = this.$e(node, "size", ONE);
+        const size = this.bf(node, "size", ONE);
         if (size != null) {
-          bounds = this.mf(
+          bounds = this.of(
             node,
             Vector3.fromCopy3(Math.abs(size.x), Math.abs(size.y), Math.abs(size.z))
           );
@@ -886,22 +886,22 @@ var _RaymarchingSdfEvaluator = class _RaymarchingSdfEvaluator {
         break;
       }
       case "SdTorus": {
-        const radius = this.Ze(node, "radius", 1);
-        const tubeRadius = this.Ze(node, "tubeRadius", 0.25);
+        const radius = this.$e(node, "radius", 1);
+        const tubeRadius = this.$e(node, "tubeRadius", 0.25);
         if (radius != null && tubeRadius != null) {
           const outer = Math.abs(radius) + Math.abs(tubeRadius);
           const inner = Math.abs(tubeRadius);
-          bounds = this.mf(node, Vector3.fromCopy3(outer, inner, outer));
+          bounds = this.of(node, Vector3.fromCopy3(outer, inner, outer));
         }
         break;
       }
       case "SdCapsule": {
-        const pointA = this.$e(node, "pointA", DEFAULT_CAPSULE_POINT_A);
-        const pointB = this.$e(node, "pointB", DEFAULT_CAPSULE_POINT_B);
-        const radius = this.Ze(node, "radius", 0.5);
+        const pointA = this.bf(node, "pointA", DEFAULT_CAPSULE_POINT_A);
+        const pointB = this.bf(node, "pointB", DEFAULT_CAPSULE_POINT_B);
+        const radius = this.$e(node, "radius", 0.5);
         if (pointA != null && pointB != null && radius != null) {
           const r = Math.abs(radius);
-          bounds = this.mf(
+          bounds = this.of(
             node,
             Vector3.fromCopy3(
               Math.max(Math.abs(pointA.x), Math.abs(pointB.x)) + r,
@@ -913,11 +913,11 @@ var _RaymarchingSdfEvaluator = class _RaymarchingSdfEvaluator {
         break;
       }
       case "SdRoundBox": {
-        const size = this.$e(node, "size", ONE);
-        const radius = this.Ze(node, "radius", 0.25);
+        const size = this.bf(node, "size", ONE);
+        const radius = this.$e(node, "radius", 0.25);
         if (size != null && radius != null) {
           const r = Math.abs(radius);
-          bounds = this.mf(
+          bounds = this.of(
             node,
             Vector3.fromCopy3(Math.abs(size.x) + r, Math.abs(size.y) + r, Math.abs(size.z) + r)
           );
@@ -933,11 +933,11 @@ var _RaymarchingSdfEvaluator = class _RaymarchingSdfEvaluator {
         bounds = null;
         break;
       case "OpUnion": {
-        const lhsNode = this.Ye(node.id, "lhs");
-        const rhsNode = this.Ye(node.id, "rhs");
+        const lhsNode = this._e(node.id, "lhs");
+        const rhsNode = this._e(node.id, "rhs");
         if (lhsNode != null && rhsNode != null) {
-          const lhs = this.bf(lhsNode);
-          const rhs = this.bf(rhsNode);
+          const lhs = this.df(lhsNode);
+          const rhs = this.df(rhsNode);
           if (lhs != null && rhs != null) {
             bounds = lhs;
             bounds.mergeAABB(rhs);
@@ -946,17 +946,17 @@ var _RaymarchingSdfEvaluator = class _RaymarchingSdfEvaluator {
         break;
       }
       case "OpSubtraction": {
-        const baseNode = this.Ye(node.id, "base");
-        bounds = baseNode == null ? null : this.bf(baseNode);
+        const baseNode = this._e(node.id, "base");
+        bounds = baseNode == null ? null : this.df(baseNode);
         break;
       }
       case "OpSmoothUnion": {
-        const lhsNode = this.Ye(node.id, "lhs");
-        const rhsNode = this.Ye(node.id, "rhs");
-        const smoothness = this.Ze(node, "smoothness", 0.1);
+        const lhsNode = this._e(node.id, "lhs");
+        const rhsNode = this._e(node.id, "rhs");
+        const smoothness = this.$e(node, "smoothness", 0.1);
         if (lhsNode != null && rhsNode != null && smoothness != null) {
-          const lhs = this.bf(lhsNode);
-          const rhs = this.bf(rhsNode);
+          const lhs = this.df(lhsNode);
+          const rhs = this.df(rhsNode);
           if (lhs != null && rhs != null) {
             const merged = lhs.clone();
             merged.mergeAABB(rhs);
@@ -974,16 +974,16 @@ var _RaymarchingSdfEvaluator = class _RaymarchingSdfEvaluator {
         break;
       }
       case "OpSmoothSubtraction": {
-        const baseNode = this.Ye(node.id, "base");
-        bounds = baseNode == null ? null : this.bf(baseNode);
+        const baseNode = this._e(node.id, "base");
+        bounds = baseNode == null ? null : this.df(baseNode);
         break;
       }
       case "OpSmoothIntersection": {
-        const lhsNode = this.Ye(node.id, "lhs");
-        const rhsNode = this.Ye(node.id, "rhs");
+        const lhsNode = this._e(node.id, "lhs");
+        const rhsNode = this._e(node.id, "rhs");
         if (lhsNode != null && rhsNode != null) {
-          const lhs = this.bf(lhsNode);
-          const rhs = this.bf(rhsNode);
+          const lhs = this.df(lhsNode);
+          const rhs = this.df(rhsNode);
           if (lhs != null && rhs != null) {
             const minX = Math.max(lhs.minPoint.x, rhs.minPoint.x);
             const minY = Math.max(lhs.minPoint.y, rhs.minPoint.y);
@@ -1003,14 +1003,14 @@ var _RaymarchingSdfEvaluator = class _RaymarchingSdfEvaluator {
       }
       case "OutUnion":
       case "OutDistance": {
-        const inputNode = (_a = this.Ye(node.id, "in1")) != null ? _a : this.Ye(node.id, "value");
-        bounds = inputNode == null ? null : this.bf(inputNode);
+        const inputNode = (_a = this._e(node.id, "in1")) != null ? _a : this._e(node.id, "value");
+        bounds = inputNode == null ? null : this.df(inputNode);
         break;
       }
       default:
         bounds = null;
     }
-    this.sf.set(node.id, bounds == null ? null : bounds.clone());
+    this.uf.set(node.id, bounds == null ? null : bounds.clone());
     return bounds;
   }
   /**
@@ -1018,12 +1018,12 @@ var _RaymarchingSdfEvaluator = class _RaymarchingSdfEvaluator {
    * The transformed shape is an ellipsoid, whose extent along each world axis
    * is the radius times the length of the corresponding row of the linear part.
    */
-  If(node, radius) {
-    const positionNode = this.Ye(node.id, "position");
+  Kf(node, radius) {
+    const positionNode = this._e(node.id, "position");
     if (positionNode == null) {
       return null;
     }
-    const chain = this.gf(positionNode);
+    const chain = this.jf(positionNode);
     if (chain == null) {
       return null;
     }
@@ -1037,14 +1037,14 @@ var _RaymarchingSdfEvaluator = class _RaymarchingSdfEvaluator {
     const bounds = new AABB();
     bounds.addPosition(Vector3.fromCopy3(center.x - extentX, center.y - extentY, center.z - extentZ));
     bounds.addPosition(Vector3.fromCopy3(center.x + extentX, center.y + extentY, center.z + extentZ));
-    return this.Bf(node, bounds);
+    return this.Df(node, bounds);
   }
-  mf(node, halfExtents) {
-    const positionNode = this.Ye(node.id, "position");
+  of(node, halfExtents) {
+    const positionNode = this._e(node.id, "position");
     if (positionNode == null) {
       return null;
     }
-    const chain = this.gf(positionNode);
+    const chain = this.jf(positionNode);
     if (chain == null) {
       return null;
     }
@@ -1056,13 +1056,13 @@ var _RaymarchingSdfEvaluator = class _RaymarchingSdfEvaluator {
     if (worldBounds.isVanilla()) {
       return null;
     }
-    return this.Bf(node, worldBounds);
+    return this.Df(node, worldBounds);
   }
   /**
    * Returns true when a position chain contains a non-linear domain node
    * (TwistX/Y/Z or BendXY/XZ/YZ/YX/ZX/ZY), which cannot be represented by a matrix.
    */
-  xf(node) {
+  zf(node) {
     const visited = /* @__PURE__ */ new Set();
     const stack = [node];
     while (stack.length > 0) {
@@ -1074,7 +1074,7 @@ var _RaymarchingSdfEvaluator = class _RaymarchingSdfEvaluator {
       if (current.name in NON_LINEAR_ROTATED_AXES) {
         return true;
       }
-      const parent = this.Ye(current.id, "position");
+      const parent = this._e(current.id, "position");
       if (parent != null) {
         stack.push(parent);
       }
@@ -1087,9 +1087,9 @@ var _RaymarchingSdfEvaluator = class _RaymarchingSdfEvaluator {
    * are widened to the radius around the rotation axis (a conservative bound for
    * any angle).
    */
-  Bf(node, bounds) {
-    const positionNode = this.Ye(node.id, "position");
-    if (positionNode == null || !this.xf(positionNode)) {
+  Df(node, bounds) {
+    const positionNode = this._e(node.id, "position");
+    if (positionNode == null || !this.zf(positionNode)) {
       return bounds;
     }
     const rotatedAxes = /* @__PURE__ */ new Set();
@@ -1105,7 +1105,7 @@ var _RaymarchingSdfEvaluator = class _RaymarchingSdfEvaluator {
       if (axes != null) {
         rotatedAxes.add(axes);
       }
-      const parent = this.Ye(current.id, "position");
+      const parent = this._e(current.id, "position");
       if (parent != null) {
         stack.push(parent);
       }
@@ -1149,7 +1149,7 @@ var _RaymarchingSdfEvaluator = class _RaymarchingSdfEvaluator {
    * A graph without this node is authored in world space and does not follow
    * the component entity transform.
    */
-  Cf(node) {
+  Ef(node) {
     const visited = /* @__PURE__ */ new Set();
     let current = node;
     while (current != null && !visited.has(current.id)) {
@@ -1157,7 +1157,7 @@ var _RaymarchingSdfEvaluator = class _RaymarchingSdfEvaluator {
         return true;
       }
       visited.add(current.id);
-      current = this.Ye(current.id, "position");
+      current = this._e(current.id, "position");
     }
     return false;
   }
@@ -1166,9 +1166,9 @@ var _RaymarchingSdfEvaluator = class _RaymarchingSdfEvaluator {
    * `SdApplyTransform` and `SdApplyWorldMatrix` store the inverse transform in the
    * position chain, so the forward transform is the composition `parent * transform`.
    */
-  gf(node) {
-    if (this.tf.has(node.id)) {
-      return this.tf.get(node.id);
+  jf(node) {
+    if (this.vf.has(node.id)) {
+      return this.vf.get(node.id);
     }
     let chain = null;
     switch (node.name) {
@@ -1176,19 +1176,19 @@ var _RaymarchingSdfEvaluator = class _RaymarchingSdfEvaluator {
         chain = Matrix44.fromCopyMatrix44(IDENTITY_MATRIX);
         break;
       case "SdApplyTransform": {
-        const parent = this.Ye(node.id, "position");
-        const parentChain = parent == null ? null : this.gf(parent);
-        const transform = this.Af(node);
+        const parent = this._e(node.id, "position");
+        const parentChain = parent == null ? null : this.jf(parent);
+        const transform = this.Cf(node);
         if (parentChain != null && transform != null) {
           chain = Matrix44.multiply(parentChain, transform);
         }
         break;
       }
       case "SdApplyWorldMatrix": {
-        const parent = this.Ye(node.id, "position");
-        const parentChain = parent == null ? null : this.gf(parent);
+        const parent = this._e(node.id, "position");
+        const parentChain = parent == null ? null : this.jf(parent);
         if (parentChain != null) {
-          chain = Matrix44.multiply(parentChain, this.kf);
+          chain = Matrix44.multiply(parentChain, this.mf);
         }
         break;
       }
@@ -1201,14 +1201,14 @@ var _RaymarchingSdfEvaluator = class _RaymarchingSdfEvaluator {
       case "BendYX":
       case "BendZX":
       case "BendZY": {
-        const parent = this.Ye(node.id, "position");
-        chain = parent == null ? Matrix44.fromCopyMatrix44(IDENTITY_MATRIX) : this.gf(parent);
+        const parent = this._e(node.id, "position");
+        chain = parent == null ? Matrix44.fromCopyMatrix44(IDENTITY_MATRIX) : this.jf(parent);
         break;
       }
       default:
         chain = null;
     }
-    this.tf.set(node.id, chain);
+    this.vf.set(node.id, chain);
     return chain;
   }
   /**
@@ -1253,7 +1253,7 @@ var _RaymarchingSdfEvaluator = class _RaymarchingSdfEvaluator {
  * set is followed by the shared shader when it links `SdApplyTransform` scale
  * globals to a terminal.
  */
-_RaymarchingSdfEvaluator.Ef = /* @__PURE__ */ new Set([
+_RaymarchingSdfEvaluator.Gf = /* @__PURE__ */ new Set([
   "position",
   "lhs",
   "rhs",

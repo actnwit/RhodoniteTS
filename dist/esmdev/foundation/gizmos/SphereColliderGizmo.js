@@ -16,55 +16,55 @@ var _SphereColliderGizmo = class _SphereColliderGizmo extends Gizmo {
    */
   constructor(engine, sphereCollider) {
     super(engine, sphereCollider.baseSceneGraph.entity);
-    this.xo = sphereCollider;
+    this.Bo = sphereCollider;
   }
   get isSetup() {
-    return Is.exist(this.rm);
+    return Is.exist(this.um);
   }
   _setup() {
-    if (this.tm()) {
+    if (this.wm()) {
       return;
     }
-    const targetSceneGraph = this.sm.getSceneGraph();
+    const targetSceneGraph = this.vm.getSceneGraph();
     if (!targetSceneGraph) {
       return;
     }
-    this.rm = createGroupEntity(this.c);
-    this.rm.tryToSetUniqueName(`SphereColliderGizmo_of_${this.sm.uniqueName}`, true);
-    this.rm.getSceneGraph().toMakeWorldMatrixTheSameAsLocalMatrix = true;
-    targetSceneGraph._addGizmoChild(this.rm.getSceneGraph());
-    const sharedMesh = _SphereColliderGizmo.Lm(this.c);
+    this.um = createGroupEntity(this.c);
+    this.um.tryToSetUniqueName(`SphereColliderGizmo_of_${this.vm.uniqueName}`, true);
+    this.um.getSceneGraph().toMakeWorldMatrixTheSameAsLocalMatrix = true;
+    targetSceneGraph._addGizmoChild(this.um.getSceneGraph());
+    const sharedMesh = _SphereColliderGizmo.Om(this.c);
     const sphereEntity = createMeshEntity(this.c);
-    sphereEntity.tryToSetUniqueName(`SphereColliderGizmo_sphere_${this.sm.uniqueName}`, true);
+    sphereEntity.tryToSetUniqueName(`SphereColliderGizmo_sphere_${this.vm.uniqueName}`, true);
     sphereEntity.getSceneGraph().toMakeWorldMatrixTheSameAsLocalMatrix = true;
     const meshComponent = sphereEntity.getMesh();
     meshComponent.setMesh(sharedMesh);
     sphereEntity.tryToSetTag({ tag: "Gizmo", value: "SphereCollider" });
-    this.rm.getSceneGraph().addChild(sphereEntity.getSceneGraph());
-    this.wo = sphereEntity;
+    this.um.getSceneGraph().addChild(sphereEntity.getSceneGraph());
+    this.Ao = sphereEntity;
     this.setGizmoTag();
-    this.rm.tryToSetTag({ tag: "Gizmo", value: "SphereCollider" });
+    this.um.tryToSetTag({ tag: "Gizmo", value: "SphereCollider" });
     this._update();
   }
   _update() {
-    if (!Is.exist(this.rm) || !Is.exist(this.wo)) {
+    if (!Is.exist(this.um) || !Is.exist(this.Ao)) {
       return;
     }
-    this.wo.position = this.xo.worldPosition;
-    const radius = this.xo.radius;
-    this.wo.localScale = Vector3.fromCopy3(radius, radius, radius);
+    this.Ao.position = this.Bo.worldPosition;
+    const radius = this.Bo.radius;
+    this.Ao.localScale = Vector3.fromCopy3(radius, radius, radius);
   }
   _destroy() {
-    this.um();
-    this.wo = void 0;
+    this.xm();
+    this.Ao = void 0;
   }
   /**
    * Gets existing shared mesh for the engine or creates a new one.
    * This enables instanced rendering by sharing the same mesh across all SphereColliderGizmo instances.
    */
-  static Lm(engine) {
+  static Om(engine) {
     const engineUID = engine.objectUID;
-    let sharedMesh = _SphereColliderGizmo.Dm.get(engineUID);
+    let sharedMesh = _SphereColliderGizmo.Gm.get(engineUID);
     if (!sharedMesh) {
       const material = createPbrUberMaterial(engine, {
         isLighting: false,
@@ -84,7 +84,7 @@ var _SphereColliderGizmo = class _SphereColliderGizmo extends Gizmo {
       });
       sharedMesh.addPrimitive(primitive);
       sharedMesh._calcBaryCentricCoord();
-      _SphereColliderGizmo.Dm.set(engineUID, sharedMesh);
+      _SphereColliderGizmo.Gm.set(engineUID, sharedMesh);
     }
     return sharedMesh;
   }
@@ -93,11 +93,11 @@ var _SphereColliderGizmo = class _SphereColliderGizmo extends Gizmo {
    * @returns The sphere collider instance
    */
   get sphereCollider() {
-    return this.xo;
+    return this.Bo;
   }
 };
 /** Shared mesh per Engine for instanced rendering */
-_SphereColliderGizmo.Dm = /* @__PURE__ */ new Map();
+_SphereColliderGizmo.Gm = /* @__PURE__ */ new Map();
 var SphereColliderGizmo = _SphereColliderGizmo;
 export {
   SphereColliderGizmo

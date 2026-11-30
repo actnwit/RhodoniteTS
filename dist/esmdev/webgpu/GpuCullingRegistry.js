@@ -6,68 +6,68 @@ var GpuCullingRegistry = class {
    * @param capacities - The initial capacities of the tables
    */
   constructor(capacities) {
-    this.GG = 0;
-    this.HG = 0;
-    this.xG = [];
-    this.EG = 0;
-    this.yG = [];
-    this.FG = 0;
-    this.zG = /* @__PURE__ */ new Map();
-    /** The groups of the bundle being recorded, by key object (the mesh) and view. */
-    this.AG = /* @__PURE__ */ new Map();
-    this.wG = [];
-    this.JG = false;
-    /** The demand of the failed allocations since the last reset. */
-    this.KG = { instances: 0, groups: 0, draws: 0, chunks: 0 };
+    this.KG = 0;
+    this.LG = 0;
+    this.BG = [];
     this.IG = 0;
-    this.Hu = 0;
-    this.BG = { ...capacities };
-    this.CG = new RangeAllocator(capacities.instances);
-    this.DG = new RangeAllocator(capacities.chunks);
+    this.CG = [];
+    this.JG = 0;
+    this.DG = /* @__PURE__ */ new Map();
+    /** The groups of the bundle being recorded, by key object (the mesh) and view. */
+    this.EG = /* @__PURE__ */ new Map();
+    this.AG = [];
+    this.NG = false;
+    /** The demand of the failed allocations since the last reset. */
+    this.OG = { instances: 0, groups: 0, draws: 0, chunks: 0 };
+    this.MG = 0;
+    this.Lu = 0;
+    this.FG = { ...capacities };
+    this.GG = new RangeAllocator(capacities.instances);
+    this.HG = new RangeAllocator(capacities.chunks);
   }
   /** The capacities of the tables. */
   get capacities() {
-    return this.BG;
+    return this.FG;
   }
   /** One past the highest group slot that was ever allocated since the last reset (the dispatch size). */
   get groupHighWater() {
-    return this.EG;
+    return this.IG;
   }
   /** One past the highest chunk slot that was ever allocated since the last reset (the dispatch size). */
   get chunkHighWater() {
-    return this.GG;
+    return this.KG;
   }
   /** One past the highest draw slot that was ever allocated since the last reset (the dispatch size). */
   get drawHighWater() {
-    return this.FG;
+    return this.JG;
   }
   /** The number of the live (not released) groups. */
   get liveGroupCount() {
-    return this.EG - this.xG.length;
+    return this.IG - this.BG.length;
   }
   /** Incremented whenever an allocation is made or released, so that the GPU tables are known to be stale. */
   get version() {
-    return this.Hu;
+    return this.Lu;
   }
   /** Whether an allocation failed because a table was full since the last reset. */
   get isOverflowed() {
-    return this.JG;
+    return this.NG;
   }
   /** Whether a bundle is being recorded. */
   get isRecording() {
-    return this.vG !== void 0;
+    return this.zG !== void 0;
   }
   /**
    * The capacities needed by the allocations that are not released yet plus the failed allocations.
    * Call it after `releaseRetired` to size the tables for a re-recording of the live bundles.
    */
   get requiredCapacities() {
-    const failed = this.KG;
+    const failed = this.OG;
     return {
-      instances: this.IG + failed.instances,
+      instances: this.MG + failed.instances,
       groups: this.liveGroupCount + failed.groups,
-      draws: this.FG - this.yG.length + failed.draws,
-      chunks: this.HG + failed.chunks
+      draws: this.JG - this.CG.length + failed.draws,
+      chunks: this.LG + failed.chunks
     };
   }
   /**
@@ -75,11 +75,11 @@ var GpuCullingRegistry = class {
    * A recording that was not finished is retired first.
    */
   beginRecording() {
-    if (this.vG !== void 0) {
-      this.wG.push(this.vG);
+    if (this.zG !== void 0) {
+      this.AG.push(this.zG);
     }
-    this.vG = { groups: [], draws: [] };
-    this.AG.clear();
+    this.zG = { groups: [], draws: [] };
+    this.EG.clear();
   }
   /**
    * Gets the group of `key` (the mesh) and `viewIndex` in the bundle being recorded, or allocates it.
@@ -89,41 +89,41 @@ var GpuCullingRegistry = class {
    * @returns The group, or undefined when no bundle is being recorded or a table is full
    */
   getOrAllocateGroup(key, viewIndex, instanceCount) {
-    const recording = this.vG;
+    const recording = this.zG;
     if (recording === void 0 || instanceCount <= 0) {
       return void 0;
     }
-    let groupsOfKey = this.AG.get(key);
+    let groupsOfKey = this.EG.get(key);
     const existing = groupsOfKey == null ? void 0 : groupsOfKey.get(viewIndex);
     if (existing !== void 0 && existing.instanceCount === instanceCount) {
       return existing;
     }
     const chunkCount = Math.ceil(instanceCount / GpuCullingChunkSize);
-    const rangeBase = this.CG.allocate(instanceCount, 1);
-    const chunkBase = this.DG.allocate(chunkCount, 1);
-    const hasGroupSlot = this.xG.length > 0 || this.EG < this.BG.groups;
+    const rangeBase = this.GG.allocate(instanceCount, 1);
+    const chunkBase = this.HG.allocate(chunkCount, 1);
+    const hasGroupSlot = this.BG.length > 0 || this.IG < this.FG.groups;
     if (rangeBase < 0 || chunkBase < 0 || !hasGroupSlot) {
       if (rangeBase >= 0) {
-        this.CG.release(rangeBase, instanceCount);
+        this.GG.release(rangeBase, instanceCount);
       }
       if (chunkBase >= 0) {
-        this.DG.release(chunkBase, chunkCount);
+        this.HG.release(chunkBase, chunkCount);
       }
-      this.LG(instanceCount, 1, 0, chunkCount);
+      this.PG(instanceCount, 1, 0, chunkCount);
       return void 0;
     }
-    const index = this.xG.length > 0 ? this.xG.pop() : this.EG++;
+    const index = this.BG.length > 0 ? this.BG.pop() : this.IG++;
     const group = { index, rangeBase, instanceCount, viewIndex, chunkBase, chunkCount };
-    this.IG += instanceCount;
-    this.HG += chunkCount;
-    this.GG = Math.max(this.GG, chunkBase + chunkCount);
+    this.MG += instanceCount;
+    this.LG += chunkCount;
+    this.KG = Math.max(this.KG, chunkBase + chunkCount);
     recording.groups.push(group);
     if (groupsOfKey === void 0) {
       groupsOfKey = /* @__PURE__ */ new Map();
-      this.AG.set(key, groupsOfKey);
+      this.EG.set(key, groupsOfKey);
     }
     groupsOfKey.set(viewIndex, group);
-    this.Hu++;
+    this.Lu++;
     return group;
   }
   /**
@@ -131,17 +131,17 @@ var GpuCullingRegistry = class {
    * @returns The draw slot, or -1 when no bundle is being recorded or the draw table is full
    */
   allocateDraw() {
-    const recording = this.vG;
+    const recording = this.zG;
     if (recording === void 0) {
       return -1;
     }
-    if (this.yG.length === 0 && this.FG >= this.BG.draws) {
-      this.LG(0, 0, 1, 0);
+    if (this.CG.length === 0 && this.JG >= this.FG.draws) {
+      this.PG(0, 0, 1, 0);
       return -1;
     }
-    const slot = this.yG.length > 0 ? this.yG.pop() : this.FG++;
+    const slot = this.CG.length > 0 ? this.CG.pop() : this.JG++;
     recording.draws.push(slot);
-    this.Hu++;
+    this.Lu++;
     return slot;
   }
   /**
@@ -151,29 +151,29 @@ var GpuCullingRegistry = class {
    *   is executed in the current frame only.
    */
   finishRecording(bundleKey) {
-    const recording = this.vG;
+    const recording = this.zG;
     if (recording === void 0) {
       return;
     }
-    this.vG = void 0;
-    this.AG.clear();
+    this.zG = void 0;
+    this.EG.clear();
     if (bundleKey === void 0) {
-      this.wG.push(recording);
+      this.AG.push(recording);
       return;
     }
     this.retireBundle(bundleKey);
     if (recording.groups.length > 0 || recording.draws.length > 0) {
-      this.zG.set(bundleKey, recording);
+      this.DG.set(bundleKey, recording);
     }
   }
   /**
    * Retires the recording in progress (the bundle encoder was dropped without being finished).
    */
   abortRecording() {
-    if (this.vG !== void 0) {
-      this.wG.push(this.vG);
-      this.vG = void 0;
-      this.AG.clear();
+    if (this.zG !== void 0) {
+      this.AG.push(this.zG);
+      this.zG = void 0;
+      this.EG.clear();
     }
   }
   /**
@@ -181,20 +181,20 @@ var GpuCullingRegistry = class {
    * @param bundleKey - The key of the bundle
    */
   retireBundle(bundleKey) {
-    const allocations = this.zG.get(bundleKey);
+    const allocations = this.DG.get(bundleKey);
     if (allocations !== void 0) {
-      this.zG.delete(bundleKey);
-      this.wG.push(allocations);
+      this.DG.delete(bundleKey);
+      this.AG.push(allocations);
     }
   }
   /**
    * Retires the allocations of all the cached bundles (the bundle cache was cleared).
    */
   retireAllBundles() {
-    for (const allocations of this.zG.values()) {
-      this.wG.push(allocations);
+    for (const allocations of this.DG.values()) {
+      this.AG.push(allocations);
     }
-    this.zG.clear();
+    this.DG.clear();
   }
   /**
    * Releases the retired allocations. Call it after the commands of the frame were submitted: the retired bundles
@@ -202,27 +202,27 @@ var GpuCullingRegistry = class {
    * @returns The released groups and draws (to clear their GPU table entries), or undefined when nothing was released
    */
   releaseRetired() {
-    const retired = this.wG;
+    const retired = this.AG;
     if (retired.length === 0) {
       return void 0;
     }
     const released = { groups: [], draws: [] };
     for (const allocations of retired) {
       for (const group of allocations.groups) {
-        this.CG.release(group.rangeBase, group.instanceCount);
-        this.IG -= group.instanceCount;
-        this.DG.release(group.chunkBase, group.chunkCount);
-        this.HG -= group.chunkCount;
-        this.xG.push(group.index);
+        this.GG.release(group.rangeBase, group.instanceCount);
+        this.MG -= group.instanceCount;
+        this.HG.release(group.chunkBase, group.chunkCount);
+        this.LG -= group.chunkCount;
+        this.BG.push(group.index);
         released.groups.push(group);
       }
       for (const draw of allocations.draws) {
-        this.yG.push(draw);
+        this.CG.push(draw);
         released.draws.push(draw);
       }
     }
     retired.length = 0;
-    this.Hu++;
+    this.Lu++;
     return released;
   }
   /**
@@ -231,27 +231,27 @@ var GpuCullingRegistry = class {
    * @param capacities - The new capacities
    */
   reset(capacities) {
-    this.BG = { ...capacities };
-    this.CG = new RangeAllocator(capacities.instances);
-    this.DG = new RangeAllocator(capacities.chunks);
-    this.GG = 0;
-    this.HG = 0;
-    this.xG.length = 0;
-    this.EG = 0;
-    this.yG.length = 0;
-    this.FG = 0;
-    this.zG.clear();
-    this.vG = void 0;
-    this.AG.clear();
-    this.wG.length = 0;
-    this.JG = false;
-    this.KG = { instances: 0, groups: 0, draws: 0, chunks: 0 };
+    this.FG = { ...capacities };
+    this.GG = new RangeAllocator(capacities.instances);
+    this.HG = new RangeAllocator(capacities.chunks);
+    this.KG = 0;
+    this.LG = 0;
+    this.BG.length = 0;
     this.IG = 0;
-    this.Hu++;
+    this.CG.length = 0;
+    this.JG = 0;
+    this.DG.clear();
+    this.zG = void 0;
+    this.EG.clear();
+    this.AG.length = 0;
+    this.NG = false;
+    this.OG = { instances: 0, groups: 0, draws: 0, chunks: 0 };
+    this.MG = 0;
+    this.Lu++;
   }
-  LG(instances, groups, draws, chunks) {
-    this.JG = true;
-    const failed = this.KG;
+  PG(instances, groups, draws, chunks) {
+    this.NG = true;
+    const failed = this.OG;
     failed.instances += instances;
     failed.groups += groups;
     failed.draws += draws;

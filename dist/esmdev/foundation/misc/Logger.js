@@ -16,7 +16,7 @@ var Log = class {
 };
 var _Logger = class _Logger {
   constructor() {
-    this.dv = [];
+    this.hv = [];
     /** The minimum log level that will be output. Messages below this level are ignored. */
     this.logLevel = 2 /* Warn */;
     /** Whether to format log messages with timestamps and log level prefixes. */
@@ -32,7 +32,7 @@ var _Logger = class _Logger {
    * @returns The formatted log message
    * @private
    */
-  cv(message, logLevel) {
+  gv(message, logLevel) {
     if (!this.isAccumulateLog && !this.isRichLog) {
       return message;
     }
@@ -41,15 +41,15 @@ var _Logger = class _Logger {
     log.timestamp = Date.now();
     log.logLevel = logLevel;
     if (this.isAccumulateLog) {
-      this.dv.push(log);
+      this.hv.push(log);
     }
-    return this.ev(log);
+    return this.iv(log);
   }
   /**
    * Clears all accumulated log messages from memory.
    */
   clearAccumulatedLog() {
-    this.dv = [];
+    this.hv = [];
   }
   /**
    * Formats a log entry with timestamp and log level information if rich logging is enabled.
@@ -58,7 +58,7 @@ var _Logger = class _Logger {
    * @returns The formatted log message string
    * @private
    */
-  ev(log) {
+  iv(log) {
     if (!this.isRichLog) {
       return log.message;
     }
@@ -71,7 +71,7 @@ var _Logger = class _Logger {
       second: "2-digit"
     });
     const dateTime = yyyymmdd.format(log.timestamp);
-    const finalMessage = `Rn[${this.fv(log.logLevel)}][${dateTime}]: ${log.message}`;
+    const finalMessage = `Rn[${this.jv(log.logLevel)}][${dateTime}]: ${log.message}`;
     return finalMessage;
   }
   /**
@@ -81,7 +81,7 @@ var _Logger = class _Logger {
    * @returns The string name of the log level
    * @private
    */
-  fv(logLevel) {
+  jv(logLevel) {
     return LogLevel[logLevel];
   }
   /**
@@ -98,7 +98,7 @@ var _Logger = class _Logger {
    */
   error(message) {
     if (this.logLevel <= 3 /* Error */) {
-      const formattedMessage = this.cv(message, 3 /* Error */);
+      const formattedMessage = this.gv(message, 3 /* Error */);
       console.error(formattedMessage);
       return formattedMessage;
     }
@@ -118,7 +118,7 @@ var _Logger = class _Logger {
    */
   warn(message) {
     if (this.logLevel <= 2 /* Warn */) {
-      const formattedMessage = this.cv(message, 2 /* Warn */);
+      const formattedMessage = this.gv(message, 2 /* Warn */);
       console.warn(formattedMessage);
       return formattedMessage;
     }
@@ -138,7 +138,7 @@ var _Logger = class _Logger {
    */
   info(message) {
     if (this.logLevel <= 1 /* Info */) {
-      const formattedMessage = this.cv(message, 1 /* Info */);
+      const formattedMessage = this.gv(message, 1 /* Info */);
       console.info(formattedMessage);
       return formattedMessage;
     }
@@ -158,7 +158,7 @@ var _Logger = class _Logger {
    */
   debug(message) {
     if (this.logLevel <= 0 /* Debug */) {
-      const formattedMessage = this.cv(message, 0 /* Debug */);
+      const formattedMessage = this.gv(message, 0 /* Debug */);
       console.debug(formattedMessage);
       return formattedMessage;
     }
@@ -179,7 +179,7 @@ var _Logger = class _Logger {
    */
   assert(condition, message) {
     if (this.logLevel <= 4 /* Assert */) {
-      const formattedMessage = this.cv(message, 4 /* Assert */);
+      const formattedMessage = this.gv(message, 4 /* Assert */);
       console.assert(condition, formattedMessage);
       return formattedMessage;
     }
@@ -202,7 +202,7 @@ var _Logger = class _Logger {
    * ```
    */
   getAccumulatedLog() {
-    return this.dv.map((log) => this.ev(log));
+    return this.hv.map((log) => this.iv(log));
   }
 };
 /** The default global Logger instance for code that doesn't have access to an Engine. */

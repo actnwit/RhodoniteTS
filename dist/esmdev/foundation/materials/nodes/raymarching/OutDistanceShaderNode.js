@@ -13,13 +13,13 @@ var OutDistanceShaderNode = class extends AbstractShaderNode {
    */
   constructor() {
     super("outDistance", {});
-    this.Dt = [];
-    this.Et = [];
-    this.cs += `_${this.gs}`;
-    this.bs = new OutDistanceShader(this.cs);
+    this.Ht = [];
+    this.It = [];
+    this.gs += `_${this.ks}`;
+    this.fs = new OutDistanceShader(this.gs);
     this.setShaderStage("Fragment");
-    this.as.push(new Socket("value", CompositionType.Scalar, ComponentType.Float, Scalar.fromCopyNumber(0)));
-    this.as.push(new Socket("objectId", CompositionType.Scalar, ComponentType.Float, Scalar.fromCopyNumber(0)));
+    this.es.push(new Socket("value", CompositionType.Scalar, ComponentType.Float, Scalar.fromCopyNumber(0)));
+    this.es.push(new Socket("objectId", CompositionType.Scalar, ComponentType.Float, Scalar.fromCopyNumber(0)));
   }
   /**
    * Sets the per-component world matrix uniforms used to convert the local-space
@@ -27,8 +27,8 @@ var OutDistanceShaderNode = class extends AbstractShaderNode {
    * @param uniformNames - Uniform names of the component's world matrices
    */
   setDistanceCorrectionUniformNames(uniformNames) {
-    this.Dt = [...uniformNames];
-    this.Ft();
+    this.Ht = [...uniformNames];
+    this.Jt();
   }
   /**
    * Sets the per-`SdApplyTransform` scale globals of the transform nodes in this
@@ -36,14 +36,14 @@ var OutDistanceShaderNode = class extends AbstractShaderNode {
    * @param globalNames - Global names written by the reachable transform nodes
    */
   setDistanceScaleGlobalNames(globalNames) {
-    this.Et = [...globalNames];
-    this.Ft();
+    this.It = [...globalNames];
+    this.Jt();
   }
-  Ft() {
-    this.bs = new OutDistanceShader(
-      this.cs,
-      this.Dt,
-      this.Et
+  Jt() {
+    this.fs = new OutDistanceShader(
+      this.gs,
+      this.Ht,
+      this.It
     );
   }
   /**
@@ -53,7 +53,7 @@ var OutDistanceShaderNode = class extends AbstractShaderNode {
    * @returns The input socket that accepts Vec4 color values
    */
   getSocketInput() {
-    return this.as[0];
+    return this.es[0];
   }
 };
 export {

@@ -9,10 +9,10 @@ var VrmRotationConstraint = class {
    * @param dstEntity - The destination entity that will be rotated to match the source
    */
   constructor(srcEntity, weight, dstEntity) {
-    this.Xg = srcEntity;
-    this.zi = weight;
-    this.xi = dstEntity;
-    this.xi.getTransform()._backupTransformAsRest();
+    this.Zg = srcEntity;
+    this.Bi = weight;
+    this.zi = dstEntity;
+    this.zi.getTransform()._backupTransformAsRest();
   }
   /**
    * Updates the constraint by applying the rotation from the source entity to the destination entity.
@@ -23,15 +23,15 @@ var VrmRotationConstraint = class {
    */
   update() {
     const srcDeltaQuat = Quaternion.multiply(
-      Quaternion.invert(this.Xg.localRotationRestInner),
-      this.Xg.localRotationInner
+      Quaternion.invert(this.Zg.localRotationRestInner),
+      this.Zg.localRotationInner
     );
     const targetQuat = Quaternion.lerp(
-      this.xi.localRotationRestInner,
-      Quaternion.multiply(this.xi.localRotationRestInner, srcDeltaQuat),
-      this.zi
+      this.zi.localRotationRestInner,
+      Quaternion.multiply(this.zi.localRotationRestInner, srcDeltaQuat),
+      this.Bi
     );
-    this.xi.localRotation = targetQuat;
+    this.zi.localRotation = targetQuat;
   }
 };
 export {

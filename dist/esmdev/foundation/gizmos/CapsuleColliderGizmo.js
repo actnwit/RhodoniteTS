@@ -15,25 +15,25 @@ var _CapsuleColliderGizmo = class _CapsuleColliderGizmo extends Gizmo {
    */
   constructor(engine, capsuleCollider) {
     super(engine, capsuleCollider.baseSceneGraph.entity);
-    this.vm = capsuleCollider;
+    this.ym = capsuleCollider;
   }
   get isSetup() {
-    return Is.exist(this.rm);
+    return Is.exist(this.um);
   }
   _setup() {
-    if (this.tm()) {
+    if (this.wm()) {
       return;
     }
-    const targetSceneGraph = this.sm.getSceneGraph();
+    const targetSceneGraph = this.vm.getSceneGraph();
     if (!targetSceneGraph) {
       return;
     }
-    this.rm = createGroupEntity(this.c);
-    this.rm.tryToSetUniqueName(`CapsuleColliderGizmo_of_${this.sm.uniqueName}`, true);
-    this.rm.getSceneGraph().toMakeWorldMatrixTheSameAsLocalMatrix = true;
-    targetSceneGraph._addGizmoChild(this.rm.getSceneGraph());
-    const headPos = this.vm.position;
-    const tailPos = this.vm.tail;
+    this.um = createGroupEntity(this.c);
+    this.um.tryToSetUniqueName(`CapsuleColliderGizmo_of_${this.vm.uniqueName}`, true);
+    this.um.getSceneGraph().toMakeWorldMatrixTheSameAsLocalMatrix = true;
+    targetSceneGraph._addGizmoChild(this.um.getSceneGraph());
+    const headPos = this.ym.position;
+    const tailPos = this.ym.tail;
     const height = Vector3.subtract(tailPos, headPos).length();
     const material = createPbrUberMaterial(this.c, {
       isLighting: false,
@@ -45,7 +45,7 @@ var _CapsuleColliderGizmo = class _CapsuleColliderGizmo extends Gizmo {
     material.setParameter("wireframe", Vector3.fromCopy3(1, 0, 1));
     material.setParameter("baseColorFactor", Vector4.fromCopy4(0, 1, 0, 1));
     const capsuleEntity = MeshHelper.createCapsule(this.c, {
-      radius: this.vm.radius,
+      radius: this.ym.radius,
       height,
       widthSegments: 16,
       heightSegments: 8,
@@ -54,19 +54,19 @@ var _CapsuleColliderGizmo = class _CapsuleColliderGizmo extends Gizmo {
     const meshComponent = capsuleEntity.getMesh();
     meshComponent.calcBaryCentricCoord();
     capsuleEntity.tryToSetTag({ tag: "Gizmo", value: "CapsuleCollider" });
-    this.rm.getSceneGraph().addChild(capsuleEntity.getSceneGraph());
-    this.wm = capsuleEntity;
+    this.um.getSceneGraph().addChild(capsuleEntity.getSceneGraph());
+    this.zm = capsuleEntity;
     this.setGizmoTag();
-    this.rm.tryToSetTag({ tag: "Gizmo", value: "CapsuleCollider" });
+    this.um.tryToSetTag({ tag: "Gizmo", value: "CapsuleCollider" });
     this._update();
   }
   _update() {
-    if (!Is.exist(this.rm) || !Is.exist(this.wm)) {
+    if (!Is.exist(this.um) || !Is.exist(this.zm)) {
       return;
     }
-    const worldMatrix = this.vm.baseSceneGraph.matrixInner;
-    const headPos = this.vm.position;
-    const tailPos = this.vm.tail;
+    const worldMatrix = this.ym.baseSceneGraph.matrixInner;
+    const headPos = this.ym.position;
+    const tailPos = this.ym.tail;
     const worldHead = _CapsuleColliderGizmo.ta;
     const worldTail = _CapsuleColliderGizmo.ua;
     worldMatrix.multiplyVector3To(headPos, worldHead);
@@ -74,7 +74,7 @@ var _CapsuleColliderGizmo = class _CapsuleColliderGizmo extends Gizmo {
     const centerX = (worldHead.x + worldTail.x) / 2;
     const centerY = (worldHead.y + worldTail.y) / 2;
     const centerZ = (worldHead.z + worldTail.z) / 2;
-    this.wm.localPosition = Vector3.fromCopy3(centerX, centerY, centerZ);
+    this.zm.localPosition = Vector3.fromCopy3(centerX, centerY, centerZ);
     const direction = Vector3.subtract(worldTail, worldHead);
     const length = direction.length();
     if (length > 1e-4) {
@@ -99,19 +99,19 @@ var _CapsuleColliderGizmo = class _CapsuleColliderGizmo extends Gizmo {
           Math.cos(halfAngle)
         );
       }
-      this.wm.localRotation = rotationQuat;
+      this.zm.localRotation = rotationQuat;
     }
   }
   _destroy() {
-    this.um();
-    this.wm = void 0;
+    this.xm();
+    this.zm = void 0;
   }
   /**
    * Gets the capsule collider being visualized.
    * @returns The capsule collider instance
    */
   get capsuleCollider() {
-    return this.vm;
+    return this.ym;
   }
 };
 // Reusable temporary vectors for calculations

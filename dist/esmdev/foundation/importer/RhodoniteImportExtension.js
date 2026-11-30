@@ -55,9 +55,9 @@ var RhodoniteImportExtension = class {
     if (usesNodeBasedMaterial !== true) {
       return;
     }
-    await this.pr();
+    await this.tr();
   }
-  static async pr() {
+  static async tr() {
     if (createNodeBasedCustomMaterialImpl != null) {
       return;
     }
@@ -106,7 +106,7 @@ var RhodoniteImportExtension = class {
     }
     const newMaterial = result.material;
     if (extension.uniforms) {
-      this.qr(newMaterial, extension.uniforms, gltfModel, rnTextures, rnSamplers);
+      this.ur(newMaterial, extension.uniforms, gltfModel, rnTextures, rnSamplers);
     }
     return newMaterial;
   }
@@ -129,7 +129,7 @@ var RhodoniteImportExtension = class {
    * @param value - The value to check
    * @returns True if the value is a texture uniform reference
    */
-  static rr(value) {
+  static vr(value) {
     return typeof value === "object" && value !== null && "index" in value && typeof value.index === "number";
   }
   /**
@@ -141,11 +141,11 @@ var RhodoniteImportExtension = class {
    * @param rnTextures - Array of loaded Rhodonite textures
    * @param rnSamplers - Array of loaded Rhodonite samplers
    */
-  static qr(material, uniforms, gltfModel, rnTextures, rnSamplers) {
+  static ur(material, uniforms, gltfModel, rnTextures, rnSamplers) {
     var _a;
     for (const [name, value] of Object.entries(uniforms)) {
       try {
-        if (this.rr(value)) {
+        if (this.vr(value)) {
           const textureIndex = value.index;
           const gltfTexture = (_a = gltfModel.textures) == null ? void 0 : _a[textureIndex];
           if (gltfTexture != null) {

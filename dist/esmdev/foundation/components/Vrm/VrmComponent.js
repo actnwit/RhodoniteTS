@@ -16,22 +16,22 @@ var VrmComponent = class extends Component {
    */
   constructor(engine, entityUid, componentSid, entityComponent, isReUse) {
     super(engine, entityUid, componentSid, entityComponent, isReUse);
-    this.oi = /* @__PURE__ */ new Map();
+    this.qi = /* @__PURE__ */ new Map();
     this.rc = /* @__PURE__ */ new Map();
     /** morph target key -> expressions that contribute to it (rebuilt when expressions change). */
-    this.pi = /* @__PURE__ */ new Map();
-    /** expression name -> morph target keys it affects (rebuilt when expressions change). */
     this.ri = /* @__PURE__ */ new Map();
+    /** expression name -> morph target keys it affects (rebuilt when expressions change). */
+    this.ti = /* @__PURE__ */ new Map();
     /** Reused scratch set of morph target keys affected by the current update. */
-    this.ti = /* @__PURE__ */ new Set();
+    this.vi = /* @__PURE__ */ new Set();
     /** True until all morph targets have been written once after the expression set changed. */
-    this.ni = true;
+    this.pi = true;
     /**
      * BlendShapeComponent.updateCount observed after the last morph target application.
      * If the counter moved without this component writing, another writer (a weights animation
      * channel, an editor slider, ...) changed morph weights and they must be recomputed.
      */
-    this.qi = -1;
+    this.si = -1;
     this._version = "";
     this.moveStageTo(ProcessStage.Logic);
   }
@@ -56,32 +56,32 @@ var VrmComponent = class extends Component {
    */
   setVrmExpressions(expressions) {
     for (const exp of expressions) {
-      this.oi.set(exp.name, exp);
+      this.qi.set(exp.name, exp);
       this.rc.set(exp.name, 0);
     }
-    this.ui();
-    this.ni = true;
+    this.wi();
+    this.pi = true;
   }
   /**
    * Builds the reverse index used for differential morph target updates.
    * Called only when the expression set changes, never per frame.
    */
-  ui() {
-    this.pi.clear();
+  wi() {
     this.ri.clear();
-    for (const [expressionName, expression] of this.oi) {
+    this.ti.clear();
+    for (const [expressionName, expression] of this.qi) {
       const keys = [];
       for (const bind of expression.binds) {
         const key = `${bind.entityIdx}:${bind.blendShapeIdx}`;
-        let target = this.pi.get(key);
+        let target = this.ri.get(key);
         if (target === void 0) {
           target = { entityIdx: bind.entityIdx, blendShapeIdx: bind.blendShapeIdx, contributions: [] };
-          this.pi.set(key, target);
+          this.ri.set(key, target);
         }
         target.contributions.push({ expressionName, weight: bind.weight });
         keys.push(key);
       }
-      this.ri.set(expressionName, keys);
+      this.ti.set(expressionName, keys);
     }
   }
   /**
@@ -92,21 +92,21 @@ var VrmComponent = class extends Component {
    * @param weight - The weight value to apply (typically between 0 and 1)
    */
   setExpressionWeight(expressionName, weight) {
-    const changedKeys = this.ti;
+    const changedKeys = this.vi;
     changedKeys.clear();
-    const isFullUpdate = this.ni || this.qi !== BlendShapeComponent.updateCount;
+    const isFullUpdate = this.pi || this.si !== BlendShapeComponent.updateCount;
     if (isFullUpdate) {
-      for (const key of this.pi.keys()) {
+      for (const key of this.ri.keys()) {
         changedKeys.add(key);
       }
     }
-    this.vi(expressionName, weight, changedKeys);
+    this.xi(expressionName, weight, changedKeys);
     if (changedKeys.size > 0) {
-      this.wi(changedKeys);
+      this.yi(changedKeys);
     }
-    this.qi = BlendShapeComponent.updateCount;
-    if (this.ni) {
-      this.ni = false;
+    this.si = BlendShapeComponent.updateCount;
+    if (this.pi) {
+      this.pi = false;
     }
     changedKeys.clear();
   }
@@ -116,23 +116,23 @@ var VrmComponent = class extends Component {
    * @param expressionWeights - Expression names and their evaluated weights
    */
   setExpressionWeights(expressionWeights) {
-    const changedKeys = this.ti;
+    const changedKeys = this.vi;
     changedKeys.clear();
-    const isFullUpdate = this.ni || this.qi !== BlendShapeComponent.updateCount;
+    const isFullUpdate = this.pi || this.si !== BlendShapeComponent.updateCount;
     if (isFullUpdate) {
-      for (const key of this.pi.keys()) {
+      for (const key of this.ri.keys()) {
         changedKeys.add(key);
       }
     }
     for (const [expressionName, weight] of expressionWeights) {
-      this.vi(expressionName, weight, changedKeys);
+      this.xi(expressionName, weight, changedKeys);
     }
     if (changedKeys.size > 0) {
-      this.wi(changedKeys);
+      this.yi(changedKeys);
     }
-    this.qi = BlendShapeComponent.updateCount;
-    if (this.ni) {
-      this.ni = false;
+    this.si = BlendShapeComponent.updateCount;
+    if (this.pi) {
+      this.pi = false;
     }
     changedKeys.clear();
   }
@@ -143,8 +143,8 @@ var VrmComponent = class extends Component {
    * @param changedKeys - Receives the morph target keys affected by a change
    * @returns True when the applied weight actually changed
    */
-  vi(expressionName, weight, changedKeys) {
-    const expression = this.oi.get(expressionName);
+  xi(expressionName, weight, changedKeys) {
+    const expression = this.qi.get(expressionName);
     if (Is.not.exist(expression)) {
       return false;
     }
@@ -154,7 +154,7 @@ var VrmComponent = class extends Component {
       return false;
     }
     this.rc.set(expressionName, appliedWeight);
-    const affectedKeys = this.ri.get(expressionName);
+    const affectedKeys = this.ti.get(expressionName);
     if (affectedKeys !== void 0) {
       for (let i = 0; i < affectedKeys.length; i++) {
         changedKeys.add(affectedKeys[i]);
@@ -172,10 +172,10 @@ var VrmComponent = class extends Component {
    *
    * @param morphTargetKeys - Keys of the morph targets to recompute
    */
-  wi(morphTargetKeys) {
+  yi(morphTargetKeys) {
     var _a;
     for (const key of morphTargetKeys) {
-      const target = this.pi.get(key);
+      const target = this.ri.get(key);
       if (target === void 0) {
         continue;
       }
@@ -205,7 +205,7 @@ var VrmComponent = class extends Component {
    * @returns An array of all expression names
    */
   getExpressionNames() {
-    return Array.from(this.oi.keys());
+    return Array.from(this.qi.keys());
   }
   /**
    * Creates a shallow copy of this component from another VrmComponent.
@@ -215,11 +215,11 @@ var VrmComponent = class extends Component {
    */
   _shallowCopyFrom(component) {
     const vrmComponent = component;
-    this.oi = new Map(vrmComponent.oi);
+    this.qi = new Map(vrmComponent.qi);
     this.rc = new Map(vrmComponent.rc);
     this._version = vrmComponent._version;
-    this.ui();
-    this.ni = true;
+    this.wi();
+    this.pi = true;
   }
   /**
    * Destroys this component and cleans up resources.
@@ -244,10 +244,10 @@ var VrmComponent = class extends Component {
        * @returns The VrmComponent instance
        */
       getVrm() {
-        if (this.si === void 0) {
-          this.si = this.getComponentByComponentTID(WellKnownComponentTIDs.VrmComponentTID);
+        if (this.ui === void 0) {
+          this.ui = this.getComponentByComponentTID(WellKnownComponentTIDs.VrmComponentTID);
         }
-        return this.si;
+        return this.ui;
       }
     }
     applyMixins(base, VrmEntity);

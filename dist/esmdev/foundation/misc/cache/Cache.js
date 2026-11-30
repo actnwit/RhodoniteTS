@@ -2,10 +2,10 @@
 import { SymbolWeakMap } from "./SymbolWeakMap.js";
 var Cache = class {
   constructor() {
-    this.tv = new SymbolWeakMap();
+    this.xv = new SymbolWeakMap();
   }
   register(value) {
-    this.tv.set(/* @__PURE__ */ Symbol(), value);
+    this.xv.set(/* @__PURE__ */ Symbol(), value);
   }
   // public read(): T {}
 };

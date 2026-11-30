@@ -9,21 +9,21 @@ var _Transform3D = class _Transform3D {
   constructor(x) {
     this.ia = 0;
     /** The local matrix composed from the current position, rotation and scale. */
-    this.mu = MutableMatrix44.identity();
-    this.nu = false;
+    this.qu = MutableMatrix44.identity();
+    this.ru = false;
     /** The position, rotation and scale the cached matrix was composed from (to detect direct inner mutations). */
-    this.ou = new Float64Array(3);
-    this.pu = new Float64Array(4);
-    this.qu = new Float64Array(3);
-    this.iu = MutableVector3.dummy();
-    this.ku = MutableVector3.dummy();
-    this.ju = MutableQuaternion.dummy();
+    this.su = new Float64Array(3);
+    this.tu = new Float64Array(4);
+    this.uu = new Float64Array(3);
+    this.mu = MutableVector3.dummy();
+    this.ou = MutableVector3.dummy();
+    this.nu = MutableQuaternion.dummy();
     if (x !== void 0) {
       this.setTransform(x.positionInner, x.scaleInner, MutableQuaternion.fromCopyQuaternion(x.rotationInner));
     } else {
-      this.iu = MutableVector3.zero();
-      this.ku = MutableVector3.one();
-      this.ju = MutableQuaternion.identity();
+      this.mu = MutableVector3.zero();
+      this.ou = MutableVector3.one();
+      this.nu = MutableQuaternion.identity();
     }
   }
   /**
@@ -48,18 +48,18 @@ var _Transform3D = class _Transform3D {
    * @param vec - The new position vector
    */
   set position(vec) {
-    this.iu.copyComponents(vec);
-    this.lu("position");
+    this.mu.copyComponents(vec);
+    this.pu("position");
   }
   /**
    * Sets the position using an array of three numbers.
    * @param array - Array containing [x, y, z] position values
    */
   setPositionAsArray3(array) {
-    this.iu._v[0] = array[0];
-    this.iu._v[1] = array[1];
-    this.iu._v[2] = array[2];
-    this.lu("position");
+    this.mu._v[0] = array[0];
+    this.mu._v[1] = array[1];
+    this.mu._v[2] = array[2];
+    this.pu("position");
   }
   /**
    * Gets a copy of the local position vector.
@@ -73,7 +73,7 @@ var _Transform3D = class _Transform3D {
    * @returns The internal MutableVector3 position object
    */
   get positionInner() {
-    return this.iu;
+    return this.mu;
   }
   /**
    * Sets the rotation using Euler angles (XYZ order).
@@ -105,25 +105,25 @@ var _Transform3D = class _Transform3D {
    * @returns A Vector3 containing rotation angles in radians [x, y, z]
    */
   get eulerAnglesInner() {
-    return this.ju.toEulerAngles();
+    return this.nu.toEulerAngles();
   }
   /**
    * Sets the scale of the transform.
    * @param vec - The new scale vector
    */
   set scale(vec) {
-    this.ku.copyComponents(vec);
-    this.lu();
+    this.ou.copyComponents(vec);
+    this.pu();
   }
   /**
    * Sets the scale using an array of three numbers.
    * @param array - Array containing [x, y, z] scale values
    */
   setScaleAsArray3(array) {
-    this.ku._v[0] = array[0];
-    this.ku._v[1] = array[1];
-    this.ku._v[2] = array[2];
-    this.lu();
+    this.ou._v[0] = array[0];
+    this.ou._v[1] = array[1];
+    this.ou._v[2] = array[2];
+    this.pu();
   }
   /**
    * Gets a copy of the local scale vector.
@@ -137,26 +137,26 @@ var _Transform3D = class _Transform3D {
    * @returns The internal MutableVector3 scale object
    */
   get scaleInner() {
-    return this.ku;
+    return this.ou;
   }
   /**
    * Sets the rotation using a quaternion.
    * @param quat - The new rotation quaternion
    */
   set rotation(quat) {
-    this.ju.copyComponents(quat);
-    this.lu();
+    this.nu.copyComponents(quat);
+    this.pu();
   }
   /**
    * Sets the rotation using an array of four numbers representing a quaternion.
    * @param array - Array containing [x, y, z, w] quaternion values
    */
   setRotationAsArray4(array) {
-    this.ju._v[0] = array[0];
-    this.ju._v[1] = array[1];
-    this.ju._v[2] = array[2];
-    this.ju._v[3] = array[3];
-    this.lu();
+    this.nu._v[0] = array[0];
+    this.nu._v[1] = array[1];
+    this.nu._v[2] = array[2];
+    this.nu._v[3] = array[3];
+    this.pu();
   }
   /**
    * Gets a copy of the local rotation quaternion.
@@ -170,7 +170,7 @@ var _Transform3D = class _Transform3D {
    * @returns The internal Quaternion rotation object
    */
   get rotationInner() {
-    return this.ju;
+    return this.nu;
   }
   /**
    * Internal method to increment the update counter when transform changes.
@@ -182,16 +182,16 @@ var _Transform3D = class _Transform3D {
    * @param change - What changed: `'position'` or everything (`'all'`).
    * @private
    */
-  lu(change = "all") {
+  pu(change = "all") {
     this.ia++;
-    if (change === "position" && this.nu) {
-      const v = this.mu._v;
-      v[12] = this.iu._v[0];
-      v[13] = this.iu._v[1];
-      v[14] = this.iu._v[2];
-      this.ou.set(this.iu._v);
+    if (change === "position" && this.ru) {
+      const v = this.qu._v;
+      v[12] = this.mu._v[0];
+      v[13] = this.mu._v[1];
+      v[14] = this.mu._v[2];
+      this.su.set(this.mu._v);
     } else {
-      this.nu = false;
+      this.ru = false;
     }
   }
   /**
@@ -200,10 +200,10 @@ var _Transform3D = class _Transform3D {
    * @param mat - The transformation matrix to decompose
    */
   set matrix(mat) {
-    this.ju.fromMatrix(mat);
-    mat.getTranslateTo(this.iu);
-    mat.getScaleTo(this.ku);
-    this.lu();
+    this.nu.fromMatrix(mat);
+    mat.getTranslateTo(this.mu);
+    mat.getScaleTo(this.ou);
+    this.pu();
   }
   /**
    * Gets a copy of the local transformation matrix.
@@ -218,13 +218,13 @@ var _Transform3D = class _Transform3D {
    * @returns A MutableMatrix44 representing the composed transformation
    */
   get matrixInner() {
-    this.ru();
-    return this.mu.clone();
+    this.vu();
+    return this.qu.clone();
   }
   /**
    * Composes the local matrix from the current position, rotation and scale and stores it in the cache.
    */
-  su() {
+  wu() {
     const scale = this.scaleInner;
     const n00 = scale._v[0];
     const n11 = scale._v[1];
@@ -249,7 +249,7 @@ var _Transform3D = class _Transform3D {
     const m21 = 2 * (cx + wx);
     const m22 = 1 - 2 * (sx + sy);
     const translate = this.positionInner;
-    this.mu.setComponents(
+    this.qu.setComponents(
       m00 * n00,
       m01 * n11,
       m02 * n22,
@@ -267,27 +267,27 @@ var _Transform3D = class _Transform3D {
       0,
       1
     );
-    this.ou.set(this.iu._v);
-    this.pu.set(this.ju._v);
-    this.qu.set(this.ku._v);
+    this.su.set(this.mu._v);
+    this.tu.set(this.nu._v);
+    this.uu.set(this.ou._v);
   }
   /**
    * Brings the cached matrix up to date. Direct mutations of the inner vectors (positionInner and the like)
    * bypass the setters, so they are detected here: a position-only change updates the translation column, and
    * a rotation or scale change recomposes the matrix.
    */
-  ru() {
-    if (!this.nu) {
-      this.su();
-      this.nu = true;
+  vu() {
+    if (!this.ru) {
+      this.wu();
+      this.ru = true;
       return;
     }
-    const p = this.iu._v;
-    const q = this.ju._v;
-    const s = this.ku._v;
-    const mp = this.ou;
-    const mq = this.pu;
-    const ms = this.qu;
+    const p = this.mu._v;
+    const q = this.nu._v;
+    const s = this.ou._v;
+    const mp = this.su;
+    const mq = this.tu;
+    const ms = this.uu;
     let rotationScaleChanged = false;
     for (let i = 0; i < 4; i++) {
       if (q[i] !== mq[i]) {
@@ -304,11 +304,11 @@ var _Transform3D = class _Transform3D {
       }
     }
     if (rotationScaleChanged) {
-      this.su();
+      this.wu();
       return;
     }
     if (p[0] !== mp[0] || p[1] !== mp[1] || p[2] !== mp[2]) {
-      const v = this.mu._v;
+      const v = this.qu._v;
       v[12] = p[0];
       v[13] = p[1];
       v[14] = p[2];
@@ -324,8 +324,8 @@ var _Transform3D = class _Transform3D {
    * @param mat - The target matrix to store the result in
    */
   getMatrixInnerTo(mat) {
-    this.ru();
-    mat.copyComponents(this.mu);
+    this.vu();
+    mat.copyComponents(this.qu);
   }
   /**
    * Gets the number of times this transform has been updated.
@@ -340,7 +340,7 @@ var _Transform3D = class _Transform3D {
    * @param rotateMatrix - The rotation matrix to extract rotation from
    */
   set rotateMatrix44(rotateMatrix) {
-    this.rotation = _Transform3D.Cn.fromMatrix(rotateMatrix);
+    this.rotation = _Transform3D.Gn.fromMatrix(rotateMatrix);
   }
   /**
    * Gets the rotation as a 4x4 rotation matrix.
@@ -414,7 +414,7 @@ var _Transform3D = class _Transform3D {
     const rotationDir = MutableVector3.crossTo(fromDir, toDir, _Transform3D.Ec);
     const cosTheta = Vector3.dot(fromDir, toDir);
     const theta = Math.acos(cosTheta);
-    this.rotation = _Transform3D.Cn.axisAngle(rotationDir, theta);
+    this.rotation = _Transform3D.Gn.axisAngle(rotationDir, theta);
   }
   /**
    * Sets multiple transform components at once for optimal performance.
@@ -431,17 +431,17 @@ var _Transform3D = class _Transform3D {
    * @param rotation - The rotation component as a quaternion
    */
   setTransform(translate, scale, rotation) {
-    this.iu = translate.clone();
-    this.ju = rotation.clone();
-    this.ku = scale.clone();
-    this.lu();
+    this.mu = translate.clone();
+    this.nu = rotation.clone();
+    this.ou = scale.clone();
+    this.pu();
   }
 };
 _Transform3D.zc = MutableMatrix44.zero();
 _Transform3D.Hc = MutableVector3.zero();
 _Transform3D.Dc = MutableVector3.zero();
 _Transform3D.Ec = MutableVector3.zero();
-_Transform3D.Cn = MutableQuaternion.identity();
+_Transform3D.Gn = MutableQuaternion.identity();
 var Transform3D = _Transform3D;
 export {
   Transform3D

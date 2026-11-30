@@ -7,10 +7,9 @@ import { Gizmo } from './Gizmo';
  * inner/outer cone angles. The gizmo keeps a constant on-screen size, so its world size follows
  * the camera's focus distance.
  *
- * Every shape entity is created and given its mesh during setup, and a light type change only
- * toggles their visibility. A mesh assigned to a mesh entity after its MeshRendererComponent has
- * been processed by the Load stage would never get its GPU vertex data (the Load stage is skipped
- * while the scene is unchanged), so the meshes must not be swapped at runtime.
+ * A light type change swaps the main shape's mesh. MeshComponent.setMesh marks the renderer for
+ * the Load stage and the Engine keeps that stage running until the renderer is loaded, so the
+ * new mesh gets its GPU vertex data even while the scene is otherwise static.
  */
 export declare class LightGizmo extends Gizmo {
     private static __length;
@@ -26,10 +25,13 @@ export declare class LightGizmo extends Gizmo {
     private static __screenSpaceRatio;
     /** Meshes shared by every light gizmo of the same engine. */
     private static __meshesMap;
-    private __directionalEntity?;
-    private __pointEntity?;
-    private __outerConeEntity?;
+    private __meshes?;
+    /** Mesh entity whose mesh is swapped when the light type changes. */
+    private __mainEntity?;
+    /** Mesh entity that shows the inner cone of a spot light. */
     private __innerConeEntity?;
+    /** Light type the main shape's mesh was built for. */
+    private __lightType?;
     /**
      * Checks whether the gizmo has been properly initialized and set up.
      * @returns True if the gizmo's top entity exists and setup is complete, false otherwise
@@ -48,7 +50,8 @@ export declare class LightGizmo extends Gizmo {
     get screenSpaceRatio(): number;
     /**
      * Initializes the gizmo entities and visual representation if not already done.
-     * Creates a group entity with one mesh entity per light shape and attaches it to the target.
+     * Creates a group entity with one mesh entity for the light shape and one for the
+     * inner cone of a spot light, and attaches it to the target entity.
      * @internal
      */
     _setup(): void;
@@ -66,13 +69,13 @@ export declare class LightGizmo extends Gizmo {
      */
     _destroy(): void;
     /**
-     * Creates a mesh entity with a fixed mesh as a child of the top entity.
+     * Creates a mesh entity as a child of the top entity.
      * @param name - Name of the shape, used in the entity's unique name
-     * @param mesh - The mesh the entity draws
+     * @param mesh - The mesh to assign, or undefined when the mesh is assigned later
      */
     private __createVisualEntity;
     /**
-     * Shows the shape that fits the current light type and applies the spot cone angles.
+     * Applies the mesh and the cone scales that fit the current light type.
      */
     private __updateShape;
     /**
@@ -94,6 +97,12 @@ export declare class LightGizmo extends Gizmo {
      * @param engine - The engine that owns the meshes
      */
     private static __getMeshes;
+    /**
+     * Returns the mesh of the main shape for a light type.
+     * @param meshes - The shared meshes of the engine
+     * @param lightType - The light type to draw
+     */
+    private static __meshForType;
     /**
      * Converts a cone half angle to the base radius of a unit-height cone.
      * @param angle - The half angle in radian

@@ -11,103 +11,103 @@ var WebGLContextWrapper = class {
    * @param canvas - The HTML canvas element associated with the context
    */
   constructor(config, gl, canvas) {
-    this.zD = 1;
+    this.DD = 1;
     this.width = 0;
     this.height = 0;
-    this.AD = -1;
-    this.sD = [];
-    this.tD = [];
-    this.uD = [];
-    this.mD = /* @__PURE__ */ new Map();
-    this.BD = /* @__PURE__ */ new Map();
-    this.vD = 0;
-    this.wD = 0;
-    this.pD = 0;
-    this.qD = 0;
-    this.JD = 0;
-    this.KD = 0;
-    this.CD = 0;
-    this.DD = 0;
-    this.ED = INVALID_SIZE;
-    this.FD = INVALID_SIZE;
-    this.GD = INVALID_SIZE;
-    this.HD = INVALID_SIZE;
-    this.LD = INVALID_SIZE;
-    this.MD = INVALID_SIZE;
-    this.xD = INVALID_SIZE;
-    this.ND = INVALID_SIZE;
+    this.ED = -1;
+    this.wD = [];
+    this.xD = [];
+    this.yD = [];
+    this.qD = /* @__PURE__ */ new Map();
+    this.FD = /* @__PURE__ */ new Map();
+    this.zD = 0;
+    this.AD = 0;
+    this.tD = 0;
+    this.uD = 0;
+    this.ND = 0;
+    this.OD = 0;
+    this.GD = 0;
+    this.HD = 0;
     this.ID = INVALID_SIZE;
+    this.JD = INVALID_SIZE;
+    this.KD = INVALID_SIZE;
+    this.LD = INVALID_SIZE;
+    this.PD = INVALID_SIZE;
+    this.QD = INVALID_SIZE;
+    this.BD = INVALID_SIZE;
+    this.RD = INVALID_SIZE;
+    this.MD = INVALID_SIZE;
     this._isWebXRMode = false;
     /**
      * Cached results of getExtension / vendor-prefixed getExtension.
      * Values are WebGL extension API objects (distinct from WebGLResource: buffers, textures, programs, etc.).
      */
-    this.rD = /* @__PURE__ */ new Map();
-    this.kD = gl;
+    this.vD = /* @__PURE__ */ new Map();
+    this.oD = gl;
     this.width = canvas.width;
     this.height = canvas.height;
     this.canvas = canvas;
-    this.pD = this.CD = this.width;
-    this.qD = this.DD = this.height;
-    this.yD = true;
-    if (this.kD.constructor.name === "WebGL2RenderingContext") {
-      this.zD = 2;
-      this.webgl2ExtTFL = this.lD(config, WebGLExtension.TextureFloatLinear);
-      this.webgl2ExtTHFL = this.lD(config, WebGLExtension.TextureHalfFloatLinear);
-      this.webgl2ExtTFA = this.lD(config, WebGLExtension.TextureFilterAnisotropic);
-      this.webgl2ExtCBF = this.lD(config, WebGLExtension.ColorBufferFloatWebGL2);
-      this.webgl2ExtCBHF = this.lD(config, WebGLExtension.ColorBufferHalfFloatWebGL2);
-      this.webgl2ExtCTAstc = this.oD(config, WebGLExtension.CompressedTextureAstc);
-      this.webgl2ExtCTS3tc = this.oD(config, WebGLExtension.CompressedTextureS3tc);
-      this.webgl2ExtCTPvrtc = this.oD(config, WebGLExtension.CompressedTexturePvrtc);
-      this.webgl2ExtCTAtc = this.oD(config, WebGLExtension.CompressedTextureAtc);
-      this.webgl2ExtCTEtc = this.oD(config, WebGLExtension.CompressedTextureEtc);
-      this.webgl2ExtCTEtc1 = this.oD(config, WebGLExtension.CompressedTextureEtc1);
-      this.webgl2ExtCTBptc = this.oD(config, WebGLExtension.CompressedTextureBptc);
-      this.webgl2ExtMLTVIEW = this.lD(config, WebGLExtension.OculusMultiview);
+    this.tD = this.GD = this.width;
+    this.uD = this.HD = this.height;
+    this.CD = true;
+    if (this.oD.constructor.name === "WebGL2RenderingContext") {
+      this.DD = 2;
+      this.webgl2ExtTFL = this.pD(config, WebGLExtension.TextureFloatLinear);
+      this.webgl2ExtTHFL = this.pD(config, WebGLExtension.TextureHalfFloatLinear);
+      this.webgl2ExtTFA = this.pD(config, WebGLExtension.TextureFilterAnisotropic);
+      this.webgl2ExtCBF = this.pD(config, WebGLExtension.ColorBufferFloatWebGL2);
+      this.webgl2ExtCBHF = this.pD(config, WebGLExtension.ColorBufferHalfFloatWebGL2);
+      this.webgl2ExtCTAstc = this.sD(config, WebGLExtension.CompressedTextureAstc);
+      this.webgl2ExtCTS3tc = this.sD(config, WebGLExtension.CompressedTextureS3tc);
+      this.webgl2ExtCTPvrtc = this.sD(config, WebGLExtension.CompressedTexturePvrtc);
+      this.webgl2ExtCTAtc = this.sD(config, WebGLExtension.CompressedTextureAtc);
+      this.webgl2ExtCTEtc = this.sD(config, WebGLExtension.CompressedTextureEtc);
+      this.webgl2ExtCTEtc1 = this.sD(config, WebGLExtension.CompressedTextureEtc1);
+      this.webgl2ExtCTBptc = this.sD(config, WebGLExtension.CompressedTextureBptc);
+      this.webgl2ExtMLTVIEW = this.pD(config, WebGLExtension.OculusMultiview);
       if (this.webgl2ExtMLTVIEW) {
         this.webgl2ExtMLTVIEW.is_multisample = true;
       } else {
-        this.webgl2ExtMLTVIEW = this.lD(config, WebGLExtension.OvrMultiview2);
+        this.webgl2ExtMLTVIEW = this.pD(config, WebGLExtension.OvrMultiview2);
         if (this.webgl2ExtMLTVIEW) {
           this.webgl2ExtMLTVIEW.is_multisample = false;
         } else {
           if (config.cgApiDebugConsoleOutput) {
             Logger.default.info("OCULUS_multiview and OVR_multiview2 extensions are not supported");
           }
-          this.yD = false;
+          this.CD = false;
         }
       }
-      this.webgl2ExtClipCtrl = this.lD(config, WebGLExtension.ClipControl);
-      this.webgl2ExtMD = this.lD(config, WebGLExtension.MultiDraw);
+      this.webgl2ExtClipCtrl = this.pD(config, WebGLExtension.ClipControl);
+      this.webgl2ExtMD = this.pD(config, WebGLExtension.MultiDraw);
       if (config.cgApiDebugConsoleOutput) {
-        this.webgl2ExtGmanWM = this.lD(config, WebGLExtension.GMAN_WEBGL_MEMORY);
+        this.webgl2ExtGmanWM = this.pD(config, WebGLExtension.GMAN_WEBGL_MEMORY);
       }
     }
-    this.OD();
-    this.PD();
-    this.QD();
+    this.SD();
+    this.TD();
+    this.UD();
   }
   /**
    * Gets the raw WebGL rendering context.
    * @returns The underlying WebGL context (WebGL1 or WebGL2)
    */
   getRawContext() {
-    return this.kD;
+    return this.oD;
   }
   /**
    * Gets the raw WebGL context cast as WebGL1.
    * @returns The underlying WebGL context as WebGL1 type
    */
   getRawContextAsWebGL1() {
-    return this.kD;
+    return this.oD;
   }
   /**
    * Gets the raw WebGL context cast as WebGL2.
    * @returns The underlying WebGL context as WebGL2 type
    */
   getRawContextAsWebGL2() {
-    return this.kD;
+    return this.oD;
   }
   /**
    * Gets the current viewport settings.
@@ -115,10 +115,10 @@ var WebGLContextWrapper = class {
    */
   get viewport() {
     return Vector4.fromCopyArray([
-      this.vD,
-      this.wD,
-      this.pD,
-      this.qD
+      this.zD,
+      this.AD,
+      this.tD,
+      this.uD
     ]);
   }
   /**
@@ -127,10 +127,10 @@ var WebGLContextWrapper = class {
    */
   get defaultViewport() {
     return Vector4.fromCopyArray([
-      this.JD,
-      this.KD,
-      this.CD,
-      this.DD
+      this.ND,
+      this.OD,
+      this.GD,
+      this.HD
     ]);
   }
   /**
@@ -139,7 +139,7 @@ var WebGLContextWrapper = class {
    * @returns True if the extension is supported, false otherwise
    */
   isSupportWebGL1Extension(config, webGLExtension) {
-    if (this.lD(config, webGLExtension)) {
+    if (this.pD(config, webGLExtension)) {
       return true;
     }
     return false;
@@ -165,7 +165,7 @@ var WebGLContextWrapper = class {
    * @returns True if WebGL2, false if WebGL1
    */
   get isWebGL2() {
-    if (this.zD === 2) {
+    if (this.DD === 2) {
       return true;
     }
     return false;
@@ -175,21 +175,21 @@ var WebGLContextWrapper = class {
    * @returns A new WebGL vertex array object
    */
   createVertexArray() {
-    return this.kD.createVertexArray();
+    return this.oD.createVertexArray();
   }
   /**
    * Deletes a vertex array object.
    * @param vertexArray - The vertex array object to delete
    */
   deleteVertexArray(vertexArray) {
-    this.kD.deleteVertexArray(vertexArray);
+    this.oD.deleteVertexArray(vertexArray);
   }
   /**
    * Binds a vertex array object.
    * @param vao - The vertex array object to bind, or null to unbind
    */
   bindVertexArray(vao) {
-    this.kD.bindVertexArray(vao);
+    this.oD.bindVertexArray(vao);
   }
   /**
    * Sets the divisor for instanced rendering for a vertex attribute.
@@ -197,7 +197,7 @@ var WebGLContextWrapper = class {
    * @param divisor - The divisor value (0 for per-vertex, 1+ for per-instance)
    */
   vertexAttribDivisor(index, divisor) {
-    this.kD.vertexAttribDivisor(index, divisor);
+    this.oD.vertexAttribDivisor(index, divisor);
   }
   /**
    * Draws elements with instancing support.
@@ -208,7 +208,7 @@ var WebGLContextWrapper = class {
    * @param instanceCount - The number of instances to draw
    */
   drawElementsInstanced(primitiveMode, indexCount, type, offset, instanceCount) {
-    this.kD.drawElementsInstanced(primitiveMode, indexCount, type, offset, instanceCount);
+    this.oD.drawElementsInstanced(primitiveMode, indexCount, type, offset, instanceCount);
   }
   /**
    * Draws arrays with instancing support.
@@ -218,7 +218,7 @@ var WebGLContextWrapper = class {
    * @param instanceCount - The number of instances to draw
    */
   drawArraysInstanced(primitiveMode, first, count, instanceCount) {
-    this.kD.drawArraysInstanced(primitiveMode, first, count, instanceCount);
+    this.oD.drawArraysInstanced(primitiveMode, first, count, instanceCount);
   }
   /**
    * Issues multiple instanced indexed draws with one call when WEBGL_multi_draw is available.
@@ -242,7 +242,7 @@ var WebGLContextWrapper = class {
       return;
     }
     for (let i = 0; i < drawcount; i++) {
-      this.kD.drawElementsInstanced(
+      this.oD.drawElementsInstanced(
         primitiveMode,
         counts[countsOffset + i],
         type,
@@ -271,7 +271,7 @@ var WebGLContextWrapper = class {
       return;
     }
     for (let i = 0; i < drawcount; i++) {
-      this.kD.drawArraysInstanced(
+      this.oD.drawArraysInstanced(
         primitiveMode,
         firsts[firstsOffset + i],
         counts[countsOffset + i],
@@ -292,7 +292,7 @@ var WebGLContextWrapper = class {
    * @param buffers - Array of render buffer targets to draw to
    */
   drawBuffers(buffers) {
-    const gl = this.kD;
+    const gl = this.oD;
     if (buffers.length === 0) {
       gl.drawBuffers([gl.NONE]);
       return;
@@ -314,12 +314,12 @@ var WebGLContextWrapper = class {
    * Optimized to avoid redundant state changes.
    * @param activeTextureIndex - The texture unit index to activate
    */
-  nD(activeTextureIndex) {
-    if (this.AD === activeTextureIndex) {
+  rD(activeTextureIndex) {
+    if (this.ED === activeTextureIndex) {
       return;
     }
-    this.kD.activeTexture(this.kD.TEXTURE0 + activeTextureIndex);
-    this.AD = activeTextureIndex;
+    this.oD.activeTexture(this.oD.TEXTURE0 + activeTextureIndex);
+    this.ED = activeTextureIndex;
   }
   /**
    * Binds a 2D texture to a specific texture unit.
@@ -328,13 +328,13 @@ var WebGLContextWrapper = class {
    * @param texture - The 2D texture to bind
    */
   bindTexture2D(activeTextureIndex, texture) {
-    const tex = this.mD.get(activeTextureIndex);
+    const tex = this.qD.get(activeTextureIndex);
     if (tex !== texture) {
-      this.nD(activeTextureIndex);
-      this.kD.bindTexture(this.kD.TEXTURE_2D, texture);
-      this.mD.set(activeTextureIndex, texture);
+      this.rD(activeTextureIndex);
+      this.oD.bindTexture(this.oD.TEXTURE_2D, texture);
+      this.qD.set(activeTextureIndex, texture);
     }
-    this.sD[activeTextureIndex] = texture;
+    this.wD[activeTextureIndex] = texture;
   }
   /**
    * Binds a 2D array texture to a specific texture unit.
@@ -343,13 +343,13 @@ var WebGLContextWrapper = class {
    * @param texture - The 2D array texture to bind
    */
   bindTexture2DArray(activeTextureIndex, texture) {
-    const tex = this.mD.get(activeTextureIndex);
+    const tex = this.qD.get(activeTextureIndex);
     if (tex !== texture) {
-      this.nD(activeTextureIndex);
-      this.kD.bindTexture(this.kD.TEXTURE_2D_ARRAY, texture);
-      this.mD.set(activeTextureIndex, texture);
+      this.rD(activeTextureIndex);
+      this.oD.bindTexture(this.oD.TEXTURE_2D_ARRAY, texture);
+      this.qD.set(activeTextureIndex, texture);
     }
-    this.tD[activeTextureIndex] = texture;
+    this.xD[activeTextureIndex] = texture;
   }
   /**
    * Binds a sampler object to a specific texture unit.
@@ -358,10 +358,10 @@ var WebGLContextWrapper = class {
    * @param sampler - The sampler object to bind
    */
   bindTextureSampler(activeTextureIndex, sampler) {
-    const samp = this.BD.get(activeTextureIndex);
+    const samp = this.FD.get(activeTextureIndex);
     if (samp !== sampler) {
-      this.kD.bindSampler(activeTextureIndex, sampler);
-      this.BD.set(activeTextureIndex, sampler);
+      this.oD.bindSampler(activeTextureIndex, sampler);
+      this.FD.set(activeTextureIndex, sampler);
     }
   }
   /**
@@ -371,72 +371,72 @@ var WebGLContextWrapper = class {
    * @param texture - The cube map texture to bind
    */
   bindTextureCube(activeTextureIndex, texture) {
-    const tex = this.mD.get(activeTextureIndex);
+    const tex = this.qD.get(activeTextureIndex);
     if (tex !== texture) {
-      this.nD(activeTextureIndex);
-      this.kD.bindTexture(this.kD.TEXTURE_CUBE_MAP, texture);
-      this.mD.set(activeTextureIndex, texture);
+      this.rD(activeTextureIndex);
+      this.oD.bindTexture(this.oD.TEXTURE_CUBE_MAP, texture);
+      this.qD.set(activeTextureIndex, texture);
     }
-    this.uD[activeTextureIndex] = texture;
+    this.yD[activeTextureIndex] = texture;
   }
   /**
    * Unbinds a 2D texture from a specific texture unit.
    * @param activeTextureIndex - The texture unit index
    */
   unbindTexture2D(activeTextureIndex) {
-    this.nD(activeTextureIndex);
-    this.kD.bindTexture(this.kD.TEXTURE_2D, null);
-    this.mD.delete(activeTextureIndex);
-    delete this.sD[activeTextureIndex];
+    this.rD(activeTextureIndex);
+    this.oD.bindTexture(this.oD.TEXTURE_2D, null);
+    this.qD.delete(activeTextureIndex);
+    delete this.wD[activeTextureIndex];
   }
   /**
    * Unbinds a 2D array texture from a specific texture unit.
    * @param activeTextureIndex - The texture unit index
    */
   unbindTexture2DArray(activeTextureIndex) {
-    this.nD(activeTextureIndex);
-    this.kD.bindTexture(this.kD.TEXTURE_2D_ARRAY, null);
-    this.mD.delete(activeTextureIndex);
-    delete this.tD[activeTextureIndex];
+    this.rD(activeTextureIndex);
+    this.oD.bindTexture(this.oD.TEXTURE_2D_ARRAY, null);
+    this.qD.delete(activeTextureIndex);
+    delete this.xD[activeTextureIndex];
   }
   /**
    * Unbinds a cube map texture from a specific texture unit.
    * @param activeTextureIndex - The texture unit index
    */
   unbindTextureCube(activeTextureIndex) {
-    this.nD(activeTextureIndex);
-    this.kD.bindTexture(this.kD.TEXTURE_CUBE_MAP, null);
-    this.mD.delete(activeTextureIndex);
-    delete this.uD[activeTextureIndex];
+    this.rD(activeTextureIndex);
+    this.oD.bindTexture(this.oD.TEXTURE_CUBE_MAP, null);
+    this.qD.delete(activeTextureIndex);
+    delete this.yD[activeTextureIndex];
   }
   /**
    * Unbinds all currently bound textures from all texture units.
    * This is useful for cleanup operations.
    */
   unbindTextures() {
-    for (let i = 0; i < this.sD.length; i++) {
-      if (this.sD[i] == null) {
+    for (let i = 0; i < this.wD.length; i++) {
+      if (this.wD[i] == null) {
         continue;
       }
-      this.nD(15);
-      this.kD.bindTexture(this.kD.TEXTURE_2D, null);
-      delete this.sD[i];
+      this.rD(15);
+      this.oD.bindTexture(this.oD.TEXTURE_2D, null);
+      delete this.wD[i];
     }
-    for (let i = 0; i < this.tD.length; i++) {
-      if (this.tD[i] == null) {
+    for (let i = 0; i < this.xD.length; i++) {
+      if (this.xD[i] == null) {
         continue;
       }
-      this.nD(15);
-      this.kD.bindTexture(this.kD.TEXTURE_2D_ARRAY, null);
-      delete this.tD[i];
+      this.rD(15);
+      this.oD.bindTexture(this.oD.TEXTURE_2D_ARRAY, null);
+      delete this.xD[i];
     }
-    for (let i = 0; i < this.uD.length; i++) {
-      if (this.uD[i] == null) {
+    for (let i = 0; i < this.yD.length; i++) {
+      if (this.yD[i] == null) {
         continue;
       }
-      this.nD(15);
-      this.kD.bindTexture(this.kD.TEXTURE_CUBE_MAP, null);
-      delete this.uD[i];
+      this.rD(15);
+      this.oD.bindTexture(this.oD.TEXTURE_CUBE_MAP, null);
+      delete this.yD[i];
     }
   }
   /**
@@ -445,39 +445,39 @@ var WebGLContextWrapper = class {
    * @param extension - The extension to retrieve
    * @returns The extension object or null if not available
    */
-  lD(config, extension) {
-    const gl = this.kD;
-    if (!this.rD.has(extension)) {
+  pD(config, extension) {
+    const gl = this.oD;
+    if (!this.vD.has(extension)) {
       const extObj = gl.getExtension(extension.toString());
       if (extObj == null && config.cgApiDebugConsoleOutput) {
         const text = `${extension.toString()} Not Available in this environment`;
         Logger.default.info(text);
       }
-      this.rD.set(extension, extObj);
+      this.vD.set(extension, extObj);
       return extObj;
     }
-    return this.rD.get(extension);
+    return this.vD.get(extension);
   }
   /**
    * Gets a compressed texture extension with vendor prefix support.
    * @param extension - The compressed texture extension to retrieve
    * @returns The extension object or null if not available
    */
-  oD(config, extension) {
+  sD(config, extension) {
     var _a, _b;
-    const gl = this.kD;
-    if (!this.rD.has(extension)) {
+    const gl = this.oD;
+    if (!this.vD.has(extension)) {
       const extensionName = extension.toString();
       const extObj = (_b = (_a = gl.getExtension(extensionName)) != null ? _a : gl.getExtension(`MOZ_${extensionName}`)) != null ? _b : gl.getExtension(`WEBKIT_${extensionName}`);
       if (extObj == null && config.cgApiDebugConsoleOutput) {
         const text = `${extension.toString()} Not Available in this environment`;
         Logger.default.info(text);
       } else {
-        this.rD.set(extension, extObj);
+        this.vD.set(extension, extObj);
       }
       return extObj;
     }
-    return this.rD.get(extension);
+    return this.vD.get(extension);
   }
   /**
    * Sets the viewport with optimization to avoid redundant state changes.
@@ -487,13 +487,13 @@ var WebGLContextWrapper = class {
    * @param height - Height of the viewport
    */
   setViewport(left, top, width, height) {
-    const gl = this.kD;
-    if (this.pD !== width || this.qD !== height || this.vD !== left || this.wD !== top) {
+    const gl = this.oD;
+    if (this.tD !== width || this.uD !== height || this.zD !== left || this.AD !== top) {
       gl.viewport(left, top, width, height);
-      this.vD = left;
-      this.wD = top;
-      this.pD = width;
-      this.qD = height;
+      this.zD = left;
+      this.AD = top;
+      this.tD = width;
+      this.uD = height;
     }
   }
   /**
@@ -501,82 +501,82 @@ var WebGLContextWrapper = class {
    * @param viewport - Vector4 containing left, top, width, and height
    */
   setViewportAsVector4(viewport) {
-    const gl = this.kD;
-    if (this.pD !== viewport.z || this.qD !== viewport.w || this.vD !== viewport.x || this.wD !== viewport.y) {
+    const gl = this.oD;
+    if (this.tD !== viewport.z || this.uD !== viewport.w || this.zD !== viewport.x || this.AD !== viewport.y) {
       gl.viewport(viewport.x, viewport.y, viewport.z, viewport.w);
-      this.vD = viewport.x;
-      this.wD = viewport.y;
-      this.pD = viewport.z;
-      this.qD = viewport.w;
+      this.zD = viewport.x;
+      this.AD = viewport.y;
+      this.tD = viewport.z;
+      this.uD = viewport.w;
     }
   }
   /**
    * Retrieves and caches uniform buffer information for WebGL2.
    * This includes alignment requirements and size limits.
    */
-  OD() {
+  SD() {
     if (!this.isWebGL2) {
       return;
     }
-    const gl = this.kD;
+    const gl = this.oD;
     const offsetAlignment = gl.getParameter(gl.UNIFORM_BUFFER_OFFSET_ALIGNMENT);
     const maxBlockSize = gl.getParameter(gl.MAX_UNIFORM_BLOCK_SIZE);
-    this.FD = gl.getParameter(gl.MAX_VERTEX_UNIFORM_BLOCKS);
-    this.GD = gl.getParameter(gl.MAX_FRAGMENT_UNIFORM_BLOCKS);
-    this.HD = Math.min(this.FD, this.GD);
-    this.ED = maxBlockSize - maxBlockSize % offsetAlignment;
-    this.LD = offsetAlignment;
-    this.MD = maxBlockSize;
+    this.JD = gl.getParameter(gl.MAX_VERTEX_UNIFORM_BLOCKS);
+    this.KD = gl.getParameter(gl.MAX_FRAGMENT_UNIFORM_BLOCKS);
+    this.LD = Math.min(this.JD, this.KD);
+    this.ID = maxBlockSize - maxBlockSize % offsetAlignment;
+    this.PD = offsetAlignment;
+    this.QD = maxBlockSize;
   }
   /**
    * Retrieves and caches the maximum number of uniform vectors for vertex and fragment shaders.
    */
-  PD() {
+  TD() {
     const gl = this.getRawContext();
-    this.xD = gl.getParameter(gl.MAX_VERTEX_UNIFORM_VECTORS);
-    this.xD = gl.getParameter(gl.MAX_VERTEX_UNIFORM_VECTORS);
+    this.BD = gl.getParameter(gl.MAX_VERTEX_UNIFORM_VECTORS);
+    this.BD = gl.getParameter(gl.MAX_VERTEX_UNIFORM_VECTORS);
   }
   /**
    * Retrieves and caches the maximum texture size.
    */
-  QD() {
+  UD() {
     const gl = this.getRawContext();
-    this.ID = gl.getParameter(gl.MAX_TEXTURE_SIZE);
+    this.MD = gl.getParameter(gl.MAX_TEXTURE_SIZE);
   }
   /**
    * Gets the maximum texture size.
    * @returns The maximum texture size
    */
   getMaxTextureSize() {
-    return this.ID;
+    return this.MD;
   }
   /**
    * Gets the maximum number of uniform blocks that can be used in both vertex and fragment shaders.
    * @returns The minimum of vertex and fragment shader uniform block limits
    */
   getMaxConventionUniformBlocks() {
-    return this.HD;
+    return this.LD;
   }
   /**
    * Gets the maximum uniform block size aligned to the required offset alignment.
    * @returns The aligned maximum uniform block size in bytes
    */
   getAlignedMaxUniformBlockSize() {
-    return this.ED;
+    return this.ID;
   }
   /**
    * Gets the maximum number of uniform vectors available in vertex shaders.
    * @returns The maximum vertex uniform vectors
    */
   getMaxVertexUniformVectors() {
-    return this.xD;
+    return this.BD;
   }
   /**
    * Gets the maximum number of uniform vectors available in fragment shaders.
    * @returns The maximum fragment uniform vectors
    */
   getMaxFragmentUniformVectors() {
-    return this.ND;
+    return this.RD;
   }
   /**
    * Gets WebGL memory usage information if the GMAN_WEBGL_MEMORY extension is available.
@@ -594,7 +594,7 @@ var WebGLContextWrapper = class {
    * @returns True if multiview is available and enabled for WebVR
    */
   isMultiview(config) {
-    return this.yD && config.multiViewForWebVR;
+    return this.CD && config.multiViewForWebVR;
   }
 };
 export {

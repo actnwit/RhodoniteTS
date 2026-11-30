@@ -12,7 +12,7 @@ var RapierPhysicsWorldQueryStrategy = class {
     if (rapier.Ray == null || world.castRayAndGetNormal == null) {
       throw new Error("The injected Rapier module does not support ray casting.");
     }
-    const predicate = this._w(options);
+    const predicate = this.cx(options);
     const hit = world.castRayAndGetNormal(
       new rapier.Ray(origin, normalizedDirection),
       maxDistance,
@@ -58,7 +58,7 @@ var RapierPhysicsWorldQueryStrategy = class {
       RapierPhysicsStrategy._packCollisionGroups(options.collisionGroup, options.collisionMask),
       void 0,
       void 0,
-      this._w(options)
+      this.cx(options)
     );
     if (hit == null) {
       return void 0;
@@ -77,7 +77,7 @@ var RapierPhysicsWorldQueryStrategy = class {
       fraction: distance / maxDistance
     };
   }
-  _w(options) {
+  cx(options) {
     const excludedEntities = new Set(options.excludeEntities);
     return (collider) => {
       var _a, _b;

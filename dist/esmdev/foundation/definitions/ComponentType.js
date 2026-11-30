@@ -9,19 +9,19 @@ var ComponentTypeClass = class extends EnumClass {
     webgpu
   }) {
     super({ index, str });
-    this.wj = sizeInBytes;
-    this.uj = webgpu;
-    this.vj = wgsl;
-    this.xj = str;
+    this.yj = sizeInBytes;
+    this.wj = webgpu;
+    this.xj = wgsl;
+    this.zj = str;
   }
   get wgsl() {
-    return this.vj;
+    return this.xj;
   }
   get webgpu() {
-    return this.uj;
+    return this.wj;
   }
   getSizeInBytes() {
-    return this.wj;
+    return this.yj;
   }
   isFloatingPoint() {
     if (this.index === 5126 || // Float

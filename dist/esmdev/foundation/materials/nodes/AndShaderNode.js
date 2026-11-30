@@ -23,9 +23,9 @@ var AndShaderNode = class extends AbstractShaderNode {
       codeGLSL: AndShaderityObjectGLSL.code,
       codeWGSL: AndShaderityObjectWGSL.code
     });
-    this.as.push(new Socket("lhs", CompositionType.Scalar, ComponentType.Bool));
-    this.as.push(new Socket("rhs", CompositionType.Scalar, ComponentType.Bool));
-    this.ds.push(new Socket("outValue", CompositionType.Scalar, ComponentType.Bool));
+    this.es.push(new Socket("lhs", CompositionType.Scalar, ComponentType.Bool));
+    this.es.push(new Socket("rhs", CompositionType.Scalar, ComponentType.Bool));
+    this.hs.push(new Socket("outValue", CompositionType.Scalar, ComponentType.Bool));
   }
   /**
    * Gets the input socket for the left-hand side boolean value.
@@ -33,7 +33,7 @@ var AndShaderNode = class extends AbstractShaderNode {
    * @returns The input socket for the left operand
    */
   getSocketInputLhs() {
-    return this.as[0];
+    return this.es[0];
   }
   /**
    * Gets the input socket for the right-hand side boolean value.
@@ -41,7 +41,7 @@ var AndShaderNode = class extends AbstractShaderNode {
    * @returns The input socket for the right operand
    */
   getSocketInputRhs() {
-    return this.as[1];
+    return this.es[1];
   }
   /**
    * Gets the output socket that provides the AND result.
@@ -49,7 +49,7 @@ var AndShaderNode = class extends AbstractShaderNode {
    * @returns The output socket containing the boolean AND result
    */
   getSocketOutput() {
-    return this.ds[0];
+    return this.hs[0];
   }
 };
 export {

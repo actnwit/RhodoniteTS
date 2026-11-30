@@ -23,7 +23,7 @@ var Config = class {
      * textures are created. The shader arrays themselves cannot have a length of 0, so they use
      * {@link Config.maxLightNumberOrOne} instead. Negative and NaN values are treated as 0.
      */
-    this.Xi = 6;
+    this.Zi = 6;
     /**
      * Whether Clustered Forward rendering is enabled.
      * When enabled, each fragment evaluates only the lights whose range reaches the cluster (froxel) of the fragment.
@@ -150,7 +150,7 @@ var Config = class {
      * not modified: only the values uploaded to the GPU (and read by the light clusters and the shaders) are scaled,
      * so all rendering paths see the same light.
      */
-    this.Yi = 1;
+    this._i = 1;
     /**
      * Number of instances of each material type to be placed consecutively in memory.
      * This is on the memory layout, and the number of material instances that can be generated is not limited by this setting.
@@ -329,16 +329,16 @@ var Config = class {
   }
   /** See {@link Config.maxLightNumber}. */
   get maxLightNumber() {
-    return this.Xi;
+    return this.Zi;
   }
   /** See {@link Config.maxLightNumber}. */
   set maxLightNumber(value) {
     if (!(value >= 0)) {
       Logger.default.warn(`Config.maxLightNumber (${value}) is invalid. Values below 0 are treated as 0.`);
-      this.Xi = 0;
+      this.Zi = 0;
       return;
     }
-    this.Xi = value;
+    this.Zi = value;
   }
   /**
    * The length-safe value of {@link Config.maxLightNumber}: `maxLightNumber`, or 1 when it is 0.
@@ -349,20 +349,20 @@ var Config = class {
    * {@link Config.maxLightNumber}: when it is 0, the shadow code is compiled out and no shadow slots are assigned.
    */
   get maxLightNumberOrOne() {
-    return this.Xi > 0 ? this.Xi : 1;
+    return this.Zi > 0 ? this.Zi : 1;
   }
   /** See {@link Config.lightRangeScale}. */
   get lightRangeScale() {
-    return this.Yi;
+    return this._i;
   }
   /** See {@link Config.lightRangeScale}. */
   set lightRangeScale(value) {
     if (!(value > 0) || value > 1) {
       Logger.default.warn(`Config.lightRangeScale (${value}) is invalid. Use a value in (0, 1].`);
-      this.Yi = 1;
+      this._i = 1;
       return;
     }
-    this.Yi = value;
+    this._i = value;
   }
 };
 export {

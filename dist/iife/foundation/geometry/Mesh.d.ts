@@ -61,6 +61,13 @@ export declare class Mesh implements IMesh {
     private __latestPrimitivePositionAccessorVersionForSetUpDone;
     private __belongToEntities;
     /**
+     * True when the set of entities that share this mesh changed. The variation data (the instance
+     * identities written to the VBO, or the instance SID table in multi-draw mode) then has to be
+     * rebuilt, otherwise a draw whose instance count follows `meshEntitiesInner` reads past the end
+     * of the buffer. `isSetUpDone` reports false until the next Load stage rebuilds it.
+     */
+    private __isVariationDataDirty;
+    /**
      * Specification of when calculate the tangent of a vertex to apply Normal texture (for pbr/MToon shader)
      * 0: Not calculate tangent (not apply normal texture)
      * 1: (default) Use original tangent in a vertex, if a vertex has tangent attribute. If a vertex does not have it, calculate a tangent in a shader.
@@ -115,6 +122,14 @@ export declare class Mesh implements IMesh {
      * @returns Array of mesh entities
      */
     get meshEntitiesInner(): IMeshEntity[];
+    /**
+     * The number of instances whose identities are in the variation data (the instance data the GPU
+     * reads). A draw has to use this instead of `meshEntitiesInner.length`: an entity that joined
+     * the mesh after the last Load stage is not in the variation data yet, so drawing it would read
+     * past the end of the instance buffer.
+     * @internal
+     */
+    get _variationInstanceCount(): number;
     /**
      * Registers this mesh as belonging to a mesh component.
      * @param meshComponent - The mesh component that owns this mesh

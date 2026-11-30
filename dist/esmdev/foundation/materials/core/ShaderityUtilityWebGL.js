@@ -69,7 +69,7 @@ var ShaderityUtilityWebGL = class {
    */
   static getAttributeReflection(shaderityObject) {
     const reflection = Shaderity.createReflectionObject(shaderityObject);
-    this.ot(reflection);
+    this.st(reflection);
     reflection.reflect();
     const names = reflection.attributesNames;
     const semantics = reflection.attributesSemantics.map((semantic, i) => {
@@ -100,7 +100,7 @@ var ShaderityUtilityWebGL = class {
    * @param reflection - The reflection object to configure with semantic mappings
    * @private
    */
-  static ot(reflection) {
+  static st(reflection) {
     const attributeSemanticsMap = /* @__PURE__ */ new Map();
     attributeSemanticsMap.set("instanceids", "INSTANCE");
     attributeSemanticsMap.set("barycentriccoord", "BARY_CENTRIC_COORD");
@@ -115,7 +115,7 @@ var ShaderityUtilityWebGL = class {
    * @returns An object containing an array of shader semantic info and a modified shader object with uniforms removed
    */
   static getShaderDataReflection(engine, shaderityObject) {
-    const copiedShaderityObject = this.pt(shaderityObject);
+    const copiedShaderityObject = this.tt(shaderityObject);
     const splitCode = shaderityObject.code.split(/\r\n|\n/);
     const uniformOmittedShaderRows = [];
     const shaderSemanticsInfoArray = [];
@@ -126,11 +126,11 @@ var ShaderityUtilityWebGL = class {
         const type = matchUniformDeclaration[1];
         const variableName = matchUniformDeclaration[2];
         const info = matchUniformDeclaration[4];
-        if (this.qt(info)) {
+        if (this.ut(info)) {
           uniformOmittedShaderRows.push(row);
           continue;
         }
-        const shaderSemanticsInfo = this.rt(
+        const shaderSemanticsInfo = this.vt(
           engine,
           type,
           variableName,
@@ -156,7 +156,7 @@ var ShaderityUtilityWebGL = class {
    * @returns A new ShaderityObject with the same properties as the input
    * @private
    */
-  static pt(obj) {
+  static tt(obj) {
     const copiedObj = {
       code: obj.code,
       shaderStage: obj.shaderStage,
@@ -172,7 +172,7 @@ var ShaderityUtilityWebGL = class {
    * @returns True if the uniform should be ignored, false otherwise
    * @private
    */
-  static qt(info) {
+  static ut(info) {
     const skipProcess = info.match(/skipProcess[\t ]*=[\t ]*(\w+)[,\t ]*/);
     if ((skipProcess == null ? void 0 : skipProcess[1]) === "true") {
       return true;
@@ -191,7 +191,7 @@ var ShaderityUtilityWebGL = class {
    * @returns A complete ShaderSemanticsInfo object for the uniform
    * @private
    */
-  static rt(engine, type, variableName, info, isFragmentShader) {
+  static vt(engine, type, variableName, info, isFragmentShader) {
     const componentType = ComponentType.fromGlslString(type);
     const compositionType = CompositionType.fromGlslString(type);
     const stage = isFragmentShader ? ShaderType.PixelShader : ShaderType.VertexShader;
@@ -206,7 +206,7 @@ var ShaderityUtilityWebGL = class {
       isInternalSetting: false,
       stage
     };
-    this.st(engine, shaderSemanticsInfo, info);
+    this.wt(engine, shaderSemanticsInfo, info);
     return shaderSemanticsInfo;
   }
   /**
@@ -218,7 +218,7 @@ var ShaderityUtilityWebGL = class {
    * @param info - The comment string containing parameter definitions
    * @private
    */
-  static st(engine, shaderSemanticsInfo, info) {
+  static wt(engine, shaderSemanticsInfo, info) {
     const soloDatum = info.match(/soloDatum[\t ]*=[\t ]*(\w+)[,\t ]*/);
     let isSoloDatumFlg = false;
     if ((soloDatum == null ? void 0 : soloDatum[1]) === "true") {
@@ -234,9 +234,9 @@ var ShaderityUtilityWebGL = class {
     const initialValue = info.match(/initialValue[\t ]*=[\t ]*(.+)[,\t ]*/);
     if (initialValue) {
       const initialValueText = initialValue[1];
-      shaderSemanticsInfo.initialValue = this.tt(engine, shaderSemanticsInfo, initialValueText);
+      shaderSemanticsInfo.initialValue = this.xt(engine, shaderSemanticsInfo, initialValueText);
     } else {
-      shaderSemanticsInfo.initialValue = this.ut(engine, shaderSemanticsInfo);
+      shaderSemanticsInfo.initialValue = this.yt(engine, shaderSemanticsInfo);
     }
     const needUniformInDataTextureMode = info.match(/needUniformInDataTextureMode[\t ]*=[\t ]*(.+)[,\t ]*/);
     if (needUniformInDataTextureMode) {
@@ -265,7 +265,7 @@ var ShaderityUtilityWebGL = class {
    * @returns The parsed initial value as the appropriate Rhodonite math type or texture array
    * @private
    */
-  static tt(engine, shaderSemanticsInfo, initialValueText) {
+  static xt(engine, shaderSemanticsInfo, initialValueText) {
     const tuple = initialValueText.match(/\(([\d\w., ]+)\)/);
     const checkCompositionNumber = (expected) => {
       if (shaderSemanticsInfo.compositionType !== expected) {
@@ -375,7 +375,7 @@ var ShaderityUtilityWebGL = class {
    * @returns The default initial value appropriate for the uniform's type
    * @private
    */
-  static ut(engine, shaderSemanticsInfo) {
+  static yt(engine, shaderSemanticsInfo) {
     if (shaderSemanticsInfo.compositionType === CompositionType.Scalar) {
       return new MutableScalar(new Float32Array([0]));
     }

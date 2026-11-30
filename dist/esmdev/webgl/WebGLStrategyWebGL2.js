@@ -36,56 +36,56 @@ var WebGLStrategyWebGL2 = class _WebGLStrategyWebGL2 {
    */
   constructor(engine) {
     this.__dataTextureUid = CGAPIResourceRepository.InvalidCGAPIResourceUid;
-    this.HE = CGAPIResourceRepository.InvalidCGAPIResourceUid;
-    this.EE = CGAPIResourceRepository.InvalidCGAPIResourceUid;
-    this.FE = CGAPIResourceRepository.InvalidCGAPIResourceUid;
-    this.KE = CGAPIResourceRepository.InvalidCGAPIResourceUid;
-    this.bF = -1;
-    this.EF = -1;
+    this.LE = CGAPIResourceRepository.InvalidCGAPIResourceUid;
+    this.IE = CGAPIResourceRepository.InvalidCGAPIResourceUid;
+    this.JE = CGAPIResourceRepository.InvalidCGAPIResourceUid;
+    this.OE = CGAPIResourceRepository.InvalidCGAPIResourceUid;
+    this.fF = -1;
+    this.IF = -1;
     /**
      * 1 when every mesh drawn in the current pass shows all of its instances, which lets the
      * vertex shader skip the remap texture fetch and read the SID texel directly.
      */
-    this.IE = 1;
+    this.ME = 1;
     /** Reused numeric run plan of the current bucket (no per-frame allocation). */
-    this.FF = {
+    this.JF = {
       starts: new Int32Array(0),
       counts: new Int32Array(0),
       keys: new Int32Array(0),
       count: 0
     };
     /** Layout of the instance SID / remap regions inside the data texture. */
-    this.LE = 0;
-    this.TE = 0;
-    this.UE = 0;
-    this.ME = 0;
-    this.NE = 0;
-    this.VE = 0;
+    this.PE = 0;
+    this.XE = 0;
+    this.YE = 0;
+    this.QE = 0;
+    this.RE = 0;
+    this.ZE = 0;
     this._totalSizeOfGPUShaderDataStorageExceptMorphData = 0;
     /**
      * Total byte length of the GPUVertexData (morph target) buffers that the current data texture
      * contains. They are appended after the instance data, so the texture has to be recreated when
      * a mesh setup adds new ones.
      */
-    this.WE = 0;
-    this.YE = true;
-    this.fF = -1;
-    this.gF = -1;
-    this.hF = -1;
-    this.iF = -1;
-    this.Mc = -1;
+    this._E = 0;
+    this.aF = true;
     this.jF = -1;
     this.kF = -1;
-    this.Lc = -1;
     this.lF = -1;
-    this.rB = -1;
-    this.Nc = -1;
     this.mF = -1;
-    this.ZE = -1;
+    this.Mc = -1;
     this.nF = -1;
     this.oF = -1;
+    this.Lc = -1;
+    this.pF = -1;
+    this.vB = -1;
+    this.Nc = -1;
+    this.qF = -1;
+    this.bF = -1;
+    this.rF = -1;
+    this.sF = -1;
     this.c = engine;
-    this.GE = this.c.globalDataRepository.getValue("currentComponentSIDs", 0);
+    this.KE = this.c.globalDataRepository.getValue("currentComponentSIDs", 0);
   }
   /**
    * method definitions for component data access for data texture-based rendering.
@@ -93,7 +93,7 @@ var WebGLStrategyWebGL2 = class _WebGLStrategyWebGL2 {
    * @param shaderType - The shader type (VertexShader or PixelShader)
    * @returns GLSL shader code string for the component data access method definitions
    */
-  static pF(engine, shaderType) {
+  static tF(engine, shaderType) {
     let str = "";
     const memberInfo = Component.getMemberInfo(engine);
     memberInfo.forEach((mapMemberNameMemberInfo, componentClass) => {
@@ -239,7 +239,7 @@ var WebGLStrategyWebGL2 = class _WebGLStrategyWebGL2 {
 `;
     }
   }
-  static GF(engine) {
+  static KF(engine) {
     const morphUniformDataTargetNumbers = Primitive.getMorphUniformDataTargetNumbers();
     const morphUniformDataTargetNumbersStr = `
     const int rnMorphUniformDataTargetNumbers[${morphUniformDataTargetNumbers.length}] = int[${morphUniformDataTargetNumbers.length}](${morphUniformDataTargetNumbers.join(", ")});
@@ -328,11 +328,11 @@ var WebGLStrategyWebGL2 = class _WebGLStrategyWebGL2 {
     const _glw = webglResourceRepository.currentWebGLContextWrapper;
     const [programUid, newOne] = material._createProgramWebGL(
       this.c,
-      _WebGLStrategyWebGL2.pF(this.c, ShaderType.VertexShader),
-      _WebGLStrategyWebGL2.pF(this.c, ShaderType.PixelShader),
-      _WebGLStrategyWebGL2.HF,
-      _WebGLStrategyWebGL2.IF,
-      _WebGLStrategyWebGL2.GF(this.c),
+      _WebGLStrategyWebGL2.tF(this.c, ShaderType.VertexShader),
+      _WebGLStrategyWebGL2.tF(this.c, ShaderType.PixelShader),
+      _WebGLStrategyWebGL2.LF,
+      _WebGLStrategyWebGL2.MF,
+      _WebGLStrategyWebGL2.KF(this.c),
       primitive
     );
     if (newOne) {
@@ -345,8 +345,8 @@ var WebGLStrategyWebGL2 = class _WebGLStrategyWebGL2 {
       this.c.globalDataRepository._setUniformLocationsForWebGL2ModeOnly(material.getShaderProgramUid(primitive));
       webglResourceRepository.setUniformBlockBindingForMorphOffsetsAndWeights(
         programUid,
-        this.EE,
-        this.FE
+        this.IE,
+        this.JE
       );
     }
     return programUid;
@@ -399,7 +399,7 @@ var WebGLStrategyWebGL2 = class _WebGLStrategyWebGL2 {
    * - Properties that require explicit uniform variables
    * The generated code optimizes data access based on the property layout in data textures.
    */
-  static HF(engine, info) {
+  static LF(engine, info) {
     var _a, _b;
     const returnType = info.compositionType.getGlslStr(info.componentType);
     let indexStr;
@@ -549,7 +549,7 @@ ${returnType} get_${methodName}(highp uint _instanceId, const uint idxOfArray) {
    * - Properties that require explicit uniform variables
    * The generated code optimizes data access based on the property layout in data textures.
    */
-  static IF(engine, materialTypeName, info) {
+  static MF(engine, materialTypeName, info) {
     var _a, _b;
     const returnType = info.compositionType.getGlslStr(info.componentType);
     let indexStr;
@@ -745,10 +745,10 @@ ${returnType} get_${methodName}(highp uint _instanceId, const uint idxOfArray) {
       MeshComponent.alertNoMeshSet(meshComponent);
       return false;
     }
-    this.GE = this.c.globalDataRepository.getValue("currentComponentSIDs", 0);
+    this.KE = this.c.globalDataRepository.getValue("currentComponentSIDs", 0);
     if (!mesh.isSetUpDone()) {
       mesh._updateVBOAndVAO();
-      this.JF();
+      this.NF();
     }
     return true;
   }
@@ -761,7 +761,7 @@ ${returnType} get_${methodName}(highp uint _instanceId, const uint idxOfArray) {
    * other mesh setup only adds instance data within the already allocated layers, which the
    * row-range update of `__createAndUpdateDataTextureInner` uploads without a full recreation.
    */
-  JF() {
+  NF() {
     if (this.__dataTextureUid === CGAPIResourceRepository.InvalidCGAPIResourceUid) {
       return;
     }
@@ -770,11 +770,11 @@ ${returnType} get_${methodName}(highp uint _instanceId, const uint idxOfArray) {
     for (const buffer of morphBuffers) {
       morphDataByteLength += buffer.byteLength;
     }
-    if (morphDataByteLength !== this.WE) {
+    if (morphDataByteLength !== this._E) {
       this.deleteDataTexture();
     }
   }
-  qF() {
+  uF() {
     const morphUniformDataOffsets = Primitive.getMorphUniformDataOffsets();
     for (let i = 0; i < Primitive.getPrimitiveCountHasMorph(); i++) {
       const primitive = Primitive.getPrimitiveHasMorph(i);
@@ -786,7 +786,7 @@ ${returnType} get_${methodName}(highp uint _instanceId, const uint idxOfArray) {
             BufferUse.GPUVertexData,
             accessor.bufferView.buffer.indexOfTheBufferUsage
           );
-          this.XE[morphUniformDataOffsets[i] + j] = (this.c.engineState.totalSizeOfGPUShaderDataStorageExceptMorphData + byteOffsetOfExistingBuffer + accessor.byteOffsetInBuffer) / 4 / 4;
+          this.$E[morphUniformDataOffsets[i] + j] = (this.c.engineState.totalSizeOfGPUShaderDataStorageExceptMorphData + byteOffsetOfExistingBuffer + accessor.byteOffsetInBuffer) / 4 / 4;
         }
       } else {
         break;
@@ -794,70 +794,70 @@ ${returnType} get_${methodName}(highp uint _instanceId, const uint idxOfArray) {
     }
     const elementNumToCopy = morphUniformDataOffsets[morphUniformDataOffsets.length - 1];
     this.c.webglResourceRepository.updateUniformBuffer(
-      this.EE,
-      this.XE,
+      this.IE,
+      this.$E,
       0,
       elementNumToCopy
     );
   }
   common_$load() {
-    this.KF();
+    this.OF();
   }
-  KF() {
+  OF() {
     let needsRebindMorphUniformBuffers = false;
     const morphUniformDataOffsets = Primitive.getMorphUniformDataOffsets();
     const morphOffsetsUniformDataSize = Math.max(
       Math.ceil(morphUniformDataOffsets[morphUniformDataOffsets.length - 1] / 4) * 4 * 4,
       4
     );
-    if (morphOffsetsUniformDataSize !== this.ZE) {
-      if (this.EE !== CGAPIResourceRepository.InvalidCGAPIResourceUid) {
-        this.c.webglResourceRepository.deleteUniformBuffer(this.EE);
-        this.EE = CGAPIResourceRepository.InvalidCGAPIResourceUid;
+    if (morphOffsetsUniformDataSize !== this.bF) {
+      if (this.IE !== CGAPIResourceRepository.InvalidCGAPIResourceUid) {
+        this.c.webglResourceRepository.deleteUniformBuffer(this.IE);
+        this.IE = CGAPIResourceRepository.InvalidCGAPIResourceUid;
       }
-      this.ZE = morphOffsetsUniformDataSize;
-      if (this.EE === CGAPIResourceRepository.InvalidCGAPIResourceUid) {
+      this.bF = morphOffsetsUniformDataSize;
+      if (this.IE === CGAPIResourceRepository.InvalidCGAPIResourceUid) {
         const inputArrayOffsets = new Uint32Array(morphOffsetsUniformDataSize);
-        this.XE = inputArrayOffsets;
-        this.EE = this.c.webglResourceRepository.createUniformBufferWithBufferView(inputArrayOffsets);
-        this.qF();
+        this.$E = inputArrayOffsets;
+        this.IE = this.c.webglResourceRepository.createUniformBufferWithBufferView(inputArrayOffsets);
+        this.uF();
       }
-      this.ZE = morphOffsetsUniformDataSize;
+      this.bF = morphOffsetsUniformDataSize;
       needsRebindMorphUniformBuffers = true;
     }
     const blendShapeWeightsUniformDataSize = BlendShapeComponent._getMorphWeightsUniformBufferFloatCount(this.c);
-    if (blendShapeWeightsUniformDataSize !== this.nF) {
-      if (this.FE !== CGAPIResourceRepository.InvalidCGAPIResourceUid) {
-        this.c.webglResourceRepository.deleteUniformBuffer(this.FE);
-        this.FE = CGAPIResourceRepository.InvalidCGAPIResourceUid;
+    if (blendShapeWeightsUniformDataSize !== this.rF) {
+      if (this.JE !== CGAPIResourceRepository.InvalidCGAPIResourceUid) {
+        this.c.webglResourceRepository.deleteUniformBuffer(this.JE);
+        this.JE = CGAPIResourceRepository.InvalidCGAPIResourceUid;
       }
-      if (this.FE === CGAPIResourceRepository.InvalidCGAPIResourceUid) {
+      if (this.JE === CGAPIResourceRepository.InvalidCGAPIResourceUid) {
         const inputArrayWeights = new Float32Array(blendShapeWeightsUniformDataSize);
-        this.JE = inputArrayWeights;
-        this.FE = this.c.webglResourceRepository.createUniformBufferWithBufferView(inputArrayWeights);
-        this.rF(true);
+        this.NE = inputArrayWeights;
+        this.JE = this.c.webglResourceRepository.createUniformBufferWithBufferView(inputArrayWeights);
+        this.vF(true);
       }
-      this.nF = blendShapeWeightsUniformDataSize;
+      this.rF = blendShapeWeightsUniformDataSize;
       needsRebindMorphUniformBuffers = true;
     }
     if (needsRebindMorphUniformBuffers) {
-      this.LF();
+      this.PF();
     }
   }
-  LF() {
-    if (this.EE !== CGAPIResourceRepository.InvalidCGAPIResourceUid && this.FE !== CGAPIResourceRepository.InvalidCGAPIResourceUid) {
+  PF() {
+    if (this.IE !== CGAPIResourceRepository.InvalidCGAPIResourceUid && this.JE !== CGAPIResourceRepository.InvalidCGAPIResourceUid) {
       this.c.webglResourceRepository.setUniformBlockBindingForMorphOffsetsAndWeightsWithoutShaderProgram(
-        this.EE,
-        this.FE
+        this.IE,
+        this.JE
       );
     }
   }
-  MF() {
+  QF() {
     const morphMaxIndex = Primitive.getPrimitiveCountHasMorph();
-    if (morphMaxIndex !== this.gF || this.c.engineState.totalSizeOfGPUShaderDataStorageExceptMorphData !== this.kF) {
-      this.qF();
-      this.kF = this.c.engineState.totalSizeOfGPUShaderDataStorageExceptMorphData;
-      this.gF = morphMaxIndex;
+    if (morphMaxIndex !== this.kF || this.c.engineState.totalSizeOfGPUShaderDataStorageExceptMorphData !== this.oF) {
+      this.uF();
+      this.oF = this.c.engineState.totalSizeOfGPUShaderDataStorageExceptMorphData;
+      this.kF = morphMaxIndex;
     }
   }
   /**
@@ -869,7 +869,7 @@ ${returnType} get_${methodName}(highp uint _instanceId, const uint idxOfArray) {
    * This method delegates to __createAndUpdateDataTextureInner with no size limit,
    * ensuring the entire GPU instance data buffer is copied to the data texture.
    */
-  NF() {
+  RF() {
     this.__createAndUpdateDataTextureInner();
   }
   /**
@@ -893,8 +893,8 @@ ${returnType} get_${methodName}(highp uint _instanceId, const uint idxOfArray) {
     const totalSizeOfTheBuffers = sizesOfTheBuffers.reduce((acc, size) => acc + size, 0);
     const gpuInstanceDataBuffers = memoryManager.getBuffers(BufferUse.GPUInstanceData);
     const gpuInstanceDataBufferCount = gpuInstanceDataBuffers.length;
-    if (gpuInstanceDataBufferCount !== this.mF) {
-      this.mF = gpuInstanceDataBufferCount;
+    if (gpuInstanceDataBufferCount !== this.qF) {
+      this.qF = gpuInstanceDataBufferCount;
       this.deleteDataTexture();
     }
     const glw = this.c.webglResourceRepository.currentWebGLContextWrapper;
@@ -921,7 +921,7 @@ ${returnType} get_${methodName}(highp uint _instanceId, const uint idxOfArray) {
           layerByteOffset + Math.min(bufferSizeForDataTextureInByte, dataTextureByteSize),
           excludedByteRanges
         )) {
-          this.OE(layerArray, layerByteOffset, start, end, dataTextureWidth);
+          this.SE(layerArray, layerByteOffset, start, end, dataTextureWidth);
         }
         layerByteOffset += gpuInstanceDataBuffer.byteLength;
       }
@@ -931,7 +931,7 @@ ${returnType} get_${methodName}(highp uint _instanceId, const uint idxOfArray) {
           const layerEnd = layerStart + buffer.byteLength;
           if (start >= layerStart && end <= layerEnd) {
             const layerArray = new Float32Array(buffer.getArrayBuffer());
-            this.OE(layerArray, layerStart, start, end, dataTextureWidth);
+            this.SE(layerArray, layerStart, start, end, dataTextureWidth);
             break;
           }
           layerStart = layerEnd;
@@ -955,13 +955,13 @@ ${returnType} get_${methodName}(highp uint _instanceId, const uint idxOfArray) {
       const sidRows = isInstanceSidEnabled ? Math.max(Math.ceil(sidSlotCapacity / dataTextureWidth), 1) : 0;
       const remapRows = isInstanceSidEnabled ? Math.max(Math.ceil(Math.ceil(sidSlotCapacity / 4) / dataTextureWidth), 1) : 0;
       const dataTextureHeight = dataRows + sidRows + remapRows;
-      this.LE = dataTextureWidth;
-      this.TE = dataRows;
-      this.UE = dataRows + sidRows;
-      this.ME = this.TE * dataTextureWidth;
-      this.NE = this.UE * dataTextureWidth;
-      this.VE = sidSlotCapacity;
-      this.WE = morphBufferByteLength;
+      this.PE = dataTextureWidth;
+      this.XE = dataRows;
+      this.YE = dataRows + sidRows;
+      this.QE = this.XE * dataTextureWidth;
+      this.RE = this.YE * dataTextureWidth;
+      this.ZE = sidSlotCapacity;
+      this._E = morphBufferByteLength;
       if (isInstanceSidEnabled) {
         sidTable.markAllDirty();
       }
@@ -974,7 +974,7 @@ ${returnType} get_${methodName}(highp uint _instanceId, const uint idxOfArray) {
       });
       let dstByteOffset = 0;
       gpuInstanceDataBuffers.forEach((buffer, i) => {
-        this.OE(
+        this.SE(
           new Float32Array(buffer.getArrayBuffer()),
           dstByteOffset,
           dstByteOffset,
@@ -984,7 +984,7 @@ ${returnType} get_${methodName}(highp uint _instanceId, const uint idxOfArray) {
         dstByteOffset += instanceDataRegionSizes[i];
       });
       morphBuffers.forEach((buffer) => {
-        this.OE(
+        this.SE(
           new Float32Array(buffer.getArrayBuffer()),
           dstByteOffset,
           dstByteOffset,
@@ -1004,7 +1004,7 @@ ${returnType} get_${methodName}(highp uint _instanceId, const uint idxOfArray) {
    * @param layerArray - The whole memory of the layer that contains the range
    * @param layerByteOffset - The byte offset of the layer in the concatenated layers
    */
-  OE(layerArray, layerByteOffset, start, end, width) {
+  SE(layerArray, layerByteOffset, start, end, width) {
     const repository = this.c.webglResourceRepository;
     let texel = Math.floor(start / 16);
     const endTexel = Math.ceil(end / 16);
@@ -1049,10 +1049,10 @@ ${returnType} get_${methodName}(highp uint _instanceId, const uint idxOfArray) {
       this.c.webglResourceRepository.deleteTexture(this.__dataTextureUid);
       this.__dataTextureUid = CGAPIResourceRepository.InvalidCGAPIResourceUid;
     }
-    this.VE = 0;
-    this.LE = 0;
-    this.WE = 0;
-    this.KE = CGAPIResourceRepository.InvalidCGAPIResourceUid;
+    this.ZE = 0;
+    this.PE = 0;
+    this._E = 0;
+    this.OE = CGAPIResourceRepository.InvalidCGAPIResourceUid;
   }
   /**
    * Prepares the rendering pipeline before actual rendering begins.
@@ -1072,38 +1072,38 @@ ${returnType} get_${methodName}(highp uint _instanceId, const uint idxOfArray) {
     const instanceSidEnabled = this.c.config.isMultiDrawEnabled && this.c.webglResourceRepository.isInstanceSidTextureCapable;
     if (instanceSidEnabled) {
       const sidTable = this.c.webglResourceRepository.instanceSidTable;
-      if (this.__dataTextureUid !== CGAPIResourceRepository.InvalidCGAPIResourceUid && sidTable.usedEnd > this.VE) {
+      if (this.__dataTextureUid !== CGAPIResourceRepository.InvalidCGAPIResourceUid && sidTable.usedEnd > this.ZE) {
         this.deleteDataTexture();
       }
     }
-    if (AnimationComponent.getIsAnimating(this.c) || TransformComponent.getUpdateCount(this.c) !== this.Lc || SceneGraphComponent.getUpdateCount(this.c) !== this.lF || CameraComponent.getCurrentCameraUpdateCount(this.c) !== this.rB || _getCameraControllerUpdateCount(this.c) !== this.Nc || this.c.materialRepository.stateVersion !== this.hF || this.c.lightClusterSystem.dataVersion !== this.iF || LightComponent.getUpdateCount(this.c) !== this.Mc || this.c._gpuInstanceDataVersion !== this.jF || this.__dataTextureUid === CGAPIResourceRepository.InvalidCGAPIResourceUid) {
-      this.NF();
-      this.OF();
+    if (AnimationComponent.getIsAnimating(this.c) || TransformComponent.getUpdateCount(this.c) !== this.Lc || SceneGraphComponent.getUpdateCount(this.c) !== this.pF || CameraComponent.getCurrentCameraUpdateCount(this.c) !== this.vB || _getCameraControllerUpdateCount(this.c) !== this.Nc || this.c.materialRepository.stateVersion !== this.lF || this.c.lightClusterSystem.dataVersion !== this.mF || LightComponent.getUpdateCount(this.c) !== this.Mc || this.c._gpuInstanceDataVersion !== this.nF || this.__dataTextureUid === CGAPIResourceRepository.InvalidCGAPIResourceUid) {
+      this.RF();
+      this.SF();
       this.Lc = TransformComponent.getUpdateCount(this.c);
-      this.lF = SceneGraphComponent.getUpdateCount(this.c);
-      this.rB = CameraComponent.getCurrentCameraUpdateCount(this.c);
+      this.pF = SceneGraphComponent.getUpdateCount(this.c);
+      this.vB = CameraComponent.getCurrentCameraUpdateCount(this.c);
       this.Nc = _getCameraControllerUpdateCount(this.c);
-      this.hF = this.c.materialRepository.stateVersion;
-      this.iF = this.c.lightClusterSystem.dataVersion;
+      this.lF = this.c.materialRepository.stateVersion;
+      this.mF = this.c.lightClusterSystem.dataVersion;
       this.Mc = LightComponent.getUpdateCount(this.c);
-      this.jF = this.c._gpuInstanceDataVersion;
+      this.nF = this.c._gpuInstanceDataVersion;
     }
-    if (BlendShapeComponent.updateCount !== this.fF || BlendShapeComponent.getCountOfBlendShapeComponents(this.c) !== this.oF) {
-      this.rF();
-      this.fF = BlendShapeComponent.updateCount;
-      this.oF = BlendShapeComponent.getCountOfBlendShapeComponents(this.c);
+    if (BlendShapeComponent.updateCount !== this.jF || BlendShapeComponent.getCountOfBlendShapeComponents(this.c) !== this.sF) {
+      this.vF();
+      this.jF = BlendShapeComponent.updateCount;
+      this.sF = BlendShapeComponent.getCountOfBlendShapeComponents(this.c);
       this.c.materialRepository._makeShaderInvalidateToMorphMaterials();
     } else {
-      this.PF();
+      this.TF();
     }
-    this.MF();
-    this.cF = this.c.componentRepository.getComponentsWithType(LightComponent);
+    this.QF();
+    this.gF = this.c.componentRepository.getComponentsWithType(LightComponent);
   }
   /**
    * Updates uniform buffers containing morph target weights for blend shape animation.
    * Copies weight values from blend shape components to GPU-accessible uniform buffers.
    */
-  rF(isNewBuffer = false) {
+  vF(isNewBuffer = false) {
     const memoryManager = this.c.memoryManager;
     const blendShapeDataBuffer = memoryManager.getBuffer(BufferUse.GPUVertexData);
     if (blendShapeDataBuffer == null) {
@@ -1114,18 +1114,18 @@ ${returnType} get_${methodName}(highp uint _instanceId, const uint idxOfArray) {
     }
     const elementNumToCopy = BlendShapeComponent._writeMorphWeightsUniformArray(
       this.c,
-      this.JE,
+      this.NE,
       isNewBuffer
     );
-    this.YE = false;
+    this.aF = false;
     if (elementNumToCopy > 0) {
-      this.sF(elementNumToCopy);
+      this.wF(elementNumToCopy);
     }
   }
-  sF(elementNumToCopy) {
+  wF(elementNumToCopy) {
     this.c.webglResourceRepository.updateUniformBuffer(
-      this.FE,
       this.JE,
+      this.NE,
       0,
       elementNumToCopy
     );
@@ -1134,17 +1134,17 @@ ${returnType} get_${methodName}(highp uint _instanceId, const uint idxOfArray) {
    * Makes the weights of the previous frame in the morph weights uniform buffer equal to the current weights once
    * the weights stopped changing (temporal anti-aliasing only).
    */
-  PF() {
-    if (this.YE || this.JE == null) {
+  TF() {
+    if (this.aF || this.NE == null) {
       return;
     }
-    this.YE = true;
+    this.aF = true;
     const elementNumToCopy = BlendShapeComponent._settlePreviousMorphWeights(
       this.c,
-      this.JE
+      this.NE
     );
     if (elementNumToCopy > 0) {
-      this.sF(elementNumToCopy);
+      this.wF(elementNumToCopy);
     }
   }
   /**
@@ -1157,7 +1157,7 @@ ${returnType} get_${methodName}(highp uint _instanceId, const uint idxOfArray) {
    * UBOs provide more efficient uniform data transfer for WebGL 2.0 contexts
    * and can store larger amounts of uniform data compared to individual uniforms.
    */
-  QF() {
+  UF() {
     return this.c.webglResourceRepository.currentWebGLContextWrapper.isWebGL2 && this.c.config.isUboEnabled;
   }
   /**
@@ -1171,21 +1171,21 @@ ${returnType} get_${methodName}(highp uint _instanceId, const uint idxOfArray) {
    * - Updating existing UBO with new data from GPU instance buffer
    * - Respecting alignment requirements for uniform buffer layouts
    */
-  OF() {
-    if (this.QF()) {
+  SF() {
+    if (this.UF()) {
       const glw = this.c.webglResourceRepository.currentWebGLContextWrapper;
       const alignedMaxUniformBlockSize = glw.getAlignedMaxUniformBlockSize();
       const maxConventionBlocks = glw.getMaxConventionUniformBlocks();
       const memoryManager = this.c.memoryManager;
       const buffer = memoryManager.getBuffer(BufferUse.GPUInstanceData);
-      if (this.HE === CGAPIResourceRepository.InvalidCGAPIResourceUid) {
-        this.HE = this.c.webglResourceRepository.setupUniformBufferDataArea(
+      if (this.LE === CGAPIResourceRepository.InvalidCGAPIResourceUid) {
+        this.LE = this.c.webglResourceRepository.setupUniformBufferDataArea(
           new Float32Array(buffer.getArrayBuffer())
         );
       } else {
         const array = new Float32Array(buffer.getArrayBuffer());
         this.c.webglResourceRepository.updateUniformBuffer(
-          this.HE,
+          this.LE,
           array,
           0,
           alignedMaxUniformBlockSize * maxConventionBlocks / 4
@@ -1295,7 +1295,7 @@ ${returnType} get_${methodName}(highp uint _instanceId, const uint idxOfArray) {
    * - Uses the render pass camera or falls back to current camera
    * - Sets camera component SID to -1 if no camera is available
    */
-  tF(renderPass, displayIdx, isVRMainPass) {
+  xF(renderPass, displayIdx, isVRMainPass) {
     if (isVRMainPass) {
       let cameraComponentSid = -1;
       const webxrSystem = this.c._webXRSystemIfEnabled;
@@ -1306,7 +1306,7 @@ ${returnType} get_${methodName}(highp uint _instanceId, const uint idxOfArray) {
           cameraComponentSid = webxrSystem._getCameraComponentSIDAt(displayIdx);
         }
       }
-      this.GE._v[WellKnownComponentTIDs.CameraComponentTID] = cameraComponentSid;
+      this.KE._v[WellKnownComponentTIDs.CameraComponentTID] = cameraComponentSid;
     } else {
       let cameraComponent = renderPass.cameraComponent;
       if (cameraComponent == null) {
@@ -1316,9 +1316,9 @@ ${returnType} get_${methodName}(highp uint _instanceId, const uint idxOfArray) {
         );
       }
       if (cameraComponent) {
-        this.GE._v[WellKnownComponentTIDs.CameraComponentTID] = cameraComponent.componentSID;
+        this.KE._v[WellKnownComponentTIDs.CameraComponentTID] = cameraComponent.componentSID;
       } else {
-        this.GE._v[WellKnownComponentTIDs.CameraComponentTID] = -1;
+        this.KE._v[WellKnownComponentTIDs.CameraComponentTID] = -1;
       }
     }
   }
@@ -1335,11 +1335,11 @@ ${returnType} get_${methodName}(highp uint _instanceId, const uint idxOfArray) {
    * and initializes the component SID array if it hasn't been set up yet.
    * The material SID is stored at index 0 of the component SID array.
    */
-  uF(_gl, material, _shaderProgram) {
-    if (this.GE == null) {
-      this.GE = this.c.globalDataRepository.getValue("currentComponentSIDs", 0);
+  yF(_gl, material, _shaderProgram) {
+    if (this.KE == null) {
+      this.KE = this.c.globalDataRepository.getValue("currentComponentSIDs", 0);
     }
-    this.GE._v[0] = material.materialSID;
+    this.KE._v[0] = material.materialSID;
   }
   /**
    * Packs the visible instances of every mesh drawn in this pass into the engine-wide
@@ -1347,7 +1347,7 @@ ${returnType} get_${methodName}(highp uint _instanceId, const uint idxOfArray) {
    * This must happen before any draw so that a multi-draw batch spanning several meshes
    * sees the remap entries of all its meshes.
    */
-  RF(primitiveUids, renderPass, primitives) {
+  VF(primitiveUids, renderPass, primitives) {
     if (!this.c.config.isMultiDrawEnabled) {
       return;
     }
@@ -1362,9 +1362,9 @@ ${returnType} get_${methodName}(highp uint _instanceId, const uint idxOfArray) {
     }
     const cullingState = MeshRendererComponent._getInstanceCullingState(renderPass);
     const anyCulled = cullingState != null && cullingState.culledEntityCount > 0;
-    this.IE = anyCulled ? 0 : 1;
+    this.ME = anyCulled ? 0 : 1;
     if (!anyCulled) {
-      this.vF(table);
+      this.zF(table);
       return;
     }
     const culledEntityStamp = cullingState.culledEntityStamp;
@@ -1386,15 +1386,15 @@ ${returnType} get_${methodName}(highp uint _instanceId, const uint idxOfArray) {
       mesh._remapPrepassId = cullingId;
       mesh._packVisibleInstancesToVariationVBO(culledEntityStamp, cullTick);
     }
-    this.vF(table);
+    this.zF(table);
   }
   /**
    * Uploads the dirty instance SID / remap rows into the engine data texture.
    * The two tables are stored in reserved rows after the component data, so the
    * shader can read them from texture unit 0 and no extra texture unit is consumed.
    */
-  vF(table) {
-    if (this.__dataTextureUid === CGAPIResourceRepository.InvalidCGAPIResourceUid || this.LE <= 0) {
+  zF(table) {
+    if (this.__dataTextureUid === CGAPIResourceRepository.InvalidCGAPIResourceUid || this.PE <= 0) {
       return;
     }
     const usedEnd = table.usedEnd;
@@ -1404,16 +1404,16 @@ ${returnType} get_${methodName}(highp uint _instanceId, const uint idxOfArray) {
       return;
     }
     if (table.sidDirty) {
-      this.wF(
-        this.TE,
+      this.AF(
+        this.XE,
         usedEnd,
         (dst, texelOffset, count) => table.writeSidTexels(dst, texelOffset, count)
       );
       table.clearSidDirty();
     }
-    if (table.remapDirty && this.IE === 0) {
-      this.wF(
-        this.UE,
+    if (table.remapDirty && this.ME === 0) {
+      this.AF(
+        this.YE,
         Math.ceil(usedEnd / 4),
         (dst, texelOffset, count) => table.writeRemapTexels(dst, texelOffset, count)
       );
@@ -1424,8 +1424,8 @@ ${returnType} get_${methodName}(highp uint _instanceId, const uint idxOfArray) {
    * Uploads `texelCount` texels starting at `baseRow` to the data texture. Rows are
    * `this.__dataTextureWidth` texels wide, so the last row is uploaded partially.
    */
-  wF(baseRow, texelCount, fill) {
-    const width = this.LE;
+  AF(baseRow, texelCount, fill) {
+    const width = this.PE;
     let remaining = texelCount;
     let texelOffset = 0;
     let row = baseRow;
@@ -1478,17 +1478,17 @@ ${returnType} get_${methodName}(highp uint _instanceId, const uint idxOfArray) {
     const displayCount = WebGLStrategyCommonMethod.getDisplayCount(isVRMainPass, this.c._webXRSystemIfEnabled);
     const primitives = renderPass._lastPrimitiveUids === primitiveUids ? renderPass._lastPrimitives : null;
     if (renderPass.isBufferLessRenderingMode()) {
-      this.SF(gl, renderPass, isVRMainPass);
+      this.WF(gl, renderPass, isVRMainPass);
       gl.depthMask(true);
       return true;
     }
-    this.RF(primitiveUids, renderPass, primitives);
+    this.VF(primitiveUids, renderPass, primitives);
     let renderedSomething = false;
     if (renderPass._toRenderOpaquePrimitives) {
       if (!renderPass.depthWriteMask) {
         gl.depthMask(false);
       }
-      renderedSomething = this.PE(
+      renderedSomething = this.TE(
         primitiveUids,
         primitives,
         renderPass._lastOpaqueIndex,
@@ -1501,7 +1501,7 @@ ${returnType} get_${methodName}(highp uint _instanceId, const uint idxOfArray) {
       ) || renderedSomething;
     }
     if (renderPass._toRenderTranslucentPrimitives) {
-      renderedSomething = this.PE(
+      renderedSomething = this.TE(
         primitiveUids,
         primitives,
         renderPass._lastOpaqueIndex + 1,
@@ -1514,7 +1514,7 @@ ${returnType} get_${methodName}(highp uint _instanceId, const uint idxOfArray) {
       ) || renderedSomething;
     }
     if (renderPass._toRenderBlendWithZWritePrimitives) {
-      renderedSomething = this.PE(
+      renderedSomething = this.TE(
         primitiveUids,
         primitives,
         renderPass._lastTranslucentIndex + 1,
@@ -1528,7 +1528,7 @@ ${returnType} get_${methodName}(highp uint _instanceId, const uint idxOfArray) {
     }
     if (renderPass._toRenderBlendWithoutZWritePrimitives) {
       gl.depthMask(false);
-      renderedSomething = this.PE(
+      renderedSomething = this.TE(
         primitiveUids,
         primitives,
         renderPass._lastBlendWithZWriteIndex + 1,
@@ -1542,7 +1542,7 @@ ${returnType} get_${methodName}(highp uint _instanceId, const uint idxOfArray) {
     }
     gl.depthMask(true);
     this.dettachVertexData(glw);
-    this.EF = renderPassTickCount;
+    this.IF = renderPassTickCount;
     return renderedSomething;
   }
   /**
@@ -1561,19 +1561,19 @@ ${returnType} get_${methodName}(highp uint _instanceId, const uint idxOfArray) {
    * - Setting material parameters directly
    * - Using drawArrays with the specified primitive mode and vertex count
    */
-  SF(gl, renderPass, isVRMainPass) {
+  WF(gl, renderPass, isVRMainPass) {
     const material = renderPass.material;
     const primitive = renderPass._dummyPrimitiveForBufferLessRendering;
     setupShaderProgram(material, primitive, this);
     const shaderProgramUid = material.getShaderProgramUid(primitive);
     const shaderProgram = this.c.webglResourceRepository.getWebGLResource(shaderProgramUid);
     gl.useProgram(shaderProgram);
-    this.KE = shaderProgramUid;
+    this.OE = shaderProgramUid;
     this.bindDataTexture(gl, shaderProgram);
-    this.uF(gl, material, shaderProgram);
-    this.tF(renderPass, 0, isVRMainPass);
-    this.xF(gl, shaderProgram);
-    this.yF(gl, shaderProgram);
+    this.yF(gl, material, shaderProgram);
+    this.xF(renderPass, 0, isVRMainPass);
+    this.BF(gl, shaderProgram);
+    this.CF(gl, shaderProgram);
     if (shaderProgram.vrState != null && isVRMainPass) {
       const vrState = this.c.globalDataRepository.getValue("vrState", 0);
       vrState._v[0] = isVRMainPass ? 1 : 0;
@@ -1592,12 +1592,12 @@ ${returnType} get_${methodName}(highp uint _instanceId, const uint idxOfArray) {
     }
     this.c.webglResourceRepository.setViewport(this.c, renderPass.getViewport());
     const glw = this.c.webglResourceRepository.currentWebGLContextWrapper;
-    if (glw != null && this._E(glw)) {
+    if (glw != null && this.cF(glw)) {
       gl.bindVertexArray(null);
       gl.vertexAttribI4ui(VertexAttribute.MaterialSid.getAttributeSlot(), material.materialSID, 0, 0, 0);
       gl.vertexAttribI4ui(VertexAttribute.Instance.getAttributeSlot(), 0, 0, 0, 0);
-      this.zF(gl, shaderProgram);
-      this.AF(gl, shaderProgram);
+      this.DF(gl, shaderProgram);
+      this.EF(gl, shaderProgram);
     }
     gl.drawArrays(
       renderPass._primitiveModeForBufferLessRendering.index,
@@ -1606,7 +1606,7 @@ ${returnType} get_${methodName}(highp uint _instanceId, const uint idxOfArray) {
     );
   }
   /** Whether the per-vertex materialSID / instanceBase attribute path is active. */
-  _E(glw) {
+  cF(glw) {
     return this.c.config.isMultiDrawEnabled && glw.webgl2ExtMD != null && this.c.webglResourceRepository.instanceSidTable.isSupported;
   }
   /**
@@ -1614,7 +1614,7 @@ ${returnType} get_${methodName}(highp uint _instanceId, const uint idxOfArray) {
    * materialSID when the per-vertex materialSID buffer must not be used
    * (non-grouped primitives and render-pass material overrides).
    */
-  TF(primitive, material, glw) {
+  XF(primitive, material, glw) {
     const slot = VertexAttribute.MaterialSid.getAttributeSlot();
     const group = primitive._multiDrawGroup;
     const gl = glw.getRawContextAsWebGL2();
@@ -1638,12 +1638,12 @@ ${returnType} get_${methodName}(highp uint _instanceId, const uint idxOfArray) {
    * Renders a bucket range, batching consecutive primitives that share a multi-draw
    * group, material and shader program into one WEBGL_multi_draw call.
    */
-  PE(primitiveUids, primitives, start, end, step, glw, renderPass, isVRMainPass, displayCount) {
+  TE(primitiveUids, primitives, start, end, step, glw, renderPass, isVRMainPass, displayCount) {
     const useMultiDraw = !isVRMainPass && displayCount === 1 && this.c.config.isMultiDrawEnabled && glw.webgl2ExtMD != null && this.c.webglResourceRepository.isInstanceSidTextureCapable;
     let renderedSomething = false;
     if (!useMultiDraw) {
       for (let i = start; step > 0 ? i <= end : i >= end; i += step) {
-        renderedSomething = this.QE(
+        renderedSomething = this.UE(
           primitiveUids[i],
           glw,
           renderPass,
@@ -1670,14 +1670,14 @@ ${returnType} get_${methodName}(highp uint _instanceId, const uint idxOfArray) {
       }
       return getMultiDrawStateKeyId(primitive, material, getPrimitiveMeshRendererFingerPrintId(primitive));
     };
-    const plan = planMultiDrawRunsInto(start, end, step, getRunKey, this.FF);
+    const plan = planMultiDrawRunsInto(start, end, step, getRunKey, this.JF);
     for (let r = 0; r < plan.count; r++) {
       const runStart = plan.starts[r];
       const runCount = plan.counts[r];
       if (plan.keys[r] === -1 || runCount < 2) {
         for (let k = 0; k < runCount; k++) {
           const index = runStart + k * step;
-          renderedSomething = this.QE(
+          renderedSomething = this.UE(
             primitiveUids[index],
             glw,
             renderPass,
@@ -1688,7 +1688,7 @@ ${returnType} get_${methodName}(highp uint _instanceId, const uint idxOfArray) {
           ) || renderedSomething;
         }
       } else {
-        renderedSomething = this.UF(
+        renderedSomething = this.YF(
           primitiveUids,
           primitives,
           runStart,
@@ -1707,7 +1707,7 @@ ${returnType} get_${methodName}(highp uint _instanceId, const uint idxOfArray) {
    * (shader program, material, VAO, textures) is prepared by rendering the first
    * primitive with a deferred draw.
    */
-  UF(primitiveUids, primitives, firstIndex, runCount, step, glw, renderPass, displayCount) {
+  YF(primitiveUids, primitives, firstIndex, runCount, step, glw, renderPass, displayCount) {
     var _a;
     const firstPrimitive = primitives != null ? primitives[firstIndex] : Primitive.getPrimitive(primitiveUids[firstIndex]);
     if (firstPrimitive == null || firstPrimitive._multiDrawGroup == null) {
@@ -1724,7 +1724,7 @@ ${returnType} get_${methodName}(highp uint _instanceId, const uint idxOfArray) {
       offset: 0,
       instanceCount: 0
     };
-    const renderedFirst = this.QE(
+    const renderedFirst = this.UE(
       primitiveUids[firstIndex],
       glw,
       renderPass,
@@ -1737,7 +1737,7 @@ ${returnType} get_${methodName}(highp uint _instanceId, const uint idxOfArray) {
       let rendered = false;
       for (let k = 1; k < runCount; k++) {
         const index = firstIndex + k * step;
-        rendered = this.QE(
+        rendered = this.UE(
           primitiveUids[index],
           glw,
           renderPass,
@@ -1845,7 +1845,7 @@ ${returnType} get_${methodName}(highp uint _instanceId, const uint idxOfArray) {
    * The method optimizes performance by caching shader programs and materials
    * between draw calls and only updating GPU state when necessary.
    */
-  QE(primitiveUid, glw, renderPass, isVRMainPass, displayCount, deferredDraw, primitiveArg) {
+  UE(primitiveUid, glw, renderPass, isVRMainPass, displayCount, deferredDraw, primitiveArg) {
     var _a, _b, _c, _d;
     const gl = glw.getRawContextAsWebGL2();
     const primitive = primitiveArg != null ? primitiveArg : Primitive.getPrimitive(primitiveUid);
@@ -1867,36 +1867,36 @@ ${returnType} get_${methodName}(highp uint _instanceId, const uint idxOfArray) {
     }
     const primitiveIndex = mesh.getPrimitiveIndexInMesh(primitive);
     this.attachVertexDataInner(mesh, primitive, primitiveIndex, glw, mesh._variationVBOUid);
-    if (this._E(glw)) {
-      this.TF(primitive, material, glw);
+    if (this.cF(glw)) {
+      this.XF(primitive, material, glw);
     }
     let firstTimeForShaderProgram = false;
     let firstTimeForMaterial = false;
     const shaderProgramUid = material.getShaderProgramUid(primitive);
-    if (shaderProgramUid !== this.KE || gl.uE) {
+    if (shaderProgramUid !== this.OE || gl.yE) {
       if (isSkipDrawing(material, primitive)) {
         this.dettachVertexData(glw);
         return false;
       }
       const shaderProgram = this.c.webglResourceRepository.getWebGLResource(shaderProgramUid);
       gl.useProgram(shaderProgram);
-      gl.uE = false;
+      gl.yE = false;
       this.bindDataTexture(gl, shaderProgram);
-      this.DE = shaderProgram;
+      this.HE = shaderProgram;
       firstTimeForShaderProgram = true;
       firstTimeForMaterial = true;
     }
-    if (((_b = this.aF) == null ? void 0 : _b.deref()) !== material) {
+    if (((_b = this.eF) == null ? void 0 : _b.deref()) !== material) {
       firstTimeForMaterial = true;
-      this.aF = new WeakRef(material);
+      this.eF = new WeakRef(material);
     }
-    if (this.bF !== material.stateVersion) {
+    if (this.fF !== material.stateVersion) {
       firstTimeForMaterial = true;
-      this.bF = material.stateVersion;
+      this.fF = material.stateVersion;
     }
-    if (this._E(glw) && this.DE != null) {
-      this.zF(gl, this.DE);
-      this.AF(gl, this.DE);
+    if (this.cF(glw) && this.HE != null) {
+      this.DF(gl, this.HE);
+      this.EF(gl, this.HE);
     }
     const renderingArg = {
       glw,
@@ -1905,7 +1905,7 @@ ${returnType} get_${methodName}(highp uint _instanceId, const uint idxOfArray) {
       normalMatrix: entity.getSceneGraph().normalMatrixInner,
       isBillboard: entity.getSceneGraph().isBillboard,
       isVisible: entity.getSceneGraph().isVisible,
-      lightComponents: this.cF,
+      lightComponents: this.gF,
       renderPass,
       primitive,
       diffuseCube: meshRendererComponent.diffuseCubeMap,
@@ -1918,25 +1918,25 @@ ${returnType} get_${methodName}(highp uint _instanceId, const uint idxOfArray) {
       material._setParametersToGpuWebGLPerShaderProgram({
         engine: this.c,
         material,
-        shaderProgram: this.DE,
+        shaderProgram: this.HE,
         firstTime: firstTimeForShaderProgram,
         args: renderingArg
       });
     }
     if (firstTimeForMaterial) {
-      this.uF(gl, material, this.DE);
+      this.yF(gl, material, this.HE);
       WebGLStrategyCommonMethod.setWebGLParameters(this.c, material, gl);
       material._setParametersToGpuWebGL({
         engine: this.c,
         material,
-        shaderProgram: this.DE,
+        shaderProgram: this.HE,
         firstTime: firstTimeForMaterial,
         args: renderingArg
       });
     }
     material._setParametersToGpuWebGLPerPrimitive({
       material,
-      shaderProgram: this.DE,
+      shaderProgram: this.HE,
       firstTime: firstTimeForMaterial,
       args: renderingArg
     });
@@ -1944,14 +1944,14 @@ ${returnType} get_${methodName}(highp uint _instanceId, const uint idxOfArray) {
       if (isVRMainPass) {
         WebGLStrategyCommonMethod.setVRViewport(this.c, renderPass, displayIdx);
       }
-      this.tF(renderPass, displayIdx, isVRMainPass);
-      this.xF(gl, this.DE);
-      this.yF(gl, this.DE);
-      if (this.DE.vrState != null && isVRMainPass && displayCount > 1) {
+      this.xF(renderPass, displayIdx, isVRMainPass);
+      this.BF(gl, this.HE);
+      this.CF(gl, this.HE);
+      if (this.HE.vrState != null && isVRMainPass && displayCount > 1) {
         const vrState = this.c.globalDataRepository.getValue("vrState", 0);
         vrState._v[0] = isVRMainPass ? 1 : 0;
         vrState._v[1] = displayIdx;
-        this.DE._gl.uniform2iv(this.DE.vrState, vrState._v);
+        this.HE._gl.uniform2iv(this.HE.vrState, vrState._v);
       }
       const useInstanceSidTexture = this.c.config.isMultiDrawEnabled && glw.webgl2ExtMD != null && this.c.webglResourceRepository.instanceSidTable.isSupported;
       if (useInstanceSidTexture && primitive._multiDrawGroup == null) {
@@ -1990,7 +1990,7 @@ ${returnType} get_${methodName}(highp uint _instanceId, const uint idxOfArray) {
         );
       }
     }
-    this.KE = shaderProgramUid;
+    this.OE = shaderProgramUid;
     return true;
   }
   /**
@@ -2001,13 +2001,13 @@ ${returnType} get_${methodName}(highp uint _instanceId, const uint idxOfArray) {
    * clusters. Uniform values persist in the program object, so consecutive draws of the same camera skip the
    * upload; the check keeps the per-draw cost to a comparison in the common case.
    */
-  yF(gl, shaderProgram) {
+  CF(gl, shaderProgram) {
     const program = shaderProgram;
     const location = program.lightClusterView;
     if (location == null) {
       return;
     }
-    const cameraSid = this.GE._v[WellKnownComponentTIDs.CameraComponentTID];
+    const cameraSid = this.KE._v[WellKnownComponentTIDs.CameraComponentTID];
     const lightClusterSystem = this.c.lightClusterSystem;
     const version = lightClusterSystem.dataVersion;
     if (program._lightClusterViewCameraSid === cameraSid && program._lightClusterViewVersion === version) {
@@ -2022,10 +2022,10 @@ ${returnType} get_${methodName}(highp uint _instanceId, const uint idxOfArray) {
    * same program by the previous upload. Uniform values persist in the program object, so
    * consecutive draws of the same material (e.g. a shadow pass) do not need to upload again.
    */
-  xF(gl, shaderProgram) {
-    const values = this.GE._v;
-    let lastValues = this.eF;
-    if (this.dF === shaderProgram && lastValues != null && lastValues.length === values.length) {
+  BF(gl, shaderProgram) {
+    const values = this.KE._v;
+    let lastValues = this.iF;
+    if (this.hF === shaderProgram && lastValues != null && lastValues.length === values.length) {
       let isSame = true;
       for (let i = 0; i < values.length; i++) {
         if (lastValues[i] !== values[i]) {
@@ -2040,10 +2040,10 @@ ${returnType} get_${methodName}(highp uint _instanceId, const uint idxOfArray) {
     gl.uniform1fv(shaderProgram.currentComponentSIDs, values);
     if (lastValues == null || lastValues.length !== values.length) {
       lastValues = new Float32Array(values.length);
-      this.eF = lastValues;
+      this.iF = lastValues;
     }
     lastValues.set(values);
-    this.dF = shaderProgram;
+    this.hF = shaderProgram;
   }
   /**
    * Binds the data texture to the WebGL context for shader access.
@@ -2085,29 +2085,29 @@ ${returnType} get_${methodName}(highp uint _instanceId, const uint idxOfArray) {
       return;
     }
     const program = shaderProgram;
-    if (program.VF === void 0) {
-      program.RE = gl.getUniformLocation(
+    if (program.ZF === void 0) {
+      program.VE = gl.getUniformLocation(
         shaderProgram,
         "u_instanceSidDataTextureIndex"
       );
-      program.$E = gl.getUniformLocation(
+      program.dF = gl.getUniformLocation(
         shaderProgram,
         "u_instanceRemapDataTextureIndex"
       );
-      program.SE = gl.getUniformLocation(shaderProgram, "u_instanceRemapIdentity");
-      program.VF = null;
+      program.WE = gl.getUniformLocation(shaderProgram, "u_instanceRemapIdentity");
+      program.ZF = null;
     }
-    if (program.RE != null) {
-      gl.uniform1i(program.RE, this.ME);
-      program.BF = this.ME;
+    if (program.VE != null) {
+      gl.uniform1i(program.VE, this.QE);
+      program.FF = this.QE;
     }
-    if (program.$E != null) {
-      gl.uniform1i(program.$E, this.NE);
-      program.CF = this.NE;
+    if (program.dF != null) {
+      gl.uniform1i(program.dF, this.RE);
+      program.GF = this.RE;
     }
-    if (program.SE != null) {
-      gl.uniform1i(program.SE, this.IE);
-      program.DF = this.IE;
+    if (program.WE != null) {
+      gl.uniform1i(program.WE, this.ME);
+      program.HF = this.ME;
     }
   }
   /**
@@ -2115,20 +2115,20 @@ ${returnType} get_${methodName}(highp uint _instanceId, const uint idxOfArray) {
    * current texture layout. The indices change when the data texture is recreated
    * (e.g. the instance slot capacity grew) while the same program stays bound.
    */
-  AF(gl, shaderProgram) {
+  EF(gl, shaderProgram) {
     const program = shaderProgram;
-    if (program.RE == null) {
+    if (program.VE == null) {
       return;
     }
-    const sidBase = this.ME;
-    if (program.BF !== sidBase) {
-      gl.uniform1i(program.RE, sidBase);
-      program.BF = sidBase;
+    const sidBase = this.QE;
+    if (program.FF !== sidBase) {
+      gl.uniform1i(program.VE, sidBase);
+      program.FF = sidBase;
     }
-    const remapBase = this.NE;
-    if (program.CF !== remapBase) {
-      gl.uniform1i(program.$E, remapBase);
-      program.CF = remapBase;
+    const remapBase = this.RE;
+    if (program.GF !== remapBase) {
+      gl.uniform1i(program.dF, remapBase);
+      program.GF = remapBase;
     }
   }
   /**
@@ -2136,17 +2136,17 @@ ${returnType} get_${methodName}(highp uint _instanceId, const uint idxOfArray) {
    * state can change between passes while the same shader program stays bound, so this
    * is checked before every draw (a cheap property comparison when unchanged).
    */
-  zF(gl, shaderProgram) {
+  DF(gl, shaderProgram) {
     const program = shaderProgram;
-    if (program.SE == null) {
+    if (program.WE == null) {
       return;
     }
-    const identity = this.IE;
-    if (program.DF === identity) {
+    const identity = this.ME;
+    if (program.HF === identity) {
       return;
     }
-    gl.uniform1i(program.SE, identity);
-    program.DF = identity;
+    gl.uniform1i(program.WE, identity);
+    program.HF = identity;
   }
   /**
    * Destroys all GPU resources held by this strategy.
@@ -2158,17 +2158,17 @@ ${returnType} get_${methodName}(highp uint _instanceId, const uint idxOfArray) {
       webglResourceRepository.deleteTexture(this.__dataTextureUid);
       this.__dataTextureUid = CGAPIResourceRepository.InvalidCGAPIResourceUid;
     }
-    if (this.HE !== CGAPIResourceRepository.InvalidCGAPIResourceUid) {
-      webglResourceRepository.deleteUniformBuffer(this.HE);
-      this.HE = CGAPIResourceRepository.InvalidCGAPIResourceUid;
+    if (this.LE !== CGAPIResourceRepository.InvalidCGAPIResourceUid) {
+      webglResourceRepository.deleteUniformBuffer(this.LE);
+      this.LE = CGAPIResourceRepository.InvalidCGAPIResourceUid;
     }
-    if (this.EE !== CGAPIResourceRepository.InvalidCGAPIResourceUid) {
-      webglResourceRepository.deleteUniformBuffer(this.EE);
-      this.EE = CGAPIResourceRepository.InvalidCGAPIResourceUid;
+    if (this.IE !== CGAPIResourceRepository.InvalidCGAPIResourceUid) {
+      webglResourceRepository.deleteUniformBuffer(this.IE);
+      this.IE = CGAPIResourceRepository.InvalidCGAPIResourceUid;
     }
-    if (this.FE !== CGAPIResourceRepository.InvalidCGAPIResourceUid) {
-      webglResourceRepository.deleteUniformBuffer(this.FE);
-      this.FE = CGAPIResourceRepository.InvalidCGAPIResourceUid;
+    if (this.JE !== CGAPIResourceRepository.InvalidCGAPIResourceUid) {
+      webglResourceRepository.deleteUniformBuffer(this.JE);
+      this.JE = CGAPIResourceRepository.InvalidCGAPIResourceUid;
     }
   }
   // $render(): void {}

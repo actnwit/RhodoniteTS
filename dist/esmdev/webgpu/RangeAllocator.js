@@ -5,26 +5,26 @@ var RangeAllocator = class {
    */
   constructor(capacity) {
     /** Sorted, non-overlapping, non-adjacent free ranges. */
-    this.QG = [];
-    this.RG = [];
-    this.SG = 0;
-    this.Gy = capacity;
+    this.UG = [];
+    this.VG = [];
+    this.WG = 0;
+    this.Ky = capacity;
     if (capacity > 0) {
-      this.QG.push(0);
-      this.RG.push(capacity);
+      this.UG.push(0);
+      this.VG.push(capacity);
     }
   }
   /** The size of the region in bytes. */
   get capacity() {
-    return this.Gy;
+    return this.Ky;
   }
   /** The total size of the allocated ranges in bytes. */
   get usedSize() {
-    return this.SG;
+    return this.WG;
   }
   /** Whether no range is allocated. */
   get isEmpty() {
-    return this.SG === 0;
+    return this.WG === 0;
   }
   /**
    * Allocates a range.
@@ -33,8 +33,8 @@ var RangeAllocator = class {
    * @returns The offset of the range, or -1 if no free range is large enough
    */
   allocate(size, alignment) {
-    const offsets = this.QG;
-    const sizes = this.RG;
+    const offsets = this.UG;
+    const sizes = this.VG;
     for (let i = 0; i < offsets.length; i++) {
       const freeOffset = offsets[i];
       const freeSize = sizes[i];
@@ -57,7 +57,7 @@ var RangeAllocator = class {
       }
       offsets.splice(i, 1, ...replacementOffsets);
       sizes.splice(i, 1, ...replacementSizes);
-      this.SG += size;
+      this.WG += size;
       return alignedOffset;
     }
     return -1;
@@ -68,8 +68,8 @@ var RangeAllocator = class {
    * @param size - The size of the range in bytes
    */
   release(offset, size) {
-    const offsets = this.QG;
-    const sizes = this.RG;
+    const offsets = this.UG;
+    const sizes = this.VG;
     let low = 0;
     let high = offsets.length;
     while (low < high) {
@@ -97,11 +97,11 @@ var RangeAllocator = class {
       offsets.splice(next, 0, offset);
       sizes.splice(next, 0, size);
     }
-    this.SG -= size;
+    this.WG -= size;
   }
   /** The free ranges as [offset, size] pairs, for tests and debugging. */
   getFreeRanges() {
-    return this.QG.map((offset, i) => [offset, this.RG[i]]);
+    return this.UG.map((offset, i) => [offset, this.VG[i]]);
   }
 };
 export {

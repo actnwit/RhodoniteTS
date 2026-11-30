@@ -48,6 +48,12 @@ export declare class MeshRendererComponent extends Component {
      */
     private static __fingerPrintIds;
     private static __nextFingerPrintId;
+    /**
+     * Renderers whose mesh was assigned, replaced or whose vertex data changed and that still
+     * have to visit the Load stage. Reported to the Engine so that the Load stage runs even while
+     * the scene is otherwise static (see `hasPendingLoad`).
+     */
+    private static __pendingLoadSet;
     /** Per-render-pass scratch buffers reused by sort_$render to avoid per-frame allocations. */
     private static __sortScratchMap;
     /** Memoized rendering strategy for common_$prerender (the hot path runs once per frame). */
@@ -97,6 +103,28 @@ export declare class MeshRendererComponent extends Component {
      * @returns The global update count
      */
     static get updateCount(): number;
+    /**
+     * Whether any mesh renderer still has to visit the Load stage.
+     *
+     * The Engine skips the Load and Logic stages while nothing changed. A mesh assigned or replaced
+     * after its renderer was loaded (`MeshComponent.setMesh`) still needs the Load stage to create
+     * its GPU vertex data, so the Engine includes this state in its stage gate. A counter is not
+     * enough for this: the Engine records its counters at the end of a frame, which would swallow a
+     * change made later in that same frame (for example from the Logic stage).
+     *
+     * @returns True while at least one renderer is waiting for the Load stage
+     */
+    static get hasPendingLoad(): boolean;
+    /**
+     * Marks this renderer as needing the Load stage because its mesh was assigned, replaced or its
+     * vertex data changed. The renderer is processed by the next Load stage, which also runs while
+     * the scene is otherwise static (see `hasPendingLoad`).
+     */
+    markNeedsLoad(): void;
+    /**
+     * Removes this renderer from the set that keeps the Load stage running.
+     */
+    private __clearPendingLoad;
     /**
      * Gets the contribution factor for the diffuse cube map in IBL calculations.
      * @returns The diffuse cube map contribution factor (0.0 to 1.0)

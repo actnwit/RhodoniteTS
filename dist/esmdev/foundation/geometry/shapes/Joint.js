@@ -7,12 +7,12 @@ var _Joint = class _Joint extends IShape {
   constructor() {
     super(...arguments);
     /** The world position of this joint (the starting point of the arrow) */
-    this.im = Vector3.fromCopyArray3([0, 0, 1]);
+    this.lm = Vector3.fromCopyArray3([0, 0, 1]);
     /** The world position of the parent joint (the ending point of the arrow) */
-    this.jm = Vector3.fromCopyArray3([0, 0, 0]);
+    this.mm = Vector3.fromCopyArray3([0, 0, 0]);
     /** The width of the arrow shape */
-    this.mm = 1;
-    this.pm = new Float32Array(_Joint.om * 2 * _Joint.km);
+    this.pm = 1;
+    this.sm = new Float32Array(_Joint.rm * 2 * _Joint.nm);
   }
   /**
    * Generates a 3D joint visualization as an arrow-like shape connecting two points.
@@ -29,14 +29,14 @@ var _Joint = class _Joint extends IShape {
    * All rendered as line segments for wireframe visualization
    */
   generate(desc) {
-    const positions = this.nm();
+    const positions = this.qm();
     this.copyVertexData({
       attributes: [positions],
       attributeSemantics: [VertexAttribute.Position.XYZ],
       primitiveMode: PrimitiveMode.Lines,
       material: desc == null ? void 0 : desc.material
     });
-    this.lm = this.getAttribute(VertexAttribute.Position.XYZ);
+    this.om = this.getAttribute(VertexAttribute.Position.XYZ);
   }
   /**
    * Updates the joint geometry to connect the specified world positions.
@@ -45,38 +45,38 @@ var _Joint = class _Joint extends IShape {
    * @param width - optional width override for the joint visualization
    */
   setWorldPositions(worldPositionOfThisJoint, worldPositionOfParentJoint, width) {
-    this.im = Vector3.fromCopyVector3(worldPositionOfThisJoint);
-    this.jm = Vector3.fromCopyVector3(worldPositionOfParentJoint);
+    this.lm = Vector3.fromCopyVector3(worldPositionOfThisJoint);
+    this.mm = Vector3.fromCopyVector3(worldPositionOfParentJoint);
     if (width !== void 0) {
-      this.mm = width;
+      this.pm = width;
     }
-    this.qm();
+    this.tm();
   }
-  qm() {
-    if (this.lm == null) {
+  tm() {
+    if (this.om == null) {
       return;
     }
-    const positions = this.nm();
-    const vertexCount = positions.length / _Joint.km;
+    const positions = this.qm();
+    const vertexCount = positions.length / _Joint.nm;
     for (let i = 0; i < vertexCount; i++) {
-      const baseIndex = i * _Joint.km;
-      this.lm.setVec3(i, positions[baseIndex], positions[baseIndex + 1], positions[baseIndex + 2], {});
+      const baseIndex = i * _Joint.nm;
+      this.om.setVec3(i, positions[baseIndex], positions[baseIndex + 1], positions[baseIndex + 2], {});
     }
   }
-  nm() {
-    const length = Vector3.lengthBtw(this.im, this.jm);
-    const arrowWidth = this.mm;
+  qm() {
+    const length = Vector3.lengthBtw(this.lm, this.mm);
+    const arrowWidth = this.pm;
     const arrowheadLength = length / 7.5;
     const arrowStickLength = length - arrowheadLength;
-    const deltaVec = Vector3.subtract(this.jm, this.im);
+    const deltaVec = Vector3.subtract(this.mm, this.lm);
     let directionToParent = Vector3.fromCopyArray3([0, 1, 0]);
     if (!deltaVec.isEqual(Vector3.zero())) {
       directionToParent = Vector3.normalize(
-        Vector3.subtract(this.jm, this.im)
+        Vector3.subtract(this.mm, this.lm)
       );
     }
     const arrowStickPosition = Vector3.add(
-      this.im,
+      this.lm,
       Vector3.multiply(directionToParent, arrowStickLength)
     );
     let dummyVector = Vector3.fromCopyArray3([0, 1, 0]);
@@ -103,7 +103,7 @@ var _Joint = class _Joint extends IShape {
     const crossPosition2 = Vector3.add(arrowStickPosition, crossVector2);
     const crossPosition3 = Vector3.add(arrowStickPosition, crossVector3);
     const crossPosition4 = Vector3.add(arrowStickPosition, crossVector4);
-    const buffer = this.pm;
+    const buffer = this.sm;
     let offset = 0;
     const writeVector = (vec) => {
       buffer[offset++] = vec.x;
@@ -114,23 +114,23 @@ var _Joint = class _Joint extends IShape {
       writeVector(start);
       writeVector(end);
     };
-    writeLine(this.im, crossPosition);
-    writeLine(this.im, crossPosition2);
-    writeLine(this.im, crossPosition3);
-    writeLine(this.im, crossPosition4);
+    writeLine(this.lm, crossPosition);
+    writeLine(this.lm, crossPosition2);
+    writeLine(this.lm, crossPosition3);
+    writeLine(this.lm, crossPosition4);
     writeLine(crossPosition, crossPosition2);
     writeLine(crossPosition2, crossPosition3);
     writeLine(crossPosition3, crossPosition4);
     writeLine(crossPosition4, crossPosition);
-    writeLine(this.jm, crossPosition);
-    writeLine(this.jm, crossPosition2);
-    writeLine(this.jm, crossPosition3);
-    writeLine(this.jm, crossPosition4);
+    writeLine(this.mm, crossPosition);
+    writeLine(this.mm, crossPosition2);
+    writeLine(this.mm, crossPosition3);
+    writeLine(this.mm, crossPosition4);
     return buffer;
   }
 };
-_Joint.om = 12;
-_Joint.km = 3;
+_Joint.rm = 12;
+_Joint.nm = 3;
 var Joint = _Joint;
 export {
   Joint

@@ -22,7 +22,7 @@ var TimeShaderNode = class extends AbstractShaderNode {
       codeGLSL: TimeShaderityObjectGLSL.code,
       codeWGSL: TimeShaderityObjectWGSL.code
     });
-    this.ds.push({
+    this.hs.push({
       compositionType: CompositionType.Scalar,
       componentType: ComponentType.Float,
       name: "outValue"

@@ -3,13 +3,13 @@ import { _from, EnumClass } from "../misc/EnumIO.js";
 var BlendClass = class extends EnumClass {
   constructor({ index, str, webgpu }) {
     super({ index, str });
-    this.uj = webgpu;
+    this.wj = webgpu;
   }
   get webgpu() {
-    if (this.uj === void 0) {
+    if (this.wj === void 0) {
       throw new Error(`does not support ${this.str}`);
     }
-    return this.uj;
+    return this.wj;
   }
 };
 var EquationFuncAdd = new BlendClass({

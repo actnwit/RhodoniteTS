@@ -8,33 +8,33 @@ var _RnObject = class _RnObject {
   constructor() {
     /// members
     /** Unique identifier for this object instance */
-    this.oj = _RnObject.currentMaxObjectCount++;
+    this.qj = _RnObject.currentMaxObjectCount++;
     /** Collection of tags associated with this object */
     this._tags = {};
     // Tag string allows alphabet, digit and underscore (_) only
     /** Combined string representation of all tags for efficient searching */
-    this.rj = "";
-    this.nj = `${this.constructor.name}__uid_${this.oj}`;
-    this.tj(this.nj);
+    this.tj = "";
+    this.pj = `${this.constructor.name}__uid_${this.qj}`;
+    this.vj(this.pj);
   }
   /**
    * Updates the internal object tracking information
    * @param uniqueName - The unique name to register for this object
    * @private
    */
-  tj(uniqueName) {
-    _RnObject.pj[this.oj] = uniqueName;
-    _RnObject.sj[this.oj] = new WeakRef(this);
-    _RnObject.qj.set(this.nj, new WeakRef(this));
+  vj(uniqueName) {
+    _RnObject.rj[this.qj] = uniqueName;
+    _RnObject.uj[this.qj] = new WeakRef(this);
+    _RnObject.sj.set(this.pj, new WeakRef(this));
   }
   /**
    * Unregisters this object from all tracking collections.
    * Should be called when the object is being destroyed.
    */
   unregister() {
-    delete _RnObject.sj[this.oj];
-    delete _RnObject.pj[this.oj];
-    _RnObject.qj.delete(this.nj);
+    delete _RnObject.uj[this.qj];
+    delete _RnObject.rj[this.qj];
+    _RnObject.sj.delete(this.pj);
   }
   /**
    * Searches for the first object that has a specific tag with the given value
@@ -44,7 +44,7 @@ var _RnObject = class _RnObject {
    */
   static searchByTag(tag, value) {
     var _a;
-    for (const obj of _RnObject.sj) {
+    for (const obj of _RnObject.uj) {
       if (((_a = obj.deref()) == null ? void 0 : _a.getTagValue(tag)) === value) {
         return obj;
       }
@@ -56,7 +56,7 @@ var _RnObject = class _RnObject {
    * @returns The object's UID
    */
   get objectUID() {
-    return this.oj;
+    return this.qj;
   }
   /**
    * Retrieves an RnObject instance by its unique identifier
@@ -65,7 +65,7 @@ var _RnObject = class _RnObject {
    */
   static getRnObject(objectUid) {
     var _a;
-    return (_a = _RnObject.sj[objectUid]) == null ? void 0 : _a.deref();
+    return (_a = _RnObject.uj[objectUid]) == null ? void 0 : _a.deref();
   }
   /**
    * Retrieves an RnObject instance by its unique name
@@ -74,7 +74,7 @@ var _RnObject = class _RnObject {
    */
   static getRnObjectByName(uniqueName) {
     var _a;
-    return (_a = _RnObject.qj.get(uniqueName)) == null ? void 0 : _a.deref();
+    return (_a = _RnObject.sj.get(uniqueName)) == null ? void 0 : _a.deref();
   }
   /**
    * Attempts to set a unique name for this object
@@ -83,22 +83,22 @@ var _RnObject = class _RnObject {
    * @returns True if the name was successfully set, false if there was a conflict and toAddNameIfConflict was false
    */
   tryToSetUniqueName(name, toAddNameIfConflict) {
-    if (_RnObject.pj.indexOf(name) !== -1) {
+    if (_RnObject.rj.indexOf(name) !== -1) {
       if (toAddNameIfConflict) {
-        const newName = `${name}_(${this.oj})`;
-        if (_RnObject.pj.indexOf(newName) === -1) {
-          _RnObject.qj.delete(this.nj);
-          this.nj = newName;
-          _RnObject.pj[this.oj] = this.nj;
-          _RnObject.qj.set(this.nj, new WeakRef(this));
+        const newName = `${name}_(${this.qj})`;
+        if (_RnObject.rj.indexOf(newName) === -1) {
+          _RnObject.sj.delete(this.pj);
+          this.pj = newName;
+          _RnObject.rj[this.qj] = this.pj;
+          _RnObject.sj.set(this.pj, new WeakRef(this));
           return true;
         }
       }
       return false;
     }
-    this.nj = name;
-    _RnObject.pj[this.oj] = this.nj;
-    _RnObject.qj.set(this.nj, new WeakRef(this));
+    this.pj = name;
+    _RnObject.rj[this.qj] = this.pj;
+    _RnObject.sj.set(this.pj, new WeakRef(this));
     return true;
   }
   /**
@@ -124,7 +124,7 @@ var _RnObject = class _RnObject {
         this.removeTag(tag.tag);
       }
       this._tags[tag.tag] = tag.value;
-      this.rj += `${tag.tag}:${tag.value} `;
+      this.tj += `${tag.tag}:${tag.value} `;
       return true;
     }
     return false;
@@ -166,7 +166,7 @@ var _RnObject = class _RnObject {
    */
   removeTag(tagName) {
     const strToDelete = `${tagName}:${this._tags[tagName]} `;
-    this.rj = this.rj.replace(strToDelete, "");
+    this.tj = this.tj.replace(strToDelete, "");
     delete this._tags[tagName];
   }
   /**
@@ -193,7 +193,7 @@ var _RnObject = class _RnObject {
       regExpStr += `(?=.*${stringArray[i]})`;
     }
     const reg = new RegExp(regExpStr);
-    if (reg.test(this.rj)) {
+    if (reg.test(this.tj)) {
       return true;
     }
     return false;
@@ -209,7 +209,7 @@ var _RnObject = class _RnObject {
       regExpStr += `(?=.*${[tagName]}:${tags[tagName]})`;
     }
     const reg = new RegExp(regExpStr);
-    if (reg.test(this.rj)) {
+    if (reg.test(this.tj)) {
       return true;
     }
     return false;
@@ -219,7 +219,7 @@ var _RnObject = class _RnObject {
    * @returns The unique name string
    */
   get uniqueName() {
-    return this.nj;
+    return this.pj;
   }
   /**
    * Resets all static object tracking data. Used primarily for testing.
@@ -227,9 +227,9 @@ var _RnObject = class _RnObject {
    */
   static _reset() {
     this.currentMaxObjectCount = 0;
-    this.pj = [];
-    this.qj = /* @__PURE__ */ new Map();
-    this.sj = [];
+    this.rj = [];
+    this.sj = /* @__PURE__ */ new Map();
+    this.uj = [];
   }
   /**
    * Copies tag data from another RnObject instance to this object
@@ -238,7 +238,7 @@ var _RnObject = class _RnObject {
    */
   _copyFrom(rnObject) {
     this._tags = deepCopyUsingJsonStringify(rnObject._tags);
-    this.rj = rnObject.rj;
+    this.tj = rnObject.tj;
   }
 };
 /// static members
@@ -247,11 +247,11 @@ _RnObject.InvalidObjectUID = -1;
 /** Current maximum object count for UID generation */
 _RnObject.currentMaxObjectCount = 0;
 /** Array storing all unique names */
-_RnObject.pj = [];
+_RnObject.rj = [];
 /** Map for quick object lookup by name */
-_RnObject.qj = /* @__PURE__ */ new Map();
+_RnObject.sj = /* @__PURE__ */ new Map();
 /** Array storing weak references to all objects */
-_RnObject.sj = [];
+_RnObject.uj = [];
 var RnObject = _RnObject;
 export {
   RnObject

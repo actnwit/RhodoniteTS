@@ -25,20 +25,20 @@ import { Gizmo } from "./Gizmo.js";
 var _ScaleGizmo = class _ScaleGizmo extends Gizmo {
   constructor() {
     super(...arguments);
-    this.oo = Vector3.zero();
-    this.qo = Vector3.one();
-    this.po = Vector3.one();
-    this.ln = false;
-    this.sn = false;
-    this.Sn = this.Tn.bind(this);
-    this.Un = this.Vn.bind(this);
-    this.Dn = this.Wn.bind(this);
+    this.so = Vector3.zero();
+    this.uo = Vector3.one();
+    this.to = Vector3.one();
+    this.pn = false;
+    this.wn = false;
+    this.Wn = this.Xn.bind(this);
+    this.Yn = this.Zn.bind(this);
+    this.Hn = this._n.bind(this);
   }
   /**
    * Gets the resources for a specific engine, or undefined if not initialized.
    */
-  static kn(engine) {
-    return _ScaleGizmo.vn.get(engine.objectUID);
+  static on(engine) {
+    return _ScaleGizmo.zn.get(engine.objectUID);
   }
   ///
   ///
@@ -50,7 +50,7 @@ var _ScaleGizmo = class _ScaleGizmo extends Gizmo {
    * @returns True if the gizmo is set up, false otherwise
    */
   get isSetup() {
-    if (this.rm != null) {
+    if (this.um != null) {
       return true;
     }
     return false;
@@ -62,7 +62,7 @@ var _ScaleGizmo = class _ScaleGizmo extends Gizmo {
    * constant in screen space. This value no longer affects the visual size.
    */
   set length(val) {
-    _ScaleGizmo._m = val;
+    _ScaleGizmo.bn = val;
   }
   /**
    * Gets the current length of the gizmo handles
@@ -71,7 +71,7 @@ var _ScaleGizmo = class _ScaleGizmo extends Gizmo {
    * constant in screen space. This value no longer affects the visual size.
    */
   get length() {
-    return _ScaleGizmo._m;
+    return _ScaleGizmo.bn;
   }
   /**
    * Sets the gizmo size as a fraction of the viewport height.
@@ -79,25 +79,25 @@ var _ScaleGizmo = class _ScaleGizmo extends Gizmo {
    * @param val - The ratio of the viewport height (for example, 0.12 for 12%)
    */
   set screenSpaceRatio(val) {
-    _ScaleGizmo.Sm = val;
+    _ScaleGizmo.Um = val;
   }
   /**
    * Gets the gizmo size as a fraction of the viewport height.
    * @returns The ratio of the viewport height occupied by the gizmo's unit axis length
    */
   get screenSpaceRatio() {
-    return _ScaleGizmo.Sm;
+    return _ScaleGizmo.Um;
   }
   /**
    * Sets the visibility of the gizmo and manages input event registration
    * @param flg - True to show the gizmo, false to hide it
    */
   set isVisible(flg) {
-    const resources = _ScaleGizmo.kn(this.c);
+    const resources = _ScaleGizmo.on(this.c);
     if (!resources) {
       return;
     }
-    if (this.ym === false && flg === true) {
+    if (this.Bm === false && flg === true) {
       let eventTargetDom = window;
       if (Is.exist(this.c.config.eventTargetDom)) {
         eventTargetDom = this.c.config.eventTargetDom;
@@ -105,58 +105,58 @@ var _ScaleGizmo = class _ScaleGizmo extends Gizmo {
       InputManager.register(INPUT_HANDLING_STATE_GIZMO_SCALE, [
         {
           eventName: getEvent("start"),
-          handler: this.Sn,
+          handler: this.Wn,
           options: {},
           classInstance: this,
           eventTargetDom
         },
         {
           eventName: getEvent("move"),
-          handler: this.Un,
+          handler: this.Yn,
           options: {},
           classInstance: this,
           eventTargetDom
         },
         {
           eventName: getEvent("end"),
-          handler: this.Dn,
+          handler: this.Hn,
           options: {},
           classInstance: this,
           eventTargetDom
         },
         {
           eventName: "pointerleave",
-          handler: this.Dn,
+          handler: this.Hn,
           options: {},
           classInstance: this,
           eventTargetDom
         }
       ]);
-      this.rm.getSceneGraph().addChild(resources.groupEntity.getSceneGraph());
-      _ScaleGizmo.yn = this.sm;
-      if (_ScaleGizmo.wn === "local") {
-        const quaternion = _ScaleGizmo.Cn;
-        const parent = this.sm.getSceneGraph();
+      this.um.getSceneGraph().addChild(resources.groupEntity.getSceneGraph());
+      _ScaleGizmo.Cn = this.vm;
+      if (_ScaleGizmo.An === "local") {
+        const quaternion = _ScaleGizmo.Gn;
+        const parent = this.vm.getSceneGraph();
         if (Is.exist(parent)) {
           parent.getQuaternionRecursivelyTo(quaternion);
         } else {
           quaternion.identity();
         }
         resources.groupEntity.getTransform().localRotation = quaternion;
-      } else if (_ScaleGizmo.wn === "world") {
-        resources.groupEntity.getTransform().localRotation = _ScaleGizmo.Cn.identity();
+      } else if (_ScaleGizmo.An === "world") {
+        resources.groupEntity.getTransform().localRotation = _ScaleGizmo.Gn.identity();
       }
     }
-    if (this.ym === true && flg === false) {
+    if (this.Bm === true && flg === false) {
       InputManager.unregister(INPUT_HANDLING_STATE_GIZMO_SCALE);
-      this.qo = this.sm.getTransform().localScale;
-      this.oo = Vector3.zero();
-      this.ln = false;
-      this.po = this.sm.getTransform().localScale;
-      _ScaleGizmo.hn = "none";
+      this.uo = this.vm.getTransform().localScale;
+      this.so = Vector3.zero();
+      this.pn = false;
+      this.to = this.vm.getTransform().localScale;
+      _ScaleGizmo.mn = "none";
     }
     InputManager.setActive(INPUT_HANDLING_STATE_GIZMO_SCALE, flg);
-    this.zm(flg);
+    this.Cm(flg);
     resources.xyPlaneEntity.getSceneGraph().isVisible = false;
     resources.yzPlaneEntity.getSceneGraph().isVisible = false;
     resources.zxPlaneEntity.getSceneGraph().isVisible = false;
@@ -166,8 +166,8 @@ var _ScaleGizmo = class _ScaleGizmo extends Gizmo {
    * @param space - The coordinate space to use ('local' or 'world')
    */
   setSpace(space) {
-    _ScaleGizmo.wn = space;
-    if (this.ym) {
+    _ScaleGizmo.An = space;
+    if (this.Bm) {
       this.isVisible = false;
       this.isVisible = true;
     }
@@ -177,7 +177,7 @@ var _ScaleGizmo = class _ScaleGizmo extends Gizmo {
    * @returns True if the gizmo is visible, false otherwise
    */
   get isVisible() {
-    return this.ym;
+    return this.Bm;
   }
   ///
   ///
@@ -190,33 +190,33 @@ var _ScaleGizmo = class _ScaleGizmo extends Gizmo {
    * Creates all necessary meshes, materials, and entity hierarchies for the scale gizmo
    */
   _setup() {
-    if (this.tm()) {
+    if (this.wm()) {
       return;
     }
-    this.rm = createGroupEntity(this.c);
-    this.rm.tryToSetUniqueName(`ScaleGizmo_of_${this.sm.uniqueName}`, true);
-    this.rm.getSceneGraph().toMakeWorldMatrixTheSameAsLocalMatrix = true;
-    this.sm.getSceneGraph()._addGizmoChild(this.rm.getSceneGraph());
-    let resources = _ScaleGizmo.kn(this.c);
+    this.um = createGroupEntity(this.c);
+    this.um.tryToSetUniqueName(`ScaleGizmo_of_${this.vm.uniqueName}`, true);
+    this.um.getSceneGraph().toMakeWorldMatrixTheSameAsLocalMatrix = true;
+    this.vm.getSceneGraph()._addGizmoChild(this.um.getSceneGraph());
+    let resources = _ScaleGizmo.on(this.c);
     if (!resources) {
-      resources = this.Xn();
-      _ScaleGizmo.vn.set(this.c.objectUID, resources);
+      resources = this.$n();
+      _ScaleGizmo.zn.set(this.c.objectUID, resources);
     }
-    this.rm.getSceneGraph().addChild(resources.groupEntity.getSceneGraph());
+    this.um.getSceneGraph().addChild(resources.groupEntity.getSceneGraph());
     resources.groupEntity.getSceneGraph().addChild(resources.xCubeEntity.getSceneGraph());
     resources.groupEntity.getSceneGraph().addChild(resources.yCubeEntity.getSceneGraph());
     resources.groupEntity.getSceneGraph().addChild(resources.zCubeEntity.getSceneGraph());
     resources.groupEntity.getSceneGraph().addChild(resources.xyPlaneEntity.getSceneGraph());
     resources.groupEntity.getSceneGraph().addChild(resources.yzPlaneEntity.getSceneGraph());
     resources.groupEntity.getSceneGraph().addChild(resources.zxPlaneEntity.getSceneGraph());
-    _ScaleGizmo.yn = this.sm;
+    _ScaleGizmo.Cn = this.vm;
     this.setGizmoTag();
-    this.rm.tryToSetTag({ tag: "Gizmo", value: "Scale" });
+    this.um.tryToSetTag({ tag: "Gizmo", value: "Scale" });
   }
   /**
    * Creates all resources needed for the gizmo.
    */
-  Xn() {
+  $n() {
     const xCubeEntity = createMeshEntity(this.c);
     xCubeEntity.tryToSetUniqueName("ScaleGizmo_xCube", true);
     xCubeEntity.getTransform().localPosition = Vector3.fromCopy3(0.5, 0, 0);
@@ -395,20 +395,20 @@ var _ScaleGizmo = class _ScaleGizmo extends Gizmo {
    * Called each frame to maintain proper gizmo positioning and scaling behavior
    */
   _update() {
-    if (this.rm == null) {
+    if (this.um == null) {
       return;
     }
-    const sg = this.sm.getSceneGraph();
+    const sg = this.vm.getSceneGraph();
     const aabb = sg.worldMergedAABBWithSkeletal;
     const worldPosition = aabb.isVanilla() ? sg.position : aabb.centerPoint;
-    const transform = this.rm.getTransform();
+    const transform = this.um.getTransform();
     transform.localPosition = worldPosition;
-    const scale = Gizmo.Bm(this.c, worldPosition, _ScaleGizmo.Sm);
+    const scale = Gizmo.Em(this.c, worldPosition, _ScaleGizmo.Um);
     transform.localScale = Vector3.fromCopy3(scale, scale, scale);
-    this.Am();
-    if (this.ln) {
-      if (_ScaleGizmo.yn === this.sm) {
-        this.sm.getTransform().localScale = this.qo;
+    this.Dm();
+    if (this.pn) {
+      if (_ScaleGizmo.Cn === this.vm) {
+        this.vm.getTransform().localScale = this.uo;
       }
     }
   }
@@ -422,13 +422,13 @@ var _ScaleGizmo = class _ScaleGizmo extends Gizmo {
    * @returns A primitive containing position and color data for axis lines
    * @private
    */
-  static gn(engine) {
+  static ln(engine) {
     const positions = new Float32Array([
       // X axis
       0,
       0,
       0,
-      this._m,
+      this.bn,
       0,
       0,
       // Y axis
@@ -436,7 +436,7 @@ var _ScaleGizmo = class _ScaleGizmo extends Gizmo {
       0,
       0,
       0,
-      this._m,
+      this.bn,
       0,
       // Z axis
       0,
@@ -444,7 +444,7 @@ var _ScaleGizmo = class _ScaleGizmo extends Gizmo {
       0,
       0,
       0,
-      this._m
+      this.bn
     ]);
     const color = new Float32Array([
       // X axis as Red
@@ -481,12 +481,12 @@ var _ScaleGizmo = class _ScaleGizmo extends Gizmo {
    * @param evt - The pointer event containing input information
    * @private
    */
-  Tn(evt) {
-    this.ln = true;
-    _ScaleGizmo.hn = "none";
+  Xn(evt) {
+    this.pn = true;
+    _ScaleGizmo.mn = "none";
     _ScaleGizmo.S = evt.clientX;
     _ScaleGizmo.T = evt.clientY;
-    const worldMatrix = this.sm.getSceneGraph().matrix.getRotate();
+    const worldMatrix = this.vm.getSceneGraph().matrix.getRotate();
     const scaleVec = Vector3.one();
     let rotMat = Matrix33.fromCopy9RowMajor(
       scaleVec.x * worldMatrix.m00,
@@ -499,42 +499,42 @@ var _ScaleGizmo = class _ScaleGizmo extends Gizmo {
       scaleVec.z * worldMatrix.m21,
       scaleVec.z * worldMatrix.m22
     );
-    if (_ScaleGizmo.wn === "local") {
+    if (_ScaleGizmo.An === "local") {
       rotMat = Matrix33.transpose(rotMat);
-    } else if (_ScaleGizmo.wn === "world") {
+    } else if (_ScaleGizmo.An === "world") {
       rotMat = MutableMatrix33.identity();
     }
     const { xResult, yResult, zResult } = _ScaleGizmo.castRay(this.c, evt);
     let axisPicked = false;
     if (xResult.result) {
       assertExist(xResult.data);
-      this.oo = rotMat.multiplyVector(xResult.data.position.clone());
-      Logger.default.debug(`Down:${this.oo.toStringApproximately()}`);
-      _ScaleGizmo.hn = "x";
+      this.so = rotMat.multiplyVector(xResult.data.position.clone());
+      Logger.default.debug(`Down:${this.so.toStringApproximately()}`);
+      _ScaleGizmo.mn = "x";
       axisPicked = true;
     }
     if (yResult.result) {
       assertExist(yResult.data);
-      this.oo = rotMat.multiplyVector(yResult.data.position.clone());
-      Logger.default.debug(`Down:${this.oo.toStringApproximately()}`);
-      _ScaleGizmo.hn = "y";
+      this.so = rotMat.multiplyVector(yResult.data.position.clone());
+      Logger.default.debug(`Down:${this.so.toStringApproximately()}`);
+      _ScaleGizmo.mn = "y";
       axisPicked = true;
     }
     if (zResult.result) {
       assertExist(zResult.data);
-      this.oo = rotMat.multiplyVector(zResult.data.position.clone());
-      Logger.default.debug(`Down:${this.oo.toStringApproximately()}`);
-      _ScaleGizmo.hn = "z";
+      this.so = rotMat.multiplyVector(zResult.data.position.clone());
+      Logger.default.debug(`Down:${this.so.toStringApproximately()}`);
+      _ScaleGizmo.mn = "z";
       axisPicked = true;
     }
-    if (_ScaleGizmo.hn === "none" || axisPicked === false) {
-      this.ln = false;
+    if (_ScaleGizmo.mn === "none" || axisPicked === false) {
+      this.pn = false;
       return;
     }
     evt.preventDefault();
-    this.$n();
-    if (_ScaleGizmo.yn === this.sm) {
-      this.po = this.sm.getTransform().localScale;
+    this.eo();
+    if (_ScaleGizmo.Cn === this.vm) {
+      this.to = this.vm.getTransform().localScale;
     }
   }
   /**
@@ -542,12 +542,12 @@ var _ScaleGizmo = class _ScaleGizmo extends Gizmo {
    * @param evt - The pointer event containing current pointer position
    * @private
    */
-  Vn(evt) {
+  Zn(evt) {
     evt.preventDefault();
-    if (Is.false(this.ln)) {
+    if (Is.false(this.pn)) {
       return;
     }
-    const resources = _ScaleGizmo.kn(this.c);
+    const resources = _ScaleGizmo.on(this.c);
     if (!resources) {
       return;
     }
@@ -561,7 +561,7 @@ var _ScaleGizmo = class _ScaleGizmo extends Gizmo {
       CameraComponent,
       CameraComponent.getCurrent(this.c)
     );
-    const worldMatrix = this.sm.getSceneGraph().matrix.getRotate();
+    const worldMatrix = this.vm.getSceneGraph().matrix.getRotate();
     const scaleVec = Vector3.one();
     let rotMat = Matrix33.fromCopy9RowMajor(
       scaleVec.x * worldMatrix.m00,
@@ -574,13 +574,13 @@ var _ScaleGizmo = class _ScaleGizmo extends Gizmo {
       scaleVec.z * worldMatrix.m21,
       scaleVec.z * worldMatrix.m22
     );
-    if (_ScaleGizmo.wn === "local") {
+    if (_ScaleGizmo.An === "local") {
       rotMat = Matrix33.transpose(rotMat);
-    } else if (_ScaleGizmo.wn === "world") {
+    } else if (_ScaleGizmo.An === "world") {
       rotMat = MutableMatrix33.identity();
     }
-    let pickInMovingPoint = this.oo.clone();
-    if (_ScaleGizmo.hn === "x") {
+    let pickInMovingPoint = this.so.clone();
+    if (_ScaleGizmo.mn === "x") {
       const xResult = resources.xyPlaneEntity.getMesh().castRayFromScreenInWorld(x, y, activeCamera, viewport, 0);
       if (xResult.result) {
         assertExist(xResult.data);
@@ -589,7 +589,7 @@ var _ScaleGizmo = class _ScaleGizmo extends Gizmo {
         Logger.default.debug(`Move:${xResult.data.position.toStringApproximately()}`);
       }
     }
-    if (_ScaleGizmo.hn === "y") {
+    if (_ScaleGizmo.mn === "y") {
       const yResult = resources.xyPlaneEntity.getMesh().castRayFromScreenInWorld(x, y, activeCamera, viewport, 0);
       if (yResult.result) {
         assertExist(yResult.data);
@@ -598,7 +598,7 @@ var _ScaleGizmo = class _ScaleGizmo extends Gizmo {
         Logger.default.debug(`Move:${yResult.data.position.toStringApproximately()}`);
       }
     }
-    if (_ScaleGizmo.hn === "z") {
+    if (_ScaleGizmo.mn === "z") {
       const zResult = resources.yzPlaneEntity.getMesh().castRayFromScreenInWorld(x, y, activeCamera, viewport, 0);
       if (zResult.result) {
         assertExist(zResult.data);
@@ -607,29 +607,29 @@ var _ScaleGizmo = class _ScaleGizmo extends Gizmo {
         Logger.default.debug(`Move:${zResult.data.position.toStringApproximately()}`);
       }
     }
-    const sg = this.sm.getSceneGraph();
+    const sg = this.vm.getSceneGraph();
     const aabb = sg.worldMergedAABBWithSkeletal;
     const deltaVector3 = Vector3.multiplyTo(
-      Vector3.subtractTo(pickInMovingPoint, this.oo, _ScaleGizmo.Hc),
+      Vector3.subtractTo(pickInMovingPoint, this.so, _ScaleGizmo.Hc),
       1 / aabb.lengthCenterToCorner,
       _ScaleGizmo.Dc
     );
-    Logger.default.debug(`${this.sm.uniqueName}: ${deltaVector3.toStringApproximately()}`);
-    if (_ScaleGizmo.wn === "local") {
-      this.qo = _ScaleGizmo.Ec.setComponents(
-        Math.max(this.po.x + deltaVector3.x, 0.01),
-        Math.max(this.po.y + deltaVector3.y, 0.01),
-        Math.max(this.po.z + deltaVector3.z, 0.01)
+    Logger.default.debug(`${this.vm.uniqueName}: ${deltaVector3.toStringApproximately()}`);
+    if (_ScaleGizmo.An === "local") {
+      this.uo = _ScaleGizmo.Ec.setComponents(
+        Math.max(this.to.x + deltaVector3.x, 0.01),
+        Math.max(this.to.y + deltaVector3.y, 0.01),
+        Math.max(this.to.z + deltaVector3.z, 0.01)
       );
-    } else if (_ScaleGizmo.wn === "world") {
-      const worldQuaternion = this.sm.getSceneGraph().getQuaternionRecursivelyTo(_ScaleGizmo.Cn);
+    } else if (_ScaleGizmo.An === "world") {
+      const worldQuaternion = this.vm.getSceneGraph().getQuaternionRecursivelyTo(_ScaleGizmo.Gn);
       const worldRotation = Matrix33.fromCopyQuaternion(worldQuaternion);
       const inverseWorldRotation = Matrix33.transpose(worldRotation);
       const deltaLocal = inverseWorldRotation.multiplyVectorTo(deltaVector3, _ScaleGizmo.Ec);
-      this.qo = _ScaleGizmo.lo.setComponents(
-        Math.max(this.po.x + deltaLocal.x, 0.01),
-        Math.max(this.po.y + deltaLocal.y, 0.01),
-        Math.max(this.po.z + deltaLocal.z, 0.01)
+      this.uo = _ScaleGizmo.po.setComponents(
+        Math.max(this.to.x + deltaLocal.x, 0.01),
+        Math.max(this.to.y + deltaLocal.y, 0.01),
+        Math.max(this.to.z + deltaLocal.z, 0.01)
       );
     }
     this._update();
@@ -639,28 +639,28 @@ var _ScaleGizmo = class _ScaleGizmo extends Gizmo {
    * @param evt - The pointer event indicating the end of interaction
    * @private
    */
-  Wn(evt) {
+  _n(evt) {
     evt.preventDefault();
-    this.ln = false;
-    _ScaleGizmo.hn = "none";
-    this.co();
-    if (_ScaleGizmo.yn === this.sm) {
-      this.po = this.sm.getTransform().localScale;
+    this.pn = false;
+    _ScaleGizmo.mn = "none";
+    this.ho();
+    if (_ScaleGizmo.Cn === this.vm) {
+      this.to = this.vm.getTransform().localScale;
     }
   }
-  $n() {
-    if (this.sn) {
+  eo() {
+    if (this.wn) {
       return;
     }
     InputManager.disableCameraController();
-    this.sn = true;
+    this.wn = true;
   }
-  co() {
-    if (!this.sn) {
+  ho() {
+    if (!this.wn) {
       return;
     }
     InputManager.enableCameraController();
-    this.sn = false;
+    this.wn = false;
   }
   /**
    * Performs ray casting against the entire gizmo group entity
@@ -669,7 +669,7 @@ var _ScaleGizmo = class _ScaleGizmo extends Gizmo {
    * @private
    */
   static castRay2(engine, evt) {
-    const resources = _ScaleGizmo.kn(engine);
+    const resources = _ScaleGizmo.on(engine);
     if (!resources) {
       return { result: false };
     }
@@ -690,7 +690,7 @@ var _ScaleGizmo = class _ScaleGizmo extends Gizmo {
    * @private
    */
   static castRay(engine, evt) {
-    const resources = _ScaleGizmo.kn(engine);
+    const resources = _ScaleGizmo.on(engine);
     const emptyResult = { result: false };
     if (!resources) {
       return { xResult: emptyResult, yResult: emptyResult, zResult: emptyResult };
@@ -712,7 +712,7 @@ var _ScaleGizmo = class _ScaleGizmo extends Gizmo {
    * @internal
    */
   _destroy() {
-    this.um();
+    this.xm();
   }
   /**
    * Cleans up all static resources for a specific Engine.
@@ -720,26 +720,26 @@ var _ScaleGizmo = class _ScaleGizmo extends Gizmo {
    * @internal Called from Engine.destroy()
    */
   static _cleanupForEngine(engine) {
-    _ScaleGizmo.vn.delete(engine.objectUID);
-    _ScaleGizmo.hn = "none";
+    _ScaleGizmo.zn.delete(engine.objectUID);
+    _ScaleGizmo.mn = "none";
   }
 };
 /** Resources managed per-Engine instance */
-_ScaleGizmo.vn = /* @__PURE__ */ new Map();
+_ScaleGizmo.zn = /* @__PURE__ */ new Map();
 _ScaleGizmo.S = 0;
 _ScaleGizmo.T = 0;
-_ScaleGizmo.hn = "none";
-_ScaleGizmo.wn = "world";
-_ScaleGizmo._m = 1;
+_ScaleGizmo.mn = "none";
+_ScaleGizmo.An = "world";
+_ScaleGizmo.bn = 1;
 /** Gizmo size as a fraction of the viewport height (unit axis length). */
-_ScaleGizmo.Sm = 0.12;
+_ScaleGizmo.Um = 0.12;
 /** Reusable quaternion for world-rotation calculations (avoids per-frame allocations) */
-_ScaleGizmo.Cn = MutableQuaternion.identity();
+_ScaleGizmo.Gn = MutableQuaternion.identity();
 /** Reusable vectors for drag calculations (avoids per-frame allocations) */
 _ScaleGizmo.Hc = MutableVector3.zero();
 _ScaleGizmo.Dc = MutableVector3.zero();
 _ScaleGizmo.Ec = MutableVector3.zero();
-_ScaleGizmo.lo = MutableVector3.zero();
+_ScaleGizmo.po = MutableVector3.zero();
 var ScaleGizmo = _ScaleGizmo;
 export {
   ScaleGizmo

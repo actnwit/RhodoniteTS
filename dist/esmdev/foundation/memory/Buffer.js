@@ -24,26 +24,26 @@ var Buffer = class {
     bufferUsage,
     indexOfTheBufferUsage
   }) {
-    this.Nu = 0;
-    this.Ou = 0;
-    this.Mu = 0;
-    this.Pu = "";
-    this.Os = [];
-    this.Ru = BufferUse.CPUGeneric;
+    this.Ru = 0;
     this.Su = 0;
-    this.Pu = name;
-    this.Nu = byteLength;
-    this.Qu = byteAlign;
-    this.Ru = bufferUsage;
-    this.Su = indexOfTheBufferUsage;
+    this.Qu = 0;
+    this.Tu = "";
+    this.Ss = [];
+    this.Vu = BufferUse.CPUGeneric;
+    this.Wu = 0;
+    this.Tu = name;
+    this.Ru = byteLength;
+    this.Uu = byteAlign;
+    this.Vu = bufferUsage;
+    this.Wu = indexOfTheBufferUsage;
     if (buffer instanceof Uint8Array) {
       if (!(buffer.buffer instanceof ArrayBuffer)) {
         throw new Error("SharedArrayBuffer is not supported in this code path.");
       }
-      this.Nj = buffer.buffer;
-      this.Ou = buffer.byteOffset;
+      this.Pj = buffer.buffer;
+      this.Su = buffer.byteOffset;
     } else {
-      this.Nj = buffer;
+      this.Pj = buffer;
     }
   }
   /**
@@ -52,7 +52,7 @@ var Buffer = class {
    * @param str - The new name for the buffer
    */
   set name(str) {
-    this.Pu = str;
+    this.Tu = str;
   }
   /**
    * Gets the name of the buffer.
@@ -60,7 +60,7 @@ var Buffer = class {
    * @returns The current name of the buffer
    */
   get name() {
-    return this.Pu;
+    return this.Tu;
   }
   /**
    * Gets the underlying ArrayBuffer.
@@ -68,7 +68,7 @@ var Buffer = class {
    * @returns The raw ArrayBuffer instance
    */
   getArrayBuffer() {
-    return this.Nj;
+    return this.Pj;
   }
   /**
    * Calculates padding bytes needed for proper alignment.
@@ -78,7 +78,7 @@ var Buffer = class {
    * @returns The number of padding bytes needed
    * @private
    */
-  Tu(byteLengthToNeed, byteAlign) {
+  Xu(byteLengthToNeed, byteAlign) {
     const paddingSize = DataUtil.calcPaddingBytes(byteLengthToNeed, byteAlign);
     if (paddingSize > 0) {
       Logger.default.info("Padding bytes added to takenBytesIndex.");
@@ -110,10 +110,10 @@ var Buffer = class {
    */
   takeBufferView({ byteLengthToNeed, byteStride }) {
     const byteSizeToTake = byteLengthToNeed;
-    if (byteSizeToTake + this.Mu > this.byteLength) {
+    if (byteSizeToTake + this.Qu > this.byteLength) {
       const message = `The size of the BufferView you are trying to take exceeds the byte length left in the Buffer.
 Buffer.byteLength: ${this.byteLength}, Buffer.takenSizeInByte: ${this.takenSizeInByte},
-byteSizeToTake: ${byteSizeToTake}, the byte length left in the Buffer: ${this.Nu - this.Mu}`;
+byteSizeToTake: ${byteSizeToTake}, the byte length left in the Buffer: ${this.Ru - this.Qu}`;
       return new Err({
         message,
         error: {
@@ -124,14 +124,14 @@ byteSizeToTake: ${byteSizeToTake}, the byte length left in the Buffer: ${this.Nu
     }
     const bufferView = new BufferView({
       buffer: this,
-      byteOffsetInBuffer: this.Mu,
+      byteOffsetInBuffer: this.Qu,
       defaultByteStride: byteStride,
       byteLength: byteSizeToTake,
-      raw: this.Nj
+      raw: this.Pj
     });
-    this.Mu += byteSizeToTake;
-    this.Mu = DataUtil.addPaddingBytes(this.Mu, this.Qu);
-    this.Os.push(bufferView);
+    this.Qu += byteSizeToTake;
+    this.Qu = DataUtil.addPaddingBytes(this.Qu, this.Uu);
+    this.Ss.push(bufferView);
     return new Ok(bufferView);
   }
   /**
@@ -164,7 +164,7 @@ byteSizeToTake: ${byteSizeToTake}, the byte length left in the Buffer: ${this.Nu
     if (byteSizeToTake + byteOffset > this.byteLength) {
       const message = `The size of the BufferView you are trying to take exceeds the byte length left in the Buffer.
 Buffer.byteLength: ${this.byteLength}, Buffer.takenSizeInByte: ${this.takenSizeInByte},
-byteSizeToTake: ${byteLengthToNeed}, the byte length left in the Buffer: ${this.Nu - this.Mu}`;
+byteSizeToTake: ${byteLengthToNeed}, the byte length left in the Buffer: ${this.Ru - this.Qu}`;
       return new Err({
         message,
         error: void 0
@@ -175,13 +175,13 @@ byteSizeToTake: ${byteLengthToNeed}, the byte length left in the Buffer: ${this.
       byteOffsetInBuffer: byteOffset,
       defaultByteStride: byteStride,
       byteLength: byteLengthToNeed,
-      raw: this.Nj
+      raw: this.Pj
     });
     const takenBytesIndex = Uint8Array.BYTES_PER_ELEMENT * byteLengthToNeed + byteOffset;
-    if (this.Mu < takenBytesIndex) {
-      this.Mu = takenBytesIndex;
+    if (this.Qu < takenBytesIndex) {
+      this.Qu = takenBytesIndex;
     }
-    this.Os.push(bufferView);
+    this.Ss.push(bufferView);
     return new Ok(bufferView);
   }
   /**
@@ -192,7 +192,7 @@ byteSizeToTake: ${byteLengthToNeed}, the byte length left in the Buffer: ${this.
    * @internal
    */
   _addTakenByteIndex(value) {
-    this.Mu += value;
+    this.Qu += value;
   }
   /**
    * Gets the total byte length of the buffer.
@@ -200,7 +200,7 @@ byteSizeToTake: ${byteLengthToNeed}, the byte length left in the Buffer: ${this.
    * @returns The total capacity of the buffer in bytes
    */
   get byteLength() {
-    return this.Nu;
+    return this.Ru;
   }
   /**
    * Gets the number of bytes currently allocated from this buffer.
@@ -208,7 +208,7 @@ byteSizeToTake: ${byteLengthToNeed}, the byte length left in the Buffer: ${this.
    * @returns The number of bytes that have been taken from the buffer
    */
   get takenSizeInByte() {
-    return this.Mu;
+    return this.Qu;
   }
   /**
    * Gets the byte offset of this buffer within the raw ArrayBuffer.
@@ -217,7 +217,7 @@ byteSizeToTake: ${byteLengthToNeed}, the byte length left in the Buffer: ${this.
    * @returns The byte offset within the raw ArrayBuffer
    */
   get byteOffsetInRawArrayBuffer() {
-    return this.Ou;
+    return this.Su;
   }
   /**
    * Creates a typed array view into the buffer at a specific offset.
@@ -247,9 +247,9 @@ byteSizeToTake: ${byteLengthToNeed}, the byte length left in the Buffer: ${this.
       Logger.default.warn("componentType is Invalid");
     }
     if (CompositionType.isArray(compositionType)) {
-      ret = new typedArray(this.Nj, this.Ou + offset4bytesUnit * 4, length);
+      ret = new typedArray(this.Pj, this.Su + offset4bytesUnit * 4, length);
     } else {
-      ret = new typedArray(this.Nj, this.Ou + offset4bytesUnit * 4, 1);
+      ret = new typedArray(this.Pj, this.Su + offset4bytesUnit * 4, 1);
     }
     return ret;
   }
@@ -271,13 +271,13 @@ byteSizeToTake: ${byteLengthToNeed}, the byte length left in the Buffer: ${this.
    * ```
    */
   isSame(buffer) {
-    return this.Nj === buffer.Nj;
+    return this.Pj === buffer.Pj;
   }
   get indexOfTheBufferUsage() {
-    return this.Su;
+    return this.Wu;
   }
   get bufferUsage() {
-    return this.Ru;
+    return this.Vu;
   }
 };
 export {

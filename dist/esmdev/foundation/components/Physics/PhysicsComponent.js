@@ -23,8 +23,8 @@ var PhysicsComponent = class _PhysicsComponent extends Component {
    */
   constructor(engine, entityUid, componentSid, entityComponent, isReUse) {
     super(engine, entityUid, componentSid, entityComponent, isReUse);
-    this.ye = /* @__PURE__ */ new Map();
-    this.Ee = 0;
+    this.Ae = /* @__PURE__ */ new Map();
+    this.Ge = 0;
     this.moveStageTo(ProcessStage.Logic);
   }
   /**
@@ -61,32 +61,32 @@ var PhysicsComponent = class _PhysicsComponent extends Component {
     if (!motion.move && motion.isKinematic) {
       throw new Error("A kinematic physics body must have motion.move enabled.");
     }
-    const previous = this.ze;
-    this.ze = _PhysicsComponent.Ce(motion);
+    const previous = this.Be;
+    this.Be = _PhysicsComponent.Ee(motion);
     try {
-      if (this.ye.size > 0) {
-        this.Ae(this.ye, () => {
-          this.ze = previous;
-          this.Ae(this.ye);
+      if (this.Ae.size > 0) {
+        this.Ce(this.Ae, () => {
+          this.Be = previous;
+          this.Ce(this.Ae);
         });
       }
     } catch (error) {
-      this.ze = previous;
+      this.Be = previous;
       throw error;
     }
   }
   get motionProperty() {
-    return this.ze == null ? void 0 : _PhysicsComponent.Ce(this.ze);
+    return this.Be == null ? void 0 : _PhysicsComponent.Ee(this.Be);
   }
   /**
    * Whether the rigid body is allowed to move. False means a fixed body.
    * When no motion property is set, the first shape binding's body is used.
    */
   get bodyMove() {
-    if (this.ze != null) {
-      return this.ze.move;
+    if (this.Be != null) {
+      return this.Be.move;
     }
-    for (const binding of this.ye.values()) {
+    for (const binding of this.Ae.values()) {
       return binding.body.move;
     }
     return false;
@@ -103,57 +103,57 @@ var PhysicsComponent = class _PhysicsComponent extends Component {
    */
   setBodyMove(move) {
     var _a, _b, _c;
-    const nextIsKinematic = move ? (_b = (_a = this.ze) == null ? void 0 : _a.isKinematic) != null ? _b : false : false;
+    const nextIsKinematic = move ? (_b = (_a = this.Be) == null ? void 0 : _a.isKinematic) != null ? _b : false : false;
     const nextMotion = {
-      ...(_c = this.ze) != null ? _c : {},
+      ...(_c = this.Be) != null ? _c : {},
       move,
       isKinematic: nextIsKinematic
     };
-    const previousMotion = this.ze;
-    const previousBindings = this.ye;
+    const previousMotion = this.Be;
+    const previousBindings = this.Ae;
     const nextBindings = /* @__PURE__ */ new Map();
-    for (const [bindingId, binding] of this.ye) {
+    for (const [bindingId, binding] of this.Ae) {
       nextBindings.set(bindingId, {
         ...binding,
         body: { ...binding.body, move, isKinematic: nextIsKinematic }
       });
     }
-    this.ze = _PhysicsComponent.Ce(nextMotion);
-    this.ye = nextBindings;
+    this.Be = _PhysicsComponent.Ee(nextMotion);
+    this.Ae = nextBindings;
     if (nextBindings.size === 0) {
       return;
     }
     try {
-      this.Ae(nextBindings, () => {
-        this.ze = previousMotion;
-        this.ye = previousBindings;
-        this.Ae(previousBindings);
+      this.Ce(nextBindings, () => {
+        this.Be = previousMotion;
+        this.Ae = previousBindings;
+        this.Ce(previousBindings);
       });
     } catch (error) {
-      this.ze = previousMotion;
-      this.ye = previousBindings;
+      this.Be = previousMotion;
+      this.Ae = previousBindings;
       throw error;
     }
   }
   /** Adds one generic ShapeComponent instance to this physical body. */
   bindShape(binding) {
-    const id = this.Ee;
-    const next = new Map(this.ye);
-    next.set(id, _PhysicsComponent.Fe(binding));
-    this.Be(next);
-    this.ye = next;
-    this.Ee++;
+    const id = this.Ge;
+    const next = new Map(this.Ae);
+    next.set(id, _PhysicsComponent.He(binding));
+    this.De(next);
+    this.Ae = next;
+    this.Ge++;
     return id;
   }
   updateShapeBinding(bindingId, binding) {
-    const previous = this.ye.get(bindingId);
+    const previous = this.Ae.get(bindingId);
     if (previous == null) {
       throw new Error(`Physics shape binding ${bindingId} does not exist.`);
     }
-    const next = new Map(this.ye);
-    next.set(bindingId, _PhysicsComponent.Fe(binding));
-    this.Be(next);
-    this.ye = next;
+    const next = new Map(this.Ae);
+    next.set(bindingId, _PhysicsComponent.He(binding));
+    this.De(next);
+    this.Ae = next;
     if (previous.collider.isSensor && !binding.collider.isSensor) {
       TriggerComponent._unregisterSensorBinding(this.c, this.entity.entityUID, bindingId);
     }
@@ -169,7 +169,7 @@ var PhysicsComponent = class _PhysicsComponent extends Component {
     const next = /* @__PURE__ */ new Map();
     const sensorBindingIds = [];
     let removed = 0;
-    for (const [bindingId, binding] of this.ye) {
+    for (const [bindingId, binding] of this.Ae) {
       if (binding.shapeComponent === shapeComponent && ((_a = binding.shapeIndex) != null ? _a : 0) === shapeIndex) {
         removed++;
         if (binding.collider.isSensor) {
@@ -182,45 +182,45 @@ var PhysicsComponent = class _PhysicsComponent extends Component {
     if (removed === 0) {
       return 0;
     }
-    this.Be(next);
-    this.ye = next;
+    this.De(next);
+    this.Ae = next;
     for (const bindingId of sensorBindingIds) {
       TriggerComponent._unregisterSensorBinding(this.c, this.entity.entityUID, bindingId);
     }
     return removed;
   }
   removeShapeBinding(bindingId) {
-    const removed = this.ye.get(bindingId);
+    const removed = this.Ae.get(bindingId);
     if (removed == null) {
       return false;
     }
-    const next = new Map(this.ye);
+    const next = new Map(this.Ae);
     next.delete(bindingId);
-    this.Be(next);
-    this.ye = next;
+    this.De(next);
+    this.Ae = next;
     if (removed.collider.isSensor) {
       TriggerComponent._unregisterSensorBinding(this.c, this.entity.entityUID, bindingId);
     }
     return true;
   }
   clearShapeBindings() {
-    if (this.ye.size === 0) {
+    if (this.Ae.size === 0) {
       return;
     }
-    this.Be(/* @__PURE__ */ new Map());
-    this.Ge(this.ye);
-    this.ye.clear();
+    this.De(/* @__PURE__ */ new Map());
+    this.Ie(this.Ae);
+    this.Ae.clear();
   }
   rebuildShapeBindings() {
-    this.Ae(this.ye);
+    this.Ce(this.Ae);
   }
   get shapeBindingCount() {
-    return this.ye.size;
+    return this.Ae.size;
   }
-  Be(bindings) {
-    this.Ae(bindings, () => this.Ae(this.ye));
+  De(bindings) {
+    this.Ce(bindings, () => this.Ce(this.Ae));
   }
-  Ae(bindings, rollback) {
+  Ce(bindings, rollback) {
     var _a, _b, _c, _d;
     const strategy = this.id;
     if (strategy == null) {
@@ -249,27 +249,27 @@ var PhysicsComponent = class _PhysicsComponent extends Component {
       isKinematic = bindingIsKinematic;
       resolved.push({ bindingId, shape, body: { ...binding.body }, collider: { ...binding.collider } });
     }
-    if (this.ze != null && move != null && this.ze.move !== move) {
+    if (this.Be != null && move != null && this.Be.move !== move) {
       throw new Error("Physics motion.move must match body.move on every shape binding.");
     }
-    if (this.ze != null && isKinematic != null && ((_c = this.ze.isKinematic) != null ? _c : false) !== isKinematic) {
+    if (this.Be != null && isKinematic != null && ((_c = this.Be.isKinematic) != null ? _c : false) !== isKinematic) {
       throw new Error("Physics motion.isKinematic must match body.isKinematic on every shape binding.");
     }
     const entity = this.entity;
-    const motion = (_d = this.ze) != null ? _d : move == null ? void 0 : { move, isKinematic };
+    const motion = (_d = this.Be) != null ? _d : move == null ? void 0 : { move, isKinematic };
     if (resolved.length === 0) {
       if (strategy.clearShapeInstances == null) {
         throw new Error("The current physics strategy cannot clear ShapeComponent bindings.");
       }
-      this.De(() => strategy.clearShapeInstances(), rollback);
+      this.Fe(() => strategy.clearShapeInstances(), rollback);
     } else if (strategy.setShapeInstances != null) {
-      this.De(
+      this.Fe(
         () => strategy.setShapeInstances(resolved, entity, entity.getSceneGraph()._getPhysicsWorldScale(), motion),
         rollback
       );
     } else if (resolved.length === 1 && strategy.setShapeInstance != null) {
       const binding = resolved[0];
-      this.De(
+      this.Fe(
         () => strategy.setShapeInstance(
           binding.shape,
           binding.body,
@@ -284,7 +284,7 @@ var PhysicsComponent = class _PhysicsComponent extends Component {
       throw new Error("The current physics strategy does not support multiple ShapeComponent bindings.");
     }
   }
-  De(update, rollback) {
+  Fe(update, rollback) {
     try {
       update();
     } catch (error) {
@@ -303,7 +303,7 @@ var PhysicsComponent = class _PhysicsComponent extends Component {
       throw error;
     }
   }
-  static Fe(binding) {
+  static He(binding) {
     return {
       shapeComponent: binding.shapeComponent,
       shapeIndex: binding.shapeIndex,
@@ -311,14 +311,14 @@ var PhysicsComponent = class _PhysicsComponent extends Component {
       collider: { ...binding.collider }
     };
   }
-  Ge(bindings) {
+  Ie(bindings) {
     for (const [bindingId, binding] of bindings) {
       if (binding.collider.isSensor) {
         TriggerComponent._unregisterSensorBinding(this.c, this.entity.entityUID, bindingId);
       }
     }
   }
-  static Ce(motion) {
+  static Ee(motion) {
     return {
       ...motion,
       linearVelocity: motion.linearVelocity == null ? void 0 : Vector3.fromCopy3(motion.linearVelocity.x, motion.linearVelocity.y, motion.linearVelocity.z),
@@ -382,10 +382,10 @@ var PhysicsComponent = class _PhysicsComponent extends Component {
   _destroy() {
     var _a, _b;
     (_b = (_a = this.id) == null ? void 0 : _a.clearShapeInstances) == null ? void 0 : _b.call(_a);
-    this.Ge(this.ye);
+    this.Ie(this.Ae);
     super._destroy();
     this.id = void 0;
-    this.ye.clear();
+    this.Ae.clear();
   }
   /**
    * Adds physics functionality to an entity by mixing in physics-specific methods.

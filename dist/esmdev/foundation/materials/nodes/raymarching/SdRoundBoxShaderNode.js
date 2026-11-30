@@ -16,12 +16,12 @@ var SdRoundBoxShaderNode = class extends AbstractShaderNode {
       codeWGSL: SdRoundBoxShaderityObjectWGSL.code
     });
     this.setShaderStage("Fragment");
-    this.as.push(
+    this.es.push(
       new Socket("position", CompositionType.Vec3, ComponentType.Float, Vector3.fromCopy3(0, 0, 0))
     );
-    this.as.push(new Socket("size", CompositionType.Vec3, ComponentType.Float, Vector3.fromCopy3(1, 1, 1)));
-    this.as.push(new Socket("radius", CompositionType.Scalar, ComponentType.Float, Scalar.fromCopyNumber(0.25)));
-    this.ds.push(
+    this.es.push(new Socket("size", CompositionType.Vec3, ComponentType.Float, Vector3.fromCopy3(1, 1, 1)));
+    this.es.push(new Socket("radius", CompositionType.Scalar, ComponentType.Float, Scalar.fromCopyNumber(0.25)));
+    this.hs.push(
       new Socket("outDistance", CompositionType.Scalar, ComponentType.Float, Scalar.fromCopyNumber(0))
     );
   }

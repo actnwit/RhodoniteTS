@@ -17,7 +17,7 @@ var _LocatorGizmo = class _LocatorGizmo extends Gizmo {
    * @returns True if the gizmo is set up, false otherwise
    */
   get isSetup() {
-    if (this.rm != null) {
+    if (this.um != null) {
       return true;
     }
     return false;
@@ -27,14 +27,14 @@ var _LocatorGizmo = class _LocatorGizmo extends Gizmo {
    * @param val - The length value for the axis lines
    */
   set length(val) {
-    _LocatorGizmo._m = val;
+    _LocatorGizmo.bn = val;
   }
   /**
    * Gets the current length of the axis lines displayed by the gizmo.
    * @returns The current axis line length
    */
   get length() {
-    return _LocatorGizmo._m;
+    return _LocatorGizmo.bn;
   }
   ///
   ///
@@ -47,19 +47,19 @@ var _LocatorGizmo = class _LocatorGizmo extends Gizmo {
    * @internal
    */
   _setup() {
-    if (this.tm()) {
+    if (this.wm()) {
       return;
     }
-    this.rm = createMeshEntity(this.c);
-    this.rm.tryToSetUniqueName(`LocatorGizmo_of_${this.sm.uniqueName}`, true);
-    this.rm.getSceneGraph().toMakeWorldMatrixTheSameAsLocalMatrix = true;
-    this.sm.getSceneGraph()._addGizmoChild(this.rm.getSceneGraph());
-    const sceneGraphComponent = this.rm.tryToGetMesh();
+    this.um = createMeshEntity(this.c);
+    this.um.tryToSetUniqueName(`LocatorGizmo_of_${this.vm.uniqueName}`, true);
+    this.um.getSceneGraph().toMakeWorldMatrixTheSameAsLocalMatrix = true;
+    this.vm.getSceneGraph()._addGizmoChild(this.um.getSceneGraph());
+    const sceneGraphComponent = this.um.tryToGetMesh();
     _LocatorGizmo.Sd = new Mesh(this.c);
-    _LocatorGizmo.Sd.addPrimitive(_LocatorGizmo.gn(this.c));
+    _LocatorGizmo.Sd.addPrimitive(_LocatorGizmo.ln(this.c));
     sceneGraphComponent.setMesh(_LocatorGizmo.Sd);
     this.setGizmoTag();
-    this.rm.tryToSetTag({ tag: "Gizmo", value: "Locator" });
+    this.um.tryToSetTag({ tag: "Gizmo", value: "Locator" });
   }
   /**
    * Updates the gizmo's transform properties to match the target object.
@@ -67,17 +67,17 @@ var _LocatorGizmo = class _LocatorGizmo extends Gizmo {
    * @internal
    */
   _update() {
-    if (this.rm == null) {
+    if (this.um == null) {
       return;
     }
-    const sg = this.sm.getSceneGraph();
+    const sg = this.vm.getSceneGraph();
     const aabb = sg.worldMergedAABBWithSkeletal;
     if (aabb.isVanilla()) {
-      this.rm.getTransform().localPosition = sg.position;
+      this.um.getTransform().localPosition = sg.position;
     } else {
-      this.rm.getTransform().localPosition = aabb.centerPoint;
+      this.um.getTransform().localPosition = aabb.centerPoint;
     }
-    this.rm.getTransform().localScale = Vector3.fromCopyArray([
+    this.um.getTransform().localScale = Vector3.fromCopyArray([
       Math.max(1, aabb.isVanilla() ? 1 : aabb.sizeX / 2),
       Math.max(1, aabb.isVanilla() ? 1 : aabb.sizeY / 2),
       Math.max(1, aabb.isVanilla() ? 1 : aabb.sizeZ / 2)
@@ -93,13 +93,13 @@ var _LocatorGizmo = class _LocatorGizmo extends Gizmo {
    * Creates three colored lines: red for X-axis, green for Y-axis, and blue for Z-axis.
    * @returns The primitive object containing the axis line geometry and colors
    */
-  static gn(engine) {
+  static ln(engine) {
     const positions = new Float32Array([
       // X axis
       0,
       0,
       0,
-      this._m,
+      this.bn,
       0,
       0,
       // Y axis
@@ -107,7 +107,7 @@ var _LocatorGizmo = class _LocatorGizmo extends Gizmo {
       0,
       0,
       0,
-      this._m,
+      this.bn,
       0,
       // Z axis
       0,
@@ -115,7 +115,7 @@ var _LocatorGizmo = class _LocatorGizmo extends Gizmo {
       0,
       0,
       0,
-      this._m
+      this.bn
     ]);
     const color = new Float32Array([
       // X axis as Red
@@ -152,7 +152,7 @@ var _LocatorGizmo = class _LocatorGizmo extends Gizmo {
    * Removes the gizmo entity and frees associated memory.
    */
   _destroy() {
-    this.um();
+    this.xm();
   }
   /**
    * Cleans up all static resources for a specific Engine.
@@ -163,7 +163,7 @@ var _LocatorGizmo = class _LocatorGizmo extends Gizmo {
     _LocatorGizmo.Sd = void 0;
   }
 };
-_LocatorGizmo._m = 1;
+_LocatorGizmo.bn = 1;
 var LocatorGizmo = _LocatorGizmo;
 export {
   LocatorGizmo

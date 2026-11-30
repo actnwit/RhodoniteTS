@@ -37,16 +37,16 @@ var Material = class extends RnObject {
     this._autoTextureFieldVariablesOnly = /* @__PURE__ */ new Map();
     this._autoUniformFieldVariablesOnly = /* @__PURE__ */ new Map();
     this._allFieldsInfo = /* @__PURE__ */ new Map();
-    this.ss = /* @__PURE__ */ new Map();
+    this.ws = /* @__PURE__ */ new Map();
     // Ids
     this._shaderProgramUidMap = /* @__PURE__ */ new Map();
     // Tracks component buffer layout version per primitive to invalidate shaders when new BufferViews are added
     this._shaderProgramComponentStateVersionMap = /* @__PURE__ */ new Map();
-    this.ys = -1;
-    this.As = -1;
+    this.Cs = -1;
+    this.Es = -1;
     // material serial Id in the material type
     // Common Rendering States
-    this.Bs = AlphaMode.Opaque;
+    this.Fs = AlphaMode.Opaque;
     this.zWriteWhenBlend = false;
     this.colorWriteMask = [true, true, true, true];
     this.isTranslucent = false;
@@ -55,40 +55,40 @@ var Material = class extends RnObject {
     this.cullFrontFaceCCW = true;
     this.cullFaceBack = true;
     // if true, cull back face. if false, cull front face
-    this.Cs = false;
-    this.ms = Blend.EquationFuncAdd;
+    this.Gs = false;
+    this.qs = Blend.EquationFuncAdd;
     // gl.FUNC_ADD
-    this.ns = Blend.EquationFuncAdd;
+    this.rs = Blend.EquationFuncAdd;
     // gl.FUNC_ADD
-    this.os = Blend.One;
+    this.ss = Blend.One;
     // Not SrcAlpha. Because In Rhodonite, premultiplied alpha is used
-    this.ps = Blend.OneMinusSrcAlpha;
+    this.ts = Blend.OneMinusSrcAlpha;
     // gl.ONE_MINUS_SRC_ALPHA
-    this.qs = Blend.One;
+    this.us = Blend.One;
     // gl.ONE
-    this.rs = Blend.OneMinusSrcAlpha;
+    this.vs = Blend.OneMinusSrcAlpha;
     // gl.ONE_MINUS_SRC_ALPHA
-    this.Ni = 0;
+    this.Pi = 0;
     // Incremented only when the render pipeline configuration changes (shader
     // program, blend state, cull mode, ...). Uniform value updates do not need a
     // new pipeline, so they must not bump this version.
-    this.Ds = 0;
+    this.Hs = 0;
     // Incremented only when texture/sampler bindings change. WebGPU bind groups
     // must be recreated for these changes, while uniform updates are written to
     // the storage buffer and leave the bind groups untouched.
-    this.ts = 0;
+    this.xs = 0;
     this.ae = "";
-    this.ls = /* @__PURE__ */ new Set();
-    this.Gs = "";
-    this.Hs = -1;
-    this.ws = "";
-    this.Is = -1;
+    this.ps = /* @__PURE__ */ new Set();
+    this.Ks = "";
+    this.Ls = -1;
+    this.As = "";
+    this.Ms = -1;
     this.c = engine;
     this._materialContent = materialNode;
-    this.zs = materialTid;
-    this.ys = materialUid;
-    this.As = materialSid;
-    this.ks = materialTypeName;
+    this.Ds = materialTid;
+    this.Cs = materialUid;
+    this.Es = materialSid;
+    this.os = materialTypeName;
   }
   /**
    * Adds a shader define directive that will be included in shader compilation.
@@ -96,7 +96,7 @@ var Material = class extends RnObject {
    * @param define - The define directive to add (e.g., "USE_NORMAL_MAPPING")
    */
   addShaderDefine(define) {
-    this.ls.add(define);
+    this.ps.add(define);
     this.makeShadersInvalidate();
   }
   /**
@@ -105,7 +105,7 @@ var Material = class extends RnObject {
    * @param define - The define directive to remove
    */
   removeShaderDefine(define) {
-    this.ls.delete(define);
+    this.ps.delete(define);
     this.makeShadersInvalidate();
   }
   /**
@@ -113,7 +113,7 @@ var Material = class extends RnObject {
    * @returns A Set containing all shader defines
    */
   getShaderDefines() {
-    return this.ls;
+    return this.ps;
   }
   /**
    * Checks if a specific shader define directive is set on this material.
@@ -121,7 +121,7 @@ var Material = class extends RnObject {
    * @returns True if the define is set, false otherwise
    */
   isShaderDefine(define) {
-    return this.ls.has(define);
+    return this.ps.has(define);
   }
   /**
    * Calculates and updates the material's fingerprint based on current state.
@@ -142,11 +142,11 @@ var Material = class extends RnObject {
     str += this.cullFaceBack ? "1" : "0";
     if (str !== this.ae) {
       this.ae = str;
-      this.vs();
+      this.zs();
     }
   }
-  vs() {
-    this.Ds++;
+  zs() {
+    this.Hs++;
     this.c.materialRepository._incrementBindingStateVersion();
   }
   /**
@@ -165,8 +165,8 @@ var Material = class extends RnObject {
    */
   _getTextureBindingSignature() {
     var _a, _b, _c, _d, _e;
-    if (this.Hs === this.Ni) {
-      return this.Gs;
+    if (this.Ls === this.Pi) {
+      return this.Ks;
     }
     let str = "";
     for (const [semantic, field] of this._autoTextureFieldVariablesOnly) {
@@ -178,8 +178,8 @@ var Material = class extends RnObject {
       const raw = (_e = value == null ? void 0 : value._v) != null ? _e : value;
       str += `${semantic}:${Array.isArray(raw) || ArrayBuffer.isView(raw) ? Array.from(raw).join(",") : String(raw)};`;
     }
-    this.Gs = str;
-    this.Hs = this.Ni;
+    this.Ks = str;
+    this.Ls = this.Pi;
     return str;
   }
   /**
@@ -189,14 +189,14 @@ var Material = class extends RnObject {
    * @internal
    */
   _getMultiDrawStateKey() {
-    if (this.Is === this.Ni) {
-      return this.ws;
+    if (this.Ms === this.Pi) {
+      return this.As;
     }
-    this.ws = `${this.ks}|${this._materialContent.getMaterialSemanticsVariantName()}|${[
-      ...this.ls
+    this.As = `${this.os}|${this._materialContent.getMaterialSemanticsVariantName()}|${[
+      ...this.ps
     ].sort().join(",")}|${this.ae}|${this._getTextureBindingSignature()}`;
-    this.Is = this.Ni;
-    return this.ws;
+    this.Ms = this.Pi;
+    return this.As;
   }
   ///
   /// Parameter Setters
@@ -220,20 +220,20 @@ var Material = class extends RnObject {
     if (info != null) {
       let valueObj;
       if (info.soloDatum) {
-        valueObj = this.c.materialRepository._soloDatumFields.get(this.ks).get(shaderSemanticName);
+        valueObj = this.c.materialRepository._soloDatumFields.get(this.os).get(shaderSemanticName);
       } else {
         valueObj = this._allFieldVariables.get(shaderSemanticName);
       }
       if (this._isAnimatedValue(value)) {
         value.setFloat32Array(valueObj.value._v);
         valueObj.value = value;
-        this.Ni++;
+        this.Pi++;
         this.c.materialRepository._incrementStateVersion();
         this.calcFingerPrint();
       } else {
         const updated = MathClassUtil._setForce(valueObj.value, value);
         if (updated) {
-          this.Ni++;
+          this.Pi++;
           this.c.materialRepository._incrementStateVersion();
           this.calcFingerPrint();
         }
@@ -281,8 +281,8 @@ var Material = class extends RnObject {
           this.alphaMode = AlphaMode.Blend;
         }
       }
-      this.Ni++;
-      this.ts++;
+      this.Pi++;
+      this.xs++;
       this.c.materialRepository._incrementStateVersion();
       this.c.materialRepository._incrementBindingStateVersion();
       this.calcFingerPrint();
@@ -330,8 +330,8 @@ var Material = class extends RnObject {
           }
         }
       }
-      this.Ni++;
-      this.ts++;
+      this.Pi++;
+      this.xs++;
       this.c.materialRepository._incrementStateVersion();
       this.c.materialRepository._incrementBindingStateVersion();
       this.calcFingerPrint();
@@ -347,7 +347,7 @@ var Material = class extends RnObject {
     const info = this._allFieldsInfo.get(shaderSemantic);
     if (info != null) {
       if (info.soloDatum) {
-        return (_a = this.c.materialRepository._soloDatumFields.get(this.ks).get(shaderSemantic)) == null ? void 0 : _a.value;
+        return (_a = this.c.materialRepository._soloDatumFields.get(this.os).get(shaderSemantic)) == null ? void 0 : _a.value;
       }
       return (_b = this._allFieldVariables.get(shaderSemantic)) == null ? void 0 : _b.value;
     }
@@ -402,7 +402,7 @@ var Material = class extends RnObject {
    * @param primitive - The primitive to add
    */
   _addBelongPrimitive(primitive) {
-    this.ss.set(primitive.primitiveUid, new WeakRef(primitive));
+    this.ws.set(primitive.primitiveUid, new WeakRef(primitive));
   }
   /**
    * Gets all primitives that belong to this material and are still alive.
@@ -412,12 +412,12 @@ var Material = class extends RnObject {
    */
   getBelongPrimitives() {
     const belongPrimitives = /* @__PURE__ */ new Map();
-    for (const [primitiveUid, primitiveRef] of this.ss) {
+    for (const [primitiveUid, primitiveRef] of this.ws) {
       const primitive = primitiveRef.deref();
       if (primitive != null) {
         belongPrimitives.set(primitiveUid, primitive);
       } else {
-        this.ss.delete(primitiveUid);
+        this.ws.delete(primitiveUid);
       }
     }
     return belongPrimitives;
@@ -550,7 +550,7 @@ var Material = class extends RnObject {
     firstTime,
     args
   }) {
-    this.Js(firstTime, shaderProgram);
+    this.Ns(firstTime, shaderProgram);
     this._materialContent._setInternalSettingParametersToGpuWebGLPerMaterial({
       engine,
       material,
@@ -558,7 +558,7 @@ var Material = class extends RnObject {
       firstTime,
       args
     });
-    this.Ks({
+    this.Os({
       shaderProgram,
       firstTime
     });
@@ -607,8 +607,8 @@ var Material = class extends RnObject {
     shaderProgram,
     firstTime
   }) {
-    this.Js(firstTime, shaderProgram);
-    this.Ks({
+    this.Ns(firstTime, shaderProgram);
+    this.Os({
       shaderProgram,
       firstTime
     });
@@ -624,10 +624,10 @@ var Material = class extends RnObject {
     let pixelPropertiesStr = "";
     this._allFieldsInfo.forEach((info) => {
       if (info.stage === ShaderType.VertexShader || info.stage === ShaderType.VertexAndPixelShader) {
-        vertexPropertiesStr += propertySetterOfMaterial(engine, this.ks, info);
+        vertexPropertiesStr += propertySetterOfMaterial(engine, this.os, info);
       }
       if (info.stage === ShaderType.PixelShader || info.stage === ShaderType.VertexAndPixelShader) {
-        pixelPropertiesStr += propertySetterOfMaterial(engine, this.ks, info);
+        pixelPropertiesStr += propertySetterOfMaterial(engine, this.os, info);
       }
     });
     const globalDataRepository = engine.globalDataRepository;
@@ -644,7 +644,7 @@ var Material = class extends RnObject {
    * @param firstTime - Whether this is the first time setting parameters
    * @param shaderProgram - The WebGL shader program
    */
-  Js(firstTime, shaderProgram) {
+  Ns(firstTime, shaderProgram) {
     const webglResourceRepository = this.c.webglResourceRepository;
     for (const [, value] of this._autoTextureFieldVariablesOnly) {
       const info = value.info;
@@ -666,12 +666,12 @@ var Material = class extends RnObject {
    * @private
    * @param params - Object containing rendering parameters
    */
-  Ks({
+  Os({
     shaderProgram,
     firstTime
   }) {
     const webglResourceRepository = this.c.webglResourceRepository;
-    const materialTypeName = this.ks;
+    const materialTypeName = this.os;
     const map = this.c.materialRepository._soloDatumFields.get(materialTypeName);
     if (map == null) return;
     const values = map.values();
@@ -695,10 +695,10 @@ var Material = class extends RnObject {
    * @param blendEquationModeAlpha - Optional separate blend equation mode for alpha channel
    */
   setBlendEquationMode(blendEquationMode, blendEquationModeAlpha) {
-    this.ms = blendEquationMode;
-    this.ns = blendEquationModeAlpha != null ? blendEquationModeAlpha : blendEquationMode;
-    this.xs();
-    this.Ni++;
+    this.qs = blendEquationMode;
+    this.rs = blendEquationModeAlpha != null ? blendEquationModeAlpha : blendEquationMode;
+    this.Bs();
+    this.Pi++;
     this.c.materialRepository._incrementStateVersion();
     this.calcFingerPrint();
   }
@@ -706,14 +706,14 @@ var Material = class extends RnObject {
    * Handles special cases for Min/Max blend equations due to WebGPU limitations.
    * @private
    */
-  xs() {
-    if (this.ms === Blend.Min || this.ms === Blend.Max) {
-      this.ps = Blend.One;
-      this.os = Blend.One;
+  Bs() {
+    if (this.qs === Blend.Min || this.qs === Blend.Max) {
+      this.ts = Blend.One;
+      this.ss = Blend.One;
     }
-    if (this.ns === Blend.Min || this.ns === Blend.Max) {
-      this.rs = Blend.One;
-      this.qs = Blend.One;
+    if (this.rs === Blend.Min || this.rs === Blend.Max) {
+      this.vs = Blend.One;
+      this.us = Blend.One;
     }
   }
   /**
@@ -725,12 +725,12 @@ var Material = class extends RnObject {
    * @param blendFuncAlphaDstFactor - Destination blend factor for alpha
    */
   setBlendFuncSeparateFactor(blendFuncSrcFactor, blendFuncDstFactor, blendFuncAlphaSrcFactor, blendFuncAlphaDstFactor) {
-    this.os = blendFuncSrcFactor;
-    this.ps = blendFuncDstFactor;
-    this.qs = blendFuncAlphaSrcFactor;
-    this.rs = blendFuncAlphaDstFactor;
-    this.xs();
-    this.Ni++;
+    this.ss = blendFuncSrcFactor;
+    this.ts = blendFuncDstFactor;
+    this.us = blendFuncAlphaSrcFactor;
+    this.vs = blendFuncAlphaDstFactor;
+    this.Bs();
+    this.Pi++;
     this.c.materialRepository._incrementStateVersion();
     this.calcFingerPrint();
   }
@@ -741,12 +741,12 @@ var Material = class extends RnObject {
    * @param blendFuncDstFactor - Destination blend factor
    */
   setBlendFuncFactor(blendFuncSrcFactor, blendFuncDstFactor) {
-    this.os = blendFuncSrcFactor;
-    this.ps = blendFuncDstFactor;
-    this.qs = blendFuncSrcFactor;
-    this.rs = blendFuncDstFactor;
-    this.xs();
-    this.Ni++;
+    this.ss = blendFuncSrcFactor;
+    this.ts = blendFuncDstFactor;
+    this.us = blendFuncSrcFactor;
+    this.vs = blendFuncDstFactor;
+    this.Bs();
+    this.Pi++;
     this.c.materialRepository._incrementStateVersion();
     this.calcFingerPrint();
   }
@@ -813,7 +813,7 @@ var Material = class extends RnObject {
         "If you set alphaToCoverage = true on a material whose AlphaMode is Translucent, you may get drawing problems."
       );
     }
-    this.Cs = alphaToCoverage;
+    this.Gs = alphaToCoverage;
     this.makeShadersInvalidate();
     this.calcFingerPrint();
   }
@@ -822,14 +822,14 @@ var Material = class extends RnObject {
    * @returns True if alpha-to-coverage is enabled, false otherwise
    */
   get alphaToCoverage() {
-    return this.Cs;
+    return this.Gs;
   }
   /**
    * Gets the material type ID.
    * @returns The material type ID
    */
   get materialTID() {
-    return this.zs;
+    return this.Ds;
   }
   /**
    * Gets an array of all field information for this material.
@@ -843,49 +843,49 @@ var Material = class extends RnObject {
    * @returns The blend equation mode
    */
   get blendEquationMode() {
-    return this.ms;
+    return this.qs;
   }
   /**
    * Gets the blend equation mode for the alpha channel.
    * @returns The alpha blend equation mode
    */
   get blendEquationModeAlpha() {
-    return this.ns;
+    return this.rs;
   }
   /**
    * Gets the source blend factor for RGB channels.
    * @returns The source blend factor
    */
   get blendFuncSrcFactor() {
-    return this.os;
+    return this.ss;
   }
   /**
    * Gets the destination blend factor for RGB channels.
    * @returns The destination blend factor
    */
   get blendFuncDstFactor() {
-    return this.ps;
+    return this.ts;
   }
   /**
    * Gets the source blend factor for the alpha channel.
    * @returns The alpha source blend factor
    */
   get blendFuncAlphaSrcFactor() {
-    return this.qs;
+    return this.us;
   }
   /**
    * Gets the destination blend factor for the alpha channel.
    * @returns The alpha destination blend factor
    */
   get blendFuncAlphaDstFactor() {
-    return this.rs;
+    return this.vs;
   }
   /**
    * Gets the current alpha mode of the material.
    * @returns The alpha mode
    */
   get alphaMode() {
-    return this.Bs;
+    return this.Fs;
   }
   /**
    * Sets the alpha mode of the material.
@@ -893,7 +893,7 @@ var Material = class extends RnObject {
    * @param mode - The alpha mode to set
    */
   set alphaMode(mode) {
-    this.Bs = mode;
+    this.Fs = mode;
     this.calcFingerPrint();
     this.makeShadersInvalidate();
   }
@@ -902,14 +902,14 @@ var Material = class extends RnObject {
    * @returns The material UID
    */
   get materialUID() {
-    return this.ys;
+    return this.Cs;
   }
   /**
    * Gets the material serial ID within the material type.
    * @returns The material SID
    */
   get materialSID() {
-    return this.As;
+    return this.Es;
   }
   /**
    * Checks if this material supports skinning.
@@ -938,7 +938,7 @@ var Material = class extends RnObject {
    * @returns The material type name
    */
   get materialTypeName() {
-    return this.ks;
+    return this.os;
   }
   /**
    * Gets the base material name without variation identifier.
@@ -962,7 +962,7 @@ var Material = class extends RnObject {
    * @returns The state version number
    */
   get stateVersion() {
-    return this.Ni;
+    return this.Pi;
   }
   /**
    * Invalidates all shader programs associated with this material.
@@ -971,13 +971,13 @@ var Material = class extends RnObject {
   makeShadersInvalidate() {
     this._shaderProgramUidMap.clear();
     this._shaderProgramComponentStateVersionMap.clear();
-    this.Ni++;
-    this.vs();
+    this.Pi++;
+    this.zs();
     this.c.materialRepository._incrementStateVersion();
   }
   updateStateVersion() {
-    this.Ni++;
-    this.vs();
+    this.Pi++;
+    this.zs();
     this.c.materialRepository._incrementStateVersion();
   }
   /**
@@ -987,7 +987,7 @@ var Material = class extends RnObject {
    * @returns The pipeline state version number
    */
   get pipelineStateVersion() {
-    return this.Ds;
+    return this.Hs;
   }
   /**
    * Gets the version that is bumped only when texture or sampler bindings
@@ -995,7 +995,7 @@ var Material = class extends RnObject {
    * @returns The texture binding state version number
    */
   get textureStateVersion() {
-    return this.ts;
+    return this.xs;
   }
   /**
    * Gets the shader node JSON data for node-based materials.
@@ -1003,7 +1003,7 @@ var Material = class extends RnObject {
    * @returns The shader node JSON data, or undefined if not a node-based material
    */
   get shaderNodeJson() {
-    return this.us;
+    return this.ys;
   }
   /**
    * Sets the shader node JSON data for node-based materials.
@@ -1011,28 +1011,28 @@ var Material = class extends RnObject {
    * @param json - The shader node JSON data
    */
   set shaderNodeJson(json) {
-    this.us = json;
+    this.ys = json;
   }
   /**
    * Gets the uniform values for node-based materials.
    * @returns The uniform values object, or undefined if not set
    */
   get shaderNodeUniforms() {
-    return this.Es;
+    return this.Is;
   }
   /**
    * Sets the uniform values for node-based materials.
    * @param uniforms - The uniform values object
    */
   set shaderNodeUniforms(uniforms) {
-    this.Es = uniforms;
+    this.Is = uniforms;
   }
   /**
    * Checks if this material is a node-based custom shader material.
    * @returns True if this is a node-based material (has shaderNodeJson set)
    */
   get isNodeBasedMaterial() {
-    return this.us != null;
+    return this.ys != null;
   }
   /**
    * Gets the shader node file name for export.
@@ -1040,14 +1040,14 @@ var Material = class extends RnObject {
    * @returns The shader node file name, or undefined if not set
    */
   get shaderNodeFileName() {
-    return this.Fs;
+    return this.Js;
   }
   /**
    * Sets the shader node file name for export.
    * @param fileName - The .rmn file name to use in the RHODONITE_materials_node extension
    */
   set shaderNodeFileName(fileName) {
-    this.Fs = fileName;
+    this.Js = fileName;
   }
 };
 export {

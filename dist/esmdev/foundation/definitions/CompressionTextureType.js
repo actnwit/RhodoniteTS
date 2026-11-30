@@ -8,20 +8,20 @@ var CompressionTextureTypeClass = class extends EnumClass {
     blockInfo
   }) {
     super({ index, str });
-    this.uj = webgpu;
-    this.Fj = blockInfo;
+    this.wj = webgpu;
+    this.Hj = blockInfo;
   }
   get webgpu() {
-    if (this.uj === void 0) {
+    if (this.wj === void 0) {
       throw new Error(`does not support ${this.str}`);
     }
-    return this.uj;
+    return this.wj;
   }
   get blockInfo() {
-    if (this.Fj === void 0) {
+    if (this.Hj === void 0) {
       throw new Error(`does not support ${this.str}`);
     }
-    return this.Fj;
+    return this.Hj;
   }
 };
 var ASTC_RGBA_4x4 = new CompressionTextureTypeClass({
