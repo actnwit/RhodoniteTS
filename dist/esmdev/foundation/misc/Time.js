@@ -10,18 +10,18 @@ var _Time = class _Time {
    * since the last process began, and initializes the system start time if needed.
    */
   static _processBegin(engine) {
-    _Time.Su = performance.now();
-    _Time.Yu = _Time.Su - _Time.Xu;
+    _Time.jv = performance.now();
+    _Time.pv = _Time.jv - _Time.ov;
     if (engine != null) {
-      const lastProcessBeginTime = _Time.Zu.get(engine);
-      const interval = lastProcessBeginTime == null ? _Time.Wu : Math.max(_Time.Su - lastProcessBeginTime, 0);
-      _Time.Zu.set(engine, _Time.Su);
-      _Time._u.set(engine, interval);
+      const lastProcessBeginTime = _Time.qv.get(engine);
+      const interval = lastProcessBeginTime == null ? _Time.nv : Math.max(_Time.jv - lastProcessBeginTime, 0);
+      _Time.qv.set(engine, _Time.jv);
+      _Time.rv.set(engine, interval);
     }
-    if (_Time.Vu === 0) {
-      _Time.Vu = _Time.Su;
+    if (_Time.mv === 0) {
+      _Time.mv = _Time.jv;
     }
-    _Time.Xu = _Time.Su;
+    _Time.ov = _Time.jv;
   }
   /**
    * Marks the end of a process cycle and calculates the processing duration.
@@ -33,8 +33,8 @@ var _Time = class _Time {
    * of the current processing cycle (tick time interval).
    */
   static _processEnd() {
-    _Time.Tu = performance.now();
-    _Time.Uu = _Time.Tu - _Time.Su;
+    _Time.kv = performance.now();
+    _Time.lv = _Time.kv - _Time.jv;
   }
   /**
    * Gets the timestamp when the current process cycle began.
@@ -43,7 +43,7 @@ var _Time = class _Time {
    * @readonly
    */
   static get timeAtProcessBeginMilliseconds() {
-    return _Time.Su;
+    return _Time.jv;
   }
   /**
    * Gets the timestamp when the last process cycle ended.
@@ -52,7 +52,7 @@ var _Time = class _Time {
    * @readonly
    */
   static get timeAtProcessEndMilliseconds() {
-    return _Time.Tu;
+    return _Time.kv;
   }
   /**
    * Gets the elapsed time since the system started.
@@ -64,7 +64,7 @@ var _Time = class _Time {
    * for animations, timing calculations, and performance measurements.
    */
   static get timeFromSystemStart() {
-    return (performance.now() - _Time.Vu) / 1e3;
+    return (performance.now() - _Time.mv) / 1e3;
   }
   /**
    * Gets the duration of the last completed processing cycle.
@@ -76,7 +76,7 @@ var _Time = class _Time {
    * used for frame-rate independent animations and physics calculations.
    */
   static get lastTickTimeInterval() {
-    return _Time.Uu / 1e3;
+    return _Time.lv / 1e3;
   }
   /**
    * Gets the time interval between the start of consecutive process cycles.
@@ -88,7 +88,7 @@ var _Time = class _Time {
    * cycles started, which can be useful for measuring frame rate consistency.
    */
   static get intervalProcessBegin() {
-    return _Time.Yu / 1e3;
+    return _Time.pv / 1e3;
   }
   /**
    * Gets the interval between consecutive process starts for one Engine.
@@ -96,7 +96,7 @@ var _Time = class _Time {
    */
   static getIntervalProcessBegin(engine) {
     var _a;
-    return ((_a = _Time._u.get(engine)) != null ? _a : _Time.Wu) / 1e3;
+    return ((_a = _Time.rv.get(engine)) != null ? _a : _Time.nv) / 1e3;
   }
   /**
    * Gets the duration of the last completed processing cycle in milliseconds.
@@ -108,18 +108,18 @@ var _Time = class _Time {
    * Useful when higher precision timing is needed.
    */
   static get lastTimeTimeIntervalInMilliseconds() {
-    return _Time.Uu;
+    return _Time.lv;
   }
 };
-_Time.Wu = 1e3 / 60;
-_Time.Su = 0;
-_Time.Xu = 0;
-_Time.Tu = 0;
-_Time.Uu = 0;
-_Time.Vu = 0;
-_Time.Yu = 0;
-_Time.Zu = /* @__PURE__ */ new WeakMap();
-_Time._u = /* @__PURE__ */ new WeakMap();
+_Time.nv = 1e3 / 60;
+_Time.jv = 0;
+_Time.ov = 0;
+_Time.kv = 0;
+_Time.lv = 0;
+_Time.mv = 0;
+_Time.pv = 0;
+_Time.qv = /* @__PURE__ */ new WeakMap();
+_Time.rv = /* @__PURE__ */ new WeakMap();
 var Time = _Time;
 export {
   Time

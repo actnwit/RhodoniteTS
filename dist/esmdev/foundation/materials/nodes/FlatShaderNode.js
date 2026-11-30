@@ -17,16 +17,16 @@ var FlatShaderNode = class extends AbstractShaderNode {
       codeGLSL: FlatShaderityObjectGLSL.code,
       codeWGSL: FlatShaderityObjectWGSL.code
     });
-    this.Jr.push(
+    this.as.push(
       new Socket("vertexColor", CompositionType.Vec4, ComponentType.Float, Vector4.fromCopy4(1, 1, 1, 1))
     );
-    this.Jr.push(
+    this.as.push(
       new Socket("diffuseColorFactor", CompositionType.Vec4, ComponentType.Float, Vector4.fromCopy4(1, 1, 1, 1))
     );
-    this.Jr.push(
+    this.as.push(
       new Socket("diffuseColorTexture", CompositionType.Vec4, ComponentType.Float, Vector4.fromCopy4(1, 1, 1, 1))
     );
-    this.Mr.push(new Socket("outColor", CompositionType.Vec4, ComponentType.Float));
+    this.ds.push(new Socket("outColor", CompositionType.Vec4, ComponentType.Float));
   }
   /**
    * Gets the output socket that contains the result of the addition operation.
@@ -34,7 +34,7 @@ var FlatShaderNode = class extends AbstractShaderNode {
    * @returns The output socket containing the addition result
    */
   getSocketOutput() {
-    return this.Mr[0];
+    return this.ds[0];
   }
 };
 export {

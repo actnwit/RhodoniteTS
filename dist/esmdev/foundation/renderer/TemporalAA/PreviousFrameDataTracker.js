@@ -2,7 +2,7 @@
 var PreviousFrameDataTracker = class {
   constructor() {
     this._i = [];
-    this.Xx = /* @__PURE__ */ new Map();
+    this.oy = /* @__PURE__ */ new Map();
   }
   /**
    * Sets the entities to track. The state of the entities that are no longer tracked is dropped.
@@ -15,9 +15,9 @@ var PreviousFrameDataTracker = class {
     for (const entity of entities) {
       sceneGraphs.add(entity.getSceneGraph());
     }
-    for (const sceneGraph of this.Xx.keys()) {
+    for (const sceneGraph of this.oy.keys()) {
       if (!sceneGraphs.has(sceneGraph)) {
-        this.Xx.delete(sceneGraph);
+        this.oy.delete(sceneGraph);
       }
     }
   }
@@ -37,10 +37,10 @@ var PreviousFrameDataTracker = class {
         }
       }
       const sceneGraph = entity.getSceneGraph();
-      const state = this.Xx.get(sceneGraph);
+      const state = this.oy.get(sceneGraph);
       if (state == null) {
         sceneGraph._previousWorldMatrixInner.copyComponents(sceneGraph.matrixInner);
-        this.Xx.set(sceneGraph, { version: sceneGraph.worldMatrixVersion, isSettling: true });
+        this.oy.set(sceneGraph, { version: sceneGraph.worldMatrixVersion, isSettling: true });
         isWritten = true;
         continue;
       }
@@ -57,7 +57,7 @@ var PreviousFrameDataTracker = class {
   /** Drops all tracked entities. */
   clear() {
     this._i = [];
-    this.Xx.clear();
+    this.oy.clear();
   }
 };
 export {

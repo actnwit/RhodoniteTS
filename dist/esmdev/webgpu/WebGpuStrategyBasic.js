@@ -22,27 +22,27 @@ import { isSkipDrawing } from "../foundation/renderer/RenderingCommonMethods.js"
 import { WebGpuLightClusterBuilder } from "./WebGpuLightClusterBuilder.js";
 var WebGpuStrategyBasic = class _WebGpuStrategyBasic {
   constructor(engine) {
-    this.fK = CGAPIResourceRepository.InvalidCGAPIResourceUid;
-    this.gK = CGAPIResourceRepository.InvalidCGAPIResourceUid;
-    this.FE = true;
-    this.QE = -1;
-    this.RE = -1;
+    this.yK = CGAPIResourceRepository.InvalidCGAPIResourceUid;
+    this.zK = CGAPIResourceRepository.InvalidCGAPIResourceUid;
+    this.YE = true;
+    this.hF = -1;
+    this.iF = -1;
     this.Mc = -1;
-    this.SE = -1;
-    this.iK = -1;
+    this.jF = -1;
+    this.BK = -1;
     this.Lc = -1;
-    this.UE = -1;
-    this._A = -1;
+    this.lF = -1;
+    this.rB = -1;
     this.Nc = -1;
-    this.OE = -1;
-    this.PE = -1;
-    this.VE = -1;
-    this.GE = -1;
-    this.WE = -1;
-    this.lE = -1;
-    this.mE = -1;
-    this.jK = -1;
-    this.XE = -1;
+    this.fF = -1;
+    this.gF = -1;
+    this.mF = -1;
+    this.ZE = -1;
+    this.nF = -1;
+    this.EE = -1;
+    this.FE = -1;
+    this.CK = -1;
+    this.oF = -1;
     this.c = engine;
   }
   /**
@@ -202,7 +202,7 @@ var WebGpuStrategyBasic = class _WebGpuStrategyBasic {
   `;
     }
   }
-  static nF(engine) {
+  static GF(engine) {
     const morphUniformDataTargetNumbers = Primitive.getMorphUniformDataTargetNumbers();
     const morphUniformDataTargetNumbersStr = `
     const rnMorphUniformDataTargetNumbers: array<u32, ${morphUniformDataTargetNumbers.length}> = array<u32, ${morphUniformDataTargetNumbers.length}>(${morphUniformDataTargetNumbers.map((num) => `${num}u`).join(", ")});
@@ -278,7 +278,7 @@ var WebGpuStrategyBasic = class _WebGpuStrategyBasic {
    * @param info - Shader semantics information containing type and binding details
    * @returns WGSL shader code for the property accessor function
    */
-  static oF(engine, info) {
+  static HF(engine, info) {
     var _a, _b;
     const returnType = info.compositionType.toWGSLType(info.componentType);
     const methodName = info.semantic.replace(".", "_");
@@ -406,7 +406,7 @@ ${indexStr}
    * @param info - Shader semantics information containing type and binding details
    * @returns WGSL shader code for the property accessor function
    */
-  static pF(engine, materialTypeName, info) {
+  static IF(engine, materialTypeName, info) {
     var _a, _b;
     const returnType = info.compositionType.toWGSLType(info.componentType);
     const methodName = info.semantic.replace(".", "_");
@@ -572,51 +572,51 @@ ${indexStr}
    * Initializes morph target arrays and updates blend shape storage buffers when needed.
    */
   common_$load() {
-    this.rF();
+    this.KF();
   }
-  rF() {
+  KF() {
     const morphUniformDataOffsets = Primitive.getMorphUniformDataOffsets();
     const morphOffsetsUniformDataSize = Math.max(
       Math.ceil(morphUniformDataOffsets[morphUniformDataOffsets.length - 1] / 4) * 4 * 4,
       4
     );
-    if (morphOffsetsUniformDataSize !== this.GE) {
+    if (morphOffsetsUniformDataSize !== this.ZE) {
       const webGpuResourceRepository = this.c.webGpuResourceRepository;
-      if (this.lE !== CGAPIResourceRepository.InvalidCGAPIResourceUid) {
+      if (this.EE !== CGAPIResourceRepository.InvalidCGAPIResourceUid) {
         webGpuResourceRepository.flush();
         webGpuResourceRepository.clearCache();
-        webGpuResourceRepository.deleteUniformBuffer(this.lE);
-        this.lE = CGAPIResourceRepository.InvalidCGAPIResourceUid;
+        webGpuResourceRepository.deleteUniformBuffer(this.EE);
+        this.EE = CGAPIResourceRepository.InvalidCGAPIResourceUid;
       }
-      this.GE = morphOffsetsUniformDataSize;
-      if (this.lE === CGAPIResourceRepository.InvalidCGAPIResourceUid) {
+      this.ZE = morphOffsetsUniformDataSize;
+      if (this.EE === CGAPIResourceRepository.InvalidCGAPIResourceUid) {
         const inputArrayOffsets = new Uint32Array(morphOffsetsUniformDataSize);
-        this.EE = inputArrayOffsets;
-        this.lE = webGpuResourceRepository.createUniformMorphOffsetsBuffer(
+        this.XE = inputArrayOffsets;
+        this.EE = webGpuResourceRepository.createUniformMorphOffsetsBuffer(
           morphOffsetsUniformDataSize * 4
         );
-        this.kK();
+        this.DK();
       }
-      this.GE = morphOffsetsUniformDataSize;
+      this.ZE = morphOffsetsUniformDataSize;
     }
     const blendShapeWeightsUniformDataSize = BlendShapeComponent._getMorphWeightsUniformBufferFloatCount(this.c);
-    if (blendShapeWeightsUniformDataSize !== this.WE) {
+    if (blendShapeWeightsUniformDataSize !== this.nF) {
       const webGpuResourceRepository = this.c.webGpuResourceRepository;
-      if (this.mE !== CGAPIResourceRepository.InvalidCGAPIResourceUid) {
+      if (this.FE !== CGAPIResourceRepository.InvalidCGAPIResourceUid) {
         webGpuResourceRepository.flush();
         webGpuResourceRepository.clearCache();
-        webGpuResourceRepository.deleteUniformBuffer(this.mE);
-        this.mE = CGAPIResourceRepository.InvalidCGAPIResourceUid;
+        webGpuResourceRepository.deleteUniformBuffer(this.FE);
+        this.FE = CGAPIResourceRepository.InvalidCGAPIResourceUid;
       }
-      if (this.mE === CGAPIResourceRepository.InvalidCGAPIResourceUid) {
+      if (this.FE === CGAPIResourceRepository.InvalidCGAPIResourceUid) {
         const inputArrayWeights = new Float32Array(blendShapeWeightsUniformDataSize);
-        this.qE = inputArrayWeights;
-        this.mE = webGpuResourceRepository.createUniformMorphWeightsBuffer(
+        this.JE = inputArrayWeights;
+        this.FE = webGpuResourceRepository.createUniformMorphWeightsBuffer(
           blendShapeWeightsUniformDataSize * 4
         );
-        this._E(true);
+        this.rF(true);
       }
-      this.WE = blendShapeWeightsUniformDataSize;
+      this.nF = blendShapeWeightsUniformDataSize;
     }
   }
   /**
@@ -625,7 +625,7 @@ ${indexStr}
    *
    * @param meshComponent - The mesh component containing primitives to setup
    */
-  qK(meshComponent) {
+  JK(meshComponent) {
     if (meshComponent.mesh == null) {
       MeshComponent.alertNoMeshSet(meshComponent);
       return;
@@ -657,9 +657,9 @@ ${indexStr}
         primitive,
         _WebGpuStrategyBasic.getVertexShaderMethodDefinitions_storageBuffer(this.c, ShaderType.VertexShader),
         _WebGpuStrategyBasic.getVertexShaderMethodDefinitions_storageBuffer(this.c, ShaderType.PixelShader),
-        _WebGpuStrategyBasic.oF,
-        _WebGpuStrategyBasic.pF,
-        _WebGpuStrategyBasic.nF(this.c)
+        _WebGpuStrategyBasic.HF,
+        _WebGpuStrategyBasic.IF,
+        _WebGpuStrategyBasic.GF(this.c)
       );
       primitive._backupMaterial();
     } catch (e) {
@@ -670,9 +670,9 @@ ${indexStr}
         primitive,
         _WebGpuStrategyBasic.getVertexShaderMethodDefinitions_storageBuffer(this.c, ShaderType.VertexShader),
         _WebGpuStrategyBasic.getVertexShaderMethodDefinitions_storageBuffer(this.c, ShaderType.PixelShader),
-        _WebGpuStrategyBasic.oF,
-        _WebGpuStrategyBasic.pF,
-        _WebGpuStrategyBasic.nF(this.c)
+        _WebGpuStrategyBasic.HF,
+        _WebGpuStrategyBasic.IF,
+        _WebGpuStrategyBasic.GF(this.c)
       );
     }
   }
@@ -704,37 +704,37 @@ ${indexStr}
    * This method should be called once per frame before any rendering operations.
    */
   prerender() {
-    if (AnimationComponent.getIsAnimating(this.c) || TransformComponent.getUpdateCount(this.c) !== this.Lc || SceneGraphComponent.getUpdateCount(this.c) !== this.UE || CameraComponent.getCurrentCameraUpdateCount(this.c) !== this._A || _getCameraControllerUpdateCount(this.c) !== this.Nc || this.c.materialRepository.stateVersion !== this.QE || this.c.lightClusterSystem.dataVersion !== this.RE || LightComponent.getUpdateCount(this.c) !== this.Mc || this.c._gpuInstanceDataVersion !== this.SE) {
-      const isStorageBufferRecreated = this.mK();
+    if (AnimationComponent.getIsAnimating(this.c) || TransformComponent.getUpdateCount(this.c) !== this.Lc || SceneGraphComponent.getUpdateCount(this.c) !== this.lF || CameraComponent.getCurrentCameraUpdateCount(this.c) !== this.rB || _getCameraControllerUpdateCount(this.c) !== this.Nc || this.c.materialRepository.stateVersion !== this.hF || this.c.lightClusterSystem.dataVersion !== this.iF || LightComponent.getUpdateCount(this.c) !== this.Mc || this.c._gpuInstanceDataVersion !== this.jF) {
+      const isStorageBufferRecreated = this.FK();
       this.c.webGpuResourceRepository._markGpuCullingInputsDirty();
       const lightClusterDataVersion = this.c.lightClusterSystem.dataVersion;
-      if (isStorageBufferRecreated || lightClusterDataVersion !== this.iK) {
-        this.nK();
-        this.iK = lightClusterDataVersion;
+      if (isStorageBufferRecreated || lightClusterDataVersion !== this.BK) {
+        this.GK();
+        this.BK = lightClusterDataVersion;
       }
       this.Lc = TransformComponent.getUpdateCount(this.c);
-      this.UE = SceneGraphComponent.getUpdateCount(this.c);
-      this._A = CameraComponent.getCurrentCameraUpdateCount(this.c);
+      this.lF = SceneGraphComponent.getUpdateCount(this.c);
+      this.rB = CameraComponent.getCurrentCameraUpdateCount(this.c);
       this.Nc = _getCameraControllerUpdateCount(this.c);
-      this.QE = this.c.materialRepository.stateVersion;
-      this.RE = this.c.lightClusterSystem.dataVersion;
+      this.hF = this.c.materialRepository.stateVersion;
+      this.iF = this.c.lightClusterSystem.dataVersion;
       this.Mc = LightComponent.getUpdateCount(this.c);
-      this.SE = this.c._gpuInstanceDataVersion;
+      this.jF = this.c._gpuInstanceDataVersion;
     }
     const morphMaxIndex = Primitive.getPrimitiveCountHasMorph();
-    if (morphMaxIndex !== this.PE) {
-      this.oK();
-      this.PE = morphMaxIndex;
+    if (morphMaxIndex !== this.gF) {
+      this.HK();
+      this.gF = morphMaxIndex;
       this.c.webGpuResourceRepository._markGpuCullingInputsDirty();
     }
-    if (BlendShapeComponent.updateCount !== this.OE || BlendShapeComponent.getCountOfBlendShapeComponents(this.c) !== this.XE) {
-      this._E();
+    if (BlendShapeComponent.updateCount !== this.fF || BlendShapeComponent.getCountOfBlendShapeComponents(this.c) !== this.oF) {
+      this.rF();
       this.c.webGpuResourceRepository._markGpuCullingInputsDirty();
-      this.OE = BlendShapeComponent.updateCount;
-      this.XE = BlendShapeComponent.getCountOfBlendShapeComponents(this.c);
+      this.fF = BlendShapeComponent.updateCount;
+      this.oF = BlendShapeComponent.getCountOfBlendShapeComponents(this.c);
       this.c.materialRepository._makeShaderInvalidateToMorphMaterials();
     } else {
-      this.wF();
+      this.PF();
     }
   }
   /**
@@ -749,12 +749,12 @@ ${indexStr}
    */
   common_$render(primitiveUids, renderPass, _renderPassTickCount, displayIdx) {
     if (renderPass.isBufferLessRenderingMode()) {
-      this.zF(renderPass);
+      this.SF(renderPass);
       return true;
     }
     let renderedSomething = false;
     const isZWrite = renderPass.isDepthTest && renderPass.depthWriteMask;
-    const useDepthPrepass = this.pK(renderPass);
+    const useDepthPrepass = this.IK(renderPass);
     if (useDepthPrepass) {
       for (let i = renderPass._lastOpaqueIndex; i >= 0; i--) {
         this.renderInner(primitiveUids[i], renderPass, true, displayIdx, { depthOnly: true });
@@ -798,12 +798,12 @@ ${indexStr}
    *
    * @param renderPass - The render pass containing the material and rendering configuration
    */
-  zF(renderPass) {
+  SF(renderPass) {
     const material = renderPass.material;
     const primitive = renderPass._dummyPrimitiveForBufferLessRendering;
     this._setupShaderProgram(material, primitive);
     const webGpuResourceRepository = this.c.webGpuResourceRepository;
-    const cameraSID = this.lK(renderPass, 0, false);
+    const cameraSID = this.EK(renderPass, 0, false);
     webGpuResourceRepository.setDrawParameters(material.materialSID, cameraSID, 0, 0);
     const isZWrite = renderPass.isDepthTest && renderPass.depthWriteMask;
     webGpuResourceRepository.draw(this.c, primitive, material, renderPass, cameraSID, isZWrite, 0);
@@ -812,7 +812,7 @@ ${indexStr}
    * Whether the depth prepass can run for the render pass: it must be enabled, draw the scene itself (render passes
    * with a material override such as shadow maps and post effects are excluded), and write depth.
    */
-  pK(renderPass) {
+  IK(renderPass) {
     const framebuffer = renderPass.getFramebuffer();
     return this.c.config.isDepthPrepassEnabled && renderPass.material == null && renderPass.isDepthTest && renderPass.depthWriteMask && (framebuffer == null || framebuffer.depthAttachment != null) && renderPass._toRenderOpaquePrimitives && renderPass._lastOpaqueIndex >= 0;
   }
@@ -845,7 +845,7 @@ ${indexStr}
     }
     const webGpuResourceRepository = this.c.webGpuResourceRepository;
     const webxrSystem = this.c._webXRSystemIfEnabled;
-    const cameraSID = this.lK(
+    const cameraSID = this.EK(
       renderPass,
       displayIdx,
       ((_a = webxrSystem == null ? void 0 : webxrSystem.isWebXRMode) != null ? _a : false) && renderPass.isVrRendering
@@ -874,34 +874,34 @@ ${indexStr}
    * This buffer holds transform matrices, material properties, and other per-instance data
    * required for rendering all objects in the scene.
    */
-  mK() {
+  FK() {
     const memoryManager = this.c.memoryManager;
     const gpuInstanceDataBuffers = memoryManager.getBuffers(BufferUse.GPUInstanceData);
     const gpuInstanceDataBufferCount = gpuInstanceDataBuffers.length;
     const webGpuResourceRepository = this.c.webGpuResourceRepository;
-    if (gpuInstanceDataBufferCount !== this.VE) {
-      this.VE = gpuInstanceDataBufferCount;
-      webGpuResourceRepository.destroyStorageBuffer(this.fK);
-      this.fK = CGAPIResourceRepository.InvalidCGAPIResourceUid;
+    if (gpuInstanceDataBufferCount !== this.mF) {
+      this.mF = gpuInstanceDataBufferCount;
+      webGpuResourceRepository.destroyStorageBuffer(this.yK);
+      this.yK = CGAPIResourceRepository.InvalidCGAPIResourceUid;
     }
-    if (this.fK !== CGAPIResourceRepository.InvalidCGAPIResourceUid) {
+    if (this.yK !== CGAPIResourceRepository.InvalidCGAPIResourceUid) {
       const lightClusterSystem = this.c.lightClusterSystem;
       webGpuResourceRepository.updateStorageBuffer(
-        this.fK,
+        this.yK,
         gpuInstanceDataBuffers,
         lightClusterSystem._getExcludedByteRanges()
       );
       const dirtyRanges = lightClusterSystem._takeDirtyByteRanges();
       if (dirtyRanges.length > 0) {
         webGpuResourceRepository.updateStorageBufferRanges(
-          this.fK,
+          this.yK,
           gpuInstanceDataBuffers,
           dirtyRanges
         );
       }
       return false;
     }
-    this.fK = webGpuResourceRepository.createStorageBuffer(gpuInstanceDataBuffers);
+    this.yK = webGpuResourceRepository.createStorageBuffer(gpuInstanceDataBuffers);
     this.c.lightClusterSystem._takeDirtyByteRanges();
     return true;
   }
@@ -909,7 +909,7 @@ ${indexStr}
    * Builds the Clustered Forward light cluster tables with compute shaders when the LightClusterSystem
    * builds them on the GPU. It must run after every upload of the GPU instance data, which overwrites the tables.
    */
-  nK() {
+  GK() {
     var _a, _b;
     const params = this.c.lightClusterSystem._getGpuBuildParams();
     if (params == null) {
@@ -920,27 +920,27 @@ ${indexStr}
     if (storageBuffer == null) {
       return;
     }
-    (_b = this[_a = "hK"]) != null ? _b : this[_a] = new WebGpuLightClusterBuilder(
+    (_b = this[_a = "AK"]) != null ? _b : this[_a] = new WebGpuLightClusterBuilder(
       webGpuResourceRepository.getWebGpuDeviceWrapper().gpuDevice
     );
     const gpuTimer = this.c.gpuTimerEnabled ? webGpuResourceRepository._getGpuTimer() : void 0;
-    this.hK.build(storageBuffer, params, gpuTimer);
+    this.AK.build(storageBuffer, params, gpuTimer);
   }
   /**
    * Creates or updates the storage buffer containing blend shape vertex data.
    * This buffer holds morph target positions and other vertex attributes needed for blend shape animation.
    */
-  oK() {
+  HK() {
     const memoryManager = this.c.memoryManager;
     const blendShapeDataBuffers = memoryManager.getBuffers(BufferUse.GPUVertexData);
     if (blendShapeDataBuffers.length === 0) {
       return;
     }
     const blendShapeDataBufferByteLength = blendShapeDataBuffers.reduce((acc, buffer) => acc + buffer.byteLength, 0);
-    if (blendShapeDataBufferByteLength !== this.jK) {
-      this.c.webGpuResourceRepository.deleteStorageBlendShapeBuffer(this.gK);
-      this.gK = CGAPIResourceRepository.InvalidCGAPIResourceUid;
-      this.jK = blendShapeDataBufferByteLength;
+    if (blendShapeDataBufferByteLength !== this.CK) {
+      this.c.webGpuResourceRepository.deleteStorageBlendShapeBuffer(this.zK);
+      this.zK = CGAPIResourceRepository.InvalidCGAPIResourceUid;
+      this.CK = blendShapeDataBufferByteLength;
     }
     const webGpuResourceRepository = this.c.webGpuResourceRepository;
     const float32Array = new Float32Array(blendShapeDataBufferByteLength / 4);
@@ -950,19 +950,19 @@ ${indexStr}
       float32Array.set(new Float32Array(buffer.getArrayBuffer()), offset);
       offset += buffer.byteLength / 4;
     }
-    if (this.gK !== CGAPIResourceRepository.InvalidCGAPIResourceUid) {
+    if (this.zK !== CGAPIResourceRepository.InvalidCGAPIResourceUid) {
       const componentSizeForDataTexture = blendShapeDataBufferByteLength / 4;
       webGpuResourceRepository.updateStorageBlendShapeBuffer(
-        this.gK,
+        this.zK,
         float32Array,
         componentSizeForDataTexture
       );
     } else {
-      this.gK = webGpuResourceRepository.createStorageBlendShapeBuffer(float32Array);
+      this.zK = webGpuResourceRepository.createStorageBlendShapeBuffer(float32Array);
     }
-    this.kK();
+    this.DK();
   }
-  kK() {
+  DK() {
     const webGpuResourceRepository = this.c.webGpuResourceRepository;
     const morphUniformDataOffsets = Primitive.getMorphUniformDataOffsets();
     for (let i = 0; i < Primitive.getPrimitiveCountHasMorph(); i++) {
@@ -975,20 +975,20 @@ ${indexStr}
             BufferUse.GPUVertexData,
             accessor.bufferView.buffer.indexOfTheBufferUsage
           );
-          this.EE[morphUniformDataOffsets[i] + j] = (byteOffsetOfExistingBuffer + accessor.byteOffsetInBuffer) / 4 / 4;
+          this.XE[morphUniformDataOffsets[i] + j] = (byteOffsetOfExistingBuffer + accessor.byteOffsetInBuffer) / 4 / 4;
         }
       } else {
         break;
       }
     }
     const elementNumToCopy = morphUniformDataOffsets[morphUniformDataOffsets.length - 1];
-    webGpuResourceRepository.updateUniformMorphOffsetsBuffer(this.EE, elementNumToCopy);
+    webGpuResourceRepository.updateUniformMorphOffsetsBuffer(this.XE, elementNumToCopy);
   }
   /**
    * Updates uniform buffers containing morph target weights for blend shape animation.
    * Copies weight values from blend shape components to GPU-accessible uniform buffers.
    */
-  _E(isNewBuffer = false) {
+  rF(isNewBuffer = false) {
     const memoryManager = this.c.memoryManager;
     const blendShapeDataBuffer = memoryManager.getBuffer(BufferUse.GPUVertexData);
     if (blendShapeDataBuffer == null) {
@@ -999,17 +999,17 @@ ${indexStr}
     }
     const elementNumToCopy = BlendShapeComponent._writeMorphWeightsUniformArray(
       this.c,
-      this.qE,
+      this.JE,
       isNewBuffer
     );
-    this.FE = false;
+    this.YE = false;
     if (elementNumToCopy > 0) {
-      this.$E(elementNumToCopy);
+      this.sF(elementNumToCopy);
     }
   }
-  $E(elementNumToCopy) {
+  sF(elementNumToCopy) {
     this.c.webGpuResourceRepository.updateUniformMorphWeightsBuffer(
-      this.qE,
+      this.JE,
       elementNumToCopy
     );
   }
@@ -1017,17 +1017,17 @@ ${indexStr}
    * Makes the weights of the previous frame in the morph weights uniform buffer equal to the current weights once
    * the weights stopped changing (temporal anti-aliasing only).
    */
-  wF() {
-    if (this.FE || this.qE == null) {
+  PF() {
+    if (this.YE || this.JE == null) {
       return;
     }
-    this.FE = true;
+    this.YE = true;
     const elementNumToCopy = BlendShapeComponent._settlePreviousMorphWeights(
       this.c,
-      this.qE
+      this.JE
     );
     if (elementNumToCopy > 0) {
-      this.$E(elementNumToCopy);
+      this.sF(elementNumToCopy);
     }
   }
   /**
@@ -1039,7 +1039,7 @@ ${indexStr}
    * @param isVRMainPass - Whether this is a VR main rendering pass
    * @returns The component SID of the appropriate camera, or -1 if no camera is available
    */
-  lK(renderPass, displayIdx, isVRMainPass) {
+  EK(renderPass, displayIdx, isVRMainPass) {
     if (isVRMainPass) {
       const webxrSystem = this.c._webXRSystemIfEnabled;
       let cameraComponentSid = -1;
@@ -1071,24 +1071,24 @@ ${indexStr}
   destroy() {
     var _a;
     const webGpuResourceRepository = this.c.webGpuResourceRepository;
-    (_a = this.hK) == null ? void 0 : _a.destroy();
-    this.hK = void 0;
+    (_a = this.AK) == null ? void 0 : _a.destroy();
+    this.AK = void 0;
     webGpuResourceRepository._destroyGpuCulling();
-    if (this.fK !== CGAPIResourceRepository.InvalidCGAPIResourceUid) {
-      webGpuResourceRepository.destroyStorageBuffer(this.fK);
-      this.fK = CGAPIResourceRepository.InvalidCGAPIResourceUid;
+    if (this.yK !== CGAPIResourceRepository.InvalidCGAPIResourceUid) {
+      webGpuResourceRepository.destroyStorageBuffer(this.yK);
+      this.yK = CGAPIResourceRepository.InvalidCGAPIResourceUid;
     }
-    if (this.gK !== CGAPIResourceRepository.InvalidCGAPIResourceUid) {
-      webGpuResourceRepository.deleteStorageBlendShapeBuffer(this.gK);
-      this.gK = CGAPIResourceRepository.InvalidCGAPIResourceUid;
+    if (this.zK !== CGAPIResourceRepository.InvalidCGAPIResourceUid) {
+      webGpuResourceRepository.deleteStorageBlendShapeBuffer(this.zK);
+      this.zK = CGAPIResourceRepository.InvalidCGAPIResourceUid;
     }
-    if (this.lE !== CGAPIResourceRepository.InvalidCGAPIResourceUid) {
-      webGpuResourceRepository.deleteUniformBuffer(this.lE);
-      this.lE = CGAPIResourceRepository.InvalidCGAPIResourceUid;
+    if (this.EE !== CGAPIResourceRepository.InvalidCGAPIResourceUid) {
+      webGpuResourceRepository.deleteUniformBuffer(this.EE);
+      this.EE = CGAPIResourceRepository.InvalidCGAPIResourceUid;
     }
-    if (this.mE !== CGAPIResourceRepository.InvalidCGAPIResourceUid) {
-      webGpuResourceRepository.deleteUniformBuffer(this.mE);
-      this.mE = CGAPIResourceRepository.InvalidCGAPIResourceUid;
+    if (this.FE !== CGAPIResourceRepository.InvalidCGAPIResourceUid) {
+      webGpuResourceRepository.deleteUniformBuffer(this.FE);
+      this.FE = CGAPIResourceRepository.InvalidCGAPIResourceUid;
     }
   }
 };

@@ -27,14 +27,14 @@ var _LocatorGizmo = class _LocatorGizmo extends Gizmo {
    * @param val - The length value for the axis lines
    */
   set length(val) {
-    _LocatorGizmo.Nm = val;
+    _LocatorGizmo._m = val;
   }
   /**
    * Gets the current length of the axis lines displayed by the gizmo.
    * @returns The current axis line length
    */
   get length() {
-    return _LocatorGizmo.Nm;
+    return _LocatorGizmo._m;
   }
   ///
   ///
@@ -56,7 +56,7 @@ var _LocatorGizmo = class _LocatorGizmo extends Gizmo {
     this.sm.getSceneGraph()._addGizmoChild(this.rm.getSceneGraph());
     const sceneGraphComponent = this.rm.tryToGetMesh();
     _LocatorGizmo.Sd = new Mesh(this.c);
-    _LocatorGizmo.Sd.addPrimitive(_LocatorGizmo.Pm(this.c));
+    _LocatorGizmo.Sd.addPrimitive(_LocatorGizmo.gn(this.c));
     sceneGraphComponent.setMesh(_LocatorGizmo.Sd);
     this.setGizmoTag();
     this.rm.tryToSetTag({ tag: "Gizmo", value: "Locator" });
@@ -93,13 +93,13 @@ var _LocatorGizmo = class _LocatorGizmo extends Gizmo {
    * Creates three colored lines: red for X-axis, green for Y-axis, and blue for Z-axis.
    * @returns The primitive object containing the axis line geometry and colors
    */
-  static Pm(engine) {
+  static gn(engine) {
     const positions = new Float32Array([
       // X axis
       0,
       0,
       0,
-      this.Nm,
+      this._m,
       0,
       0,
       // Y axis
@@ -107,7 +107,7 @@ var _LocatorGizmo = class _LocatorGizmo extends Gizmo {
       0,
       0,
       0,
-      this.Nm,
+      this._m,
       0,
       // Z axis
       0,
@@ -115,7 +115,7 @@ var _LocatorGizmo = class _LocatorGizmo extends Gizmo {
       0,
       0,
       0,
-      this.Nm
+      this._m
     ]);
     const color = new Float32Array([
       // X axis as Red
@@ -163,7 +163,7 @@ var _LocatorGizmo = class _LocatorGizmo extends Gizmo {
     _LocatorGizmo.Sd = void 0;
   }
 };
-_LocatorGizmo.Nm = 1;
+_LocatorGizmo._m = 1;
 var LocatorGizmo = _LocatorGizmo;
 export {
   LocatorGizmo

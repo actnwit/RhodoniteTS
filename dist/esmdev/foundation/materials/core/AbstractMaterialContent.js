@@ -28,19 +28,19 @@ var _AbstractMaterialContent = class _AbstractMaterialContent extends RnObject {
    */
   constructor(materialName, { isMorphing = false, isSkinning = false, isLighting = false } = {}, vertexShaderityObject, pixelShaderityObject, engine) {
     super();
-    this.xr = [];
-    this.pr = "";
+    this.Qr = [];
+    this.Ir = "";
     this.shaderType = ShaderType.VertexAndPixelShader;
-    this.Dr = "";
-    this.Br = "";
-    this.wr = materialName;
+    this.Wr = "";
+    this.Ur = "";
+    this.Pr = materialName;
     if (engine) {
       this._engine = engine;
     }
-    this.Lq = isMorphing;
-    this.Cr = isSkinning;
-    this.hq = isLighting;
-    this.Hr = _AbstractMaterialContent.Gr++;
+    this.cr = isMorphing;
+    this.Vr = isSkinning;
+    this.Aq = isLighting;
+    this._r = _AbstractMaterialContent.Zr++;
     this.setVertexShaderityObject(vertexShaderityObject, engine);
     this.setPixelShaderityObject(pixelShaderityObject, engine);
   }
@@ -56,11 +56,11 @@ var _AbstractMaterialContent = class _AbstractMaterialContent extends RnObject {
    * Gets the vertex shaderity object map for a specific engine.
    * Creates the map if it doesn't exist.
    */
-  static Er(engineUid) {
-    let map = _AbstractMaterialContent.yr.get(engineUid);
+  static Xr(engineUid) {
+    let map = _AbstractMaterialContent.Rr.get(engineUid);
     if (!map) {
       map = /* @__PURE__ */ new Map();
-      _AbstractMaterialContent.yr.set(engineUid, map);
+      _AbstractMaterialContent.Rr.set(engineUid, map);
     }
     return map;
   }
@@ -68,11 +68,11 @@ var _AbstractMaterialContent = class _AbstractMaterialContent extends RnObject {
    * Gets the pixel shaderity object map for a specific engine.
    * Creates the map if it doesn't exist.
    */
-  static Fr(engineUid) {
-    let map = _AbstractMaterialContent.zr.get(engineUid);
+  static Yr(engineUid) {
+    let map = _AbstractMaterialContent.Sr.get(engineUid);
     if (!map) {
       map = /* @__PURE__ */ new Map();
-      _AbstractMaterialContent.zr.set(engineUid, map);
+      _AbstractMaterialContent.Sr.set(engineUid, map);
     }
     return map;
   }
@@ -80,11 +80,11 @@ var _AbstractMaterialContent = class _AbstractMaterialContent extends RnObject {
    * Gets the reflected shader semantics info map for a specific engine.
    * Creates the map if it doesn't exist.
    */
-  static Ir(engineUid) {
-    let map = _AbstractMaterialContent.Ar.get(engineUid);
+  static $r(engineUid) {
+    let map = _AbstractMaterialContent.Tr.get(engineUid);
     if (!map) {
       map = /* @__PURE__ */ new Map();
-      _AbstractMaterialContent.Ar.set(engineUid, map);
+      _AbstractMaterialContent.Tr.set(engineUid, map);
     }
     return map;
   }
@@ -97,8 +97,8 @@ var _AbstractMaterialContent = class _AbstractMaterialContent extends RnObject {
     if (vertexShaderityObject) {
       const engineToUse = engine != null ? engine : this._engine;
       if (engineToUse) {
-        const map = _AbstractMaterialContent.Er(engineToUse.objectUID);
-        map.set(this.wr, vertexShaderityObject);
+        const map = _AbstractMaterialContent.Xr(engineToUse.objectUID);
+        map.set(this.Pr, vertexShaderityObject);
       }
     }
   }
@@ -111,8 +111,8 @@ var _AbstractMaterialContent = class _AbstractMaterialContent extends RnObject {
     if (pixelShaderityObject) {
       const engineToUse = engine != null ? engine : this._engine;
       if (engineToUse) {
-        const map = _AbstractMaterialContent.Fr(engineToUse.objectUID);
-        map.set(this.wr, pixelShaderityObject);
+        const map = _AbstractMaterialContent.Yr(engineToUse.objectUID);
+        map.set(this.Pr, pixelShaderityObject);
       }
     }
   }
@@ -122,11 +122,11 @@ var _AbstractMaterialContent = class _AbstractMaterialContent extends RnObject {
    */
   makeMaterialSemanticsVariantName() {
     let semantics = "";
-    for (const semantic of this.xr) {
+    for (const semantic of this.Qr) {
       semantics += `${semantic.semantic}_`;
     }
-    this.Br = `semanticsVariation_${semantics}`;
-    this.Dr = `${this.wr}_${this.Br}`;
+    this.Ur = `semanticsVariation_${semantics}`;
+    this.Wr = `${this.Pr}_${this.Ur}`;
   }
   /**
    * Gets the material semantics variant name for this material.
@@ -134,7 +134,7 @@ var _AbstractMaterialContent = class _AbstractMaterialContent extends RnObject {
    * @returns The unique variant name string
    */
   getMaterialSemanticsVariantName() {
-    return this.Dr;
+    return this.Wr;
   }
   /**
    * Gets the material variation identifier (without the base material name).
@@ -142,7 +142,7 @@ var _AbstractMaterialContent = class _AbstractMaterialContent extends RnObject {
    * @returns The variation identifier string
    */
   getMaterialVariationIdentifier() {
-    return this.Br;
+    return this.Ur;
   }
   /**
    * Gets the base material name (e.g., "PbrUber", "ClassicUber").
@@ -150,7 +150,7 @@ var _AbstractMaterialContent = class _AbstractMaterialContent extends RnObject {
    * @returns The base material name string
    */
   getBaseMaterialName() {
-    return this.wr.replace(/__$/, "");
+    return this.Pr.replace(/__$/, "");
   }
   /**
    * Gets the vertex shader object associated with this material.
@@ -158,8 +158,8 @@ var _AbstractMaterialContent = class _AbstractMaterialContent extends RnObject {
    */
   get vertexShaderityObject() {
     if (this._engine) {
-      const map = _AbstractMaterialContent.Er(this._engine.objectUID);
-      return map.get(this.wr);
+      const map = _AbstractMaterialContent.Xr(this._engine.objectUID);
+      return map.get(this.Pr);
     }
     return void 0;
   }
@@ -169,8 +169,8 @@ var _AbstractMaterialContent = class _AbstractMaterialContent extends RnObject {
    */
   get pixelShaderityObject() {
     if (this._engine) {
-      const map = _AbstractMaterialContent.Fr(this._engine.objectUID);
-      return map.get(this.wr);
+      const map = _AbstractMaterialContent.Yr(this._engine.objectUID);
+      return map.get(this.Pr);
     }
     return void 0;
   }
@@ -179,7 +179,7 @@ var _AbstractMaterialContent = class _AbstractMaterialContent extends RnObject {
    * @returns The definitions string
    */
   getDefinitions() {
-    return this.pr;
+    return this.Ir;
   }
   /**
    * Retrieves a material node by its unique identifier.
@@ -194,28 +194,28 @@ var _AbstractMaterialContent = class _AbstractMaterialContent extends RnObject {
    * @returns Array of shader semantics information
    */
   get _semanticsInfoArray() {
-    return this.xr;
+    return this.Qr;
   }
   /**
    * Checks if this material supports skeletal animation.
    * @returns True if skinning is enabled
    */
   get isSkinning() {
-    return this.Cr;
+    return this.Vr;
   }
   /**
    * Checks if this material supports morph target animation.
    * @returns True if morphing is enabled
    */
   get isMorphing() {
-    return this.Lq;
+    return this.cr;
   }
   /**
    * Checks if this material supports lighting calculations.
    * @returns True if lighting is enabled
    */
   get isLighting() {
-    return this.hq;
+    return this.Aq;
   }
   /**
    * Sets the shader semantics information array for this material.
@@ -272,7 +272,7 @@ var _AbstractMaterialContent = class _AbstractMaterialContent extends RnObject {
         }
       }
     });
-    this.xr = infoArray;
+    this.Qr = infoArray;
     this.makeMaterialSemanticsVariantName();
   }
   /**
@@ -374,7 +374,7 @@ var _AbstractMaterialContent = class _AbstractMaterialContent extends RnObject {
    * @param blendShapeComponent - The blend shape component containing weights
    */
   setMorphInfo(shaderProgram, _meshComponent, primitive, _blendShapeComponent) {
-    if (!this.Lq) {
+    if (!this.cr) {
       return;
     }
     if (primitive.targets.length === 0) {
@@ -431,8 +431,8 @@ var _AbstractMaterialContent = class _AbstractMaterialContent extends RnObject {
   doShaderReflection(engine, vertexShader, pixelShader, vertexShaderWebGpu, pixelShaderWebGpu, definitions) {
     this._engine = engine;
     const definitionsStr = definitions.join("");
-    const reflectedMap = _AbstractMaterialContent.Ir(engine.objectUID);
-    const reflectedShaderSemanticsInfoArray = reflectedMap.get(this.wr + definitionsStr);
+    const reflectedMap = _AbstractMaterialContent.$r(engine.objectUID);
+    const reflectedShaderSemanticsInfoArray = reflectedMap.get(this.Pr + definitionsStr);
     if (reflectedShaderSemanticsInfoArray != null) {
       return reflectedShaderSemanticsInfoArray.concat();
     }
@@ -476,7 +476,7 @@ var _AbstractMaterialContent = class _AbstractMaterialContent extends RnObject {
         shaderSemanticsInfoArray.push(pixelShaderSemanticsInfo);
       }
     }
-    reflectedMap.set(this.wr + definitionsStr, shaderSemanticsInfoArray);
+    reflectedMap.set(this.Pr + definitionsStr, shaderSemanticsInfoArray);
     return shaderSemanticsInfoArray.concat();
   }
   /**
@@ -487,19 +487,19 @@ var _AbstractMaterialContent = class _AbstractMaterialContent extends RnObject {
    * @internal Called from Engine.destroy()
    */
   static _cleanupForEngine(engine) {
-    _AbstractMaterialContent.yr.delete(engine.objectUID);
-    _AbstractMaterialContent.zr.delete(engine.objectUID);
-    _AbstractMaterialContent.Ar.delete(engine.objectUID);
+    _AbstractMaterialContent.Rr.delete(engine.objectUID);
+    _AbstractMaterialContent.Sr.delete(engine.objectUID);
+    _AbstractMaterialContent.Tr.delete(engine.objectUID);
   }
 };
 _AbstractMaterialContent.materialNodes = [];
-_AbstractMaterialContent.jr = MutableVector4.zero();
-_AbstractMaterialContent.kr = MutableVector2.zero();
-_AbstractMaterialContent.Gr = 0;
+_AbstractMaterialContent.Cr = MutableVector4.zero();
+_AbstractMaterialContent.Dr = MutableVector2.zero();
+_AbstractMaterialContent.Zr = 0;
 /** Shader caches managed per-Engine. Key is Engine.objectUID */
-_AbstractMaterialContent.yr = /* @__PURE__ */ new Map();
-_AbstractMaterialContent.zr = /* @__PURE__ */ new Map();
-_AbstractMaterialContent.Ar = /* @__PURE__ */ new Map();
+_AbstractMaterialContent.Rr = /* @__PURE__ */ new Map();
+_AbstractMaterialContent.Sr = /* @__PURE__ */ new Map();
+_AbstractMaterialContent.Tr = /* @__PURE__ */ new Map();
 var AbstractMaterialContent = _AbstractMaterialContent;
 export {
   AbstractMaterialContent

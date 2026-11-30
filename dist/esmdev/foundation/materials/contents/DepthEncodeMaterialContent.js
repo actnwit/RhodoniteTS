@@ -30,9 +30,9 @@ var DepthEncodeMaterialContent = class extends AbstractMaterialContent {
       engine
     );
     /** Cached value of the last z-near plane to avoid unnecessary uniform updates */
-    this.lr = 0;
+    this.Er = 0;
     /** Cached value of the last z-far plane to avoid unnecessary uniform updates */
-    this.mr = 0;
+    this.Fr = 0;
     const shaderSemanticsInfoArray = [
       {
         semantic: "zNearInner",

@@ -61,10 +61,10 @@ var _MToon0xMaterialContent = class _MToon0xMaterialContent extends AbstractMate
       isSkinning,
       isLighting
     });
-    this.rr = false;
-    this.nr = {};
-    this.qr = {};
-    this.or = {};
+    this.Kr = false;
+    this.Gr = {};
+    this.Jr = {};
+    this.Hr = {};
     const shaderSemanticsInfoArray = this.doShaderReflection(
       engine,
       mToonSingleShaderVertex,
@@ -73,65 +73,65 @@ var _MToon0xMaterialContent = class _MToon0xMaterialContent extends AbstractMate
       mToonSingleShaderFragmentWebGpu,
       definitions
     );
-    this.er = new Sampler(engine, {
+    this.xr = new Sampler(engine, {
       minFilter: TextureParameter.Linear,
       magFilter: TextureParameter.Linear,
       wrapS: TextureParameter.ClampToEdge,
       wrapT: TextureParameter.ClampToEdge,
       wrapR: TextureParameter.ClampToEdge
     });
-    this.dr = new Sampler(engine, {
+    this.wr = new Sampler(engine, {
       minFilter: TextureParameter.LinearMipmapLinear,
       magFilter: TextureParameter.Linear,
       wrapS: TextureParameter.ClampToEdge,
       wrapT: TextureParameter.ClampToEdge,
       wrapR: TextureParameter.ClampToEdge
     });
-    if (!this.er.created) {
-      this.er.create();
+    if (!this.xr.created) {
+      this.xr.create();
     }
-    if (!this.dr.created) {
-      this.dr.create();
+    if (!this.wr.created) {
+      this.wr.create();
     }
     if (materialProperties != null) {
-      this.nr = materialProperties.floatProperties;
-      this.qr = materialProperties.vectorProperties;
-      this.or = JSON.parse(JSON.stringify(materialProperties.textureProperties));
+      this.Gr = materialProperties.floatProperties;
+      this.Jr = materialProperties.vectorProperties;
+      this.Hr = JSON.parse(JSON.stringify(materialProperties.textureProperties));
     } else {
-      this.nr._BlendMode = 0;
-      this.nr._BumpScale = 1;
-      this.nr._CullMode = 2;
-      this.nr._Cutoff = 0.5;
-      this.nr._DebugMode = 0;
-      this.nr._DstBlend = 0;
-      this.nr._IndirectLightIntensity = 0.1;
-      this.nr._LightColorAttenuation = 0;
-      this.nr._OutlineColorMode = 0;
-      this.nr._OutlineCullMode = 1;
-      this.nr._OutlineLightingMix = 1;
-      this.nr._OutlineScaledMaxDistance = 1;
-      this.nr._OutlineWidth = 0.5;
-      this.nr._OutlineWidthMode = 0;
-      this.nr._ReceiveShadowRate = 1;
-      this.nr._RimFresnelPower = 1;
-      this.nr._RimLift = 0;
-      this.nr._RimLightingMix = 0;
-      this.nr._ShadeShift = 0;
-      this.nr._ShadeToony = 0.9;
-      this.nr._ShadingGradeRate = 1;
-      this.nr._SrcBlend = 1;
-      this.nr._ZWrite = 1;
-      this.nr._UvAnimScrollX = 0;
-      this.nr._UvAnimScrollY = 0;
-      this.nr._UvAnimRotation = 0;
-      this.qr._Color = [1, 1, 1, 1];
-      this.qr._EmissionColor = [0, 0, 0];
-      this.qr._OutlineColor = [0, 0, 0, 1];
-      this.qr._ShadeColor = [0.97, 0.81, 0.86, 1];
-      this.qr._RimColor = [0, 0, 0];
+      this.Gr._BlendMode = 0;
+      this.Gr._BumpScale = 1;
+      this.Gr._CullMode = 2;
+      this.Gr._Cutoff = 0.5;
+      this.Gr._DebugMode = 0;
+      this.Gr._DstBlend = 0;
+      this.Gr._IndirectLightIntensity = 0.1;
+      this.Gr._LightColorAttenuation = 0;
+      this.Gr._OutlineColorMode = 0;
+      this.Gr._OutlineCullMode = 1;
+      this.Gr._OutlineLightingMix = 1;
+      this.Gr._OutlineScaledMaxDistance = 1;
+      this.Gr._OutlineWidth = 0.5;
+      this.Gr._OutlineWidthMode = 0;
+      this.Gr._ReceiveShadowRate = 1;
+      this.Gr._RimFresnelPower = 1;
+      this.Gr._RimLift = 0;
+      this.Gr._RimLightingMix = 0;
+      this.Gr._ShadeShift = 0;
+      this.Gr._ShadeToony = 0.9;
+      this.Gr._ShadingGradeRate = 1;
+      this.Gr._SrcBlend = 1;
+      this.Gr._ZWrite = 1;
+      this.Gr._UvAnimScrollX = 0;
+      this.Gr._UvAnimScrollY = 0;
+      this.Gr._UvAnimRotation = 0;
+      this.Jr._Color = [1, 1, 1, 1];
+      this.Jr._EmissionColor = [0, 0, 0];
+      this.Jr._OutlineColor = [0, 0, 0, 1];
+      this.Jr._ShadeColor = [0.97, 0.81, 0.86, 1];
+      this.Jr._RimColor = [0, 0, 0];
     }
     if (debugMode) {
-      this.nr._DebugMode = debugMode;
+      this.Gr._DebugMode = debugMode;
     }
     shaderSemanticsInfoArray.push(
       {
@@ -139,7 +139,7 @@ var _MToon0xMaterialContent = class _MToon0xMaterialContent extends AbstractMate
         componentType: ComponentType.Float,
         compositionType: CompositionType.Scalar,
         stage: ShaderType.PixelShader,
-        initialValue: Scalar.fromCopyNumber(this.nr._Cutoff),
+        initialValue: Scalar.fromCopyNumber(this.Gr._Cutoff),
         min: 0,
         max: 1
       },
@@ -148,7 +148,7 @@ var _MToon0xMaterialContent = class _MToon0xMaterialContent extends AbstractMate
         componentType: ComponentType.Float,
         compositionType: CompositionType.Vec4,
         stage: ShaderType.PixelShader,
-        initialValue: Vector4.fromCopyArray(this.qr._Color),
+        initialValue: Vector4.fromCopyArray(this.Jr._Color),
         min: 0,
         max: 1
       },
@@ -157,7 +157,7 @@ var _MToon0xMaterialContent = class _MToon0xMaterialContent extends AbstractMate
         componentType: ComponentType.Float,
         compositionType: CompositionType.Vec3,
         stage: ShaderType.PixelShader,
-        initialValue: Vector3.fromCopyArray(this.qr._ShadeColor),
+        initialValue: Vector3.fromCopyArray(this.Jr._ShadeColor),
         min: 0,
         max: 1
       },
@@ -166,7 +166,7 @@ var _MToon0xMaterialContent = class _MToon0xMaterialContent extends AbstractMate
         componentType: ComponentType.Float,
         compositionType: CompositionType.Scalar,
         stage: ShaderType.PixelShader,
-        initialValue: Scalar.fromCopyNumber(this.nr._BumpScale),
+        initialValue: Scalar.fromCopyNumber(this.Gr._BumpScale),
         min: 0,
         max: 1
       },
@@ -175,7 +175,7 @@ var _MToon0xMaterialContent = class _MToon0xMaterialContent extends AbstractMate
         componentType: ComponentType.Float,
         compositionType: CompositionType.Scalar,
         stage: ShaderType.PixelShader,
-        initialValue: Scalar.fromCopyNumber(this.nr._ReceiveShadowRate),
+        initialValue: Scalar.fromCopyNumber(this.Gr._ReceiveShadowRate),
         min: 0,
         max: 1
       },
@@ -184,7 +184,7 @@ var _MToon0xMaterialContent = class _MToon0xMaterialContent extends AbstractMate
         componentType: ComponentType.Float,
         compositionType: CompositionType.Scalar,
         stage: ShaderType.PixelShader,
-        initialValue: Scalar.fromCopyNumber(this.nr._ShadingGradeRate),
+        initialValue: Scalar.fromCopyNumber(this.Gr._ShadingGradeRate),
         min: 0,
         max: 1
       },
@@ -193,7 +193,7 @@ var _MToon0xMaterialContent = class _MToon0xMaterialContent extends AbstractMate
         componentType: ComponentType.Float,
         compositionType: CompositionType.Scalar,
         stage: ShaderType.PixelShader,
-        initialValue: Scalar.fromCopyNumber(this.nr._ShadeShift),
+        initialValue: Scalar.fromCopyNumber(this.Gr._ShadeShift),
         min: 0,
         max: 1
       },
@@ -202,7 +202,7 @@ var _MToon0xMaterialContent = class _MToon0xMaterialContent extends AbstractMate
         componentType: ComponentType.Float,
         compositionType: CompositionType.Scalar,
         stage: ShaderType.PixelShader,
-        initialValue: Scalar.fromCopyNumber(this.nr._ShadeToony),
+        initialValue: Scalar.fromCopyNumber(this.Gr._ShadeToony),
         min: 0,
         max: 1
       },
@@ -211,7 +211,7 @@ var _MToon0xMaterialContent = class _MToon0xMaterialContent extends AbstractMate
         componentType: ComponentType.Float,
         compositionType: CompositionType.Scalar,
         stage: ShaderType.PixelShader,
-        initialValue: Scalar.fromCopyNumber(this.nr._LightColorAttenuation),
+        initialValue: Scalar.fromCopyNumber(this.Gr._LightColorAttenuation),
         min: 0,
         max: 1
       },
@@ -220,7 +220,7 @@ var _MToon0xMaterialContent = class _MToon0xMaterialContent extends AbstractMate
         componentType: ComponentType.Float,
         compositionType: CompositionType.Scalar,
         stage: ShaderType.PixelShader,
-        initialValue: Scalar.fromCopyNumber(this.nr._IndirectLightIntensity),
+        initialValue: Scalar.fromCopyNumber(this.Gr._IndirectLightIntensity),
         min: 0,
         max: 1
       },
@@ -229,7 +229,7 @@ var _MToon0xMaterialContent = class _MToon0xMaterialContent extends AbstractMate
         componentType: ComponentType.Float,
         compositionType: CompositionType.Vec3,
         stage: ShaderType.PixelShader,
-        initialValue: Vector3.fromCopyArray(this.qr._RimColor),
+        initialValue: Vector3.fromCopyArray(this.Jr._RimColor),
         min: 0,
         max: 1
       },
@@ -238,7 +238,7 @@ var _MToon0xMaterialContent = class _MToon0xMaterialContent extends AbstractMate
         componentType: ComponentType.Float,
         compositionType: CompositionType.Scalar,
         stage: ShaderType.PixelShader,
-        initialValue: Scalar.fromCopyNumber(this.nr._RimLightingMix),
+        initialValue: Scalar.fromCopyNumber(this.Gr._RimLightingMix),
         min: 0,
         max: 1
       },
@@ -247,7 +247,7 @@ var _MToon0xMaterialContent = class _MToon0xMaterialContent extends AbstractMate
         componentType: ComponentType.Float,
         compositionType: CompositionType.Scalar,
         stage: ShaderType.PixelShader,
-        initialValue: Scalar.fromCopyNumber(this.nr._RimFresnelPower),
+        initialValue: Scalar.fromCopyNumber(this.Gr._RimFresnelPower),
         min: 0,
         max: 1
       },
@@ -256,7 +256,7 @@ var _MToon0xMaterialContent = class _MToon0xMaterialContent extends AbstractMate
         componentType: ComponentType.Float,
         compositionType: CompositionType.Scalar,
         stage: ShaderType.PixelShader,
-        initialValue: Scalar.fromCopyNumber(this.nr._RimLift),
+        initialValue: Scalar.fromCopyNumber(this.Gr._RimLift),
         min: 0,
         max: 1
       },
@@ -275,7 +275,7 @@ var _MToon0xMaterialContent = class _MToon0xMaterialContent extends AbstractMate
         componentType: ComponentType.Float,
         compositionType: CompositionType.Vec3,
         stage: ShaderType.PixelShader,
-        initialValue: Vector3.fromCopyArray(this.qr._EmissionColor),
+        initialValue: Vector3.fromCopyArray(this.Jr._EmissionColor),
         min: 0,
         max: 1
       },
@@ -285,7 +285,7 @@ var _MToon0xMaterialContent = class _MToon0xMaterialContent extends AbstractMate
         compositionType: CompositionType.Scalar,
         stage: ShaderType.PixelShader,
         isInternalSetting: false,
-        initialValue: Scalar.fromCopyNumber((_a = this.nr._UvAnimScrollX) != null ? _a : 0),
+        initialValue: Scalar.fromCopyNumber((_a = this.Gr._UvAnimScrollX) != null ? _a : 0),
         min: 0,
         max: 1
       },
@@ -295,7 +295,7 @@ var _MToon0xMaterialContent = class _MToon0xMaterialContent extends AbstractMate
         compositionType: CompositionType.Scalar,
         stage: ShaderType.PixelShader,
         isInternalSetting: false,
-        initialValue: Scalar.fromCopyNumber((_b = this.nr._UvAnimScrollY) != null ? _b : 0),
+        initialValue: Scalar.fromCopyNumber((_b = this.Gr._UvAnimScrollY) != null ? _b : 0),
         min: 0,
         max: 1
       },
@@ -305,7 +305,7 @@ var _MToon0xMaterialContent = class _MToon0xMaterialContent extends AbstractMate
         compositionType: CompositionType.Scalar,
         stage: ShaderType.PixelShader,
         isInternalSetting: false,
-        initialValue: Scalar.fromCopyNumber((_c = this.nr._UvAnimRotation) != null ? _c : 0),
+        initialValue: Scalar.fromCopyNumber((_c = this.Gr._UvAnimRotation) != null ? _c : 0),
         min: 0,
         max: 1
       },
@@ -328,34 +328,34 @@ var _MToon0xMaterialContent = class _MToon0xMaterialContent extends AbstractMate
         initialValue: Scalar.fromCopyNumber(makeOutputSrgb ? 1 : 0)
       }
     );
-    switch (this.nr._DebugMode) {
+    switch (this.Gr._DebugMode) {
       case 1:
-        this.pr += "#define RN_MTOON_DEBUG_NORMAL\n";
+        this.Ir += "#define RN_MTOON_DEBUG_NORMAL\n";
         break;
       case 2:
-        this.pr += "#define RN_MTOON_DEBUG_LITSHADERATE\n";
+        this.Ir += "#define RN_MTOON_DEBUG_LITSHADERATE\n";
         break;
     }
     if (isOutline) {
-      this.pr += "#define RN_MTOON_IS_OUTLINE\n";
-      switch (this.nr._OutlineWidthMode) {
+      this.Ir += "#define RN_MTOON_IS_OUTLINE\n";
+      switch (this.Gr._OutlineWidthMode) {
         case 0:
-          this.pr += "#define RN_MTOON_OUTLINE_NONE\n";
+          this.Ir += "#define RN_MTOON_OUTLINE_NONE\n";
           break;
         case 1:
-          this.pr += "#define RN_MTOON_OUTLINE_WIDTH_WORLD\n";
+          this.Ir += "#define RN_MTOON_OUTLINE_WIDTH_WORLD\n";
           break;
         case 2:
-          this.pr += "#define RN_MTOON_OUTLINE_WIDTH_SCREEN\n";
-          this.rr = true;
+          this.Ir += "#define RN_MTOON_OUTLINE_WIDTH_SCREEN\n";
+          this.Kr = true;
           break;
       }
-      switch (this.nr._OutlineColorMode) {
+      switch (this.Gr._OutlineColorMode) {
         case 0:
-          this.pr += "#define RN_MTOON_OUTLINE_COLOR_FIXED\n";
+          this.Ir += "#define RN_MTOON_OUTLINE_COLOR_FIXED\n";
           break;
         case 1:
-          this.pr += "#define RN_MTOON_OUTLINE_COLOR_MIXED\n";
+          this.Ir += "#define RN_MTOON_OUTLINE_COLOR_MIXED\n";
           break;
       }
       shaderSemanticsInfoArray.push(
@@ -364,7 +364,7 @@ var _MToon0xMaterialContent = class _MToon0xMaterialContent extends AbstractMate
           componentType: ComponentType.Float,
           compositionType: CompositionType.Scalar,
           stage: ShaderType.VertexShader,
-          initialValue: Scalar.fromCopyNumber(this.nr._OutlineWidth),
+          initialValue: Scalar.fromCopyNumber(this.Gr._OutlineWidth),
           min: 0,
           max: 1
         },
@@ -373,7 +373,7 @@ var _MToon0xMaterialContent = class _MToon0xMaterialContent extends AbstractMate
           componentType: ComponentType.Float,
           compositionType: CompositionType.Scalar,
           stage: ShaderType.VertexShader,
-          initialValue: Scalar.fromCopyNumber(this.nr._OutlineScaledMaxDistance),
+          initialValue: Scalar.fromCopyNumber(this.Gr._OutlineScaledMaxDistance),
           min: 0,
           max: 1
         },
@@ -382,7 +382,7 @@ var _MToon0xMaterialContent = class _MToon0xMaterialContent extends AbstractMate
           componentType: ComponentType.Float,
           compositionType: CompositionType.Vec3,
           stage: ShaderType.PixelShader,
-          initialValue: Vector4.fromCopyArray(this.qr._OutlineColor),
+          initialValue: Vector4.fromCopyArray(this.Jr._OutlineColor),
           min: 0,
           max: 1
         },
@@ -391,7 +391,7 @@ var _MToon0xMaterialContent = class _MToon0xMaterialContent extends AbstractMate
           componentType: ComponentType.Float,
           compositionType: CompositionType.Scalar,
           stage: ShaderType.PixelShader,
-          initialValue: Scalar.fromCopyNumber(this.nr._OutlineLightingMix),
+          initialValue: Scalar.fromCopyNumber(this.Gr._OutlineLightingMix),
           min: 0,
           max: 1
         },
@@ -409,35 +409,35 @@ var _MToon0xMaterialContent = class _MToon0xMaterialContent extends AbstractMate
       );
     }
     if (isLighting) {
-      this.pr += "#define RN_IS_LIGHTING\n";
+      this.Ir += "#define RN_IS_LIGHTING\n";
     }
     if (isSkinning) {
-      this.pr += "#define RN_IS_SKINNING\n";
+      this.Ir += "#define RN_IS_SKINNING\n";
     }
     if (isMorphing) {
-      this.pr += "#define RN_IS_MORPHING\n";
+      this.Ir += "#define RN_IS_MORPHING\n";
     }
     if (useTangentAttribute) {
-      this.pr += "#define RN_USE_TANGENT_ATTRIBUTE\n";
+      this.Ir += "#define RN_USE_TANGENT_ATTRIBUTE\n";
     }
-    if (this.or._BumpMap >= 0) {
-      this.pr += "#define RN_MTOON_HAS_BUMPMAP\n";
+    if (this.Hr._BumpMap >= 0) {
+      this.Ir += "#define RN_MTOON_HAS_BUMPMAP\n";
     }
-    if (this.or._OutlineWidthTexture >= 0) {
-      this.pr += "#define RN_MTOON_HAS_OUTLINE_WIDTH_TEXTURE\n";
+    if (this.Hr._OutlineWidthTexture >= 0) {
+      this.Ir += "#define RN_MTOON_HAS_OUTLINE_WIDTH_TEXTURE\n";
     }
     textures = [engine.dummyTextures.dummyWhiteTexture, engine.dummyTextures.dummyBlackTexture];
-    this.or._BumpMap = 0;
-    this.or._EmissionMap = 1;
-    this.or._MainTex = 0;
-    this.or._OutlineWidthTexture = 0;
-    this.or._UvAnimMaskTexture = 0;
-    this.or._ReceiveShadowTexture = 0;
-    this.or._RimTexture = 1;
-    this.or._ShadeTexture = 0;
-    this.or._ShadingGradeTexture = 0;
-    this.or._SphereAdd = 1;
-    this.sr(textures, samplers, shaderSemanticsInfoArray, isOutline);
+    this.Hr._BumpMap = 0;
+    this.Hr._EmissionMap = 1;
+    this.Hr._MainTex = 0;
+    this.Hr._OutlineWidthTexture = 0;
+    this.Hr._UvAnimMaskTexture = 0;
+    this.Hr._ReceiveShadowTexture = 0;
+    this.Hr._RimTexture = 1;
+    this.Hr._ShadeTexture = 0;
+    this.Hr._ShadingGradeTexture = 0;
+    this.Hr._SphereAdd = 1;
+    this.Lr(textures, samplers, shaderSemanticsInfoArray, isOutline);
     this.setShaderSemanticsInfoArray(shaderSemanticsInfoArray);
   }
   /**
@@ -451,14 +451,14 @@ var _MToon0xMaterialContent = class _MToon0xMaterialContent extends AbstractMate
    * @param isOutline - Whether outline textures should be included
    * @private
    */
-  sr(textures, samplers, shaderSemanticsInfoArray, isOutline) {
+  Lr(textures, samplers, shaderSemanticsInfoArray, isOutline) {
     shaderSemanticsInfoArray.push(
       {
         semantic: "litColorTexture",
         componentType: ComponentType.Int,
         compositionType: CompositionType.Texture2D,
         stage: ShaderType.PixelShader,
-        initialValue: [1, textures[this.or._MainTex], samplers[this.or._MainTex]],
+        initialValue: [1, textures[this.Hr._MainTex], samplers[this.Hr._MainTex]],
         min: 0,
         max: Number.MAX_SAFE_INTEGER
       },
@@ -469,8 +469,8 @@ var _MToon0xMaterialContent = class _MToon0xMaterialContent extends AbstractMate
         stage: ShaderType.PixelShader,
         initialValue: [
           2,
-          textures[this.or._ShadeTexture],
-          samplers[this.or._ShadeTexture]
+          textures[this.Hr._ShadeTexture],
+          samplers[this.Hr._ShadeTexture]
         ],
         min: 0,
         max: Number.MAX_SAFE_INTEGER
@@ -482,8 +482,8 @@ var _MToon0xMaterialContent = class _MToon0xMaterialContent extends AbstractMate
         stage: ShaderType.PixelShader,
         initialValue: [
           3,
-          textures[this.or._ReceiveShadowTexture],
-          samplers[this.or._ReceiveShadowTexture]
+          textures[this.Hr._ReceiveShadowTexture],
+          samplers[this.Hr._ReceiveShadowTexture]
         ],
         min: 0,
         max: Number.MAX_SAFE_INTEGER
@@ -495,8 +495,8 @@ var _MToon0xMaterialContent = class _MToon0xMaterialContent extends AbstractMate
         stage: ShaderType.PixelShader,
         initialValue: [
           4,
-          textures[this.or._ShadingGradeTexture],
-          samplers[this.or._ShadingGradeTexture]
+          textures[this.Hr._ShadingGradeTexture],
+          samplers[this.Hr._ShadingGradeTexture]
         ],
         min: 0,
         max: Number.MAX_SAFE_INTEGER
@@ -508,8 +508,8 @@ var _MToon0xMaterialContent = class _MToon0xMaterialContent extends AbstractMate
         stage: ShaderType.PixelShader,
         initialValue: [
           5,
-          textures[this.or._RimTexture],
-          samplers[this.or._RimTexture]
+          textures[this.Hr._RimTexture],
+          samplers[this.Hr._RimTexture]
         ],
         min: 0,
         max: Number.MAX_SAFE_INTEGER
@@ -519,7 +519,7 @@ var _MToon0xMaterialContent = class _MToon0xMaterialContent extends AbstractMate
         componentType: ComponentType.Int,
         compositionType: CompositionType.Texture2D,
         stage: ShaderType.PixelShader,
-        initialValue: [9, textures[this.or._SphereAdd], samplers[this.or._SphereAdd]],
+        initialValue: [9, textures[this.Hr._SphereAdd], samplers[this.Hr._SphereAdd]],
         min: 0,
         max: Number.MAX_SAFE_INTEGER
       },
@@ -530,8 +530,8 @@ var _MToon0xMaterialContent = class _MToon0xMaterialContent extends AbstractMate
         stage: ShaderType.PixelShader,
         initialValue: [
           10,
-          textures[this.or._EmissionMap],
-          samplers[this.or._EmissionMap]
+          textures[this.Hr._EmissionMap],
+          samplers[this.Hr._EmissionMap]
         ],
         min: 0,
         max: Number.MAX_SAFE_INTEGER
@@ -544,7 +544,7 @@ var _MToon0xMaterialContent = class _MToon0xMaterialContent extends AbstractMate
         componentType: ComponentType.Int,
         compositionType: CompositionType.Texture2D,
         stage: ShaderType.PixelShader,
-        initialValue: [11, textures[this.or._BumpMap], samplers[this.or._BumpMap]],
+        initialValue: [11, textures[this.Hr._BumpMap], samplers[this.Hr._BumpMap]],
         min: 0,
         max: Number.MAX_SAFE_INTEGER
       },
@@ -555,8 +555,8 @@ var _MToon0xMaterialContent = class _MToon0xMaterialContent extends AbstractMate
         stage: ShaderType.PixelShader,
         initialValue: [
           12,
-          textures[this.or._UvAnimMaskTexture],
-          samplers[this.or._UvAnimMaskTexture]
+          textures[this.Hr._UvAnimMaskTexture],
+          samplers[this.Hr._UvAnimMaskTexture]
         ],
         min: 0,
         max: Number.MAX_SAFE_INTEGER
@@ -570,8 +570,8 @@ var _MToon0xMaterialContent = class _MToon0xMaterialContent extends AbstractMate
         stage: ShaderType.VertexShader,
         initialValue: [
           13,
-          textures[this.or._OutlineWidthTexture],
-          samplers[this.or._OutlineWidthTexture]
+          textures[this.Hr._OutlineWidthTexture],
+          samplers[this.Hr._OutlineWidthTexture]
         ],
         min: 0,
         max: Number.MAX_SAFE_INTEGER
@@ -587,25 +587,25 @@ var _MToon0xMaterialContent = class _MToon0xMaterialContent extends AbstractMate
    * @param isOutline - Whether this is an outline material
    */
   setMaterialParameters(engine, material, isOutline) {
-    if (this.nr._BlendMode !== 0) {
-      switch (this.nr._BlendMode) {
+    if (this.Gr._BlendMode !== 0) {
+      switch (this.Gr._BlendMode) {
         case 1:
-          this.pr += "#define RN_ALPHATEST_ON\n";
+          this.Ir += "#define RN_ALPHATEST_ON\n";
           material.alphaMode = AlphaMode.Mask;
           break;
         case 2:
-          this.pr += "#define RN_ALPHABLEND_ON\n";
+          this.Ir += "#define RN_ALPHABLEND_ON\n";
           material.alphaMode = AlphaMode.Blend;
           break;
         case 3:
-          this.pr += "#define RN_ALPHABLEND_ON\n";
+          this.Ir += "#define RN_ALPHABLEND_ON\n";
           material.alphaMode = AlphaMode.Blend;
           break;
       }
       const blendEquationMode = 32774;
-      const blendEquationModeAlpha = _MToon0xMaterialContent.tr(engine);
-      const blendFuncSrcFactor = _MToon0xMaterialContent.unityBlendEnumCorrespondence(this.nr._SrcBlend);
-      const blendFuncDstFactor = _MToon0xMaterialContent.unityBlendEnumCorrespondence(this.nr._DstBlend);
+      const blendEquationModeAlpha = _MToon0xMaterialContent.Mr(engine);
+      const blendFuncSrcFactor = _MToon0xMaterialContent.unityBlendEnumCorrespondence(this.Gr._SrcBlend);
+      const blendFuncDstFactor = _MToon0xMaterialContent.unityBlendEnumCorrespondence(this.Gr._DstBlend);
       material.setBlendEquationMode(
         Blend.from(blendEquationMode),
         blendEquationModeAlpha != null ? Blend.from(blendEquationModeAlpha) : void 0
@@ -613,7 +613,7 @@ var _MToon0xMaterialContent = class _MToon0xMaterialContent extends AbstractMate
       material.setBlendFuncFactor(Blend.from(blendFuncSrcFactor), Blend.from(blendFuncDstFactor));
     }
     if (isOutline) {
-      switch (this.nr._OutlineCullMode) {
+      switch (this.Gr._OutlineCullMode) {
         case 0:
           material.cullFace = false;
           break;
@@ -627,7 +627,7 @@ var _MToon0xMaterialContent = class _MToon0xMaterialContent extends AbstractMate
           break;
       }
     } else {
-      switch (this.nr._CullMode) {
+      switch (this.Gr._CullMode) {
         case 0:
           material.cullFace = false;
           break;
@@ -641,7 +641,7 @@ var _MToon0xMaterialContent = class _MToon0xMaterialContent extends AbstractMate
           break;
       }
     }
-    material.zWriteWhenBlend = this.nr._ZWrite === 1;
+    material.zWriteWhenBlend = this.Gr._ZWrite === 1;
   }
   /**
    * Gets the usable blend equation mode for alpha blending.
@@ -652,7 +652,7 @@ var _MToon0xMaterialContent = class _MToon0xMaterialContent extends AbstractMate
    * @returns The blend equation mode for alpha channel
    * @private
    */
-  static tr(engine) {
+  static Mr(engine) {
     if (engine.engineState.currentProcessApproach === ProcessApproach.WebGPU) {
       return 32776;
     }
@@ -686,7 +686,7 @@ var _MToon0xMaterialContent = class _MToon0xMaterialContent extends AbstractMate
       args.cameraComponentSid
     );
     material.setParameter("cameraUp", cameraComponent.upInner);
-    if (this.rr) {
+    if (this.Kr) {
       material.setParameter("aspect", cameraComponent.aspect);
     }
     const {
@@ -697,15 +697,15 @@ var _MToon0xMaterialContent = class _MToon0xMaterialContent extends AbstractMate
       specularHdriType,
       diffuseContribution,
       specularContribution
-    } = _MToon0xMaterialContent.hr(args);
-    const tmp_vector4 = AbstractMaterialContent.jr;
+    } = _MToon0xMaterialContent.Ar(args);
+    const tmp_vector4 = AbstractMaterialContent.Cr;
     tmp_vector4.x = mipmapLevelNumber;
     tmp_vector4.y = diffuseContribution;
     tmp_vector4.z = specularContribution;
     tmp_vector4.w = meshRenderComponent.rotationOfCubeMap;
     material.setParameter("iblParameter", tmp_vector4);
     material.setParameter("iblMipLevelSkip", iblMipLevelSkip);
-    const tmp_vector2 = AbstractMaterialContent.kr;
+    const tmp_vector2 = AbstractMaterialContent.Dr;
     tmp_vector2.x = diffuseHdriType;
     tmp_vector2.y = specularHdriType;
     material.setParameter("hdriFormat", tmp_vector2);
@@ -748,7 +748,7 @@ var _MToon0xMaterialContent = class _MToon0xMaterialContent extends AbstractMate
         webglResourceRepository.setUniform1iForTexture(shaderProgram, ShaderSemantics.DiffuseEnvTexture.str, [
           diffuseEnvSlot,
           args.diffuseCube,
-          this.er
+          this.xr
         ]);
       } else {
         webglResourceRepository.setUniform1iForTexture(shaderProgram, ShaderSemantics.DiffuseEnvTexture.str, [
@@ -785,7 +785,7 @@ var _MToon0xMaterialContent = class _MToon0xMaterialContent extends AbstractMate
       );
     }
     material.setParameter("cameraUp", cameraComponent.upInner);
-    if (this.rr) {
+    if (this.Kr) {
       material.setParameter("aspect", cameraComponent.aspect);
     }
     const {
@@ -796,15 +796,15 @@ var _MToon0xMaterialContent = class _MToon0xMaterialContent extends AbstractMate
       specularHdriType,
       diffuseContribution,
       specularContribution
-    } = _MToon0xMaterialContent.hr(args);
-    const tmp_vector4 = AbstractMaterialContent.jr;
+    } = _MToon0xMaterialContent.Ar(args);
+    const tmp_vector4 = AbstractMaterialContent.Cr;
     tmp_vector4.x = mipmapLevelNumber;
     tmp_vector4.y = diffuseContribution;
     tmp_vector4.z = specularContribution;
     tmp_vector4.w = meshRenderComponent.rotationOfCubeMap;
     material.setParameter("iblParameter", tmp_vector4);
     material.setParameter("iblMipLevelSkip", iblMipLevelSkip);
-    const tmp_vector2 = AbstractMaterialContent.kr;
+    const tmp_vector2 = AbstractMaterialContent.Dr;
     tmp_vector2.x = diffuseHdriType;
     tmp_vector2.y = specularHdriType;
     material.setParameter("hdriFormat", tmp_vector2);
@@ -867,7 +867,7 @@ var _MToon0xMaterialContent = class _MToon0xMaterialContent extends AbstractMate
    * @returns Object containing HDRI parameters
    * @private
    */
-  static hr(args) {
+  static Ar(args) {
     let mipmapLevelNumber = 1;
     let iblMipLevelSkip = 0;
     if (args.specularCube) {

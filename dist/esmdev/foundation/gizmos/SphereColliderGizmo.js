@@ -16,7 +16,7 @@ var _SphereColliderGizmo = class _SphereColliderGizmo extends Gizmo {
    */
   constructor(engine, sphereCollider) {
     super(engine, sphereCollider.baseSceneGraph.entity);
-    this.eo = sphereCollider;
+    this.xo = sphereCollider;
   }
   get isSetup() {
     return Is.exist(this.rm);
@@ -41,22 +41,22 @@ var _SphereColliderGizmo = class _SphereColliderGizmo extends Gizmo {
     meshComponent.setMesh(sharedMesh);
     sphereEntity.tryToSetTag({ tag: "Gizmo", value: "SphereCollider" });
     this.rm.getSceneGraph().addChild(sphereEntity.getSceneGraph());
-    this.co = sphereEntity;
+    this.wo = sphereEntity;
     this.setGizmoTag();
     this.rm.tryToSetTag({ tag: "Gizmo", value: "SphereCollider" });
     this._update();
   }
   _update() {
-    if (!Is.exist(this.rm) || !Is.exist(this.co)) {
+    if (!Is.exist(this.rm) || !Is.exist(this.wo)) {
       return;
     }
-    this.co.position = this.eo.worldPosition;
-    const radius = this.eo.radius;
-    this.co.localScale = Vector3.fromCopy3(radius, radius, radius);
+    this.wo.position = this.xo.worldPosition;
+    const radius = this.xo.radius;
+    this.wo.localScale = Vector3.fromCopy3(radius, radius, radius);
   }
   _destroy() {
     this.um();
-    this.co = void 0;
+    this.wo = void 0;
   }
   /**
    * Gets existing shared mesh for the engine or creates a new one.
@@ -93,7 +93,7 @@ var _SphereColliderGizmo = class _SphereColliderGizmo extends Gizmo {
    * @returns The sphere collider instance
    */
   get sphereCollider() {
-    return this.eo;
+    return this.xo;
   }
 };
 /** Shared mesh per Engine for instanced rendering */

@@ -6,8 +6,8 @@ var PhysicsWorldQuery = class _PhysicsWorldQuery {
   }
   castRay(origin, direction, maxDistance, options = {}) {
     var _a, _b, _c, _d, _e, _f;
-    _PhysicsWorldQuery.bv(origin, "origin");
-    _PhysicsWorldQuery.bv(direction, "direction");
+    _PhysicsWorldQuery.uv(origin, "origin");
+    _PhysicsWorldQuery.uv(direction, "direction");
     if (!Number.isFinite(maxDistance) || maxDistance <= 0) {
       throw new Error(`Physics ray maxDistance must be a finite positive number: ${maxDistance}`);
     }
@@ -26,17 +26,17 @@ var PhysicsWorldQuery = class _PhysicsWorldQuery {
     });
   }
   castRaySegment(start, end, options = {}) {
-    _PhysicsWorldQuery.bv(start, "start");
-    _PhysicsWorldQuery.bv(end, "end");
+    _PhysicsWorldQuery.uv(start, "start");
+    _PhysicsWorldQuery.uv(end, "end");
     const direction = Vector3.subtract(end, start);
     return this.castRay(start, direction, direction.length(), options);
   }
   castSphere(origin, radius, direction, maxDistance, options = {}) {
     var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j;
-    _PhysicsWorldQuery.bv(origin, "origin");
-    _PhysicsWorldQuery.bv(direction, "direction");
-    _PhysicsWorldQuery.cv(radius, "sphere radius");
-    _PhysicsWorldQuery.cv(maxDistance, "maxDistance");
+    _PhysicsWorldQuery.uv(origin, "origin");
+    _PhysicsWorldQuery.uv(direction, "direction");
+    _PhysicsWorldQuery.vv(radius, "sphere radius");
+    _PhysicsWorldQuery.vv(maxDistance, "maxDistance");
     if (!Number.isFinite((_a = options.targetDistance) != null ? _a : 0) || ((_b = options.targetDistance) != null ? _b : 0) < 0) {
       throw new Error("Physics shape cast targetDistance must be a finite non-negative number.");
     }
@@ -56,12 +56,12 @@ var PhysicsWorldQuery = class _PhysicsWorldQuery {
       stopAtPenetration: (_j = options.stopAtPenetration) != null ? _j : true
     });
   }
-  static bv(vector, label) {
+  static uv(vector, label) {
     if (!Number.isFinite(vector.x) || !Number.isFinite(vector.y) || !Number.isFinite(vector.z)) {
       throw new Error(`Physics ray ${label} must contain only finite values.`);
     }
   }
-  static cv(value, label) {
+  static vv(value, label) {
     if (!Number.isFinite(value) || value <= 0) {
       throw new Error(`Physics ${label} must be a finite positive number: ${value}`);
     }

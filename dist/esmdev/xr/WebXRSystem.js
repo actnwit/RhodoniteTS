@@ -20,44 +20,44 @@ var WebXRSystem = class _WebXRSystem {
    * Sets up the scene graph hierarchy with cameras as children of the viewer entity.
    */
   constructor(engine) {
-    this.oL = false;
-    this.WK = "local";
-    this.iL = false;
-    this.kL = false;
-    this.OK = defaultUserPositionInVR;
-    this.bL = 0;
-    this.cL = 0;
-    this.lL = [];
-    this.mL = [];
-    this.XK = MutableVector3.zero();
-    this.YK = MutableScalar.zero();
-    this.RK = MutableQuaternion.identity();
-    this.ZK = MutableVector3.one();
-    this.wL = -1;
-    this.xL = -1;
+    this.HL = false;
+    this.nL = "local";
+    this.BL = false;
+    this.DL = false;
+    this.fL = defaultUserPositionInVR;
+    this.uL = 0;
+    this.vL = 0;
+    this.EL = [];
+    this.FL = [];
+    this.oL = MutableVector3.zero();
+    this.pL = MutableScalar.zero();
+    this.iL = MutableQuaternion.identity();
+    this.qL = MutableVector3.one();
+    this.PL = -1;
+    this.QL = -1;
     this.c = engine;
-    this.gL = createGroupEntity(engine);
-    this.gL.tryToSetUniqueName("WebXR Viewer", true);
-    this.gL.tryToSetTag({
+    this.zL = createGroupEntity(engine);
+    this.zL.tryToSetUniqueName("WebXR Viewer", true);
+    this.zL.tryToSetTag({
       tag: "type",
       value: "background-assets"
     });
-    this.dL = createCameraEntity(engine, false);
-    this.dL.tryToSetUniqueName("WebXR Left Camera", true);
-    this.dL.tryToSetTag({
+    this.wL = createCameraEntity(engine, false);
+    this.wL.tryToSetUniqueName("WebXR Left Camera", true);
+    this.wL.tryToSetTag({
       tag: "type",
       value: "background-assets"
     });
-    this.dL.getCamera()._xrLeft = true;
-    this.eL = createCameraEntity(engine, false);
-    this.eL.tryToSetUniqueName("WebXR Right Camera", true);
-    this.eL.tryToSetTag({
+    this.wL.getCamera()._xrLeft = true;
+    this.xL = createCameraEntity(engine, false);
+    this.xL.tryToSetUniqueName("WebXR Right Camera", true);
+    this.xL.tryToSetTag({
       tag: "type",
       value: "background-assets"
     });
-    this.eL.getCamera()._xrRight = true;
-    this.gL.getSceneGraph().addChild(this.dL.getSceneGraph());
-    this.gL.getSceneGraph().addChild(this.eL.getSceneGraph());
+    this.xL.getCamera()._xrRight = true;
+    this.zL.getSceneGraph().addChild(this.wL.getSceneGraph());
+    this.zL.getSceneGraph().addChild(this.xL.getSceneGraph());
   }
   /// Public Methods
   /**
@@ -79,7 +79,7 @@ var WebXRSystem = class _WebXRSystem {
     if (typeof window === "undefined") {
       throw new Error("This method works in Browser environment");
     }
-    this.sL = basePath;
+    this.LL = basePath;
     await ModuleManager.getInstance().loadModule("xr");
     const isWebGPU = this.c.engineState.currentProcessApproach === ProcessApproach.WebGPU;
     if (isWebGPU) {
@@ -94,7 +94,7 @@ var WebXRSystem = class _WebXRSystem {
         Logger.default.error("WebGL Context is not ready yet.");
         return [];
       }
-      this.ED = glw;
+      this.XD = glw;
     }
     const supported = await navigator.xr.isSessionSupported("immersive-vr");
     if (supported) {
@@ -112,12 +112,12 @@ var WebXRSystem = class _WebXRSystem {
           canvas.parentNode.insertBefore(paragraph, canvas);
           window.addEventListener("click", this.enterWebXR.bind(this));
         } else {
-          const canvas = this.ED.canvas;
+          const canvas = this.XD.canvas;
           canvas.parentNode.insertBefore(paragraph, canvas);
           window.addEventListener("click", this.enterWebXR.bind(this));
         }
       }
-      this.kL = true;
+      this.DL = true;
     } else {
       throw new Error("WebXR is not supported in this environment.");
     }
@@ -159,7 +159,7 @@ var WebXRSystem = class _WebXRSystem {
     profilePriorities = []
   }) {
     const cgApiResourceRepository = this.c.cgApiResourceRepository;
-    if (cgApiResourceRepository != null && this.kL) {
+    if (cgApiResourceRepository != null && this.DL) {
       let referenceSpace;
       const isWebGPU = this.c.engineState.currentProcessApproach === ProcessApproach.WebGPU;
       const requiredFeatures = isWebGPU ? ["webgpu"] : [];
@@ -167,19 +167,19 @@ var WebXRSystem = class _WebXRSystem {
       xrSession.addEventListener("end", () => {
         if (!isWebGPU) {
           const glw = cgApiResourceRepository.currentWebGLContextWrapper;
-          glw.TC.bindFramebuffer(glw.TC.FRAMEBUFFER, null);
+          glw.kD.bindFramebuffer(glw.kD.FRAMEBUFFER, null);
         }
-        this.hL = void 0;
-        this.nL = void 0;
-        this.fL = void 0;
-        this.jL = void 0;
-        this.WK = "local";
-        this.kL = false;
-        this.iL = false;
-        this.mL.length = 0;
-        this.rL(false);
+        this.AL = void 0;
+        this.GL = void 0;
+        this.yL = void 0;
+        this.CL = void 0;
+        this.nL = "local";
+        this.DL = false;
+        this.BL = false;
+        this.FL.length = 0;
+        this.KL(false);
         this.c.materialRepository._makeShaderInvalidateToAllMaterials();
-        this.OK = defaultUserPositionInVR;
+        this.fL = defaultUserPositionInVR;
         Logger.default.info("XRSession ends.");
         this.c.stopRenderLoop();
         this.c.restartRenderLoop();
@@ -187,32 +187,32 @@ var WebXRSystem = class _WebXRSystem {
       });
       const promiseFn = (resolve) => {
         xrSession.addEventListener("inputsourceschange", (e) => {
-          this.tL(e, resolve, profilePriorities);
+          this.ML(e, resolve, profilePriorities);
         });
       };
       const promise = new Promise(promiseFn);
       referenceSpace = await xrSession.requestReferenceSpace("local");
-      this.WK = "local";
-      this.OK = initialUserPosition != null ? initialUserPosition : defaultUserPositionInVR;
-      this.jL = referenceSpace;
-      this.hL = xrSession;
+      this.nL = "local";
+      this.fL = initialUserPosition != null ? initialUserPosition : defaultUserPositionInVR;
+      this.CL = referenceSpace;
+      this.AL = xrSession;
       this.c.stopRenderLoop();
       if (isWebGPU) {
         const webgpuResourceRepository = this.c.webGpuResourceRepository;
         const webgpuDeviceWrapper = webgpuResourceRepository.getWebGpuDeviceWrapper();
         const webgpuDevice = webgpuDeviceWrapper.gpuDevice;
         const xrGpuBinding = new window.XRGPUBinding(xrSession, webgpuDevice);
-        this.pL = xrGpuBinding;
+        this.IL = xrGpuBinding;
         const projectionLayer = xrGpuBinding.createProjectionLayer({
           colorFormat: xrGpuBinding.getPreferredColorFormat(),
           depthStencilFormat: "depth32float"
         });
-        this.qL = projectionLayer;
-        await this.uL(xrSession, projectionLayer, callbackOnXrSessionStart);
+        this.JL = projectionLayer;
+        await this.NL(xrSession, projectionLayer, callbackOnXrSessionStart);
       } else {
-        await this._K(xrSession, callbackOnXrSessionStart);
+        await this.rL(xrSession, callbackOnXrSessionStart);
       }
-      this.iL = true;
+      this.BL = true;
       this.c.restartRenderLoop();
       Logger.default.warn("End of enterWebXR.");
       return promise;
@@ -233,8 +233,8 @@ var WebXRSystem = class _WebXRSystem {
    * ```
    */
   async exitWebXR() {
-    if (this.hL != null) {
-      await this.hL.end();
+    if (this.AL != null) {
+      await this.AL.end();
     }
   }
   /// Getter Methods
@@ -244,7 +244,7 @@ var WebXRSystem = class _WebXRSystem {
    * @returns The width of the VR canvas in pixels.
    */
   getCanvasWidthForVr() {
-    return this.bL;
+    return this.uL;
   }
   /**
    * Gets the canvas height configured for VR rendering.
@@ -252,7 +252,7 @@ var WebXRSystem = class _WebXRSystem {
    * @returns The height of the VR canvas in pixels.
    */
   getCanvasHeightForVr() {
-    return this.cL;
+    return this.vL;
   }
   /**
    * Gets all currently tracked controller entities.
@@ -260,7 +260,7 @@ var WebXRSystem = class _WebXRSystem {
    * @returns Array of scene graph entities representing VR controllers.
    */
   getControllerEntities() {
-    return this.lL;
+    return this.EL;
   }
   /// Accessors
   /**
@@ -269,7 +269,7 @@ var WebXRSystem = class _WebXRSystem {
    * @returns The view matrix for left eye rendering.
    */
   get leftViewMatrix() {
-    return this.dL.getCamera().viewMatrix;
+    return this.wL.getCamera().viewMatrix;
   }
   /**
    * Gets the view matrix for the right eye camera.
@@ -277,7 +277,7 @@ var WebXRSystem = class _WebXRSystem {
    * @returns The view matrix for right eye rendering.
    */
   get rightViewMatrix() {
-    return this.eL.getCamera().viewMatrix;
+    return this.xL.getCamera().viewMatrix;
   }
   /**
    * Gets the projection matrix for the left eye.
@@ -287,7 +287,7 @@ var WebXRSystem = class _WebXRSystem {
    */
   get leftProjectionMatrix() {
     var _a;
-    const xrViewLeft = (_a = this.fL) == null ? void 0 : _a.views[0];
+    const xrViewLeft = (_a = this.yL) == null ? void 0 : _a.views[0];
     return MutableMatrix44.fromCopyFloat32ArrayColumnMajor(
       Is.exist(xrViewLeft) ? xrViewLeft.projectionMatrix : MutableMatrix44.identity()._v
     );
@@ -300,7 +300,7 @@ var WebXRSystem = class _WebXRSystem {
    */
   get rightProjectionMatrix() {
     var _a;
-    const xrViewRight = (_a = this.fL) == null ? void 0 : _a.views[1];
+    const xrViewRight = (_a = this.yL) == null ? void 0 : _a.views[1];
     return MutableMatrix44.fromCopyFloat32ArrayColumnMajor(
       Is.exist(xrViewRight) ? xrViewRight.projectionMatrix : MutableMatrix44.identity()._v
     );
@@ -312,7 +312,7 @@ var WebXRSystem = class _WebXRSystem {
    */
   get framebuffer() {
     var _a, _b;
-    return (_b = (_a = this.hL) == null ? void 0 : _a.renderState.baseLayer) == null ? void 0 : _b.framebuffer;
+    return (_b = (_a = this.AL) == null ? void 0 : _a.renderState.baseLayer) == null ? void 0 : _b.framebuffer;
   }
   /**
    * Checks if multiview rendering is supported and enabled.
@@ -329,7 +329,7 @@ var WebXRSystem = class _WebXRSystem {
    * @returns True if WebXR session entry has been requested.
    */
   get requestedToEnterWebXR() {
-    return this.iL;
+    return this.BL;
   }
   /**
    * Gets the current XR session object.
@@ -337,7 +337,7 @@ var WebXRSystem = class _WebXRSystem {
    * @returns The active XRSession, or undefined if no session is active.
    */
   get xrSession() {
-    return this.hL;
+    return this.AL;
   }
   /**
    * Legacy property for backward compatibility.
@@ -346,7 +346,7 @@ var WebXRSystem = class _WebXRSystem {
    * @returns True if WebXR session entry has been requested.
    */
   get requestedToEnterWebVR() {
-    return this.iL;
+    return this.BL;
   }
   /**
    * Checks if currently in WebXR rendering mode.
@@ -354,17 +354,17 @@ var WebXRSystem = class _WebXRSystem {
    * @returns True if WebXR mode is active.
    */
   get isWebXRMode() {
-    return this.oL;
+    return this.HL;
   }
   /**
    * Sets the WebXR mode state for this system and the WebGL context.
    *
    * @param mode - Whether WebXR mode should be enabled.
    */
-  rL(mode) {
-    this.oL = mode;
-    if (this.ED != null) {
-      this.ED._isWebXRMode = mode;
+  KL(mode) {
+    this.HL = mode;
+    if (this.XD != null) {
+      this.XD._isWebXRMode = mode;
     }
   }
   /**
@@ -373,7 +373,7 @@ var WebXRSystem = class _WebXRSystem {
    * @returns True if WebXR initialization is complete and ready for session start.
    */
   get isReadyForWebXR() {
-    return this.kL;
+    return this.DL;
   }
   /// Public Static Methods
   /**
@@ -432,7 +432,7 @@ var WebXRSystem = class _WebXRSystem {
    * @returns The viewport vector (x, y, width, height) for the left eye.
    */
   _getLeftViewport() {
-    return Vector4.fromCopyArray([0, 0, this.bL / 2, this.cL]);
+    return Vector4.fromCopyArray([0, 0, this.uL / 2, this.vL]);
   }
   /**
    * Gets the viewport configuration for the right eye.
@@ -443,13 +443,13 @@ var WebXRSystem = class _WebXRSystem {
    */
   _getRightViewport() {
     if (this.isMultiView()) {
-      return Vector4.fromCopyArray([0, 0, this.bL / 2, this.cL]);
+      return Vector4.fromCopyArray([0, 0, this.uL / 2, this.vL]);
     }
     return Vector4.fromCopyArray([
-      this.bL / 2,
+      this.uL / 2,
       0,
-      this.bL / 2,
-      this.cL
+      this.uL / 2,
+      this.vL
     ]);
   }
   /**
@@ -462,19 +462,19 @@ var WebXRSystem = class _WebXRSystem {
    */
   _getCameraWorldPositionAt(displayIdx) {
     var _a;
-    const xrView = (_a = this.fL) == null ? void 0 : _a.views[displayIdx];
+    const xrView = (_a = this.yL) == null ? void 0 : _a.views[displayIdx];
     if (Is.exist(xrView)) {
       const pos = xrView.transform.position;
-      const def = this.OK;
-      const translate = this.XK;
+      const def = this.fL;
+      const translate = this.oL;
       const viewerHeadPos = Vector3.add(Vector3.fromCopyArray([pos.x, pos.y, pos.z]), def);
       return Vector3.fromCopyArray([
-        (viewerHeadPos.x + translate.x) * this.ZK.x,
-        (viewerHeadPos.y + translate.y) * this.ZK.y,
-        (viewerHeadPos.z + translate.z) * this.ZK.z
+        (viewerHeadPos.x + translate.x) * this.qL.x,
+        (viewerHeadPos.y + translate.y) * this.qL.y,
+        (viewerHeadPos.z + translate.z) * this.qL.z
       ]);
     }
-    return this.OK;
+    return this.fL;
   }
   /**
    * Gets the component SID (System ID) for the specified camera.
@@ -485,9 +485,9 @@ var WebXRSystem = class _WebXRSystem {
    */
   _getCameraComponentSIDAt(index) {
     if (index === 0) {
-      return this.dL.getCamera().componentSID;
+      return this.wL.getCamera().componentSID;
     }
-    return this.eL.getCamera().componentSID;
+    return this.xL.getCamera().componentSID;
   }
   /**
    * Gets the camera component for the specified eye.
@@ -498,9 +498,9 @@ var WebXRSystem = class _WebXRSystem {
    */
   _getCameraComponentAt(index) {
     if (index === 0) {
-      return this.dL.getCamera();
+      return this.wL.getCamera();
     }
-    return this.eL.getCamera();
+    return this.xL.getCamera();
   }
   /**
    * Performs pre-rendering updates for WebXR.
@@ -512,14 +512,14 @@ var WebXRSystem = class _WebXRSystem {
    * @param xrFrame - The XRFrame object for this rendering frame.
    */
   _preRender(time, xrFrame) {
-    if (this.isWebXRMode && this.iL && xrFrame != null) {
-      this.$K(xrFrame);
-      this.vL(xrFrame);
+    if (this.isWebXRMode && this.BL && xrFrame != null) {
+      this.sL(xrFrame);
+      this.OL(xrFrame);
       updateGamePad(time, xrFrame, {
-        viewerTranslate: this.XK,
-        viewerScale: this.ZK,
-        viewerOrientation: this.RK,
-        viewerAzimuthAngle: this.YK
+        viewerTranslate: this.oL,
+        viewerScale: this.qL,
+        viewerOrientation: this.iL,
+        viewerAzimuthAngle: this.pL
       });
     }
   }
@@ -528,10 +528,10 @@ var WebXRSystem = class _WebXRSystem {
    * Useful for resetting user position and orientation to origin.
    */
   resetViewerTransform() {
-    this.XK = MutableVector3.zero();
-    this.YK = MutableScalar.zero();
-    this.RK = MutableQuaternion.identity();
-    this.ZK = MutableVector3.one();
+    this.oL = MutableVector3.zero();
+    this.pL = MutableScalar.zero();
+    this.iL = MutableQuaternion.identity();
+    this.qL = MutableVector3.one();
   }
   /**
    * Performs post-rendering cleanup for WebXR.
@@ -541,7 +541,7 @@ var WebXRSystem = class _WebXRSystem {
    * @internal
    */
   _postRender() {
-    if (this.oL) {
+    if (this.HL) {
     }
   }
   /// Private Methods
@@ -554,22 +554,22 @@ var WebXRSystem = class _WebXRSystem {
    * @param resolve - Promise resolve function to return controller entities.
    * @param profilePriorities - Array of controller profile names in priority order.
    */
-  async tL(event, resolve, profilePriorities) {
-    this.mL.length = 0;
+  async ML(event, resolve, profilePriorities) {
+    this.FL.length = 0;
     for (const xrInputSource of event.added) {
-      this.mL.push(xrInputSource);
+      this.FL.push(xrInputSource);
       const controller = await createMotionController(
         this.c,
         xrInputSource,
-        this.sL,
+        this.LL,
         profilePriorities
       );
       if (Is.exist(controller)) {
-        this.lL.push(controller);
-        this.gL.getSceneGraph().addChild(controller.getSceneGraph());
+        this.EL.push(controller);
+        this.zL.getSceneGraph().addChild(controller.getSceneGraph());
       }
     }
-    resolve(this.lL);
+    resolve(this.EL);
   }
   /**
    * Updates camera information from XR viewer pose data.
@@ -578,7 +578,7 @@ var WebXRSystem = class _WebXRSystem {
    * @private
    * @param xrViewerPose - The XRViewerPose containing view and transform data.
    */
-  aL(xrViewerPose) {
+  tL(xrViewerPose) {
     if (Is.not.exist(xrViewerPose)) {
       Logger.default.warn("xrViewerPose not exist");
       return;
@@ -589,35 +589,35 @@ var WebXRSystem = class _WebXRSystem {
       return;
     }
     const orientation = xrViewerPose.transform.orientation;
-    this.RK.x = orientation.x;
-    this.RK.y = orientation.y;
-    this.RK.z = orientation.z;
-    this.RK.w = orientation.w;
+    this.iL.x = orientation.x;
+    this.iL.y = orientation.y;
+    this.iL.z = orientation.z;
+    this.iL.w = orientation.w;
     const lm = MutableMatrix44.fromCopyFloat32ArrayColumnMajor(xrViewLeft == null ? void 0 : xrViewLeft.transform.matrix);
     const rm = MutableMatrix44.fromCopyFloat32ArrayColumnMajor(xrViewRight == null ? void 0 : xrViewRight.transform.matrix);
     const rotateMatLeft = lm;
     const rotateMatRight = rm;
-    const scale = this.ZK.x;
+    const scale = this.qL.x;
     const posLeft = xrViewLeft.transform.position;
     const posRight = xrViewRight.transform.position;
-    const translateLeftScaled = MutableVector3.add(this.OK, this.XK);
-    const translateRightScaled = MutableVector3.add(this.OK, this.XK);
+    const translateLeftScaled = MutableVector3.add(this.fL, this.oL);
+    const translateRightScaled = MutableVector3.add(this.fL, this.oL);
     const xrViewerPosLeft = Vector3.fromCopyArray([posLeft.x, posLeft.y, posLeft.z]);
     const xrViewerPosRight = Vector3.fromCopyArray([posRight.x, posRight.y, posRight.z]);
-    const translateLeft = MutableVector3.add(this.OK, this.XK).add(
+    const translateLeft = MutableVector3.add(this.fL, this.oL).add(
       xrViewerPosLeft
     );
-    const translateRight = MutableVector3.add(this.OK, this.XK).add(
+    const translateRight = MutableVector3.add(this.fL, this.oL).add(
       xrViewerPosRight
     );
     const viewerTranslateScaledX = (translateLeftScaled.x + translateRightScaled.x) / 2;
     const viewerTranslateScaledZ = (translateLeftScaled.z + translateRightScaled.z) / 2;
     const viewerTranslateX = (translateLeft.x + translateRight.x) / 2;
     const viewerTranslateZ = (translateLeft.z + translateRight.z) / 2;
-    const viewerTransform = this.gL.getTransform();
+    const viewerTransform = this.zL.getTransform();
     viewerTransform.localPosition = Vector3.fromCopyArray([viewerTranslateScaledX, 0, viewerTranslateScaledZ]);
     viewerTransform.localScale = Vector3.fromCopyArray([scale, scale, scale]);
-    viewerTransform.localEulerAngles = Vector3.fromCopyArray([0, this.YK.x, 0]);
+    viewerTransform.localEulerAngles = Vector3.fromCopyArray([0, this.pL.x, 0]);
     rotateMatLeft.translateY = translateLeft.y;
     rotateMatLeft.translateX = translateLeft.x - viewerTranslateX;
     rotateMatLeft.translateZ = translateLeft.z - viewerTranslateZ;
@@ -630,8 +630,8 @@ var WebXRSystem = class _WebXRSystem {
     rotateMatRight.translateY += xrViewerPosRight.y;
     rotateMatRight.translateX += xrViewerPosRight.x;
     rotateMatRight.translateZ += xrViewerPosRight.z;
-    this.dL.getTransform().localMatrix = rotateMatLeft;
-    this.eL.getTransform().localMatrix = rotateMatRight;
+    this.wL.getTransform().localMatrix = rotateMatLeft;
+    this.xL.getTransform().localMatrix = rotateMatRight;
   }
   /**
    * Sets up the WebGL layer for XR rendering.
@@ -641,35 +641,35 @@ var WebXRSystem = class _WebXRSystem {
    * @param xrSession - The XRSession to configure.
    * @param callbackOnXrSessionStart - Callback to execute when setup is complete.
    */
-  async _K(xrSession, callbackOnXrSessionStart) {
+  async rL(xrSession, callbackOnXrSessionStart) {
     var _a;
-    const gl = (_a = this.ED) == null ? void 0 : _a.getRawContextAsWebGL2();
+    const gl = (_a = this.XD) == null ? void 0 : _a.getRawContextAsWebGL2();
     if (gl != null) {
       await gl.makeXRCompatible();
       if (typeof window === "undefined") {
         throw new Error("This method works in Browser environment");
       }
-      this.nL = new window.XRWebGLLayer(xrSession, gl);
-      const webglLayer = this.nL;
+      this.GL = new window.XRWebGLLayer(xrSession, gl);
+      const webglLayer = this.GL;
       xrSession.updateRenderState({
         baseLayer: webglLayer,
         depthNear: 0.01,
         depthFar: 1e3
       });
       const webglResourceRepository = this.c.webglResourceRepository;
-      this.bL = webglLayer.framebufferWidth;
-      this.cL = webglLayer.framebufferHeight;
-      Logger.default.info(this.bL.toString());
-      Logger.default.info(this.cL.toString());
+      this.uL = webglLayer.framebufferWidth;
+      this.vL = webglLayer.framebufferHeight;
+      Logger.default.info(this.uL.toString());
+      Logger.default.info(this.vL.toString());
       this.c.materialRepository._makeShaderInvalidateToAllMaterials();
-      webglResourceRepository.resizeCanvas(this.bL, this.cL);
-      this.rL(true);
+      webglResourceRepository.resizeCanvas(this.uL, this.vL);
+      this.KL(true);
       callbackOnXrSessionStart();
     } else {
       Logger.default.error("WebGL context is not ready for WebXR.");
     }
   }
-  async uL(xrSession, projectionLayer, callbackOnXrSessionStart) {
+  async NL(xrSession, projectionLayer, callbackOnXrSessionStart) {
     var _a, _b;
     xrSession.updateRenderState({ layers: [projectionLayer] });
     const webgpuResourceRepository = this.c.webGpuResourceRepository;
@@ -688,8 +688,8 @@ var WebXRSystem = class _WebXRSystem {
       resolvedHeight = canvas.height;
     }
     if (resolvedWidth > 0 && resolvedHeight > 0) {
-      this.bL = resolvedWidth;
-      this.cL = resolvedHeight;
+      this.uL = resolvedWidth;
+      this.vL = resolvedHeight;
       webgpuResourceRepository.resizeCanvas(resolvedWidth, resolvedHeight);
     } else {
       Logger.default.warn(
@@ -697,7 +697,7 @@ var WebXRSystem = class _WebXRSystem {
       );
     }
     this.c.materialRepository._makeShaderInvalidateToAllMaterials();
-    this.rL(true);
+    this.KL(true);
     callbackOnXrSessionStart();
   }
   /**
@@ -707,28 +707,28 @@ var WebXRSystem = class _WebXRSystem {
    * @private
    * @param xrFrame - The current XRFrame containing pose data.
    */
-  $K(xrFrame) {
+  sL(xrFrame) {
     var _a, _b, _c, _d;
-    this.fL = xrFrame.getViewerPose(this.jL);
-    this.aL(this.fL);
+    this.yL = xrFrame.getViewerPose(this.CL);
+    this.tL(this.yL);
     const isWebGPU = this.c.engineState.currentProcessApproach === ProcessApproach.WebGPU;
     if (isWebGPU) {
-      const view = this.fL.views[0];
-      const subImage = this.pL.getViewSubImage(this.qL, view);
+      const view = this.yL.views[0];
+      const subImage = this.IL.getViewSubImage(this.JL, view);
       const vp = subImage.viewport;
       const resolvedWidth = (_b = (_a = subImage.textureWidth) != null ? _a : vp == null ? void 0 : vp.width) != null ? _b : 0;
       const resolvedHeight = (_d = (_c = subImage.textureHeight) != null ? _c : vp == null ? void 0 : vp.height) != null ? _d : 0;
       if (resolvedWidth > 0 && resolvedHeight > 0) {
-        this.bL = resolvedWidth;
-        this.cL = resolvedHeight;
+        this.uL = resolvedWidth;
+        this.vL = resolvedHeight;
         const webgpuResourceRepository = this.c.webGpuResourceRepository;
-        webgpuResourceRepository.resizeCanvas(this.bL, this.cL);
+        webgpuResourceRepository.resizeCanvas(this.uL, this.vL);
       } else {
         Logger.default.warn("XRWebGPU subImage returned zero-sized extent. Skipping canvas resize for this frame.");
       }
-      this.c.engineState.xrPoseWebGPU = this.fL;
-      this.c.engineState.xrGpuBinding = this.pL;
-      this.c.engineState.xrProjectionLayerWebGPU = this.qL;
+      this.c.engineState.xrPoseWebGPU = this.yL;
+      this.c.engineState.xrGpuBinding = this.IL;
+      this.c.engineState.xrProjectionLayerWebGPU = this.JL;
     }
   }
   /**
@@ -738,17 +738,17 @@ var WebXRSystem = class _WebXRSystem {
    * @private
    * @param xrFrame - The current XRFrame containing input source pose data.
    */
-  vL(xrFrame) {
-    this.mL.forEach((input, i) => {
+  OL(xrFrame) {
+    this.FL.forEach((input, i) => {
       if (Is.exist(input.gripSpace)) {
-        const xrPose = xrFrame.getPose(input.gripSpace, this.jL);
+        const xrPose = xrFrame.getPose(input.gripSpace, this.CL);
         if (Is.exist(xrPose)) {
-          const hand = this.lL[i];
+          const hand = this.EL[i];
           if (Is.exist(hand)) {
             const handWorldMatrix = MutableMatrix44.fromCopyFloat32ArrayColumnMajor(xrPose.transform.matrix);
             const rotateMat = MutableMatrix44.fromCopyMatrix44(handWorldMatrix);
-            rotateMat.translateY += this.OK.y;
-            rotateMat.translateY += this.XK.y;
+            rotateMat.translateY += this.fL.y;
+            rotateMat.translateY += this.oL.y;
             hand.getTransform().localMatrix = rotateMat;
             const motionController = getMotionController(input);
             if (Is.exist(motionController)) {

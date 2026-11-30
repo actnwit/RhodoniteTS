@@ -40,37 +40,37 @@ var MToon1MaterialContent = class _MToon1MaterialContent extends AbstractMateria
       mToon1SingleShaderFragmentWebGpu,
       definitions
     );
-    this.er = new Sampler(engine, {
+    this.xr = new Sampler(engine, {
       minFilter: TextureParameter.Linear,
       magFilter: TextureParameter.Linear,
       wrapS: TextureParameter.ClampToEdge,
       wrapT: TextureParameter.ClampToEdge,
       wrapR: TextureParameter.ClampToEdge
     });
-    this.dr = new Sampler(engine, {
+    this.wr = new Sampler(engine, {
       minFilter: TextureParameter.LinearMipmapLinear,
       magFilter: TextureParameter.Linear,
       wrapS: TextureParameter.ClampToEdge,
       wrapT: TextureParameter.ClampToEdge,
       wrapR: TextureParameter.ClampToEdge
     });
-    if (!this.er.created) {
-      this.er.create();
+    if (!this.xr.created) {
+      this.xr.create();
     }
-    if (!this.dr.created) {
-      this.dr.create();
+    if (!this.wr.created) {
+      this.wr.create();
     }
     if (isLighting) {
-      this.pr += "#define RN_IS_LIGHTING\n";
+      this.Ir += "#define RN_IS_LIGHTING\n";
     }
     if (isSkinning) {
-      this.pr += "#define RN_IS_SKINNING\n";
+      this.Ir += "#define RN_IS_SKINNING\n";
     }
     if (isMorphing) {
-      this.pr += "#define RN_IS_MORPHING\n";
+      this.Ir += "#define RN_IS_MORPHING\n";
     }
     if (isOutline) {
-      this.pr += "#define RN_MTOON_IS_OUTLINE\n";
+      this.Ir += "#define RN_MTOON_IS_OUTLINE\n";
     }
     this.setShaderSemanticsInfoArray(shaderSemanticsInfoArray);
   }
@@ -95,7 +95,7 @@ var MToon1MaterialContent = class _MToon1MaterialContent extends AbstractMateria
       }
     }
     if (materialJson.alphaMode === "MASK") {
-      this.pr += "#define RN_ALPHATEST_ON\n";
+      this.Ir += "#define RN_ALPHATEST_ON\n";
     }
   }
   /**
@@ -116,15 +116,15 @@ var MToon1MaterialContent = class _MToon1MaterialContent extends AbstractMateria
       specularHdriType,
       diffuseContribution,
       specularContribution
-    } = _MToon1MaterialContent.hr(args);
-    const tmp_vector4 = AbstractMaterialContent.jr;
+    } = _MToon1MaterialContent.Ar(args);
+    const tmp_vector4 = AbstractMaterialContent.Cr;
     tmp_vector4.x = mipmapLevelNumber;
     tmp_vector4.y = diffuseContribution;
     tmp_vector4.z = specularContribution;
     tmp_vector4.w = meshRenderComponent.rotationOfCubeMap;
     material.setParameter("iblParameter", tmp_vector4);
     material.setParameter("iblMipLevelSkip", iblMipLevelSkip);
-    const tmp_vector2 = AbstractMaterialContent.kr;
+    const tmp_vector2 = AbstractMaterialContent.Dr;
     tmp_vector2.x = diffuseHdriType;
     tmp_vector2.y = specularHdriType;
     material.setParameter("hdriFormat", tmp_vector2);
@@ -167,7 +167,7 @@ var MToon1MaterialContent = class _MToon1MaterialContent extends AbstractMateria
         webglResourceRepository.setUniform1iForTexture(shaderProgram, ShaderSemantics.DiffuseEnvTexture.str, [
           diffuseEnvSlot,
           args.diffuseCube,
-          this.er
+          this.xr
         ]);
       } else {
         webglResourceRepository.setUniform1iForTexture(shaderProgram, ShaderSemantics.DiffuseEnvTexture.str, [
@@ -204,15 +204,15 @@ var MToon1MaterialContent = class _MToon1MaterialContent extends AbstractMateria
       specularHdriType,
       diffuseContribution,
       specularContribution
-    } = _MToon1MaterialContent.hr(args);
-    const tmp_vector4 = AbstractMaterialContent.jr;
+    } = _MToon1MaterialContent.Ar(args);
+    const tmp_vector4 = AbstractMaterialContent.Cr;
     tmp_vector4.x = mipmapLevelNumber;
     tmp_vector4.y = diffuseContribution;
     tmp_vector4.z = specularContribution;
     tmp_vector4.w = meshRenderComponent.rotationOfCubeMap;
     material.setParameter("iblParameter", tmp_vector4);
     material.setParameter("iblMipLevelSkip", iblMipLevelSkip);
-    const tmp_vector2 = AbstractMaterialContent.kr;
+    const tmp_vector2 = AbstractMaterialContent.Dr;
     tmp_vector2.x = diffuseHdriType;
     tmp_vector2.y = specularHdriType;
     material.setParameter("hdriFormat", tmp_vector2);
@@ -230,7 +230,7 @@ var MToon1MaterialContent = class _MToon1MaterialContent extends AbstractMateria
    * @returns returns.diffuseHdriType - HDRI format index for diffuse cube map
    * @returns returns.specularHdriType - HDRI format index for specular cube map
    */
-  static hr(args) {
+  static Ar(args) {
     let mipmapLevelNumber = 1;
     let iblMipLevelSkip = 0;
     if (args.specularCube) {

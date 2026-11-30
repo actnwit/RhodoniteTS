@@ -18,13 +18,13 @@ var PbrOcclusionPropsShaderNode = class extends AbstractShaderNode {
       codeGLSL: PbrOcclusionPropsShaderityObjectGLSL.code,
       codeWGSL: PbrOcclusionPropsShaderityObjectWGSL.code
     });
-    this.Jr.push(
+    this.as.push(
       new Socket("occlusionTexture", CompositionType.Vec4, ComponentType.Float, Vector4.fromCopy4(1, 1, 1, 1))
     );
-    this.Jr.push(
+    this.as.push(
       new Socket("occlusionStrength", CompositionType.Scalar, ComponentType.Float, Scalar.fromCopyNumber(1))
     );
-    this.Mr.push(new Socket("outOcclusionProps", CompositionType.OcclusionProps, ComponentType.Unknown));
+    this.ds.push(new Socket("outOcclusionProps", CompositionType.OcclusionProps, ComponentType.Unknown));
   }
   /**
    * Gets the output socket that contains the result of the PBR shading operation.
@@ -32,7 +32,7 @@ var PbrOcclusionPropsShaderNode = class extends AbstractShaderNode {
    * @returns The output socket containing the PBR shading result
    */
   getSocketOutput() {
-    return this.Mr[0];
+    return this.ds[0];
   }
 };
 export {

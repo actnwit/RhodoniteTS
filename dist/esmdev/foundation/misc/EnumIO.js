@@ -5,25 +5,25 @@ var _EnumClass = class _EnumClass {
     str,
     noCheckStrUnique
   }) {
-    if (_EnumClass.Ju.get(this.constructor) == null) {
-      _EnumClass.Ju.set(this.constructor, []);
+    if (_EnumClass.av.get(this.constructor) == null) {
+      _EnumClass.av.set(this.constructor, []);
     }
-    if (_EnumClass.Ku.get(this.constructor) == null) {
-      _EnumClass.Ku.set(this.constructor, []);
+    if (_EnumClass.bv.get(this.constructor) == null) {
+      _EnumClass.bv.set(this.constructor, []);
     }
-    if (_EnumClass.Ju.get(this.constructor).indexOf(index) !== -1) {
+    if (_EnumClass.av.get(this.constructor).indexOf(index) !== -1) {
       throw new Error("Dont use duplicate index.");
     }
     if (noCheckStrUnique !== true) {
-      if (_EnumClass.Ku.get(this.constructor).indexOf(str) !== -1) {
+      if (_EnumClass.bv.get(this.constructor).indexOf(str) !== -1) {
         throw new Error("Dont use duplicate str.");
       }
     }
     this.index = index;
     this.str = str;
     this.symbol = Symbol(str);
-    _EnumClass.Ju.get(this.constructor).push(index);
-    _EnumClass.Ku.get(this.constructor).push(str);
+    _EnumClass.av.get(this.constructor).push(index);
+    _EnumClass.bv.get(this.constructor).push(str);
   }
   toString() {
     return this.str;
@@ -32,8 +32,8 @@ var _EnumClass = class _EnumClass {
     return this.index;
   }
 };
-_EnumClass.Ju = /* @__PURE__ */ new Map();
-_EnumClass.Ku = /* @__PURE__ */ new Map();
+_EnumClass.av = /* @__PURE__ */ new Map();
+_EnumClass.bv = /* @__PURE__ */ new Map();
 var EnumClass = _EnumClass;
 function _from({ typeList, index }) {
   const match = typeList.find((type) => type.index === index);

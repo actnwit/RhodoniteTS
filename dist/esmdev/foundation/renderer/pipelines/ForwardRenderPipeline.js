@@ -43,40 +43,40 @@ var ForwardRenderPipeline = class extends RnObject {
   constructor(engine) {
     super();
     this.mm = 0;
-    this.ky = 0;
-    this.aA = false;
-    this.iz = false;
-    this.ez = false;
-    this.Rz = false;
-    this.bA = 1024;
+    this.Dy = 0;
+    this.tA = false;
+    this.Bz = false;
+    this.xz = false;
+    this.iA = false;
+    this.uA = 1024;
     /** main expressions */
     this.oi = [];
-    this.Ez = new Expression();
-    this.uz = [];
-    this.Uz = 0;
-    this.Vz = 1;
-    this.Wz = 1;
-    this.Xz = /* @__PURE__ */ new Map();
+    this.Xz = new Expression();
+    this.Nz = [];
+    this.lA = 0;
+    this.mA = 1;
+    this.nA = 1;
+    this.oA = /* @__PURE__ */ new Map();
     /** Per-component raymarching materials and their buffer-less full-screen passes. */
-    this.fz = /* @__PURE__ */ new Map();
-    this.vz = /* @__PURE__ */ new Map();
-    /** SID of the first per-component pass (it applies the per-frame shared material setup). */
-    this.Yz = -1;
-    /** Cached world AABBs of the SDFs, used for ray interval clipping and scissors. */
-    this.Lz = /* @__PURE__ */ new Map();
-    this.eA = ToneMappingType.GT_ToneMap;
-    this._z = [];
-    this.fA = [];
-    /** Point light paraboloid shadow materials, one front/back pair per shadow slot. */
     this.yz = /* @__PURE__ */ new Map();
+    this.Oz = /* @__PURE__ */ new Map();
+    /** SID of the first per-component pass (it applies the per-frame shared material setup). */
+    this.pA = -1;
+    /** Cached world AABBs of the SDFs, used for ray interval clipping and scissors. */
+    this.cA = /* @__PURE__ */ new Map();
+    this.xA = ToneMappingType.GT_ToneMap;
+    this.rA = [];
+    this.yA = [];
+    /** Point light paraboloid shadow materials, one front/back pair per shadow slot. */
+    this.Rz = /* @__PURE__ */ new Map();
     /** Whether the SDF shadow casters are split per component (mirrors the visible materials). */
-    this.zz = false;
+    this.Sz = false;
     /** Per-component regular (spot / directional) SDF shadow caster materials. */
-    this.pz = /* @__PURE__ */ new Map();
+    this.Iz = /* @__PURE__ */ new Map();
     /** Per shadow slot, per component paraboloid front/back SDF shadow caster materials. */
-    this.Az = /* @__PURE__ */ new Map();
+    this.Tz = /* @__PURE__ */ new Map();
     this.c = engine;
-    this.Zz = new Bloom(engine);
+    this.qA = new Bloom(engine);
   }
   /**
    * Destroys all allocated 3D API resources including frame buffers and textures.
@@ -87,47 +87,47 @@ var ForwardRenderPipeline = class extends RnObject {
    *
    * @internal
    */
-  oA() {
-    if (this.gz != null) {
-      this.gz.destroy3DAPIResources();
-      this.gz = void 0;
+  HA() {
+    if (this.zz != null) {
+      this.zz.destroy3DAPIResources();
+      this.zz = void 0;
     }
-    if (this.oz != null) {
-      this.oz.destroy3DAPIResources();
-      this.oz = void 0;
+    if (this.Hz != null) {
+      this.Hz.destroy3DAPIResources();
+      this.Hz = void 0;
     }
-    if (this.lz != null) {
-      this.lz.destroy3DAPIResources();
-      this.lz = void 0;
+    if (this.Ez != null) {
+      this.Ez.destroy3DAPIResources();
+      this.Ez = void 0;
     }
-    if (this.kz != null) {
-      this.kz.destroy3DAPIResources();
-      this.kz = void 0;
+    if (this.Dz != null) {
+      this.Dz.destroy3DAPIResources();
+      this.Dz = void 0;
     }
-    if (this.hz != null) {
-      this.hz.destroy3DAPIResources();
-      this.hz = void 0;
+    if (this.Az != null) {
+      this.Az.destroy3DAPIResources();
+      this.Az = void 0;
     }
-    this.Zz.destroy3DAPIResources();
-    if (this.dz != null) {
-      this.dz.destroy3DAPIResources();
-      this.dz = void 0;
+    this.qA.destroy3DAPIResources();
+    if (this.wz != null) {
+      this.wz.destroy3DAPIResources();
+      this.wz = void 0;
     }
-    this.jz = void 0;
-    this.Fz = void 0;
-    this.Gz = void 0;
-    this.Hz = void 0;
     this.Cz = void 0;
-    this.tz = void 0;
-    this.xz = void 0;
-    this.nz = void 0;
-    this.yz.clear();
-    this.zz = false;
-    this.pz.clear();
-    this.Az.clear();
-    this.vz.clear();
-    this.Lz.clear();
-    this.Xz.clear();
+    this.Yz = void 0;
+    this.Zz = void 0;
+    this._z = void 0;
+    this.Vz = void 0;
+    this.Mz = void 0;
+    this.Qz = void 0;
+    this.Gz = void 0;
+    this.Rz.clear();
+    this.Sz = false;
+    this.Iz.clear();
+    this.Tz.clear();
+    this.Oz.clear();
+    this.cA.clear();
+    this.oA.clear();
   }
   /**
    * Initializes the rendering pipeline with the specified configuration.
@@ -167,21 +167,21 @@ var ForwardRenderPipeline = class extends RnObject {
    */
   async setup(canvasWidth, canvasHeight, { isShadow = false, isBloom = false, shadowMapSize = 1024, isSimple = false, isTemporalAA = false } = {}) {
     this.mm = canvasWidth;
-    this.ky = canvasHeight;
-    this.iz = isBloom;
-    this.aA = isShadow;
-    this.ez = isSimple;
-    this.Rz = isTemporalAA;
-    this.bA = shadowMapSize;
-    if (this.jz != null) {
+    this.Dy = canvasHeight;
+    this.Bz = isBloom;
+    this.tA = isShadow;
+    this.xz = isSimple;
+    this.iA = isTemporalAA;
+    this.uA = shadowMapSize;
+    if (this.Cz != null) {
       return new Err({
         message: "Already setup",
         error: void 0
       });
     }
     const frame = new Frame();
-    this.jz = frame;
-    if (!this.ez) {
+    this.Cz = frame;
+    if (!this.xz) {
       const samplerForBackBuffer = new Sampler(this.c, {
         wrapS: TextureParameter.Repeat,
         wrapT: TextureParameter.Repeat,
@@ -189,51 +189,51 @@ var ForwardRenderPipeline = class extends RnObject {
         magFilter: TextureParameter.Linear
       });
       samplerForBackBuffer.create();
-      this.Kz = samplerForBackBuffer;
-      this.pA(canvasWidth, canvasHeight);
+      this.bA = samplerForBackBuffer;
+      this.IA(canvasWidth, canvasHeight);
       if (isShadow) {
-        this.mz = new ShadowSystem(this.c, shadowMapSize);
+        this.Fz = new ShadowSystem(this.c, shadowMapSize);
       }
-      if (this.hz != null && !MiscUtil.isMobile()) {
-        this.Fz = this.qA(this.hz);
+      if (this.Az != null && !MiscUtil.isMobile()) {
+        this.Yz = this.JA(this.Az);
       }
-      if (this.gz != null) {
-        this.Tz = this.rA(
-          this.gz
+      if (this.zz != null) {
+        this.kA = this.KA(
+          this.zz
         );
-        this.Gz = this.sA(this.gz);
+        this.Zz = this.LA(this.zz);
       }
-      const mainFrameBufferResolve = this.tA();
+      const mainFrameBufferResolve = this.MA();
       let toneMappingTargetRenderTargetTexture = mainFrameBufferResolve.getColorAttachedRenderTargetTexture(0);
-      if (this.gA()) {
-        this.dz = new TemporalAASystem(
+      if (this.zA()) {
+        this.wz = new TemporalAASystem(
           this.c,
           canvasWidth,
           canvasHeight,
           mainFrameBufferResolve.getColorAttachedRenderTargetTexture(0)
         );
-        toneMappingTargetRenderTargetTexture = this.dz.outputTexture;
+        toneMappingTargetRenderTargetTexture = this.wz.outputTexture;
       }
       if (isBloom) {
         const textureToBloom = toneMappingTargetRenderTargetTexture;
-        const { bloomExpression, bloomedRenderTarget } = this.Zz.createBloomExpression({
+        const { bloomExpression, bloomedRenderTarget } = this.qA.createBloomExpression({
           textureToBloom,
           parameters: {}
         });
-        this.Hz = bloomExpression;
+        this._z = bloomExpression;
         toneMappingTargetRenderTargetTexture = bloomedRenderTarget;
       }
-      const toneMappingExpression = this.uA(toneMappingTargetRenderTargetTexture);
-      this.Cz = toneMappingExpression;
+      const toneMappingExpression = this.NA(toneMappingTargetRenderTargetTexture);
+      this.Vz = toneMappingExpression;
     }
-    this.Sz = this.vA();
+    this.jA = this.OA();
     if (this.oi.length > 0) {
       this.setExpressions(this.oi);
     }
-    const [raymarchingExpression, raymarchingRenderPass] = this.wA();
-    this.tz = raymarchingExpression;
-    this.wz = raymarchingRenderPass;
-    this.qz();
+    const [raymarchingExpression, raymarchingRenderPass] = this.PA();
+    this.Mz = raymarchingExpression;
+    this.Pz = raymarchingRenderPass;
+    this.Jz();
     return new Ok();
   }
   /**
@@ -243,11 +243,11 @@ var ForwardRenderPipeline = class extends RnObject {
    *
    * @internal
    */
-  $z() {
-    if (this.gz != null) {
-      return this.Bz;
+  sA() {
+    if (this.zz != null) {
+      return this.Uz;
     }
-    return this.hz;
+    return this.Az;
   }
   /**
    * Gets the main frame buffer used for resolve operations.
@@ -256,11 +256,11 @@ var ForwardRenderPipeline = class extends RnObject {
    *
    * @internal
    */
-  tA() {
-    if (this.gz != null) {
-      return this.oz;
+  MA() {
+    if (this.zz != null) {
+      return this.Hz;
     }
-    return this.kz;
+    return this.Dz;
   }
   /**
    * Gets the main frame buffer used for rendering operations.
@@ -269,20 +269,20 @@ var ForwardRenderPipeline = class extends RnObject {
    *
    * @internal
    */
-  Dz() {
+  Wz() {
     var _a;
-    if (this.gz != null) {
-      return this.gz;
+    if (this.zz != null) {
+      return this.zz;
     }
-    return (_a = this.lz) != null ? _a : this.kz;
+    return (_a = this.Ez) != null ? _a : this.Dz;
   }
   /**
    * Whether temporal anti-aliasing is used: requested in setup, not in the simple mode, and not in WebXR mode
    * (the eye cameras are not jittered, and stereo rendering keeps MSAA).
    */
-  gA() {
+  zA() {
     var _a;
-    if (!this.Rz || this.ez) {
+    if (!this.iA || this.xz) {
       return false;
     }
     return !((_a = this.c._webXRSystemIfEnabled) == null ? void 0 : _a.isWebXRMode);
@@ -312,26 +312,26 @@ var ForwardRenderPipeline = class extends RnObject {
     isTransmission: true
   }) {
     const expressionsTranslucent = expressions.map((expression) => expression.clone());
-    this.xA(expressions, {
+    this.QA(expressions, {
       isTransmission: options.isTransmission
     });
     if (options.isTransmission) {
-      this.yA(expressionsTranslucent);
+      this.RA(expressionsTranslucent);
     }
-    if (this.mz != null) {
+    if (this.Fz != null) {
       const entities = this.oi.flatMap(
         (expression) => expression.renderPasses.flatMap((renderPass) => renderPass.entities)
       );
-      this._z = this.mz.getExpressions(
+      this.rA = this.Fz.getExpressions(
         entities,
-        this.hA(),
-        this.iA()
+        this.AA(),
+        this.BA()
       );
     }
-    this.qz();
+    this.Jz();
   }
   setGizmoExpression(expression) {
-    this.Ez = expression;
+    this.Xz = expression;
   }
   /**
    * Starts the main rendering loop with the provided draw function.
@@ -363,32 +363,32 @@ var ForwardRenderPipeline = class extends RnObject {
    * ```
    */
   startRenderLoop(func) {
-    if (this.jz == null) {
+    if (this.Cz == null) {
       return new Err({
         message: "not initialized.",
         error: void 0
       });
     }
-    this.dA = func;
-    this.qz();
+    this.wA = func;
+    this.Jz();
     this.c.startRenderLoop(() => {
-      const shadowSystem = this.mz;
+      const shadowSystem = this.Fz;
       if (shadowSystem != null) {
-        const entities = this.fA;
-        const additionalMaterials = this.hA();
+        const entities = this.yA;
+        const additionalMaterials = this.AA();
         if (shadowSystem.isLightChanged()) {
-          this._z = shadowSystem.getExpressions(
+          this.rA = shadowSystem.getExpressions(
             entities,
             additionalMaterials,
-            this.iA()
+            this.BA()
           );
-          this.qz();
+          this.Jz();
         }
         shadowSystem.setDepthBiasPV(entities, additionalMaterials);
       }
-      this.zA();
-      this.jA();
-      func(this.jz);
+      this.SA();
+      this.CA();
+      func(this.Cz);
     });
     return new Ok();
   }
@@ -406,14 +406,14 @@ var ForwardRenderPipeline = class extends RnObject {
    * ```
    */
   draw() {
-    this.jA();
-    this.dA(this.jz);
+    this.CA();
+    this.wA(this.Cz);
   }
   /**
    * Whether temporal anti-aliasing is enabled (requested in setup and supported by the current render targets).
    */
   get isTemporalAA() {
-    return this.dz != null;
+    return this.wz != null;
   }
   /**
    * Discards the accumulated history of temporal anti-aliasing, so that the next frame does not blend with the
@@ -421,20 +421,20 @@ var ForwardRenderPipeline = class extends RnObject {
    */
   resetTemporalAAHistory() {
     var _a;
-    (_a = this.dz) == null ? void 0 : _a.resetHistory();
+    (_a = this.wz) == null ? void 0 : _a.resetHistory();
   }
   /**
    * The weight of the current frame in the temporal anti-aliasing blend for pixels that move by a pixel per frame
    * or more (0-1, default 0.1). Larger values react faster to changes and smooth less.
    */
   set temporalAACurrentFrameWeight(weight) {
-    if (this.dz != null) {
-      this.dz.currentFrameWeight = weight;
+    if (this.wz != null) {
+      this.wz.currentFrameWeight = weight;
     }
   }
   get temporalAACurrentFrameWeight() {
     var _a, _b;
-    return (_b = (_a = this.dz) == null ? void 0 : _a.currentFrameWeight) != null ? _b : 0.1;
+    return (_b = (_a = this.wz) == null ? void 0 : _a.currentFrameWeight) != null ? _b : 0.1;
   }
   /**
    * The weight of the current frame in the temporal anti-aliasing blend for pixels that do not move (0-1, default
@@ -442,13 +442,13 @@ var ForwardRenderPipeline = class extends RnObject {
    * slower pixels interpolate between this weight and {@link ForwardRenderPipeline.temporalAACurrentFrameWeight}.
    */
   set temporalAAStaticFrameWeight(weight) {
-    if (this.dz != null) {
-      this.dz.staticFrameWeight = weight;
+    if (this.wz != null) {
+      this.wz.staticFrameWeight = weight;
     }
   }
   get temporalAAStaticFrameWeight() {
     var _a, _b;
-    return (_b = (_a = this.dz) == null ? void 0 : _a.staticFrameWeight) != null ? _b : 0.04;
+    return (_b = (_a = this.wz) == null ? void 0 : _a.staticFrameWeight) != null ? _b : 0.04;
   }
   /**
    * Sets the size of the variance clipping box of the temporal anti-aliasing history in standard deviations
@@ -458,19 +458,19 @@ var ForwardRenderPipeline = class extends RnObject {
    * @internal
    */
   _setTemporalAAVarianceClipGamma(gamma) {
-    if (this.dz != null) {
-      this.dz.varianceClipGamma = gamma;
+    if (this.wz != null) {
+      this.wz.varianceClipGamma = gamma;
     }
   }
   /**
    * Jitters the camera and keeps the previous frame state for temporal anti-aliasing. Runs before Engine.process.
    */
-  jA() {
-    if (this.dz == null) {
+  CA() {
+    if (this.wz == null) {
       return;
     }
     const renderPasses = this.oi.flatMap((expression) => expression.renderPasses);
-    this.dz.prepareFrame(_getTemporalAACamera(this.c, renderPasses));
+    this.wz.prepareFrame(_getTemporalAACamera(this.c, renderPasses));
   }
   /**
    * Requests a refresh of the shadow map expressions on the next frame.
@@ -489,7 +489,7 @@ var ForwardRenderPipeline = class extends RnObject {
    */
   setNeedsShadowMapRefresh() {
     var _a;
-    (_a = this.mz) == null ? void 0 : _a.setNeedsRefresh();
+    (_a = this.Fz) == null ? void 0 : _a.setNeedsRefresh();
   }
   /**
    * Resizes the rendering pipeline to match new canvas dimensions.
@@ -516,7 +516,7 @@ var ForwardRenderPipeline = class extends RnObject {
    * ```
    */
   resize(width, height) {
-    if (this.jz == null) {
+    if (this.Cz == null) {
       return new Err({
         message: "not initialized.",
         error: void 0
@@ -529,7 +529,7 @@ var ForwardRenderPipeline = class extends RnObject {
     }
     if (width <= 0 || height <= 0) {
       let fallbackWidth = this.mm;
-      let fallbackHeight = this.ky;
+      let fallbackHeight = this.Dy;
       if (fallbackWidth <= 0 || fallbackHeight <= 0) {
         const [currentWidth, currentHeight] = this.c.getCanvasSize();
         fallbackWidth = currentWidth;
@@ -547,13 +547,13 @@ var ForwardRenderPipeline = class extends RnObject {
     }
     const savedRaymarchingMaterial = this.getRaymarchingMaterial();
     this.c.resizeCanvas(width, height);
-    this.oA();
+    this.HA();
     this.setup(width, height, {
-      isShadow: this.aA,
-      isBloom: this.iz,
-      shadowMapSize: this.bA,
-      isSimple: this.ez,
-      isTemporalAA: this.Rz
+      isShadow: this.tA,
+      isBloom: this.Bz,
+      shadowMapSize: this.uA,
+      isSimple: this.xz,
+      isTemporalAA: this.iA
     });
     if (savedRaymarchingMaterial != null) {
       this.setRaymarchingMaterial(savedRaymarchingMaterial);
@@ -590,13 +590,13 @@ var ForwardRenderPipeline = class extends RnObject {
    * ```
    */
   setIBLTextures(diffuse, specular, sheen) {
-    this.Iz = diffuse;
-    this.Jz = specular;
-    this.sz = sheen;
-    this.kA();
-    this.lA();
-    this.rz();
-    this.qz();
+    this.$z = diffuse;
+    this.aA = specular;
+    this.Lz = sheen;
+    this.DA();
+    this.EA();
+    this.Kz();
+    this.Jz();
   }
   /**
    * Gets the initial expression used for buffer clearing and setup.
@@ -608,7 +608,7 @@ var ForwardRenderPipeline = class extends RnObject {
    * clearing of color and depth buffers before main rendering begins.
    */
   getInitialExpression() {
-    return this.Sz;
+    return this.jA;
   }
   /**
    * Gets the tone mapping expression used for HDR to LDR conversion.
@@ -621,7 +621,7 @@ var ForwardRenderPipeline = class extends RnObject {
    * output suitable for display devices.
    */
   getToneMappingExpression() {
-    return this.Cz;
+    return this.Vz;
   }
   /**
    * Sets the contribution factor for diffuse IBL lighting.
@@ -646,8 +646,8 @@ var ForwardRenderPipeline = class extends RnObject {
    * ```
    */
   setDiffuseIBLContribution(value) {
-    this.Vz = value;
-    this.rz();
+    this.mA = value;
+    this.Kz();
     for (const expression of this.oi) {
       for (const renderPass of expression.renderPasses) {
         for (const entity of renderPass.entities) {
@@ -658,7 +658,7 @@ var ForwardRenderPipeline = class extends RnObject {
         }
       }
     }
-    for (const expression of this.uz) {
+    for (const expression of this.Nz) {
       for (const renderPass of expression.renderPasses) {
         for (const entity of renderPass.entities) {
           const meshRendererComponent = entity.tryToGetMeshRenderer();
@@ -692,8 +692,8 @@ var ForwardRenderPipeline = class extends RnObject {
    * ```
    */
   setSpecularIBLContribution(value) {
-    this.Wz = value;
-    this.rz();
+    this.nA = value;
+    this.Kz();
     for (const expression of this.oi) {
       for (const renderPass of expression.renderPasses) {
         for (const entity of renderPass.entities) {
@@ -704,7 +704,7 @@ var ForwardRenderPipeline = class extends RnObject {
         }
       }
     }
-    for (const expression of this.uz) {
+    for (const expression of this.Nz) {
       for (const renderPass of expression.renderPasses) {
         for (const entity of renderPass.entities) {
           const meshRendererComponent = entity.tryToGetMeshRenderer();
@@ -742,8 +742,8 @@ var ForwardRenderPipeline = class extends RnObject {
    * ```
    */
   setIBLRotation(radian) {
-    this.Uz = radian;
-    this.rz();
+    this.lA = radian;
+    this.Kz();
     for (const expression of this.oi) {
       for (const renderPass of expression.renderPasses) {
         for (const entity of renderPass.entities) {
@@ -764,7 +764,7 @@ var ForwardRenderPipeline = class extends RnObject {
    *
    * @internal
    */
-  xA(expressions, options = {
+  QA(expressions, options = {
     isTransmission: true
   }) {
     for (const expression of expressions) {
@@ -778,23 +778,23 @@ var ForwardRenderPipeline = class extends RnObject {
           rp.setToRenderTranslucentPrimitives(true);
         }
         rp.toClearDepthBuffer = false;
-        if (!this.ez) {
-          const mainFrameBuffer = this.Dz();
+        if (!this.xz) {
+          const mainFrameBuffer = this.Wz();
           if (mainFrameBuffer != null) {
             rp.setFramebuffer(mainFrameBuffer);
-            if (this.lz != null) {
-              rp.setResolveFramebuffer(this.kz);
-              rp.setResolveFramebuffer2(this.hz);
-            } else if (this.gz == null) {
+            if (this.Ez != null) {
+              rp.setResolveFramebuffer(this.Dz);
+              rp.setResolveFramebuffer2(this.Az);
+            } else if (this.zz == null) {
               rp.setResolveFramebuffer(void 0);
-              rp.setResolveFramebuffer2(this.hz);
+              rp.setResolveFramebuffer2(this.Az);
             }
           }
         }
       }
     }
     this.oi = expressions;
-    this.kA();
+    this.DA();
   }
   /**
    * Internal method to configure expressions specifically for transparent object transmission.
@@ -807,7 +807,7 @@ var ForwardRenderPipeline = class extends RnObject {
    *
    * @internal
    */
-  yA(expressions) {
+  RA(expressions) {
     for (const expression of expressions) {
       expression.tryToSetUniqueName("modelTransparentForTransmission", true);
       for (const rp of expression.renderPasses) {
@@ -817,10 +817,10 @@ var ForwardRenderPipeline = class extends RnObject {
         rp.setToRenderBlendWithoutZWritePrimitives(false);
         rp.toClearDepthBuffer = false;
         rp.toClearColorBuffer = false;
-        if (!this.ez) {
-          rp.setFramebuffer(this.Dz());
-          if (this.lz != null) {
-            rp.setResolveFramebuffer(this.kz);
+        if (!this.xz) {
+          rp.setFramebuffer(this.Wz());
+          if (this.Ez != null) {
+            rp.setResolveFramebuffer(this.Dz);
           } else {
             rp.setResolveFramebuffer(void 0);
           }
@@ -833,8 +833,8 @@ var ForwardRenderPipeline = class extends RnObject {
                   const primitive = mesh.getPrimitiveAt(i);
                   primitive.material.setTextureParameter(
                     "backBufferTexture",
-                    this.$z().getColorAttachedRenderTargetTexture(0),
-                    this.Kz
+                    this.sA().getColorAttachedRenderTargetTexture(0),
+                    this.bA
                   );
                 }
               }
@@ -843,8 +843,8 @@ var ForwardRenderPipeline = class extends RnObject {
         }
       }
     }
-    this.uz = expressions;
-    this.lA();
+    this.Nz = expressions;
+    this.EA();
   }
   /**
    * Refreshes the back buffer texture on all transparent materials.
@@ -856,15 +856,15 @@ var ForwardRenderPipeline = class extends RnObject {
    */
   refreshBackBufferTextureOnTransparentMaterials() {
     var _a;
-    if (this.ez) {
+    if (this.xz) {
       return;
     }
-    const backBufferTexture = (_a = this.$z()) == null ? void 0 : _a.getColorAttachedRenderTargetTexture(0);
-    const sampler = this.Kz;
+    const backBufferTexture = (_a = this.sA()) == null ? void 0 : _a.getColorAttachedRenderTargetTexture(0);
+    const sampler = this.bA;
     if (backBufferTexture == null || sampler == null) {
       return;
     }
-    for (const expression of this.uz) {
+    for (const expression of this.Nz) {
       for (const rp of expression.renderPasses) {
         for (const entity of rp.entities) {
           const meshComponent = entity.tryToGetMesh();
@@ -888,7 +888,7 @@ var ForwardRenderPipeline = class extends RnObject {
    *
    * @internal
    */
-  vA() {
+  OA() {
     const expression = new Expression();
     expression.tryToSetUniqueName("Initial", true);
     const initialRenderPass = new RenderPass(this.c);
@@ -898,12 +898,12 @@ var ForwardRenderPipeline = class extends RnObject {
     initialRenderPass.isOutputForVr = true;
     initialRenderPass.tryToSetUniqueName("InitialRenderPass", true);
     expression.addRenderPasses([initialRenderPass]);
-    if (!this.ez) {
+    if (!this.xz) {
       const initialRenderPassForFrameBuffer = new RenderPass(this.c);
       initialRenderPassForFrameBuffer.clearColor = Vector4.fromCopyArray4([0, 0, 0, 0]);
       initialRenderPassForFrameBuffer.toClearColorBuffer = true;
       initialRenderPassForFrameBuffer.toClearDepthBuffer = true;
-      initialRenderPassForFrameBuffer.setFramebuffer(this.Dz());
+      initialRenderPassForFrameBuffer.setFramebuffer(this.Wz());
       initialRenderPassForFrameBuffer.tryToSetUniqueName("InitialRenderPassForFrameBuffer", true);
       expression.addRenderPasses([initialRenderPassForFrameBuffer]);
     }
@@ -922,7 +922,7 @@ var ForwardRenderPipeline = class extends RnObject {
    *
    * @internal
    */
-  pA(canvasWidth, canvasHeight) {
+  IA(canvasWidth, canvasHeight) {
     const webXRSystem = this.c._webXRSystemIfEnabled;
     const cgApiResourceRepository = this.c.cgApiResourceRepository;
     if (Is.exist(webXRSystem) && (webXRSystem == null ? void 0 : webXRSystem.isWebXRMode) && cgApiResourceRepository.isSupportMultiViewVRRendering(this.c)) {
@@ -931,16 +931,16 @@ var ForwardRenderPipeline = class extends RnObject {
         height: canvasHeight,
         arrayLength: 2,
         level: 0,
-        internalFormat: this.iz ? TextureFormat.R11F_G11F_B10F : TextureFormat.RGBA8,
-        format: this.iz ? PixelFormat.RGB : PixelFormat.RGBA,
-        type: this.iz ? ComponentType.Float : ComponentType.UnsignedByte
+        internalFormat: this.Bz ? TextureFormat.R11F_G11F_B10F : TextureFormat.RGBA8,
+        format: this.Bz ? PixelFormat.RGB : PixelFormat.RGBA,
+        type: this.Bz ? ComponentType.Float : ComponentType.UnsignedByte
       });
       framebufferMultiView.tryToSetUniqueName("FramebufferTargetOfToneMappingMultiView", true);
       const framebufferMultiViewBlit = RenderableHelper.createFrameBuffer(this.c, {
         width: canvasWidth,
         height: canvasHeight,
         textureNum: 1,
-        textureFormats: [this.iz ? TextureFormat.R11F_G11F_B10F : TextureFormat.RGBA8],
+        textureFormats: [this.Bz ? TextureFormat.R11F_G11F_B10F : TextureFormat.RGBA8],
         createDepthBuffer: false
       });
       framebufferMultiViewBlit.tryToSetUniqueName("FramebufferTargetOfToneMappingMultiViewBlit", true);
@@ -948,28 +948,28 @@ var ForwardRenderPipeline = class extends RnObject {
         width: canvasWidth,
         height: canvasHeight,
         textureNum: 1,
-        textureFormats: [this.iz ? TextureFormat.R11F_G11F_B10F : TextureFormat.RGBA8],
+        textureFormats: [this.Bz ? TextureFormat.R11F_G11F_B10F : TextureFormat.RGBA8],
         createDepthBuffer: false
       });
       framebufferMultiViewBlitBackBuffer.tryToSetUniqueName(
         "FramebufferTargetOfToneMappingMultiViewBlitBackBuffer",
         true
       );
-      this.gz = framebufferMultiView;
-      this.oz = framebufferMultiViewBlit;
-      this.Bz = framebufferMultiViewBlitBackBuffer;
-      this.lz = void 0;
-      this.kz = void 0;
-      this.hz = void 0;
+      this.zz = framebufferMultiView;
+      this.Hz = framebufferMultiViewBlit;
+      this.Uz = framebufferMultiViewBlitBackBuffer;
+      this.Ez = void 0;
+      this.Dz = void 0;
+      this.Az = void 0;
     } else {
       console.log(`canvasWidth: ${canvasWidth}, canvasHeight: ${canvasHeight}`);
       let framebufferMsaa;
-      if (!this.gA()) {
+      if (!this.zA()) {
         framebufferMsaa = RenderableHelper.createFrameBufferMSAA(this.c, {
           width: canvasWidth,
           height: canvasHeight,
           colorBufferNum: 1,
-          colorFormats: [this.iz ? TextureFormat.R11F_G11F_B10F : TextureFormat.RGBA8],
+          colorFormats: [this.Bz ? TextureFormat.R11F_G11F_B10F : TextureFormat.RGBA8],
           sampleCountMSAA: 4,
           depthBufferFormat: TextureFormat.Depth32F
         });
@@ -979,7 +979,7 @@ var ForwardRenderPipeline = class extends RnObject {
         width: canvasWidth,
         height: canvasHeight,
         textureNum: 1,
-        textureFormats: [this.iz ? TextureFormat.R11F_G11F_B10F : TextureFormat.RGBA8],
+        textureFormats: [this.Bz ? TextureFormat.R11F_G11F_B10F : TextureFormat.RGBA8],
         createDepthBuffer: true,
         depthTextureFormat: TextureFormat.Depth32F
       });
@@ -988,16 +988,16 @@ var ForwardRenderPipeline = class extends RnObject {
         width: canvasWidth,
         height: canvasHeight,
         textureNum: 1,
-        textureFormats: [this.iz ? TextureFormat.R11F_G11F_B10F : TextureFormat.RGBA8],
+        textureFormats: [this.Bz ? TextureFormat.R11F_G11F_B10F : TextureFormat.RGBA8],
         createDepthBuffer: false
       });
       framebufferResolveForReference.tryToSetUniqueName("FramebufferTargetOfToneMappingResolveForReference", true);
-      this.gz = void 0;
-      this.oz = void 0;
-      this.Bz = void 0;
-      this.lz = framebufferMsaa;
-      this.kz = framebufferResolve;
-      this.hz = framebufferResolveForReference;
+      this.zz = void 0;
+      this.Hz = void 0;
+      this.Uz = void 0;
+      this.Ez = framebufferMsaa;
+      this.Dz = framebufferResolve;
+      this.Az = framebufferResolveForReference;
     }
   }
   /**
@@ -1008,7 +1008,7 @@ var ForwardRenderPipeline = class extends RnObject {
    *
    * @internal
    */
-  qA(resolveFramebuffer2) {
+  JA(resolveFramebuffer2) {
     const expression = new Expression();
     expression.tryToSetUniqueName("GenerateMipmaps", true);
     const renderPass = new RenderPass(this.c);
@@ -1029,7 +1029,7 @@ var ForwardRenderPipeline = class extends RnObject {
    *
    * @internal
    */
-  rA(multiViewFrameBuffer) {
+  KA(multiViewFrameBuffer) {
     const expression = new Expression();
     expression.tryToSetUniqueName("MultiViewBlitBackBuffer", true);
     const renderPass = new RenderPass(this.c);
@@ -1037,8 +1037,8 @@ var ForwardRenderPipeline = class extends RnObject {
     renderPass.tryToSetUniqueName("MultiViewBlitBackBuffer", true);
     renderPass.toClearDepthBuffer = false;
     renderPass.setPostRenderFunction(() => {
-      if (this.Bz != null && !MiscUtil.isMobile()) {
-        const texture = this.Bz.colorAttachments[0];
+      if (this.Uz != null && !MiscUtil.isMobile()) {
+        const texture = this.Uz.colorAttachments[0];
         multiViewFrameBuffer.colorAttachments[0].blitToTexture2dFromTexture2dArrayFake(
           texture
         );
@@ -1055,7 +1055,7 @@ var ForwardRenderPipeline = class extends RnObject {
    *
    * @internal
    */
-  sA(multiViewFrameBuffer) {
+  LA(multiViewFrameBuffer) {
     const expression = new Expression();
     expression.tryToSetUniqueName("MultiViewBlit", true);
     const renderPass = new RenderPass(this.c);
@@ -1063,8 +1063,8 @@ var ForwardRenderPipeline = class extends RnObject {
     renderPass.tryToSetUniqueName("MultiViewBlit", true);
     renderPass.toClearDepthBuffer = false;
     renderPass.setPostRenderFunction(() => {
-      if (this.oz != null) {
-        const texture = this.oz.colorAttachments[0];
+      if (this.Hz != null) {
+        const texture = this.Hz.colorAttachments[0];
         multiViewFrameBuffer.colorAttachments[0].blitToTexture2dFromTexture2dArrayFake(
           texture
         );
@@ -1085,11 +1085,11 @@ var ForwardRenderPipeline = class extends RnObject {
    *
    * @internal
    */
-  uA(toneMappingTargetRenderTargetTexture) {
+  NA(toneMappingTargetRenderTargetTexture) {
     const expressionToneMappingEffect = new Expression();
     const materialToneMapping = createToneMappingMaterial(this.c);
-    this.cA = materialToneMapping;
-    this.setToneMappingType(this.eA);
+    this.vA = materialToneMapping;
+    this.setToneMappingType(this.xA);
     const renderPassToneMapping = RenderPassHelper.createScreenDrawRenderPassWithBaseColorTexture(
       this.c,
       materialToneMapping,
@@ -1125,7 +1125,7 @@ var ForwardRenderPipeline = class extends RnObject {
    *
    * @internal
    */
-  MA(shadowMapSize) {
+  dB(shadowMapSize) {
     return RenderableHelper.createFrameBuffer(this.c, {
       width: shadowMapSize,
       height: shadowMapSize,
@@ -1140,16 +1140,16 @@ var ForwardRenderPipeline = class extends RnObject {
    *
    * @internal
    */
-  kA() {
+  DA() {
     for (const expression of this.oi) {
       for (const renderPass of expression.renderPasses) {
         for (const entity of renderPass.entities) {
           const meshRendererComponent = entity.tryToGetMeshRenderer();
           if (Is.exist(meshRendererComponent)) {
             meshRendererComponent.setIBLCubeMap(
-              this.Iz,
-              this.Jz,
-              this.sz
+              this.$z,
+              this.aA,
+              this.Lz
             );
           }
         }
@@ -1161,16 +1161,16 @@ var ForwardRenderPipeline = class extends RnObject {
    *
    * @internal
    */
-  lA() {
-    for (const expression of this.uz) {
+  EA() {
+    for (const expression of this.Nz) {
       for (const renderPass of expression.renderPasses) {
         for (const entity of renderPass.entities) {
           const meshRendererComponent = entity.tryToGetMeshRenderer();
           if (Is.exist(meshRendererComponent)) {
             meshRendererComponent.setIBLCubeMap(
-              this.Iz,
-              this.Jz,
-              this.sz
+              this.$z,
+              this.aA,
+              this.Lz
             );
           }
         }
@@ -1207,11 +1207,11 @@ var ForwardRenderPipeline = class extends RnObject {
    * ```
    */
   setToneMappingType(type) {
-    const toneMappingMaterial = this.cA;
+    const toneMappingMaterial = this.vA;
     if (toneMappingMaterial == null) {
       return;
     }
-    this.eA = type;
+    this.xA = type;
     toneMappingMaterial.removeShaderDefine("RN_USE_KHRONOS_PBR_NEUTRAL");
     toneMappingMaterial.removeShaderDefine("RN_USE_REINHARD");
     toneMappingMaterial.removeShaderDefine("RN_USE_GT_TONEMAP");
@@ -1232,14 +1232,14 @@ var ForwardRenderPipeline = class extends RnObject {
       toneMappingMaterial.addShaderDefine("RN_USE_ACES_HILL_EXPOSURE_BOOST");
     }
   }
-  wA() {
+  PA() {
     const expression = new Expression();
     expression.tryToSetUniqueName("Raymarching", true);
     const renderPass = new RenderPass(this.c);
     renderPass.toClearDepthBuffer = false;
     renderPass.isDepthTest = true;
-    this.mA(renderPass);
-    renderPass.setPreRenderFunction(() => this.AA(renderPass));
+    this.FA(renderPass);
+    renderPass.setPreRenderFunction(() => this.TA(renderPass));
     expression.addRenderPasses([renderPass]);
     renderPass.tryToSetUniqueName("Raymarching", true);
     return [expression, renderPass];
@@ -1248,16 +1248,16 @@ var ForwardRenderPipeline = class extends RnObject {
    * Points a buffer-less raymarching pass at the pipeline's render targets, including
    * the MSAA resolve targets the transmission pass and mipmap generation read.
    */
-  mA(renderPass) {
+  FA(renderPass) {
     var _a;
-    const mainFrameBuffer = this.Dz();
+    const mainFrameBuffer = this.Wz();
     renderPass.setFramebuffer(mainFrameBuffer);
-    if (mainFrameBuffer != null && this.lz != null) {
-      renderPass.setResolveFramebuffer(this.kz);
-      renderPass.setResolveFramebuffer2((_a = this.hz) != null ? _a : void 0);
+    if (mainFrameBuffer != null && this.Ez != null) {
+      renderPass.setResolveFramebuffer(this.Dz);
+      renderPass.setResolveFramebuffer2((_a = this.Az) != null ? _a : void 0);
     } else {
       renderPass.setResolveFramebuffer(void 0);
-      renderPass.setResolveFramebuffer2(mainFrameBuffer != null ? this.hz : void 0);
+      renderPass.setResolveFramebuffer2(mainFrameBuffer != null ? this.Az : void 0);
     }
   }
   /**
@@ -1269,9 +1269,9 @@ var ForwardRenderPipeline = class extends RnObject {
    *
    * @param renderPass - The legacy raymarching pass
    */
-  AA(renderPass) {
-    this.rz();
-    this.Mz();
+  TA(renderPass) {
+    this.Kz();
+    this.dA();
     const material = renderPass.material;
     if (material == null) {
       return;
@@ -1295,7 +1295,7 @@ var ForwardRenderPipeline = class extends RnObject {
           Scalar.fromCopyNumber(raymarchingComponent.componentSID)
         );
       }
-      const aabb = this.Nz(raymarchingComponent);
+      const aabb = this.eA(raymarchingComponent);
       if (aabb == null) {
         unionable = false;
         continue;
@@ -1338,13 +1338,13 @@ var ForwardRenderPipeline = class extends RnObject {
    */
   setRaymarchingComponentMaterial(component, material) {
     var _a;
-    this.fz.set(component.componentSID, material);
-    this.rz();
-    this.Mz();
-    (_a = this.mz) == null ? void 0 : _a.applyShadowParametersToMaterials([material]);
+    this.yz.set(component.componentSID, material);
+    this.Kz();
+    this.dA();
+    (_a = this.Fz) == null ? void 0 : _a.applyShadowParametersToMaterials([material]);
     this.refreshRaymarchingShadowMaterial();
-    if (this.jz != null) {
-      this.qz();
+    if (this.Cz != null) {
+      this.Jz();
     }
   }
   /**
@@ -1352,17 +1352,17 @@ var ForwardRenderPipeline = class extends RnObject {
    * @param component - The component whose material is requested
    */
   getRaymarchingComponentMaterial(component) {
-    return this.fz.get(component.componentSID);
+    return this.yz.get(component.componentSID);
   }
   /**
    * Removes the raymarching material of a component so it stops rendering.
    * @param component - The component whose material is removed
    */
   removeRaymarchingComponentMaterial(component) {
-    if (this.fz.delete(component.componentSID)) {
+    if (this.yz.delete(component.componentSID)) {
       this.refreshRaymarchingShadowMaterial();
-      if (this.jz != null) {
-        this.qz();
+      if (this.Cz != null) {
+        this.Jz();
       }
     }
   }
@@ -1375,13 +1375,13 @@ var ForwardRenderPipeline = class extends RnObject {
    */
   setRaymarchingMaterial(material) {
     var _a, _b;
-    (_a = this.wz) == null ? void 0 : _a.setBufferLessFullScreenRendering(material);
-    this.rz();
-    this.Mz();
-    (_b = this.mz) == null ? void 0 : _b.applyShadowParametersToMaterials([material]);
+    (_a = this.Pz) == null ? void 0 : _a.setBufferLessFullScreenRendering(material);
+    this.Kz();
+    this.dA();
+    (_b = this.Fz) == null ? void 0 : _b.applyShadowParametersToMaterials([material]);
     this.refreshRaymarchingShadowMaterial();
-    if (this.jz != null) {
-      this.qz();
+    if (this.Cz != null) {
+      this.Jz();
     }
   }
   /**
@@ -1389,43 +1389,43 @@ var ForwardRenderPipeline = class extends RnObject {
    * raymarching material, in component SID order. Components without a material are
    * skipped, and stale passes are dropped.
    */
-  BA() {
+  UA() {
     const passes = [];
     const existingComponentSids = /* @__PURE__ */ new Set();
-    this.Yz = -1;
-    if (this.fz.size > 0) {
-      for (const component of this.Oz()) {
+    this.pA = -1;
+    if (this.yz.size > 0) {
+      for (const component of this.fA()) {
         const componentSID = component.componentSID;
-        const material = this.fz.get(componentSID);
+        const material = this.yz.get(componentSID);
         if (material == null) {
           continue;
         }
         existingComponentSids.add(componentSID);
-        let renderPass = this.vz.get(componentSID);
+        let renderPass = this.Oz.get(componentSID);
         if (renderPass == null) {
           renderPass = new RenderPass(this.c);
           renderPass.toClearDepthBuffer = false;
           renderPass.isDepthTest = true;
-          renderPass.setPreRenderFunction(() => this.CA(componentSID));
+          renderPass.setPreRenderFunction(() => this.VA(componentSID));
           renderPass.tryToSetUniqueName(`Raymarching_${componentSID}`, true);
-          this.vz.set(componentSID, renderPass);
+          this.Oz.set(componentSID, renderPass);
         }
         renderPass.setBufferLessFullScreenRendering(material);
-        this.mA(renderPass);
+        this.FA(renderPass);
         if (passes.length === 0) {
-          this.Yz = componentSID;
+          this.pA = componentSID;
         }
         passes.push(renderPass);
       }
     }
-    for (const componentSID of [...this.vz.keys()]) {
+    for (const componentSID of [...this.Oz.keys()]) {
       if (!existingComponentSids.has(componentSID)) {
-        this.vz.delete(componentSID);
+        this.Oz.delete(componentSID);
       }
     }
-    for (const componentSID of [...this.fz.keys()]) {
+    for (const componentSID of [...this.yz.keys()]) {
       if (!existingComponentSids.has(componentSID) && this.c.componentRepository.getComponent(RaymarchingComponent, componentSID) == null) {
-        this.fz.delete(componentSID);
+        this.yz.delete(componentSID);
       }
     }
     return passes;
@@ -1440,23 +1440,23 @@ var ForwardRenderPipeline = class extends RnObject {
    *
    * @param componentSID - The SID of the component rendered by the pass
    */
-  CA(componentSID) {
+  VA(componentSID) {
     var _a, _b, _c;
-    if (componentSID === this.Yz) {
-      this.rz();
-      this.Mz();
+    if (componentSID === this.pA) {
+      this.Kz();
+      this.dA();
     }
-    const material = this.fz.get(componentSID);
+    const material = this.yz.get(componentSID);
     const component = this.c.componentRepository.getComponent(RaymarchingComponent, componentSID);
     const sceneGraph = component == null ? void 0 : component.entity.tryToGetSceneGraph();
     if (material == null || component == null || sceneGraph == null) {
       return;
     }
     material.setParameter(RAYMARCHING_COMPONENT_WORLD_MATRIX_SEMANTIC, sceneGraph.matrixInner);
-    const aabb = this.Nz(component);
+    const aabb = this.eA(component);
     material.setParameter("raymarchAabbMin", (_a = aabb == null ? void 0 : aabb.min) != null ? _a : RAYMARCHING_UNBOUNDED_AABB_MIN);
     material.setParameter("raymarchAabbMax", (_b = aabb == null ? void 0 : aabb.max) != null ? _b : RAYMARCHING_UNBOUNDED_AABB_MAX);
-    (_c = this.vz.get(componentSID)) == null ? void 0 : _c.setScissorRect(this.DA(aabb));
+    (_c = this.Oz.get(componentSID)) == null ? void 0 : _c.setScissorRect(this.WA(aabb));
   }
   /**
    * Returns the conservative world AABB of a component's SDF, caching it until the
@@ -1464,7 +1464,7 @@ var ForwardRenderPipeline = class extends RnObject {
    *
    * @param component - The SDF component
    */
-  Nz(component) {
+  eA(component) {
     const sceneGraph = component.entity.tryToGetSceneGraph();
     if (sceneGraph == null) {
       return null;
@@ -1490,20 +1490,20 @@ var ForwardRenderPipeline = class extends RnObject {
     ];
     const aabbVersion = RaymarchingComponent.getAABBVersion(this.c);
     const cacheKey = component.componentSID;
-    const cached = this.Lz.get(cacheKey);
+    const cached = this.cA.get(cacheKey);
     if (cached != null && cached.aabbVersion === aabbVersion && cached.matrix.length === elements.length && cached.matrix.every((value, index) => value === elements[index])) {
       return cached.aabb;
     }
     const aabb = component.calcWorldAABB();
     if (aabb == null) {
-      this.Lz.delete(cacheKey);
+      this.cA.delete(cacheKey);
       return null;
     }
     const result = {
       min: Vector3.fromCopy3(aabb.minPoint.x, aabb.minPoint.y, aabb.minPoint.z),
       max: Vector3.fromCopy3(aabb.maxPoint.x, aabb.maxPoint.y, aabb.maxPoint.z)
     };
-    this.Lz.set(cacheKey, { aabbVersion, matrix: elements, aabb: result });
+    this.cA.set(cacheKey, { aabbVersion, matrix: elements, aabb: result });
     return result;
   }
   /**
@@ -1514,8 +1514,8 @@ var ForwardRenderPipeline = class extends RnObject {
    *
    * @param aabb - The world AABB of the SDF
    */
-  DA(aabb) {
-    if (aabb == null || this.mm <= 0 || this.ky <= 0) {
+  WA(aabb) {
+    if (aabb == null || this.mm <= 0 || this.Dy <= 0) {
       return void 0;
     }
     const camera = this.c.componentRepository.getComponent(
@@ -1541,7 +1541,7 @@ var ForwardRenderPipeline = class extends RnObject {
       const ndcX = clip.x / clip.w;
       const ndcY = clip.y / clip.w;
       const pixelX = (ndcX * 0.5 + 0.5) * this.mm;
-      const pixelY = (-ndcY * 0.5 + 0.5) * this.ky;
+      const pixelY = (-ndcY * 0.5 + 0.5) * this.Dy;
       minX = Math.min(minX, pixelX);
       minY = Math.min(minY, pixelY);
       maxX = Math.max(maxX, pixelX);
@@ -1551,21 +1551,21 @@ var ForwardRenderPipeline = class extends RnObject {
     const x = Math.max(0, Math.floor(minX) - margin);
     const y = Math.max(0, Math.floor(minY) - margin);
     const right = Math.min(this.mm, Math.ceil(maxX) + margin);
-    const bottom = Math.min(this.ky, Math.ceil(maxY) + margin);
+    const bottom = Math.min(this.Dy, Math.ceil(maxY) + margin);
     const width = right - x;
     const height = bottom - y;
     if (width <= 0 || height <= 0) {
       return { x: 0, y: 0, width: 1, height: 1 };
     }
-    if (x === 0 && y === 0 && width === this.mm && height === this.ky) {
+    if (x === 0 && y === 0 && width === this.mm && height === this.Dy) {
       return void 0;
     }
     return { x, y, width, height };
   }
   /** All raymarching materials the pipeline manages (legacy or per component). */
-  Pz() {
+  gA() {
     const materials = [];
-    for (const material of this.fz.values()) {
+    for (const material of this.yz.values()) {
       materials.push(material);
     }
     const legacyMaterial = this.getRaymarchingMaterial();
@@ -1582,14 +1582,14 @@ var ForwardRenderPipeline = class extends RnObject {
    * legacy merged pass is used. The expression is empty while no raymarching material
    * is assigned.
    */
-  EA() {
+  XA() {
     const expression = new Expression();
     expression.tryToSetUniqueName("Raymarching", true);
-    const componentPasses = this.BA();
+    const componentPasses = this.UA();
     if (componentPasses.length > 0) {
       expression.addRenderPasses(componentPasses);
-    } else if (this.wz != null && this.wz.material != null) {
-      expression.addRenderPasses([this.wz]);
+    } else if (this.Pz != null && this.Pz.material != null) {
+      expression.addRenderPasses([this.Pz]);
     }
     return expression;
   }
@@ -1605,21 +1605,21 @@ var ForwardRenderPipeline = class extends RnObject {
    * Call this when a raymarching graph or a component's `castShadow` flag changes.
    */
   refreshRaymarchingShadowMaterial() {
-    const previousRegular = this.nz;
-    const previousComponentRegular = new Map(this.pz);
-    this.xz = void 0;
-    this.nz = void 0;
-    this.yz.clear();
-    this.pz.clear();
-    this.Az.clear();
-    this.zz = this.fz.size > 0;
-    if (this.mz == null || this.c.config.maxLightNumber <= 0) {
+    const previousRegular = this.Gz;
+    const previousComponentRegular = new Map(this.Iz);
+    this.Qz = void 0;
+    this.Gz = void 0;
+    this.Rz.clear();
+    this.Iz.clear();
+    this.Tz.clear();
+    this.Sz = this.yz.size > 0;
+    if (this.Fz == null || this.c.config.maxLightNumber <= 0) {
       return;
     }
-    if (this.zz) {
-      for (const component of this.Oz()) {
+    if (this.Sz) {
+      for (const component of this.fA()) {
         const componentSID = component.componentSID;
-        if (!component.castShadow || !this.fz.has(componentSID)) {
+        if (!component.castShadow || !this.yz.has(componentSID)) {
           continue;
         }
         const material = createNodeBasedRaymarchingComponentShadowMaterial(
@@ -1629,15 +1629,15 @@ var ForwardRenderPipeline = class extends RnObject {
           previousComponentRegular.get(componentSID)
         );
         if (material != null) {
-          this.pz.set(componentSID, material);
+          this.Iz.set(componentSID, material);
         }
       }
     } else {
       const castShadowJson = collectRrnJson(this.c, { castShadowOnly: true });
       if (castShadowJson.nodes.length > 0) {
         const json = castShadowJson;
-        this.xz = json;
-        this.nz = createNodeBasedRaymarchingShadowMaterial(
+        this.Qz = json;
+        this.Gz = createNodeBasedRaymarchingShadowMaterial(
           this.c,
           json,
           "regular",
@@ -1645,33 +1645,33 @@ var ForwardRenderPipeline = class extends RnObject {
         );
       }
     }
-    this.mz.invalidateShadowVolumeFitting();
-    this.mz.setNeedsRefresh();
+    this.Fz.invalidateShadowVolumeFitting();
+    this.Fz.setNeedsRefresh();
   }
   /**
    * The raymarching components in a deterministic (component SID) order.
    */
-  Oz() {
+  fA() {
     const components = this.c.componentRepository.getComponentsWithType(RaymarchingComponent).slice();
     components.sort((a, b) => a.componentSID - b.componentSID);
     return components;
   }
   /** The regular (spot / directional) SDF shadow caster material (for tests/debugging). */
   getRaymarchingShadowMaterial() {
-    return this.nz;
+    return this.Gz;
   }
   /** The regular SDF shadow caster material of one component (for tests/debugging). */
   getRaymarchingComponentShadowMaterial(component) {
-    return this.pz.get(component.componentSID);
+    return this.Iz.get(component.componentSID);
   }
   /**
    * Provider of the SDF shadow caster passes handed to the ShadowSystem.
    */
-  iA() {
+  BA() {
     return {
-      hasCaster: () => this.zz ? this.pz.size > 0 : this.xz != null && this.nz != null,
-      createPasses: (params) => this.FA(params),
-      updatePointLightFarPlane: (shadowSlot, farPlane) => this.GA(shadowSlot, farPlane)
+      hasCaster: () => this.Sz ? this.Iz.size > 0 : this.Qz != null && this.Gz != null,
+      createPasses: (params) => this.YA(params),
+      updatePointLightFarPlane: (shadowSlot, farPlane) => this.ZA(shadowSlot, farPlane)
     };
   }
   /**
@@ -1679,10 +1679,10 @@ var ForwardRenderPipeline = class extends RnObject {
    * first use. A pair per slot is needed because the light index and the far plane are
    * material parameters, which WebGPU uploads once per frame.
    */
-  HA(shadowSlot, lightComponentSID, farPlane) {
-    let pair = this.yz.get(shadowSlot);
+  _A(shadowSlot, lightComponentSID, farPlane) {
+    let pair = this.Rz.get(shadowSlot);
     if (pair == null) {
-      const json = this.xz;
+      const json = this.Qz;
       if (json == null) {
         return void 0;
       }
@@ -1692,15 +1692,15 @@ var ForwardRenderPipeline = class extends RnObject {
         return void 0;
       }
       pair = { front, back };
-      this.yz.set(shadowSlot, pair);
+      this.Rz.set(shadowSlot, pair);
     }
     const lightIndex = Scalar.fromCopyNumber(lightComponentSID);
     pair.front.setParameter("lightIndex", lightIndex);
     pair.back.setParameter("lightIndex", lightIndex);
-    this.Qz(pair, farPlane);
+    this.hA(pair, farPlane);
     return pair;
   }
-  Qz(pair, farPlane) {
+  hA(pair, farPlane) {
     const value = Scalar.fromCopyNumber(farPlane);
     pair.front.setParameter("shadowFarPlane", value);
     pair.back.setParameter("shadowFarPlane", value);
@@ -1714,11 +1714,11 @@ var ForwardRenderPipeline = class extends RnObject {
    * @param farPlane - The far plane of the point light shadow
    * @param component - The SDF component rendered into the shadow map
    */
-  IA(shadowSlot, lightComponentSID, farPlane, component) {
-    let slotPairs = this.Az.get(shadowSlot);
+  $A(shadowSlot, lightComponentSID, farPlane, component) {
+    let slotPairs = this.Tz.get(shadowSlot);
     if (slotPairs == null) {
       slotPairs = /* @__PURE__ */ new Map();
-      this.Az.set(shadowSlot, slotPairs);
+      this.Tz.set(shadowSlot, slotPairs);
     }
     let pair = slotPairs.get(component.componentSID);
     if (pair == null) {
@@ -1733,35 +1733,35 @@ var ForwardRenderPipeline = class extends RnObject {
     const lightIndex = Scalar.fromCopyNumber(lightComponentSID);
     pair.front.setParameter("lightIndex", lightIndex);
     pair.back.setParameter("lightIndex", lightIndex);
-    this.Qz(pair, farPlane);
+    this.hA(pair, farPlane);
     return pair;
   }
-  GA(shadowSlot, farPlane) {
-    const pair = this.yz.get(shadowSlot);
+  ZA(shadowSlot, farPlane) {
+    const pair = this.Rz.get(shadowSlot);
     if (pair != null) {
-      this.Qz(pair, farPlane);
+      this.hA(pair, farPlane);
     }
-    const componentPairs = this.Az.get(shadowSlot);
+    const componentPairs = this.Tz.get(shadowSlot);
     if (componentPairs != null) {
       for (const componentPair of componentPairs.values()) {
-        this.Qz(componentPair, farPlane);
+        this.hA(componentPair, farPlane);
       }
     }
   }
-  FA(params) {
+  YA(params) {
     const { lightComponent, kind, shadowSlot, farPlane } = params;
-    if (this.zz) {
+    if (this.Sz) {
       const passes = [];
-      for (const component of this.Oz()) {
+      for (const component of this.fA()) {
         const componentSID = component.componentSID;
-        if (!component.castShadow || !this.fz.has(componentSID)) {
+        if (!component.castShadow || !this.yz.has(componentSID)) {
           continue;
         }
         let material2;
         if (kind === "regular") {
-          material2 = this.pz.get(componentSID);
+          material2 = this.Iz.get(componentSID);
         } else {
-          const pair = this.IA(
+          const pair = this.$A(
             shadowSlot,
             lightComponent.componentSID,
             farPlane != null ? farPlane : 1e3,
@@ -1772,21 +1772,21 @@ var ForwardRenderPipeline = class extends RnObject {
         if (material2 == null) {
           continue;
         }
-        passes.push(this.nA(material2, params));
+        passes.push(this.GA(material2, params));
       }
       return passes;
     }
     let material;
     if (kind === "regular") {
-      material = this.nz;
+      material = this.Gz;
     } else {
-      const pair = this.HA(shadowSlot, lightComponent.componentSID, farPlane != null ? farPlane : 1e3);
+      const pair = this._A(shadowSlot, lightComponent.componentSID, farPlane != null ? farPlane : 1e3);
       material = kind === "paraboloidFront" ? pair == null ? void 0 : pair.front : pair == null ? void 0 : pair.back;
     }
     if (material == null) {
       return [];
     }
-    return [this.nA(material, params)];
+    return [this.GA(material, params)];
   }
   /**
    * Creates one buffer-less SDF shadow caster pass with the given material.
@@ -1794,7 +1794,7 @@ var ForwardRenderPipeline = class extends RnObject {
    * @param material - The component's (or merged) shadow caster material
    * @param params - The shadow map variant request
    */
-  nA(material, { lightEntity, framebuffer, kind }) {
+  GA(material, { lightEntity, framebuffer, kind }) {
     const renderPass = new RenderPass(this.c);
     renderPass.isVrRendering = false;
     renderPass.setBufferLessFullScreenRendering(material);
@@ -1823,22 +1823,22 @@ var ForwardRenderPipeline = class extends RnObject {
    * passes one frame behind. setParameter / setTextureParameter return early for identical
    * values, so the copy is cheap.
    */
-  zA() {
-    if (this.zz) {
-      this.JA();
+  SA() {
+    if (this.Sz) {
+      this.aB();
       return;
     }
-    if (this.xz == null) {
+    if (this.Qz == null) {
       return;
     }
     const materials = [];
-    if (this.nz != null) {
-      materials.push(this.nz);
+    if (this.Gz != null) {
+      materials.push(this.Gz);
     }
-    for (const pair of this.yz.values()) {
+    for (const pair of this.Rz.values()) {
       materials.push(pair.front, pair.back);
     }
-    const componentMaterials = this.fz;
+    const componentMaterials = this.yz;
     const legacyMaterial = this.getRaymarchingMaterial();
     const firstMaterial = componentMaterials.size > 0 ? componentMaterials.values().next().value : legacyMaterial;
     const copySharedParameter = (material, semantic, info) => {
@@ -1872,7 +1872,7 @@ var ForwardRenderPipeline = class extends RnObject {
         continue;
       }
       unionable = true;
-      const aabb = this.Nz(raymarchingComponent);
+      const aabb = this.eA(raymarchingComponent);
       if (aabb == null) {
         unionable = false;
         break;
@@ -1934,23 +1934,23 @@ var ForwardRenderPipeline = class extends RnObject {
    * the component's world matrix and world AABB, which the shadow shader uses for the
    * distance scale and the ray interval.
    */
-  JA() {
+  aB() {
     var _a, _b;
-    for (const component of this.Oz()) {
+    for (const component of this.fA()) {
       const componentSID = component.componentSID;
       if (!component.castShadow) {
         continue;
       }
-      const visibleMaterial = this.fz.get(componentSID);
+      const visibleMaterial = this.yz.get(componentSID);
       if (visibleMaterial == null) {
         continue;
       }
       const shadowMaterials = [];
-      const regular = this.pz.get(componentSID);
+      const regular = this.Iz.get(componentSID);
       if (regular != null) {
         shadowMaterials.push(regular);
       }
-      for (const slotPairs of this.Az.values()) {
+      for (const slotPairs of this.Tz.values()) {
         const pair = slotPairs.get(componentSID);
         if (pair != null) {
           shadowMaterials.push(pair.front, pair.back);
@@ -1961,7 +1961,7 @@ var ForwardRenderPipeline = class extends RnObject {
       }
       const sceneGraph = component.entity.tryToGetSceneGraph();
       const worldMatrix = sceneGraph == null ? void 0 : sceneGraph.matrixInner;
-      const aabb = this.Nz(component);
+      const aabb = this.eA(component);
       const aabbMin = (_a = aabb == null ? void 0 : aabb.min) != null ? _a : RAYMARCHING_UNBOUNDED_AABB_MIN;
       const aabbMax = (_b = aabb == null ? void 0 : aabb.max) != null ? _b : RAYMARCHING_UNBOUNDED_AABB_MAX;
       for (const shadowMaterial of shadowMaterials) {
@@ -1991,12 +1991,12 @@ var ForwardRenderPipeline = class extends RnObject {
     }
   }
   /** Materials outside mesh primitives that still receive shadows (the raymarching materials). */
-  hA() {
-    return this.Pz();
+  AA() {
+    return this.gA();
   }
   getRaymarchingMaterial() {
     var _a;
-    return (_a = this.wz) == null ? void 0 : _a.material;
+    return (_a = this.Pz) == null ? void 0 : _a.material;
   }
   /**
    * Applies the pipeline's IBL environment to every raymarching PBR material.
@@ -2005,16 +2005,16 @@ var ForwardRenderPipeline = class extends RnObject {
    * the IBL parameters that material contents normally read from the mesh
    * renderer are set on the material here instead.
    */
-  rz() {
-    for (const material of this.Pz()) {
-      this.KA(material);
+  Kz() {
+    for (const material of this.gA()) {
+      this.bB(material);
     }
   }
   /**
    * Applies the pipeline's IBL environment to one raymarching material.
    * @param material - The raymarching material
    */
-  KA(material) {
+  bB(material) {
     var _a, _b, _c, _d, _e, _f;
     const diffuseEnvValue = material.getTextureParameter(ShaderSemantics.DiffuseEnvTexture.str);
     const specularEnvValue = material.getTextureParameter(ShaderSemantics.SpecularEnvTexture.str);
@@ -2022,16 +2022,16 @@ var ForwardRenderPipeline = class extends RnObject {
       return;
     }
     const sheenEnvValue = material.getTextureParameter(ShaderSemantics.SheenEnvTexture.str);
-    const diffuse = this.Iz;
-    const specular = this.Jz;
+    const diffuse = this.$z;
+    const specular = this.aA;
     if (diffuse == null || specular == null) {
       return;
     }
-    const state = `${diffuse.objectUID}:${diffuse.isTextureReady}:${specular.objectUID}:${specular.isTextureReady}:${(_b = (_a = this.sz) == null ? void 0 : _a.objectUID) != null ? _b : -1}:${(_d = (_c = this.sz) == null ? void 0 : _c.isTextureReady) != null ? _d : false}:${this.Uz}:${this.Vz}:${this.Wz}:${specular.iblMipLevelSkip}`;
-    if (state === this.Xz.get(material.objectUID)) {
+    const state = `${diffuse.objectUID}:${diffuse.isTextureReady}:${specular.objectUID}:${specular.isTextureReady}:${(_b = (_a = this.Lz) == null ? void 0 : _a.objectUID) != null ? _b : -1}:${(_d = (_c = this.Lz) == null ? void 0 : _c.isTextureReady) != null ? _d : false}:${this.lA}:${this.mA}:${this.nA}:${specular.iblMipLevelSkip}`;
+    if (state === this.oA.get(material.objectUID)) {
       return;
     }
-    this.Xz.set(material.objectUID, state);
+    this.oA.set(material.objectUID, state);
     const sampler = diffuseEnvValue[2];
     if (diffuse.isTextureReady) {
       material.setTextureParameter(ShaderSemantics.DiffuseEnvTexture.str, diffuse, sampler);
@@ -2039,7 +2039,7 @@ var ForwardRenderPipeline = class extends RnObject {
     if (specular.isTextureReady) {
       material.setTextureParameter(ShaderSemantics.SpecularEnvTexture.str, specular, sampler);
       if (sheenEnvValue != null) {
-        const sheen = ((_e = this.sz) == null ? void 0 : _e.isTextureReady) ? this.sz : specular;
+        const sheen = ((_e = this.Lz) == null ? void 0 : _e.isTextureReady) ? this.Lz : specular;
         const sheenSampler = (_f = sheenEnvValue[2]) != null ? _f : sampler;
         material.setTextureParameter(ShaderSemantics.SheenEnvTexture.str, sheen, sheenSampler);
       }
@@ -2048,9 +2048,9 @@ var ForwardRenderPipeline = class extends RnObject {
       "iblParameter",
       Vector4.fromCopy4(
         specular.mipmapLevelNumber,
-        this.Vz,
-        this.Wz,
-        this.Uz
+        this.mA,
+        this.nA,
+        this.lA
       )
     );
     material.setParameter("iblMipLevelSkip", specular.iblMipLevelSkip);
@@ -2065,8 +2065,8 @@ var ForwardRenderPipeline = class extends RnObject {
    * so blended meshes that are drawn in the opaque expression (the pipeline may be
    * configured with isTransmission: false) keep blending over the SDF.
    */
-  LA() {
-    return this.Pz().some((material) => material.isShaderDefine("RN_USE_TRANSMISSION"));
+  cB() {
+    return this.gA().some((material) => material.isShaderDefine("RN_USE_TRANSMISSION"));
   }
   /**
    * Binds the resolved scene color to every raymarching material for transmission.
@@ -2076,17 +2076,17 @@ var ForwardRenderPipeline = class extends RnObject {
    * so the texture holds the current frame. Materials without the semantic ignore the
    * call, and an identical binding is a no-op, so this is safe to run every frame.
    */
-  Mz() {
+  dA() {
     var _a;
-    if (this.ez) {
+    if (this.xz) {
       return;
     }
-    const backBufferTexture = (_a = this.$z()) == null ? void 0 : _a.getColorAttachedRenderTargetTexture(0);
-    const sampler = this.Kz;
+    const backBufferTexture = (_a = this.sA()) == null ? void 0 : _a.getColorAttachedRenderTargetTexture(0);
+    const sampler = this.bA;
     if (backBufferTexture == null || sampler == null) {
       return;
     }
-    for (const material of this.Pz()) {
+    for (const material of this.gA()) {
       material.setTextureParameter(ShaderSemantics.BackBufferTexture.str, backBufferTexture, sampler);
     }
   }
@@ -2109,26 +2109,26 @@ var ForwardRenderPipeline = class extends RnObject {
    *
    * @internal
    */
-  qz() {
-    const frame = this.jz;
+  Jz() {
+    const frame = this.Cz;
     if (frame == null) {
       console.log("Frame is not set.");
       return;
     }
     frame.clearExpressions();
-    frame.addExpression(this.Sz);
-    this.tz = this.EA();
-    if (!this.ez) {
-      for (const exp of this._z) {
+    frame.addExpression(this.jA);
+    this.Mz = this.XA();
+    if (!this.xz) {
+      for (const exp of this.rA) {
         frame.addExpression(exp);
       }
     }
-    const raymarchingUsesTransmission = this.LA();
-    if (!raymarchingUsesTransmission && this.tz != null) {
-      frame.addExpression(this.tz);
+    const raymarchingUsesTransmission = this.cB();
+    if (!raymarchingUsesTransmission && this.Mz != null) {
+      frame.addExpression(this.Mz);
     }
     for (const exp of this.oi) {
-      if (this.ez) {
+      if (this.xz) {
         exp.renderPasses.forEach((renderPass) => {
           renderPass.isOutputForVr = true;
         });
@@ -2139,17 +2139,17 @@ var ForwardRenderPipeline = class extends RnObject {
       }
       frame.addExpression(exp);
     }
-    if (!this.ez && this.Fz != null && !MiscUtil.isMobile()) {
-      frame.addExpression(this.Fz);
+    if (!this.xz && this.Yz != null && !MiscUtil.isMobile()) {
+      frame.addExpression(this.Yz);
     }
-    if (!this.ez && this.Tz != null) {
-      frame.addExpression(this.Tz);
+    if (!this.xz && this.kA != null) {
+      frame.addExpression(this.kA);
     }
-    if (raymarchingUsesTransmission && this.tz != null) {
-      frame.addExpression(this.tz);
+    if (raymarchingUsesTransmission && this.Mz != null) {
+      frame.addExpression(this.Mz);
     }
-    for (const exp of this.uz) {
-      if (this.ez) {
+    for (const exp of this.Nz) {
+      if (this.xz) {
         exp.renderPasses.forEach((renderPass) => {
           renderPass.isOutputForVr = true;
         });
@@ -2160,36 +2160,36 @@ var ForwardRenderPipeline = class extends RnObject {
       }
       frame.addExpression(exp);
     }
-    if (this.Ez.renderPasses.length > 0) {
-      if (!this.ez) {
-        const mainFrameBuffer = this.Dz();
+    if (this.Xz.renderPasses.length > 0) {
+      if (!this.xz) {
+        const mainFrameBuffer = this.Wz();
         if (mainFrameBuffer != null) {
-          for (const rp of this.Ez.renderPasses) {
+          for (const rp of this.Xz.renderPasses) {
             rp.setFramebuffer(mainFrameBuffer);
-            if (this.lz != null) {
-              rp.setResolveFramebuffer(this.kz);
+            if (this.Ez != null) {
+              rp.setResolveFramebuffer(this.Dz);
             }
           }
         }
       }
-      frame.addExpression(this.Ez);
+      frame.addExpression(this.Xz);
     }
     const entities = this.oi.flatMap(
       (expression) => expression.renderPasses.flatMap((renderPass) => renderPass.entities)
     );
-    this.fA = entities;
-    if (this.dz != null) {
-      this.dz.setEntities(entities);
-      frame.addExpression(this.dz.expression);
+    this.yA = entities;
+    if (this.wz != null) {
+      this.wz.setEntities(entities);
+      frame.addExpression(this.wz.expression);
     }
-    if (!this.ez && this.Gz != null) {
-      frame.addExpression(this.Gz);
+    if (!this.xz && this.Zz != null) {
+      frame.addExpression(this.Zz);
     }
-    if (!this.ez && this.iz && this.Hz != null) {
-      frame.addExpression(this.Hz);
+    if (!this.xz && this.Bz && this._z != null) {
+      frame.addExpression(this._z);
     }
-    if (!this.ez && this.Cz != null) {
-      frame.addExpression(this.Cz);
+    if (!this.xz && this.Vz != null) {
+      frame.addExpression(this.Vz);
     }
   }
 };

@@ -10,9 +10,9 @@ var BlockEndShader = class extends StandardShaderPart {
    */
   constructor(__functionName, __valueInputs, __valueOutputs) {
     super();
-    this.OF = __functionName;
-    this.et = __valueInputs;
-    this.ft = __valueOutputs;
+    this.fG = __functionName;
+    this.xt = __valueInputs;
+    this.yt = __valueOutputs;
   }
   /**
    * Generates the vertex shader function definition.
@@ -21,21 +21,21 @@ var BlockEndShader = class extends StandardShaderPart {
    * @returns The GLSL function definition string for vertex shaders
    */
   getVertexShaderDefinitions(_engine) {
-    let funcStr = `void ${this.OF}(`;
-    for (let i = 0; i < this.et.length; i++) {
-      const input = this.et[i];
+    let funcStr = `void ${this.fG}(`;
+    for (let i = 0; i < this.xt.length; i++) {
+      const input = this.xt[i];
       const type = input.compositionType.getGlslStr(input.componentType);
       funcStr += `
         in ${type} value${i},`;
     }
-    for (let i = 0; i < this.ft.length; i++) {
-      const output = this.ft[i];
+    for (let i = 0; i < this.yt.length; i++) {
+      const output = this.yt[i];
       const type = output.compositionType.getGlslStr(output.componentType);
       funcStr += `
-        out ${type} outValue${i}${i === this.ft.length - 1 ? "" : ","}`;
+        out ${type} outValue${i}${i === this.yt.length - 1 ? "" : ","}`;
     }
     funcStr += ") {\n";
-    for (let i = 0; i < this.ft.length; i++) {
+    for (let i = 0; i < this.yt.length; i++) {
       funcStr += `
       outValue${i} = value${i};
 `;
