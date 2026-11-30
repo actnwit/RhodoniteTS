@@ -113,7 +113,11 @@ function encodeRgb9E5Face(data, size) {
     const maxColor = Math.max(r, g, b);
     let sharedExponent = Math.max(-16, Math.floor(Math.log2(maxColor))) + 16;
     let denom = 2 ** (sharedExponent - 24);
-    if (Math.floor(maxColor / denom + 0.5) === 511) {
+    // Renormalize when the largest component rounds to the top of the 9-bit mantissa range. The
+    // rounded value is 511 for 510.5..511.5 and 512 for 511.5..512; 512 does not fit in 9 bits,
+    // and its shifted field would corrupt the packed word, so promote both cases to the next
+    // exponent (the guard previously matched only 511).
+    if (Math.floor(maxColor / denom + 0.5) >= 511) {
       denom *= 2;
       sharedExponent += 1;
     }
