@@ -1821,13 +1821,15 @@ export class WebGpuResourceRepository extends CGAPIResourceRepository implements
           renderBundleEncoder.drawIndexedIndirect(culledDraw.indirectBuffer, culledDraw.indirectOffset);
         } else {
           const indicesAccessor = primitive.indicesAccessor!;
-          renderBundleEncoder.drawIndexed(indicesAccessor.elementCount, mesh.meshEntitiesInner.length);
+          // The instance count has to match the variation data, not the entities that share the
+          // mesh: an entity that joined it after the last Load stage is not in the data yet.
+          renderBundleEncoder.drawIndexed(indicesAccessor.elementCount, mesh._variationInstanceCount);
         }
       } else if (culledDraw != null) {
         renderBundleEncoder.drawIndirect(culledDraw.indirectBuffer, culledDraw.indirectOffset);
       } else {
         const vertexCount = primitive.attributeAccessors[0].elementCount;
-        renderBundleEncoder.draw(vertexCount, mesh.meshEntitiesInner.length);
+        renderBundleEncoder.draw(vertexCount, mesh._variationInstanceCount);
       }
     }
   }

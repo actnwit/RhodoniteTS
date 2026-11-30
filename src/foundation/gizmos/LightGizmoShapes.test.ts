@@ -25,11 +25,8 @@ describe('Light gizmo shapes', async () => {
   light.type = Rn.LightType.Directional;
   light.isLightGizmoVisible = true;
 
-  const getPart = (name: 'directional' | 'point' | 'outerCone' | 'innerCone') =>
+  const getPart = (name: 'main' | 'innerCone') =>
     engine.entityRepository.getEntityByUniqueName(`LightGizmo_${name}_of_${lightEntity.uniqueName}`) as Rn.IMeshEntity;
-
-  const isPartVisible = (name: 'directional' | 'point' | 'outerCone' | 'innerCone') =>
-    getPart(name).getSceneGraph().isVisible;
 
   // The camera-driven gizmo update is skipped while the camera is unchanged, so bump its
   // update count to force the same code path the Engine runs after the Logic stage.
@@ -39,23 +36,20 @@ describe('Light gizmo shapes', async () => {
     Rn.LightComponent._updateLightGizmosByCameraChange(engine);
   };
 
-  test('shows the shape that fits the light type', () => {
+  test('swaps the main shape mesh by light type', () => {
     updateGizmo();
-    expect(isPartVisible('directional')).toBe(true);
-    expect(isPartVisible('point')).toBe(false);
-    expect(isPartVisible('outerCone')).toBe(false);
+    const directionalMesh = getPart('main').getMesh().mesh;
 
     light.type = Rn.LightType.Point;
     updateGizmo();
-    expect(isPartVisible('directional')).toBe(false);
-    expect(isPartVisible('point')).toBe(true);
-    expect(isPartVisible('outerCone')).toBe(false);
+    const pointMesh = getPart('main').getMesh().mesh;
+    expect(pointMesh).not.toBe(directionalMesh);
 
     light.type = Rn.LightType.Spot;
     updateGizmo();
-    expect(isPartVisible('directional')).toBe(false);
-    expect(isPartVisible('point')).toBe(false);
-    expect(isPartVisible('outerCone')).toBe(true);
+    const spotMesh = getPart('main').getMesh().mesh;
+    expect(spotMesh).not.toBe(directionalMesh);
+    expect(spotMesh).not.toBe(pointMesh);
   });
 
   test('scales the spot cone by the outer and inner cone angles', () => {
@@ -64,17 +58,17 @@ describe('Light gizmo shapes', async () => {
     light.innerConeAngle = 0;
     updateGizmo();
 
-    const outerScale = getPart('outerCone').getTransform()!.localScale;
-    expect(outerScale.x).toBeCloseTo(Math.tan(Math.PI / 6), 5);
-    expect(outerScale.y).toBeCloseTo(Math.tan(Math.PI / 6), 5);
-    expect(outerScale.z).toBeCloseTo(1, 5);
+    const mainScale = getPart('main').getTransform()!.localScale;
+    expect(mainScale.x).toBeCloseTo(Math.tan(Math.PI / 6), 5);
+    expect(mainScale.y).toBeCloseTo(Math.tan(Math.PI / 6), 5);
+    expect(mainScale.z).toBeCloseTo(1, 5);
     // An inner cone angle of 0 disables the inner cone, a positive angle shows it.
-    expect(isPartVisible('innerCone')).toBe(false);
+    expect(getPart('innerCone').getSceneGraph().isVisible).toBe(false);
 
     light.innerConeAngle = Math.PI / 12;
     updateGizmo();
     const innerScale = getPart('innerCone').getTransform()!.localScale;
     expect(innerScale.x).toBeCloseTo(Math.tan(Math.PI / 12), 5);
-    expect(isPartVisible('innerCone')).toBe(true);
+    expect(getPart('innerCone').getSceneGraph().isVisible).toBe(true);
   });
 });

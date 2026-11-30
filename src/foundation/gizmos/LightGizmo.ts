@@ -1,7 +1,7 @@
 import type { ObjectUID } from '../../types/CommonTypes';
 import { createMeshEntity } from '../components/MeshRenderer/createMeshEntity';
 import { createGroupEntity } from '../components/SceneGraph/createGroupEntity';
-import { LightType } from '../definitions/LightType';
+import { LightType, type LightTypeEnum } from '../definitions/LightType';
 import { PrimitiveMode } from '../definitions/PrimitiveMode';
 import { VertexAttribute } from '../definitions/VertexAttribute';
 import { Mesh } from '../geometry/Mesh';
@@ -29,10 +29,9 @@ interface LightGizmoMeshes {
  * inner/outer cone angles. The gizmo keeps a constant on-screen size, so its world size follows
  * the camera's focus distance.
  *
- * Every shape entity is created and given its mesh during setup, and a light type change only
- * toggles their visibility. A mesh assigned to a mesh entity after its MeshRendererComponent has
- * been processed by the Load stage would never get its GPU vertex data (the Load stage is skipped
- * while the scene is unchanged), so the meshes must not be swapped at runtime.
+ * A light type change swaps the main shape's mesh. MeshComponent.setMesh marks the renderer for
+ * the Load stage and the Engine keeps that stage running until the renderer is loaded, so the
+ * new mesh gets its GPU vertex data even while the scene is otherwise static.
  */
 export class LightGizmo extends Gizmo {
   private static __length = 1;
@@ -49,10 +48,13 @@ export class LightGizmo extends Gizmo {
   /** Meshes shared by every light gizmo of the same engine. */
   private static __meshesMap: Map<ObjectUID, LightGizmoMeshes> = new Map();
 
-  private __directionalEntity?: IMeshEntity;
-  private __pointEntity?: IMeshEntity;
-  private __outerConeEntity?: IMeshEntity;
+  private __meshes?: LightGizmoMeshes;
+  /** Mesh entity whose mesh is swapped when the light type changes. */
+  private __mainEntity?: IMeshEntity;
+  /** Mesh entity that shows the inner cone of a spot light. */
   private __innerConeEntity?: IMeshEntity;
+  /** Light type the main shape's mesh was built for. */
+  private __lightType?: LightTypeEnum;
 
   ///
   ///
@@ -96,7 +98,8 @@ export class LightGizmo extends Gizmo {
 
   /**
    * Initializes the gizmo entities and visual representation if not already done.
-   * Creates a group entity with one mesh entity per light shape and attaches it to the target.
+   * Creates a group entity with one mesh entity for the light shape and one for the
+   * inner cone of a spot light, and attaches it to the target entity.
    * @internal
    */
   _setup(): void {
@@ -109,11 +112,10 @@ export class LightGizmo extends Gizmo {
     this.__topEntity.getSceneGraph()!.toMakeWorldMatrixTheSameAsLocalMatrix = true;
     this.__target.getSceneGraph()._addGizmoChild(this.__topEntity.getSceneGraph()!);
 
-    const meshes = LightGizmo.__getMeshes(this.__engine);
-    this.__directionalEntity = this.__createVisualEntity('directional', meshes.directional);
-    this.__pointEntity = this.__createVisualEntity('point', meshes.point);
-    this.__outerConeEntity = this.__createVisualEntity('outerCone', meshes.cone);
-    this.__innerConeEntity = this.__createVisualEntity('innerCone', meshes.cone);
+    this.__meshes = LightGizmo.__getMeshes(this.__engine);
+    this.__mainEntity = this.__createVisualEntity('main');
+    // The inner cone always draws the same mesh; only its scale and visibility change.
+    this.__innerConeEntity = this.__createVisualEntity('innerCone', this.__meshes.cone);
 
     this.setGizmoTag();
     this.__topEntity.tryToSetTag({ tag: 'Gizmo', value: 'Light' });
@@ -129,7 +131,7 @@ export class LightGizmo extends Gizmo {
    * @internal
    */
   _update(): void {
-    if (this.__topEntity == null) {
+    if (this.__topEntity == null || this.__mainEntity == null) {
       return;
     }
 
@@ -158,10 +160,10 @@ export class LightGizmo extends Gizmo {
    */
   _destroy(): void {
     this.__destroyTopEntity();
-    this.__directionalEntity = undefined;
-    this.__pointEntity = undefined;
-    this.__outerConeEntity = undefined;
+    this.__meshes = undefined;
+    this.__mainEntity = undefined;
     this.__innerConeEntity = undefined;
+    this.__lightType = undefined;
   }
 
   ///
@@ -171,41 +173,40 @@ export class LightGizmo extends Gizmo {
   ///
 
   /**
-   * Creates a mesh entity with a fixed mesh as a child of the top entity.
+   * Creates a mesh entity as a child of the top entity.
    * @param name - Name of the shape, used in the entity's unique name
-   * @param mesh - The mesh the entity draws
+   * @param mesh - The mesh to assign, or undefined when the mesh is assigned later
    */
-  private __createVisualEntity(name: string, mesh: Mesh): IMeshEntity {
+  private __createVisualEntity(name: string, mesh?: Mesh): IMeshEntity {
     const entity = createMeshEntity(this.__engine);
     entity.tryToSetUniqueName(`LightGizmo_${name}_of_${this.__target.uniqueName}`, true);
-    entity.getMesh().setMesh(mesh);
+    if (mesh != null) {
+      entity.getMesh().setMesh(mesh);
+    }
     this.__topEntity!.getSceneGraph()!.addChild(entity.getSceneGraph()!);
     return entity;
   }
 
   /**
-   * Shows the shape that fits the current light type and applies the spot cone angles.
+   * Applies the mesh and the cone scales that fit the current light type.
    */
   private __updateShape(): void {
     const light = this.__target.tryToGetLight();
     const lightType = light?.type ?? LightType.Directional;
 
-    const isDirectional = lightType === LightType.Directional;
-    const isSpot = lightType === LightType.Spot;
+    if (lightType !== this.__lightType) {
+      this.__lightType = lightType;
+      this.__mainEntity!.getMesh().setMesh(LightGizmo.__meshForType(this.__meshes!, lightType));
+    }
 
-    this.__setEntityVisible(this.__directionalEntity, isDirectional);
-    // Point and Ambient lights have no direction, so they are marked with a sphere.
-    this.__setEntityVisible(this.__pointEntity, !isDirectional && !isSpot);
-    this.__setEntityVisible(this.__outerConeEntity, isSpot);
-
-    if (!isSpot || light == null) {
-      this.__setShapeRadius(this.__outerConeEntity, 1);
+    if (lightType !== LightType.Spot || light == null) {
+      this.__setShapeRadius(this.__mainEntity, 1);
       this.__setShapeRadius(this.__innerConeEntity, 0);
       this.__setEntityVisible(this.__innerConeEntity, false);
       return;
     }
 
-    this.__setShapeRadius(this.__outerConeEntity, LightGizmo.__calcConeRadius(light.outerConeAngle));
+    this.__setShapeRadius(this.__mainEntity, LightGizmo.__calcConeRadius(light.outerConeAngle));
     const innerConeRadius = LightGizmo.__calcConeRadius(light.innerConeAngle);
     this.__setShapeRadius(this.__innerConeEntity, innerConeRadius);
     // innerConeAngle = 0 disables the inner cone, so there is nothing to show.
@@ -266,6 +267,22 @@ export class LightGizmo extends Gizmo {
       LightGizmo.__meshesMap.set(engineUID, meshes);
     }
     return meshes;
+  }
+
+  /**
+   * Returns the mesh of the main shape for a light type.
+   * @param meshes - The shared meshes of the engine
+   * @param lightType - The light type to draw
+   */
+  private static __meshForType(meshes: LightGizmoMeshes, lightType: LightTypeEnum): Mesh {
+    if (lightType === LightType.Directional) {
+      return meshes.directional;
+    }
+    if (lightType === LightType.Spot) {
+      return meshes.cone;
+    }
+    // Point and Ambient lights have no direction, so they are marked with a sphere.
+    return meshes.point;
   }
 
   /**

@@ -863,6 +863,7 @@ export class Engine extends RnObject {
       } else {
         if (
           !this.__engineState.webgpuRenderBundleMode ||
+          MeshRendererComponent.hasPendingLoad ||
           this.__isComponentRuntimeHookDirty() ||
           TransformComponent.getUpdateCount(this) !== this.__lastTransformComponentsUpdateCount ||
           CameraComponent.getCurrentCameraUpdateCount(this) !== this.__lastCameraComponentsUpdateCount ||
@@ -1011,6 +1012,7 @@ export class Engine extends RnObject {
         }
       } else {
         if (
+          MeshRendererComponent.hasPendingLoad ||
           this.__isComponentRuntimeHookDirty() ||
           TransformComponent.getUpdateCount(this) !== this.__lastTransformComponentsUpdateCount ||
           CameraComponent.getCurrentCameraUpdateCount(this) !== this.__lastCameraComponentsUpdateCount ||
