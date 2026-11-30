@@ -25,6 +25,7 @@ Chrome; ANGLE-Metal for WebGL2, Dawn-Metal for WebGPU). Re-measure before relyin
 | Specular IBL mip skip | always on | `src/webgl` and `src/webgpu` `shaderity_shaders/common/iblDefinition.*`, IBL bake loops | `IBLfromHDR` | [specular-ibl-mip-skip.md](./specular-ibl-mip-skip.md) |
 | Tree-shakeable ESM build | `package.json` `exports` / `sideEffects`, `__RN_WEBGL__` / `__RN_WEBGPU__` | `config/esbuild/unbundled.mjs`, `build.mjs` | `TreeShaking` | [tree-shaking.md](./tree-shaking.md) |
 | WebGPU CPU/GPU cost findings | — | `src/webgpu/WebGpuBufferArena.ts`, generated shader code | — | [webgpu-performance-findings.md](./webgpu-performance-findings.md) |
+| CPU geometry memory ownership | — | `src/foundation/core/MemoryManager.ts`, `src/foundation/memory/Buffer.ts` | — | [memory-ownership.md](./memory-ownership.md) |
 
 ## Where a frame goes
 

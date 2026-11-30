@@ -139,7 +139,29 @@ export class MemoryManager {
   }
 
   /**
+   * Checks whether a buffer use takes part in the GPU data layout, where buffers are addressed
+   * by their layer index (for example the byte offsets of the WebGL data texture).
+   * @param bufferUse - The type of buffer to check
+   * @returns True when buffers of this use are registered as layers of the buffer use
+   */
+  private static __isLayerAddressedBufferUse(bufferUse: BufferUseEnum) {
+    return bufferUse === BufferUse.GPUInstanceData || bufferUse === BufferUse.GPUVertexData;
+  }
+
+  /**
    * Creates a buffer on-demand with custom size and alignment for a specific object.
+   *
+   * Only buffer uses that take part in the GPU data layout (`GPUInstanceData` and
+   * `GPUVertexData`) are registered as a new layer of the buffer use. The renderer addresses those
+   * layers by index (the data texture byte offsets), so they stay registered until the engine is
+   * destroyed.
+   *
+   * Any other buffer use (for example `CPUGeneric` geometry data) is not part of the GPU layout.
+   * Such a buffer is returned without being registered, so it is owned by the BufferViews and
+   * Accessors created from it and is reclaimed by the garbage collector together with the object
+   * that holds them. Registering them used to keep the vertex data of every primitive alive for
+   * the whole session even after the primitive was destroyed (issue #1846).
+   *
    * @param bufferUse - The type of buffer to create
    * @param size - The size of the buffer in bytes
    * @param byteAlign - The byte alignment requirement for the buffer
@@ -148,7 +170,8 @@ export class MemoryManager {
   public createBufferOnDemand(bufferUse: BufferUseEnum, size: Byte, byteAlign: Byte) {
     const alignedSize = DataUtil.addPaddingBytes(size, byteAlign);
     const arrayBuffer = new ArrayBuffer(alignedSize);
-    const count = this.getLayerCountOfTheBufferUsage(bufferUse);
+    const isLayerAddressed = MemoryManager.__isLayerAddressedBufferUse(bufferUse);
+    const count = isLayerAddressed ? this.getLayerCountOfTheBufferUsage(bufferUse) : 0;
     const buffer = new Buffer({
       byteLength: arrayBuffer.byteLength,
       buffer: arrayBuffer,
@@ -157,6 +180,10 @@ export class MemoryManager {
       bufferUsage: bufferUse,
       indexOfTheBufferUsage: count,
     });
+
+    if (!isLayerAddressed) {
+      return buffer;
+    }
 
     // add the buffer to the buffer map
     let bufferMap = this.__buffers.get(bufferUse);
