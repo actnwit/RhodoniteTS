@@ -5,8 +5,8 @@ var _Frame = class _Frame extends RnObject {
   constructor() {
     super(...arguments);
     this.ni = [];
-    this.vx = [];
     this.wx = [];
+    this.xx = [];
   }
   /**
    * Adds a rendering expression to this frame with optional input dependencies and output configurations.
@@ -58,7 +58,7 @@ var _Frame = class _Frame extends RnObject {
       expression,
       inputRenderPasses: Is.exist(inputRenderPasses) ? inputRenderPasses : []
     });
-    this.vx.push(expression);
+    this.wx.push(expression);
   }
   /**
    * Retrieves a color attachment render target texture from an input render pass of the specified expression.
@@ -99,7 +99,7 @@ var _Frame = class _Frame extends RnObject {
           return renderTargetTexture;
         }
         const generator = generatorFunc();
-        this.wx.push([
+        this.xx.push([
           inputFrom,
           renderPassArg.renderPass,
           renderPassArg.colorAttachmentIndex,
@@ -134,7 +134,7 @@ var _Frame = class _Frame extends RnObject {
    * ```
    */
   resolve() {
-    for (const [exp, renderPassArg, colorAttachmentIndex, generator, frameBufferType] of this.wx) {
+    for (const [exp, renderPassArg, colorAttachmentIndex, generator, frameBufferType] of this.xx) {
       for (const expData of this.ni) {
         if (exp === expData.expression) {
           let renderPassObj = renderPassArg.instance;
@@ -179,7 +179,7 @@ var _Frame = class _Frame extends RnObject {
    */
   clearExpressions() {
     this.ni.length = 0;
-    this.vx.length = 0;
+    this.wx.length = 0;
   }
   /**
    * Gets a read-only array of all expressions currently registered in this frame.
@@ -193,7 +193,7 @@ var _Frame = class _Frame extends RnObject {
    * ```
    */
   get expressions() {
-    return this.vx;
+    return this.wx;
   }
   /**
    * Sets the viewport for all expressions in this frame.

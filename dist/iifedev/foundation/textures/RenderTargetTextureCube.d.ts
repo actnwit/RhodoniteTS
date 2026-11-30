@@ -23,6 +23,12 @@ export declare class RenderTargetTextureCube extends AbstractTexture implements 
     hdriFormat: import("..").EnumIO;
     _textureViewAsRenderTargetResourceUid: number;
     /**
+     * The number of lowest specular IBL mip levels the runtime does not sample.
+     * The default is 0 (sample the whole chain); set this to the value used by the prefilter bake
+     * (4 for the mip-skip bake).
+     */
+    iblMipLevelSkip: number;
+    /**
      * Creates and initializes the cube render target texture with the specified parameters.
      * This method sets up the internal texture resources and calculates mip levels if not provided.
      *

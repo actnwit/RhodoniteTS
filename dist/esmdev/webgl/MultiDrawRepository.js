@@ -5,23 +5,23 @@ import { Primitive } from "../foundation/geometry/Primitive.js";
 import { buildMultiDrawGroups } from "./MultiDraw.js";
 var MultiDrawRepository = class {
   constructor(engine) {
-    this.LC = /* @__PURE__ */ new Map();
-    this.MC = true;
-    this.mu = 0;
+    this.MC = /* @__PURE__ */ new Map();
+    this.NC = true;
+    this.nu = 0;
     /** Meshes whose vertex data must be refreshed during the next rebuild. */
-    this.NC = /* @__PURE__ */ new Set();
+    this.OC = /* @__PURE__ */ new Set();
     /** Set when the whole structure changed and every primitive must be refreshed. */
-    this.OC = true;
+    this.PC = true;
     this.c = engine;
   }
   /** Incremented on every rebuild; render sort caches can use it for invalidation. */
   get version() {
-    return this.mu;
+    return this.nu;
   }
   /** Whether the given VAO handle is owned by a current multi-draw group. */
   hasVaoHandle(vaoHandle) {
     var _a;
-    for (const group of this.LC.values()) {
+    for (const group of this.MC.values()) {
       if (((_a = group.vertexHandles) == null ? void 0 : _a.vaoHandle) === vaoHandle) {
         return true;
       }
@@ -29,36 +29,36 @@ var MultiDrawRepository = class {
     return false;
   }
   get groups() {
-    return this.LC;
+    return this.MC;
   }
   /** Marks all groups for a rebuild at the next frame start. */
   markDirty() {
-    this.OC = true;
-    this.MC = true;
+    this.PC = true;
+    this.NC = true;
   }
   /** Marks the groups that may contain primitives of the given mesh for a rebuild. */
   markDirtyForMesh(mesh) {
-    this.NC.add(mesh);
-    this.MC = true;
+    this.OC.add(mesh);
+    this.NC = true;
   }
   /**
    * Rebuilds the multi-draw groups if any structural change was recorded.
    * Called at the start of the WebGL render phase, before sort_$render().
    */
   rebuildDirtyGroups() {
-    if (!this.MC) {
+    if (!this.NC) {
       return;
     }
-    this.MC = false;
-    const forceFullRebuild = this.OC;
-    this.OC = false;
+    this.NC = false;
+    const forceFullRebuild = this.PC;
+    this.PC = false;
     const engine = this.c;
     const repository = engine.webglResourceRepository;
     const enabled = engine.config.isMultiDrawEnabled && ProcessApproach.isWebGL2Approach(engine.engineState.currentProcessApproach) && repository.isInstanceSidTextureCapable;
-    this.PC();
+    this.QC();
     if (!enabled) {
-      this.NC.clear();
-      this.mu++;
+      this.OC.clear();
+      this.nu++;
       return;
     }
     const primitives = [];
@@ -77,14 +77,14 @@ var MultiDrawRepository = class {
     const groupedPrimitives = /* @__PURE__ */ new Set();
     for (const merged of mergedGroups) {
       const group = merged.group;
-      this.QC(merged);
+      this.RC(merged);
       for (let i = 0; i < group.entries.length; i++) {
         const entry = group.entries[i];
         entry.primitive.delete3DAPIVertexData();
         entry.primitive._setMultiDrawGroup(group, i);
         groupedPrimitives.add(entry.primitive);
       }
-      this.LC.set(group.key, group);
+      this.MC.set(group.key, group);
     }
     for (const mesh of meshes) {
       mesh.updateVariationVBO();
@@ -97,7 +97,7 @@ var MultiDrawRepository = class {
         primitive.create3DAPIVertexData();
       } else {
         const mesh = primitive.mesh;
-        if (forceFullRebuild || mesh != null && this.NC.has(mesh)) {
+        if (forceFullRebuild || mesh != null && this.OC.has(mesh)) {
           primitive.update3DAPIVertexData();
         }
       }
@@ -105,17 +105,17 @@ var MultiDrawRepository = class {
     for (const mesh of meshes) {
       mesh.updateVAO();
     }
-    this.NC.clear();
-    this.mu++;
+    this.OC.clear();
+    this.nu++;
   }
   /** Releases every group and detaches its primitives. */
   invalidateAll() {
-    this.PC();
-    this.MC = true;
+    this.QC();
+    this.NC = true;
   }
-  PC() {
+  QC() {
     const repository = this.c.webglResourceRepository;
-    for (const group of this.LC.values()) {
+    for (const group of this.MC.values()) {
       for (const entry of group.entries) {
         entry.mesh._clearMultiDrawVaoUids();
         if (entry.primitive._multiDrawGroup === group) {
@@ -139,9 +139,9 @@ var MultiDrawRepository = class {
         group.materialSidVboHandle = void 0;
       }
     }
-    this.LC.clear();
+    this.MC.clear();
   }
-  QC(merged) {
+  RC(merged) {
     const repository = this.c.webglResourceRepository;
     const group = merged.group;
     const vboHandles = merged.attributeBytes.map((bytes) => repository.createVertexBufferFromTypedArray(bytes));

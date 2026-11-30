@@ -13,7 +13,7 @@ var _VRMSpringBonePhysicsStrategy = class _VRMSpringBonePhysicsStrategy {
    * @returns The parent's rotation quaternion, or identity quaternion if no parent exists
    */
   getParentRotation(head) {
-    return head.parent != null ? head.parent.getRotationTo(_VRMSpringBonePhysicsStrategy.hx) : _VRMSpringBonePhysicsStrategy.ix;
+    return head.parent != null ? head.parent.getRotationTo(_VRMSpringBonePhysicsStrategy.ix) : _VRMSpringBonePhysicsStrategy.jx;
   }
   /**
    * Updates the spring bone physics simulation for the current frame.
@@ -22,7 +22,7 @@ var _VRMSpringBonePhysicsStrategy = class _VRMSpringBonePhysicsStrategy {
    * for all spring bones in the associated VRM spring system.
    */
   update(config) {
-    const spring = this.Ow;
+    const spring = this.Pw;
     if (Is.exist(spring)) {
       this.updateInner(config, spring.bones, spring);
     }
@@ -72,38 +72,38 @@ var _VRMSpringBonePhysicsStrategy = class _VRMSpringBonePhysicsStrategy {
     const dragForce = bone.dragForce;
     const stiffnessForce = bone.stiffnessForce * Time.intervalProcessBegin * config.physicsTimeIntervalScale;
     let inertia = MutableVector3.multiplyTo(
-      Vector3.subtractTo(bone.currentTail, bone.prevTail, _VRMSpringBonePhysicsStrategy.Pw),
+      Vector3.subtractTo(bone.currentTail, bone.prevTail, _VRMSpringBonePhysicsStrategy.Qw),
       1 - dragForce,
-      _VRMSpringBonePhysicsStrategy.Qw
+      _VRMSpringBonePhysicsStrategy.Rw
     );
     const currentTailWithInertiaInCenter = Vector3.addTo(
       bone.currentTail,
       inertia,
-      _VRMSpringBonePhysicsStrategy.Rw
+      _VRMSpringBonePhysicsStrategy.Sw
     );
-    const currentTailWithInertiaInWorld = center != null ? center.getWorldPositionOfTo(currentTailWithInertiaInCenter, _VRMSpringBonePhysicsStrategy.Sw) : currentTailWithInertiaInCenter;
+    const currentTailWithInertiaInWorld = center != null ? center.getWorldPositionOfTo(currentTailWithInertiaInCenter, _VRMSpringBonePhysicsStrategy.Tw) : currentTailWithInertiaInCenter;
     const rotation = Quaternion.multiplyTo(
       this.getParentRotation(bone.node.getSceneGraph()),
       bone.node.localRotationRestInner,
-      _VRMSpringBonePhysicsStrategy.Yw
+      _VRMSpringBonePhysicsStrategy.Zw
     );
-    const stiffnessAxis = rotation.transformVector3To(bone.boneAxis, _VRMSpringBonePhysicsStrategy.Tw);
+    const stiffnessAxis = rotation.transformVector3To(bone.boneAxis, _VRMSpringBonePhysicsStrategy.Uw);
     let nextTail = Vector3.addScaledVectorTo(
       Vector3.addScaledVectorTo(
         currentTailWithInertiaInWorld,
         stiffnessAxis,
         stiffnessForce,
-        _VRMSpringBonePhysicsStrategy.Uw
+        _VRMSpringBonePhysicsStrategy.Vw
       ),
       bone.gravityDir,
       bone.gravityPower * Time.intervalProcessBegin * config.physicsTimeIntervalScale,
-      _VRMSpringBonePhysicsStrategy.Vw
+      _VRMSpringBonePhysicsStrategy.Ww
     );
-    const worldSpacePosition = bone.node.getSceneGraph().getPositionTo(_VRMSpringBonePhysicsStrategy.Ww);
+    const worldSpacePosition = bone.node.getSceneGraph().getPositionTo(_VRMSpringBonePhysicsStrategy.Xw);
     nextTail = this.normalizeBoneLength(nextTail, worldSpacePosition, bone);
     nextTail = this.collision(collisionGroups, nextTail, bone.hitRadius, bone, worldSpacePosition);
     bone.prevTail.copyComponents(bone.currentTail);
-    const currentTail = center != null ? center.getLocalPositionOfTo(nextTail, _VRMSpringBonePhysicsStrategy.Xw) : nextTail;
+    const currentTail = center != null ? center.getLocalPositionOfTo(nextTail, _VRMSpringBonePhysicsStrategy.Yw) : nextTail;
     bone.currentTail.copyComponents(currentTail);
     const resultRotation = this.applyRotation(nextTail, bone, worldSpacePosition);
     bone.node.getTransform().localRotationWithoutPhysics = resultRotation;
@@ -125,14 +125,14 @@ var _VRMSpringBonePhysicsStrategy = class _VRMSpringBonePhysicsStrategy {
     const sub = Vector3.subtractTo(
       nextTail,
       worldSpacePosition,
-      _VRMSpringBonePhysicsStrategy.Zw
+      _VRMSpringBonePhysicsStrategy._w
     );
     const length = sub.length();
     return Vector3.addScaledVectorTo(
       worldSpacePosition,
       sub,
       bone.boneLength / length,
-      _VRMSpringBonePhysicsStrategy._w
+      _VRMSpringBonePhysicsStrategy.$w
     );
   }
   /**
@@ -150,16 +150,16 @@ var _VRMSpringBonePhysicsStrategy = class _VRMSpringBonePhysicsStrategy {
     const sub = Vector3.subtractTo(
       nextTail,
       worldSpacePosition,
-      _VRMSpringBonePhysicsStrategy.$w
+      _VRMSpringBonePhysicsStrategy.ax
     );
     let to = Quaternion.invertTo(
       Quaternion.multiplyTo(
-        bone.node.parent.getRotationTo(_VRMSpringBonePhysicsStrategy.gx),
+        bone.node.parent.getRotationTo(_VRMSpringBonePhysicsStrategy.hx),
         bone.node.localRotationRestInner,
-        _VRMSpringBonePhysicsStrategy.cx
+        _VRMSpringBonePhysicsStrategy.dx
       ),
-      _VRMSpringBonePhysicsStrategy.dx
-    ).transformVector3To(sub, _VRMSpringBonePhysicsStrategy.ax);
+      _VRMSpringBonePhysicsStrategy.ex
+    ).transformVector3To(sub, _VRMSpringBonePhysicsStrategy.bx);
     let length = to.length();
     if (length < Number.EPSILON) {
       to = bone.boneAxis;
@@ -167,13 +167,13 @@ var _VRMSpringBonePhysicsStrategy = class _VRMSpringBonePhysicsStrategy {
     }
     const rot = Quaternion.fromToRotationTo(
       bone.boneAxis,
-      Vector3.divideTo(to, length, _VRMSpringBonePhysicsStrategy.bx),
-      _VRMSpringBonePhysicsStrategy.ex
+      Vector3.divideTo(to, length, _VRMSpringBonePhysicsStrategy.cx),
+      _VRMSpringBonePhysicsStrategy.fx
     );
     const result = Quaternion.multiplyTo(
       bone.node.localRotationRestInner,
       rot,
-      _VRMSpringBonePhysicsStrategy.fx
+      _VRMSpringBonePhysicsStrategy.gx
     );
     return result;
   }
@@ -200,7 +200,7 @@ var _VRMSpringBonePhysicsStrategy = class _VRMSpringBonePhysicsStrategy {
             nextTail,
             delta,
             1 / length * -distance,
-            _VRMSpringBonePhysicsStrategy.jx
+            _VRMSpringBonePhysicsStrategy.kx
           );
           nextTail = this.normalizeBoneLength(nextTail, worldSpacePosition, bone);
         }
@@ -212,7 +212,7 @@ var _VRMSpringBonePhysicsStrategy = class _VRMSpringBonePhysicsStrategy {
             nextTail,
             direction,
             -distance,
-            _VRMSpringBonePhysicsStrategy.kx
+            _VRMSpringBonePhysicsStrategy.lx
           );
           nextTail = this.normalizeBoneLength(nextTail, worldSpacePosition, bone);
         }
@@ -226,7 +226,7 @@ var _VRMSpringBonePhysicsStrategy = class _VRMSpringBonePhysicsStrategy {
    * @param sgs - The VRM spring system containing bones and configuration
    */
   setSpring(sgs) {
-    this.Ow = sgs;
+    this.Pw = sgs;
   }
   /**
    * Sets the visibility of all sphere colliders in this physics strategy.
@@ -235,7 +235,7 @@ var _VRMSpringBonePhysicsStrategy = class _VRMSpringBonePhysicsStrategy {
    * @param visible - Whether the colliders should be visible
    */
   setCollidersVisible(visible) {
-    const spring = this.Ow;
+    const spring = this.Pw;
     if (Is.not.exist(spring)) {
       return;
     }
@@ -249,42 +249,42 @@ var _VRMSpringBonePhysicsStrategy = class _VRMSpringBonePhysicsStrategy {
     }
   }
   getVrmSpring() {
-    return this.Ow;
+    return this.Pw;
   }
 };
-_VRMSpringBonePhysicsStrategy.Pw = MutableVector3.zero();
 _VRMSpringBonePhysicsStrategy.Qw = MutableVector3.zero();
 _VRMSpringBonePhysicsStrategy.Rw = MutableVector3.zero();
 _VRMSpringBonePhysicsStrategy.Sw = MutableVector3.zero();
 _VRMSpringBonePhysicsStrategy.Tw = MutableVector3.zero();
-_VRMSpringBonePhysicsStrategy.lx = MutableVector3.zero();
-_VRMSpringBonePhysicsStrategy.mx = MutableVector3.zero();
 _VRMSpringBonePhysicsStrategy.Uw = MutableVector3.zero();
+_VRMSpringBonePhysicsStrategy.mx = MutableVector3.zero();
+_VRMSpringBonePhysicsStrategy.nx = MutableVector3.zero();
 _VRMSpringBonePhysicsStrategy.Vw = MutableVector3.zero();
 _VRMSpringBonePhysicsStrategy.Ww = MutableVector3.zero();
 _VRMSpringBonePhysicsStrategy.Xw = MutableVector3.zero();
-_VRMSpringBonePhysicsStrategy.Yw = MutableQuaternion.identity();
-_VRMSpringBonePhysicsStrategy.Zw = MutableVector3.zero();
-_VRMSpringBonePhysicsStrategy.nx = MutableVector3.zero();
-_VRMSpringBonePhysicsStrategy.ox = MutableVector3.zero();
+_VRMSpringBonePhysicsStrategy.Yw = MutableVector3.zero();
+_VRMSpringBonePhysicsStrategy.Zw = MutableQuaternion.identity();
 _VRMSpringBonePhysicsStrategy._w = MutableVector3.zero();
+_VRMSpringBonePhysicsStrategy.ox = MutableVector3.zero();
 _VRMSpringBonePhysicsStrategy.px = MutableVector3.zero();
-_VRMSpringBonePhysicsStrategy.qx = MutableVector3.zero();
 _VRMSpringBonePhysicsStrategy.$w = MutableVector3.zero();
+_VRMSpringBonePhysicsStrategy.qx = MutableVector3.zero();
+_VRMSpringBonePhysicsStrategy.rx = MutableVector3.zero();
 _VRMSpringBonePhysicsStrategy.ax = MutableVector3.zero();
 _VRMSpringBonePhysicsStrategy.bx = MutableVector3.zero();
-_VRMSpringBonePhysicsStrategy.rx = MutableVector3.zero();
-_VRMSpringBonePhysicsStrategy.cx = MutableQuaternion.identity();
+_VRMSpringBonePhysicsStrategy.cx = MutableVector3.zero();
+_VRMSpringBonePhysicsStrategy.sx = MutableVector3.zero();
 _VRMSpringBonePhysicsStrategy.dx = MutableQuaternion.identity();
 _VRMSpringBonePhysicsStrategy.ex = MutableQuaternion.identity();
 _VRMSpringBonePhysicsStrategy.fx = MutableQuaternion.identity();
 _VRMSpringBonePhysicsStrategy.gx = MutableQuaternion.identity();
 _VRMSpringBonePhysicsStrategy.hx = MutableQuaternion.identity();
 _VRMSpringBonePhysicsStrategy.ix = MutableQuaternion.identity();
-_VRMSpringBonePhysicsStrategy.jx = MutableVector3.zero();
+_VRMSpringBonePhysicsStrategy.jx = MutableQuaternion.identity();
 _VRMSpringBonePhysicsStrategy.kx = MutableVector3.zero();
-_VRMSpringBonePhysicsStrategy.sx = MutableVector3.zero();
+_VRMSpringBonePhysicsStrategy.lx = MutableVector3.zero();
 _VRMSpringBonePhysicsStrategy.tx = MutableVector3.zero();
+_VRMSpringBonePhysicsStrategy.ux = MutableVector3.zero();
 var VRMSpringBonePhysicsStrategy = _VRMSpringBonePhysicsStrategy;
 export {
   VRMSpringBonePhysicsStrategy

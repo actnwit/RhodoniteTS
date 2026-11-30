@@ -16,14 +16,14 @@ var SdTorusShaderNode = class extends AbstractShaderNode {
       codeWGSL: SdTorusShaderityObjectWGSL.code
     });
     this.setShaderStage("Fragment");
-    this.Hr.push(
+    this.Ir.push(
       new Socket("position", CompositionType.Vec3, ComponentType.Float, Vector3.fromCopy3(0, 0, 0))
     );
-    this.Hr.push(new Socket("radius", CompositionType.Scalar, ComponentType.Float, Scalar.fromCopyNumber(1)));
-    this.Hr.push(
+    this.Ir.push(new Socket("radius", CompositionType.Scalar, ComponentType.Float, Scalar.fromCopyNumber(1)));
+    this.Ir.push(
       new Socket("tubeRadius", CompositionType.Scalar, ComponentType.Float, Scalar.fromCopyNumber(0.25))
     );
-    this.Kr.push(
+    this.Lr.push(
       new Socket("outDistance", CompositionType.Scalar, ComponentType.Float, Scalar.fromCopyNumber(0))
     );
   }

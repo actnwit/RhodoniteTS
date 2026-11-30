@@ -18,12 +18,12 @@ var NormalizeShaderNode = class extends AbstractShaderNode {
       codeGLSL: NormalizeShaderityObjectGLSL.code,
       codeWGSL: NormalizeShaderityObjectWGSL.code
     });
-    this.Hr.push({
+    this.Ir.push({
       compositionType,
       componentType,
       name: "value"
     });
-    this.Kr.push({
+    this.Lr.push({
       compositionType,
       componentType,
       name: "outValue"
@@ -39,18 +39,18 @@ var NormalizeShaderNode = class extends AbstractShaderNode {
    */
   getShaderFunctionNameDerivative(engine) {
     if (engine.engineState.currentProcessApproach === ProcessApproach.WebGPU) {
-      if (this.Hr[0].compositionType === CompositionType.Vec2) {
-        return `${this.Jr}Vec2f`;
+      if (this.Ir[0].compositionType === CompositionType.Vec2) {
+        return `${this.Kr}Vec2f`;
       }
-      if (this.Hr[0].compositionType === CompositionType.Vec3) {
-        return `${this.Jr}Vec3f`;
+      if (this.Ir[0].compositionType === CompositionType.Vec3) {
+        return `${this.Kr}Vec3f`;
       }
-      if (this.Hr[0].compositionType === CompositionType.Vec4) {
-        return `${this.Jr}Vec4f`;
+      if (this.Ir[0].compositionType === CompositionType.Vec4) {
+        return `${this.Kr}Vec4f`;
       }
       throw new Error("Not supported composition type.");
     }
-    return this.Jr;
+    return this.Kr;
   }
 };
 export {

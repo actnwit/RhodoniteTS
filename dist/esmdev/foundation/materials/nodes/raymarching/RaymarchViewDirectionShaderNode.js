@@ -15,12 +15,12 @@ var RaymarchViewDirectionShaderNode = class extends AbstractShaderNode {
       codeWGSL: RaymarchViewDirectionShaderityObjectWGSL.code
     });
     this.setShaderStage("Fragment");
-    this.Kr.push(
+    this.Lr.push(
       new Socket("outValue", CompositionType.Vec3, ComponentType.Float, Vector3.fromCopy3(0, 0, 1))
     );
   }
   getSocketOutput() {
-    return this.Kr[0];
+    return this.Lr[0];
   }
 };
 export {

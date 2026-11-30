@@ -23,6 +23,7 @@ in vec3 v_normal_inView;
 
 uniform bool u_inverseEnvironment; // initialValue=false
 uniform vec4 u_iblParameter; // initialValue=(1,1,1,1), isInternalSetting=true
+uniform float u_iblMipLevelSkip; // initialValue=0, isInternalSetting=true
 uniform ivec2 u_hdriFormat; // initialValue=(0,0), isInternalSetting=true
 
 uniform samplerCube u_diffuseEnvTexture; // initialValue=(6,black), isInternalSetting=true
@@ -291,4 +292,4 @@ void main (){
 
 
 }
-`,e="fragment",r=!0,o={code:t,shaderStage:e,isFragmentShader:r};export{t as code,o as default,r as isFragmentShader,e as shaderStage};
+`,e="fragment",r=!0,a={code:t,shaderStage:e,isFragmentShader:r};export{t as code,a as default,r as isFragmentShader,e as shaderStage};

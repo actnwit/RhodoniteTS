@@ -19,11 +19,11 @@ var OpSubtractionShaderNode = class extends AbstractShaderNode {
       codeWGSL: OpSubtractionShaderityObjectWGSL.code
     });
     this.setShaderStage("Fragment");
-    this.Hr.push(new Socket("base", CompositionType.Scalar, ComponentType.Float, Scalar.fromCopyNumber(0)));
-    this.Hr.push(
+    this.Ir.push(new Socket("base", CompositionType.Scalar, ComponentType.Float, Scalar.fromCopyNumber(0)));
+    this.Ir.push(
       new Socket("subtractor", CompositionType.Scalar, ComponentType.Float, Scalar.fromCopyNumber(0))
     );
-    this.Kr.push(
+    this.Lr.push(
       new Socket("outValue", CompositionType.Scalar, ComponentType.Float, Scalar.fromCopyNumber(0))
     );
   }
@@ -35,7 +35,7 @@ var OpSubtractionShaderNode = class extends AbstractShaderNode {
    * @returns The base shape input socket
    */
   getSocketInputBase() {
-    return this.Hr[0];
+    return this.Ir[0];
   }
   /**
    * Gets the subtractor shape input socket.
@@ -45,7 +45,7 @@ var OpSubtractionShaderNode = class extends AbstractShaderNode {
    * @returns The subtractor shape input socket
    */
   getSocketInputSubtractor() {
-    return this.Hr[1];
+    return this.Ir[1];
   }
   /**
    * Gets the output socket that contains the result of the subtraction operation.
@@ -53,7 +53,7 @@ var OpSubtractionShaderNode = class extends AbstractShaderNode {
    * @returns The output socket containing the subtraction result
    */
   getSocketOutput() {
-    return this.Kr[0];
+    return this.Lr[0];
   }
 };
 export {

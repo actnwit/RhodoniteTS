@@ -19,11 +19,11 @@ var SdTubeYShaderNode = class extends AbstractShaderNode {
       codeWGSL: SdTubeYShaderityObjectWGSL.code
     });
     this.setShaderStage("Fragment");
-    this.Hr.push(
+    this.Ir.push(
       new Socket("position", CompositionType.Vec3, ComponentType.Float, Vector3.fromCopy3(0, 0, 0))
     );
-    this.Hr.push(new Socket("width", CompositionType.Scalar, ComponentType.Float, Scalar.fromCopyNumber(1)));
-    this.Kr.push(
+    this.Ir.push(new Socket("width", CompositionType.Scalar, ComponentType.Float, Scalar.fromCopyNumber(1)));
+    this.Lr.push(
       new Socket("outDistance", CompositionType.Scalar, ComponentType.Float, Scalar.fromCopyNumber(0))
     );
   }

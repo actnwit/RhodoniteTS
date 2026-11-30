@@ -19,14 +19,14 @@ var CastToFloatShaderNode = class extends AbstractShaderNode {
       codeGLSL: CastToFloatShaderityObjectGLSL.code,
       codeWGSL: CastToFloatShaderityObjectWGSL.code
     });
-    this.ft = inputComponentType;
-    this.et = compositionType;
-    this.Hr.push({
+    this.gt = inputComponentType;
+    this.ft = compositionType;
+    this.Ir.push({
       compositionType,
       componentType: inputComponentType,
       name: "value"
     });
-    this.Kr.push({
+    this.Lr.push({
       compositionType,
       componentType: ComponentType.Float,
       name: "outValue"
@@ -49,26 +49,26 @@ var CastToFloatShaderNode = class extends AbstractShaderNode {
   getShaderFunctionNameDerivative(engine) {
     if (engine.engineState.currentProcessApproach === ProcessApproach.WebGPU) {
       let typeSuffix = "";
-      if (this.ft === ComponentType.Bool) {
+      if (this.gt === ComponentType.Bool) {
         typeSuffix = "Bool";
-      } else if (this.ft === ComponentType.Int) {
+      } else if (this.gt === ComponentType.Int) {
         typeSuffix = "Int";
-      } else if (this.ft === ComponentType.UnsignedInt) {
+      } else if (this.gt === ComponentType.UnsignedInt) {
         typeSuffix = "Uint";
       }
       let vecSuffix = "";
-      if (this.et === CompositionType.Scalar) {
+      if (this.ft === CompositionType.Scalar) {
         vecSuffix = "Scalar";
-      } else if (this.et === CompositionType.Vec2) {
+      } else if (this.ft === CompositionType.Vec2) {
         vecSuffix = "Vec2";
-      } else if (this.et === CompositionType.Vec3) {
+      } else if (this.ft === CompositionType.Vec3) {
         vecSuffix = "Vec3";
-      } else if (this.et === CompositionType.Vec4) {
+      } else if (this.ft === CompositionType.Vec4) {
         vecSuffix = "Vec4";
       }
-      return `${this.Jr}${typeSuffix}${vecSuffix}`;
+      return `${this.Kr}${typeSuffix}${vecSuffix}`;
     }
-    return this.Jr;
+    return this.Kr;
   }
 };
 export {

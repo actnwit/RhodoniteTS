@@ -241,6 +241,13 @@ export declare class RenderPass extends RnObject {
     /**
      * Removes all entities from this render pass and clears related collections.
      * This effectively empties the render pass of all renderable content.
+     *
+     * @remarks
+     * `__sceneGraphDirectlyAdded` must be cleared together with the other collections:
+     * `addEntities` appends to it on every call, and `processAuto`-style callers call
+     * `clearEntities` + `addEntities` once per frame. Leaving it untouched makes it grow
+     * by the entity count every frame (keeping every scene graph it ever saw alive) and
+     * makes `sceneTopLevelGraphComponents` retain the roots of previously cleared entities.
      */
     clearEntities(): void;
     /**

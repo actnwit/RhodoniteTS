@@ -10,15 +10,15 @@ var WebGpuBufferArena = class {
    * @param chunkSize - The size of a chunk in bytes. Larger data gets a dedicated chunk.
    */
   constructor(device, usage, chunkSize = DEFAULT_CHUNK_SIZE) {
-    this.wG = [];
-    this.wy = new Uint8Array(0);
-    this.xG = device;
-    this.yG = usage | GPUBufferUsage.COPY_DST;
-    this.zG = Math.min(chunkSize, device.limits.maxBufferSize);
+    this.zG = [];
+    this.xy = new Uint8Array(0);
+    this.AG = device;
+    this.BG = usage | GPUBufferUsage.COPY_DST;
+    this.CG = Math.min(chunkSize, device.limits.maxBufferSize);
   }
   /** The number of GPU buffers owned by the arena. */
   get chunkCount() {
-    return this.wG.length;
+    return this.zG.length;
   }
   /**
    * Allocates a range and uploads the data into it.
@@ -30,20 +30,20 @@ var WebGpuBufferArena = class {
     const allocatedSize = Math.max(Math.ceil(size / WRITE_ALIGNMENT) * WRITE_ALIGNMENT, WRITE_ALIGNMENT);
     let chunk;
     let offset = -1;
-    for (let i = 0; i < this.wG.length; i++) {
-      offset = this.wG[i].allocator.allocate(allocatedSize, RANGE_ALIGNMENT);
+    for (let i = 0; i < this.zG.length; i++) {
+      offset = this.zG[i].allocator.allocate(allocatedSize, RANGE_ALIGNMENT);
       if (offset >= 0) {
-        chunk = this.wG[i];
+        chunk = this.zG[i];
         break;
       }
     }
     if (chunk == null) {
-      const capacity = Math.max(this.zG, Math.ceil(allocatedSize / RANGE_ALIGNMENT) * RANGE_ALIGNMENT);
+      const capacity = Math.max(this.CG, Math.ceil(allocatedSize / RANGE_ALIGNMENT) * RANGE_ALIGNMENT);
       chunk = {
-        buffer: this.xG.createBuffer({ size: capacity, usage: this.yG }),
+        buffer: this.AG.createBuffer({ size: capacity, usage: this.BG }),
         allocator: new RangeAllocator(capacity)
       };
-      this.wG.push(chunk);
+      this.zG.push(chunk);
       offset = chunk.allocator.allocate(allocatedSize, RANGE_ALIGNMENT);
     }
     const range = { buffer: chunk.buffer, offset, size, allocatedSize, chunk };
@@ -63,14 +63,14 @@ var WebGpuBufferArena = class {
     const writeSize = Math.ceil(size / WRITE_ALIGNMENT) * WRITE_ALIGNMENT;
     let source = data;
     if (writeSize !== size || !(data.buffer instanceof ArrayBuffer)) {
-      if (this.wy.byteLength < writeSize) {
-        this.wy = new Uint8Array(writeSize);
+      if (this.xy.byteLength < writeSize) {
+        this.xy = new Uint8Array(writeSize);
       }
-      source = this.wy.subarray(0, writeSize);
+      source = this.xy.subarray(0, writeSize);
       source.set(data.subarray(0, size));
       source.fill(0, size);
     }
-    this.xG.queue.writeBuffer(range.buffer, range.offset, source, 0, writeSize);
+    this.AG.queue.writeBuffer(range.buffer, range.offset, source, 0, writeSize);
   }
   /**
    * Releases a range. A chunk without any range left is destroyed, except the last one, which is kept
@@ -82,20 +82,20 @@ var WebGpuBufferArena = class {
   release(range) {
     const chunk = range.chunk;
     chunk.allocator.release(range.offset, range.allocatedSize);
-    if (chunk.allocator.isEmpty && this.wG.length > 1) {
-      const index = this.wG.indexOf(chunk);
+    if (chunk.allocator.isEmpty && this.zG.length > 1) {
+      const index = this.zG.indexOf(chunk);
       if (index >= 0) {
-        this.wG.splice(index, 1);
+        this.zG.splice(index, 1);
       }
       chunk.buffer.destroy();
     }
   }
   /** Destroys all the chunks. */
   destroy() {
-    for (const chunk of this.wG) {
+    for (const chunk of this.zG) {
       chunk.buffer.destroy();
     }
-    this.wG.length = 0;
+    this.zG.length = 0;
   }
 };
 export {

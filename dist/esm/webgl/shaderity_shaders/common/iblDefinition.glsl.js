@@ -131,10 +131,16 @@ struct IblResult
   vec3 FssEss;
 };
 
-vec3 getIBLRadianceGGX(float perceptualRoughness, vec4 iblParameter, ivec2 hdriFormat, vec3 reflection)
+vec3 getIBLRadianceGGX(float perceptualRoughness, vec4 iblParameter, ivec2 hdriFormat, vec3 reflection, float iblMipLevelSkip)
 {
   // get radiance
-  float mipCount = iblParameter.x;
+  // The roughness-to-LOD mapping uses the top levels only: the prefiltered cubemap's lowest iblMipLevelSkip
+  // levels (0 by default; 4 for mip-skip bakes, such as 8x8, 4x4, 2x2 and 1x1 pixels per face for a 512px
+  // base) produce visible streaks and banding at high roughness, so those bakes set 4 and the shader never
+  // samples them. The bake writes one extra level right after this range at
+  // a roughness above 1.0, which keeps the filtering at the top edge continuous (glTF-Sample-Viewer trick).
+  // See docs/design-notes/specular-ibl-mip-skip.md.
+  float mipCount = max(iblParameter.x - iblMipLevelSkip, 1.0);
   float lod = (perceptualRoughness * (mipCount - 1.0));
   vec3 radiance = get_radiance(reflection, lod, hdriFormat);
 
@@ -276,7 +282,7 @@ vec3 IBLContribution(uint materialSID, uint cameraSID,
 #endif
 
   // take account of anisotropy with reflection
-  vec3 specularMetal = getIBLRadianceGGX(perceptualRoughness, iblParameter, hdriFormat, reflection);
+  vec3 specularMetal = getIBLRadianceGGX(perceptualRoughness, iblParameter, hdriFormat, reflection, get_iblMipLevelSkip(materialSID, 0u));
   vec3 specularDielectric = specularMetal;
 
   // Calculate fresnel mix
@@ -292,7 +298,7 @@ vec3 IBLContribution(uint materialSID, uint cameraSID,
 
 #ifdef RN_USE_CLEARCOAT
   vec3 clearcoatReflection = getReflection(rotEnvMatrix, viewDirection, clearcoatProps.clearcoatNormal_inWorld, materialSID, clearcoatProps.clearcoatRoughness, 0.0, vec3(0.0));
-  vec3 clearcoatContrib = getIBLRadianceGGX(clearcoatProps.clearcoatRoughness, iblParameter, hdriFormat, clearcoatReflection);
+  vec3 clearcoatContrib = getIBLRadianceGGX(clearcoatProps.clearcoatRoughness, iblParameter, hdriFormat, clearcoatReflection, get_iblMipLevelSkip(materialSID, 0u));
 #else
   vec3 clearcoatContrib = vec3(0.0);
 #endif
@@ -313,4 +319,4 @@ vec3 IBLContribution(uint materialSID, uint cameraSID,
 }
 
 #endif // RN_USE_PBR
-`,o="fragment",a=!0,i={code:r,shaderStage:o,isFragmentShader:a};export{r as code,i as default,a as isFragmentShader,o as shaderStage};
+`,i="fragment",a=!0,o={code:r,shaderStage:i,isFragmentShader:a};export{r as code,o as default,a as isFragmentShader,i as shaderStage};

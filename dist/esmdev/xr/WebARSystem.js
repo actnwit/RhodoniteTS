@@ -18,22 +18,22 @@ var WebARSystem = class _WebARSystem {
    * @private Use getInstance() to get the singleton instance instead.
    */
   constructor(engine) {
-    this.QK = new None();
-    this.GK = false;
-    this.FK = new None();
-    this.NK = new None();
-    this.RK = "local";
-    this.OK = false;
-    this.HK = false;
-    this.IK = new None();
-    this.PK = new None();
-    this.JK = defaultUserPositionInVR;
-    this.KK = 0;
-    this.LK = 0;
-    this.SK = MutableVector3.zero();
-    this.TK = MutableScalar.zero();
-    this.MK = MutableQuaternion.identity();
-    this.UK = MutableVector3.one();
+    this.UK = new None();
+    this.KK = false;
+    this.JK = new None();
+    this.RK = new None();
+    this.VK = "local";
+    this.SK = false;
+    this.LK = false;
+    this.MK = new None();
+    this.TK = new None();
+    this.NK = defaultUserPositionInVR;
+    this.OK = 0;
+    this.PK = 0;
+    this.WK = MutableVector3.zero();
+    this.XK = MutableScalar.zero();
+    this.QK = MutableQuaternion.identity();
+    this.YK = MutableVector3.one();
     this.c = engine;
     this._cameraEntity = createCameraEntity(engine, false);
     this._cameraEntity.tryToSetUniqueName("WebAR Viewer", true);
@@ -75,7 +75,7 @@ var WebARSystem = class _WebARSystem {
     if (glw == null) {
       throw new Error("WebGL Context is not ready yet.");
     }
-    this.QK = new Some(glw);
+    this.UK = new Some(glw);
     const supported = await navigator.xr.isSessionSupported("immersive-ar");
     if (supported) {
       Logger.default.info("WebAR is supported.");
@@ -92,7 +92,7 @@ var WebARSystem = class _WebARSystem {
         canvas.parentNode.insertBefore(paragraph, canvas);
         window.addEventListener("click", this.enterWebAR.bind(this));
       }
-      this.GK = true;
+      this.KK = true;
     } else {
       throw new Error("WebAR is not supported in this environment.");
     }
@@ -127,32 +127,32 @@ var WebARSystem = class _WebARSystem {
   }) {
     const webglResourceRepository = this.c.webglResourceRepository;
     const glw = webglResourceRepository.currentWebGLContextWrapper;
-    if (glw != null && this.GK) {
+    if (glw != null && this.KK) {
       const session = await navigator.xr.requestSession("immersive-vr");
-      this.FK = new Some(session);
+      this.JK = new Some(session);
       session.addEventListener("end", () => {
-        glw.RC.bindFramebuffer(glw.RC.FRAMEBUFFER, null);
-        this.FK = new None();
-        this.NK = new None();
-        this.IK = new None();
-        this.PK = new None();
-        this.RK = "local";
-        this.GK = false;
-        this.HK = false;
-        this.OK = false;
-        this.JK = defaultUserPositionInVR;
+        glw.SC.bindFramebuffer(glw.SC.FRAMEBUFFER, null);
+        this.JK = new None();
+        this.RK = new None();
+        this.MK = new None();
+        this.TK = new None();
+        this.VK = "local";
+        this.KK = false;
+        this.LK = false;
+        this.SK = false;
+        this.NK = defaultUserPositionInVR;
         Logger.default.info("XRSession ends.");
         this._cameraEntity.engine.stopRenderLoop();
         this._cameraEntity.engine.restartRenderLoop();
         callbackOnXrSessionEnd();
       });
       const referenceSpace = await session.requestReferenceSpace("local");
-      this.RK = "local";
-      this.JK = initialUserPosition != null ? initialUserPosition : defaultUserPositionInVR;
-      this.PK = new Some(referenceSpace);
+      this.VK = "local";
+      this.NK = initialUserPosition != null ? initialUserPosition : defaultUserPositionInVR;
+      this.TK = new Some(referenceSpace);
       this._cameraEntity.engine.stopRenderLoop();
-      await this.VK(session, callbackOnXrSessionStart);
-      this.HK = true;
+      await this.ZK(session, callbackOnXrSessionStart);
+      this.LK = true;
       this._cameraEntity.engine.restartRenderLoop();
       Logger.default.warn("End of enterWebXR.");
       return;
@@ -169,27 +169,27 @@ var WebARSystem = class _WebARSystem {
    * @param callbackOnXrSessionStart - Callback to execute when setup is complete
    * @throws Error if not in browser environment or WebGL context is not ready
    */
-  async VK(xrSession, callbackOnXrSessionStart) {
-    const gl = this.QK.unwrapForce().getRawContext();
+  async ZK(xrSession, callbackOnXrSessionStart) {
+    const gl = this.UK.unwrapForce().getRawContext();
     if (gl != null) {
       await gl.makeXRCompatible();
       if (typeof window === "undefined") {
         throw new Error("This method works in Browser Environment");
       }
-      this.NK = new Some(window.XRWebGLLayer(xrSession, gl));
-      const webglLayer = this.NK.unwrapForce();
+      this.RK = new Some(window.XRWebGLLayer(xrSession, gl));
+      const webglLayer = this.RK.unwrapForce();
       xrSession.updateRenderState({
         baseLayer: webglLayer,
         depthNear: 0.1,
         depthFar: 1e4
       });
       const webglResourceRepository = this.c.webglResourceRepository;
-      this.KK = webglLayer.framebufferWidth;
-      this.LK = webglLayer.framebufferHeight;
-      Logger.default.info(this.KK.toString());
-      Logger.default.info(this.LK.toString());
-      webglResourceRepository.resizeCanvas(this.KK, this.LK);
-      this.OK = true;
+      this.OK = webglLayer.framebufferWidth;
+      this.PK = webglLayer.framebufferHeight;
+      Logger.default.info(this.OK.toString());
+      Logger.default.info(this.PK.toString());
+      webglResourceRepository.resizeCanvas(this.OK, this.PK);
+      this.SK = true;
       callbackOnXrSessionStart();
     } else {
       Logger.default.error("WebGL context is not ready for WebXR.");
@@ -207,8 +207,8 @@ var WebARSystem = class _WebARSystem {
    * ```
    */
   async exitWebAR() {
-    if (this.FK.has()) {
-      await this.FK.get().end();
+    if (this.JK.has()) {
+      await this.JK.get().end();
     }
   }
   /// Getter Methods
@@ -218,7 +218,7 @@ var WebARSystem = class _WebARSystem {
    * @returns The width of the AR canvas in pixels
    */
   getCanvasWidthForVr() {
-    return this.KK;
+    return this.OK;
   }
   /**
    * Gets the canvas height configured for AR rendering.
@@ -226,7 +226,7 @@ var WebARSystem = class _WebARSystem {
    * @returns The height of the AR canvas in pixels
    */
   getCanvasHeightForVr() {
-    return this.LK;
+    return this.PK;
   }
   /**
    * Gets the current view matrix from the camera entity.
@@ -242,9 +242,9 @@ var WebARSystem = class _WebARSystem {
    * @private
    * @param xrFrame - The current XR frame containing pose information
    */
-  WK(xrFrame) {
-    this.IK = new Some(xrFrame.getViewerPose(this.PK.unwrapForce()));
-    this.XK(this.IK.unwrapForce());
+  _K(xrFrame) {
+    this.MK = new Some(xrFrame.getViewerPose(this.TK.unwrapForce()));
+    this.$K(this.MK.unwrapForce());
   }
   /**
    * Updates camera transform information based on XR viewer pose data.
@@ -253,7 +253,7 @@ var WebARSystem = class _WebARSystem {
    * @private
    * @param xrViewerPose - The XR viewer pose containing transform data
    */
-  XK(xrViewerPose) {
+  $K(xrViewerPose) {
     if (Is.not.exist(xrViewerPose)) {
       Logger.default.warn("xrViewerPose not exist");
       return;
@@ -263,17 +263,17 @@ var WebARSystem = class _WebARSystem {
       return;
     }
     const orientation = xrViewerPose.transform.orientation;
-    this.MK.x = orientation.x;
-    this.MK.y = orientation.y;
-    this.MK.z = orientation.z;
-    this.MK.w = orientation.w;
+    this.QK.x = orientation.x;
+    this.QK.y = orientation.y;
+    this.QK.z = orientation.z;
+    this.QK.w = orientation.w;
     const m = MutableMatrix44.fromCopyFloat32ArrayColumnMajor(xrView == null ? void 0 : xrView.transform.matrix);
     const rotateMat = m;
-    const scale = this.UK.x;
+    const scale = this.YK.x;
     const pos = xrView.transform.position;
-    const translateScaled = MutableVector3.add(this.JK, this.SK);
+    const translateScaled = MutableVector3.add(this.NK, this.WK);
     const xrViewerPos = Vector3.fromCopyArray([pos.x, pos.y, pos.z]);
-    const translate = MutableVector3.add(this.JK, this.SK).add(
+    const translate = MutableVector3.add(this.NK, this.WK).add(
       xrViewerPos
     );
     const viewerTranslateScaledX = translateScaled.x;
@@ -283,7 +283,7 @@ var WebARSystem = class _WebARSystem {
     const viewerTransform = this._cameraEntity.getTransform();
     viewerTransform.localPosition = Vector3.fromCopyArray([viewerTranslateScaledX, 0, viewerTranslateScaledZ]);
     viewerTransform.localScale = Vector3.fromCopyArray([scale, scale, scale]);
-    viewerTransform.localEulerAngles = Vector3.fromCopyArray([0, this.TK.x, 0]);
+    viewerTransform.localEulerAngles = Vector3.fromCopyArray([0, this.XK.x, 0]);
     rotateMat.translateY = translate.y;
     rotateMat.translateX = translate.x - viewerTranslateX;
     rotateMat.translateZ = translate.z - viewerTranslateZ;
@@ -298,7 +298,7 @@ var WebARSystem = class _WebARSystem {
    * @returns The projection matrix for the current AR view, or identity matrix if no view exists
    */
   get projectionMatrix() {
-    const xrView = this.IK.unwrapForce().views[0];
+    const xrView = this.MK.unwrapForce().views[0];
     return MutableMatrix44.fromCopyFloat32ArrayColumnMajor(
       Is.exist(xrView) ? xrView.projectionMatrix : MutableMatrix44.identity()._v
     );
@@ -312,8 +312,8 @@ var WebARSystem = class _WebARSystem {
    * @param xrFrame - The XR frame object containing pose and view data
    */
   _preRender(_time, xrFrame) {
-    if (this.isWebARMode && this.HK && xrFrame != null) {
-      this.WK(xrFrame);
+    if (this.isWebARMode && this.LK && xrFrame != null) {
+      this._K(xrFrame);
     }
   }
   /**
@@ -334,7 +334,7 @@ var WebARSystem = class _WebARSystem {
    * @returns True if currently in AR mode, false otherwise
    */
   get isWebARMode() {
-    return this.OK;
+    return this.SK;
   }
   /**
    * Indicates whether the system is ready for WebAR operations.
@@ -342,7 +342,7 @@ var WebARSystem = class _WebARSystem {
    * @returns True if ready for AR, false otherwise
    */
   get isReadyForWebAR() {
-    return this.GK;
+    return this.KK;
   }
   /**
    * Indicates whether a request to enter WebAR has been made.
@@ -350,7 +350,7 @@ var WebARSystem = class _WebARSystem {
    * @returns True if AR entry was requested, false otherwise
    */
   get requestedToEnterWebAR() {
-    return this.HK;
+    return this.LK;
   }
   /**
    * Gets the current AR session instance.
@@ -358,7 +358,7 @@ var WebARSystem = class _WebARSystem {
    * @returns The active XR session or undefined if no session exists
    */
   get arSession() {
-    return this.FK.unwrapOrUndefined();
+    return this.JK.unwrapOrUndefined();
   }
   /**
    * Gets the current framebuffer for AR rendering.
@@ -367,7 +367,7 @@ var WebARSystem = class _WebARSystem {
    */
   get framebuffer() {
     var _a, _b;
-    return (_b = (_a = this.FK.unwrapOrUndefined()) == null ? void 0 : _a.renderState.baseLayer) == null ? void 0 : _b.framebuffer;
+    return (_b = (_a = this.JK.unwrapOrUndefined()) == null ? void 0 : _a.renderState.baseLayer) == null ? void 0 : _b.framebuffer;
   }
 };
 export {

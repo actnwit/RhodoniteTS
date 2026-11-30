@@ -20,7 +20,7 @@ var AttributeJointShaderNode = class extends AbstractShaderNode {
       codeWGSL: AttributeJointShaderityObjectWGSL.code
     });
     this.setShaderStage("Vertex");
-    this.Kr.push({
+    this.Lr.push({
       compositionType: CompositionType.Vec4,
       componentType: ComponentType.UnsignedInt,
       name: "outValue"

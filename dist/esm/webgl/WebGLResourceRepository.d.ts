@@ -855,6 +855,11 @@ export declare class WebGLResourceRepository extends CGAPIResourceRepository imp
      * @returns the WebGLResourceHandle for the generated Cube Texture
      */
     createCubeTextureFromFiles(engine: Engine, baseUri: string, mipLevelCount: Count, isNamePosNeg: boolean, hdriFormat: HdriFormatEnum): Promise<[number, Sampler, number, number]>;
+    /**
+     * Reads back an RGB9_E5 PNG image (hdrpng.js layout, little-endian packed word) and repacks it
+     * to the native UNSIGNED_INT_5_9_9_9_REV layout: E[31:27], B[26:18], G[17:9], R[8:0].
+     */
+    private __decodeRgb9E5PngToNative;
     createCubeTextureFromBasis(basisFile: BasisFile, { magFilter, minFilter, wrapS, wrapT, border, }: {
         border?: number | undefined;
         magFilter?: TextureParameterEnum | undefined;

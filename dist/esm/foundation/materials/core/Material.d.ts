@@ -218,13 +218,18 @@ export declare class Material extends RnObject {
     getShaderProgramUid(primitive: Primitive): CGAPIResourceHandle;
     /**
      * Adds a primitive to the list of primitives that belong to this material.
+     *
+     * The primitive is held weakly: a material that stays reachable (for example a shared material) must not
+     * keep the primitives assigned to it, and with them their CPU vertex data, alive after they are destroyed.
      * @internal Called from Primitive class only
      * @param primitive - The primitive to add
      */
     _addBelongPrimitive(primitive: Primitive): void;
     /**
-     * Gets all primitives that belong to this material.
-     * @returns A Map of primitive UIDs to Primitive objects
+     * Gets all primitives that belong to this material and are still alive.
+     *
+     * Entries whose primitive has been collected are pruned while resolving the map.
+     * @returns A Map of primitive UIDs to the live Primitive objects
      */
     getBelongPrimitives(): Map<number, Primitive>;
     /**

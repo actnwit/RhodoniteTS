@@ -63,6 +63,7 @@ export declare const ShaderSemantics: Readonly<{
     SheenEnvTexture: ShaderSemanticsEnum;
     InverseEnvironment: ShaderSemanticsEnum;
     IBLParameter: ShaderSemanticsEnum;
+    IBLMipLevelSkip: ShaderSemanticsEnum;
     ViewPosition: ShaderSemanticsEnum;
     Wireframe: ShaderSemanticsEnum;
     DiffuseColorFactor: ShaderSemanticsEnum;

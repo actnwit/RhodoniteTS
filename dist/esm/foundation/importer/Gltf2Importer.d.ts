@@ -180,7 +180,8 @@ export declare class Gltf2Importer {
     private static _loadVRMCExtensions;
     /**
      * Resolves dependencies for glTF textures including samplers and image sources.
-     * Handles KHR_texture_basisu extension for Basis Universal texture compression.
+     * Handles the KHR_texture_basisu (Basis Universal) and EXT_texture_webp extensions,
+     * both of which keep the image index in the texture extension instead of in `source`.
      *
      * @param gltfJson - The glTF JSON data containing textures
      *

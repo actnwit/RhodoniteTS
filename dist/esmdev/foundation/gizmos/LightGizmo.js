@@ -17,7 +17,7 @@ var _LightGizmo = class _LightGizmo extends Gizmo {
    * @returns True if the gizmo's top entity exists and setup is complete, false otherwise
    */
   get isSetup() {
-    if (this.pm != null) {
+    if (this.qm != null) {
       return true;
     }
     return false;
@@ -33,19 +33,19 @@ var _LightGizmo = class _LightGizmo extends Gizmo {
    * @internal
    */
   _setup() {
-    if (this.rm()) {
+    if (this.sm()) {
       return;
     }
-    this.pm = createMeshEntity(this.c);
-    this.pm.tryToSetUniqueName(`LightGizmo_of_${this.qm.uniqueName}`, true);
-    this.pm.getSceneGraph().toMakeWorldMatrixTheSameAsLocalMatrix = true;
-    this.qm.getSceneGraph()._addGizmoChild(this.pm.getSceneGraph());
-    const meshComponent = this.pm.tryToGetMesh();
+    this.qm = createMeshEntity(this.c);
+    this.qm.tryToSetUniqueName(`LightGizmo_of_${this.rm.uniqueName}`, true);
+    this.qm.getSceneGraph().toMakeWorldMatrixTheSameAsLocalMatrix = true;
+    this.rm.getSceneGraph()._addGizmoChild(this.qm.getSceneGraph());
+    const meshComponent = this.qm.tryToGetMesh();
     _LightGizmo.Rd = new Mesh(this.c);
-    _LightGizmo.Rd.addPrimitive(_LightGizmo.Mm(this.c));
+    _LightGizmo.Rd.addPrimitive(_LightGizmo.Nm(this.c));
     meshComponent.setMesh(_LightGizmo.Rd);
     this.setGizmoTag();
-    this.pm.tryToSetTag({ tag: "Gizmo", value: "Light" });
+    this.qm.tryToSetTag({ tag: "Gizmo", value: "Light" });
   }
   /**
    * Updates the transform properties (position, rotation, scale) of the gizmo to match the target entity.
@@ -54,18 +54,18 @@ var _LightGizmo = class _LightGizmo extends Gizmo {
    * @internal
    */
   _update() {
-    if (this.pm == null) {
+    if (this.qm == null) {
       return;
     }
-    const sg = this.qm.getSceneGraph();
+    const sg = this.rm.getSceneGraph();
     const aabb = sg.worldMergedAABBWithSkeletal;
     if (aabb.isVanilla()) {
-      this.pm.getTransform().localPosition = sg.position;
+      this.qm.getTransform().localPosition = sg.position;
     } else {
-      this.pm.getTransform().localPosition = aabb.centerPoint;
+      this.qm.getTransform().localPosition = aabb.centerPoint;
     }
-    this.pm.getTransform().localRotation = sg.rotation;
-    this.pm.getTransform().localScale = Vector3.fromCopyArray([
+    this.qm.getTransform().localRotation = sg.rotation;
+    this.qm.getTransform().localScale = Vector3.fromCopyArray([
       Math.max(1, aabb.isVanilla() ? 1 : aabb.sizeX / 2),
       Math.max(1, aabb.isVanilla() ? 1 : aabb.sizeY / 2),
       Math.max(1, aabb.isVanilla() ? 1 : aabb.sizeZ / 2)
@@ -76,7 +76,7 @@ var _LightGizmo = class _LightGizmo extends Gizmo {
    * @internal
    */
   _destroy() {
-    this.sm();
+    this.tm();
   }
   ///
   ///
@@ -90,7 +90,7 @@ var _LightGizmo = class _LightGizmo extends Gizmo {
    * @returns A primitive object containing the line geometry for the light gizmo
    * @private
    */
-  static Mm(engine) {
+  static Nm(engine) {
     const positions = new Float32Array([
       // Z axis
       0,
@@ -98,21 +98,21 @@ var _LightGizmo = class _LightGizmo extends Gizmo {
       0,
       0,
       0,
-      -this.Lm,
+      -this.Mm,
       // Arrow
       0,
       0,
-      -this.Lm,
+      -this.Mm,
       -0.1,
       0,
-      -this.Lm + 0.2,
+      -this.Mm + 0.2,
       // Arrow end
       -0.1,
       0,
-      -this.Lm + 0.2,
+      -this.Mm + 0.2,
       0,
       0,
-      -this.Lm + 0.2
+      -this.Mm + 0.2
     ]);
     const primitive = Primitive.createPrimitive(engine, {
       attributeSemantics: [VertexAttribute.Position.XYZ],
@@ -122,7 +122,7 @@ var _LightGizmo = class _LightGizmo extends Gizmo {
     return primitive;
   }
 };
-_LightGizmo.Lm = 1;
+_LightGizmo.Mm = 1;
 var LightGizmo = _LightGizmo;
 export {
   LightGizmo

@@ -653,6 +653,12 @@ export declare class WebGpuResourceRepository extends CGAPIResourceRepository im
      */
     createCubeTextureFromFiles(engine: Engine, baseUri: string, mipLevelCount: Count, isNamePosNeg: boolean, hdriFormat: HdriFormatEnum): Promise<[number, Sampler, number, number]>;
     /**
+     * Loads RGB9_E5 PNG cubemap faces and uploads them as a native rgb9e5ufloat cube texture.
+     * rgb9e5ufloat is 4 bytes per texel and filterable; the hardware converts the shared-exponent
+     * values before filtering, so smooth prefiltered reflections do not band.
+     */
+    private __createCubeTextureRgb9E5FromFiles;
+    /**
      * create a CubeTexture
      *
      * @param mipLevelCount

@@ -16,9 +16,9 @@ var ConstantVariableShaderNode = class extends AbstractShaderNode {
    */
   constructor(nodeName, compositionType, componentType) {
     super(nodeName, {});
-    this.Jr += `_${this.Nr}`;
-    this.Ir = new ConstantVariableShader(this.Jr, compositionType, componentType);
-    this.Kr.push(new Socket("outValue", compositionType, componentType));
+    this.Kr += `_${this.Or}`;
+    this.Jr = new ConstantVariableShader(this.Kr, compositionType, componentType);
+    this.Lr.push(new Socket("outValue", compositionType, componentType));
   }
   /**
    * Sets the default input value for this constant variable node.
@@ -41,7 +41,7 @@ var ConstantVariableShaderNode = class extends AbstractShaderNode {
    * ```
    */
   setDefaultInputValue(value) {
-    this.Ir.setConstantValue(value);
+    this.Jr.setConstantValue(value);
   }
   /**
    * Retrieves the output socket of this constant variable node.
@@ -54,7 +54,7 @@ var ConstantVariableShaderNode = class extends AbstractShaderNode {
    * and component types specified during construction.
    */
   getSocketOutput() {
-    return this.Kr[0];
+    return this.Lr[0];
   }
 };
 export {

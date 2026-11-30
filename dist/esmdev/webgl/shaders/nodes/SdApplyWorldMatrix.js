@@ -7,12 +7,12 @@ var SdApplyWorldMatrixShader = class extends RaymarchingShaderPart {
    */
   constructor(shaderFunctionName) {
     super();
-    this.NF = "";
-    this.Jr = "";
-    this.Jr = shaderFunctionName;
+    this.QF = "";
+    this.Kr = "";
+    this.Kr = shaderFunctionName;
   }
   setVariableName(name) {
-    this.NF = name;
+    this.QF = name;
   }
   /**
    * Gets the vertex shader function definitions.
@@ -44,8 +44,8 @@ var SdApplyWorldMatrixShader = class extends RaymarchingShaderPart {
   getPixelShaderDefinitions(engine) {
     if (engine.engineState.currentProcessApproach === ProcessApproach.WebGPU) {
       return `
-fn ${this.Jr}(position: vec3f, outTransformedPosition: ptr<function, vec3f>) {
-  let transform = get_${this.NF}(uniformDrawParameters.materialSid, 0u);
+fn ${this.Kr}(position: vec3f, outTransformedPosition: ptr<function, vec3f>) {
+  let transform = get_${this.QF}(uniformDrawParameters.materialSid, 0u);
   let inv = inverseMat4(transform);
   let tp = (inv * vec4f(position, 1.0)).xyz;
   *outTransformedPosition = tp;
@@ -53,9 +53,9 @@ fn ${this.Jr}(position: vec3f, outTransformedPosition: ptr<function, vec3f>) {
       `;
     }
     return `
-void ${this.Jr}(in vec3 position, out vec3 outTransformedPosition) {
+void ${this.Kr}(in vec3 position, out vec3 outTransformedPosition) {
   ${this.getMaterialSIDForWebGL()}
-  mat4 transform = get_${this.NF}(materialSID, 0u);
+  mat4 transform = get_${this.QF}(materialSID, 0u);
   mat4 inv = inverse(transform);
   vec3 tp = (inv * vec4(position, 1.0)).xyz;
   outTransformedPosition = tp;

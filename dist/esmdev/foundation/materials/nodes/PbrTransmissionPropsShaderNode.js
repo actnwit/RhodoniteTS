@@ -18,13 +18,13 @@ var PbrTransmissionPropsShaderNode = class extends AbstractShaderNode {
       codeGLSL: PbrTransmissionPropsShaderityObjectGLSL.code,
       codeWGSL: PbrTransmissionPropsShaderityObjectWGSL.code
     });
-    this.Hr.push(
+    this.Ir.push(
       new Socket("transmissionFactor", CompositionType.Scalar, ComponentType.Float, Scalar.fromCopyNumber(0))
     );
-    this.Hr.push(
+    this.Ir.push(
       new Socket("transmissionTexture", CompositionType.Vec4, ComponentType.Float, Vector4.fromCopy4(1, 1, 1, 1))
     );
-    this.Kr.push(new Socket("outTransmission", CompositionType.Scalar, ComponentType.Float));
+    this.Lr.push(new Socket("outTransmission", CompositionType.Scalar, ComponentType.Float));
   }
   /**
    * Gets the output socket that contains the result of the transmission properties operation.
@@ -32,7 +32,7 @@ var PbrTransmissionPropsShaderNode = class extends AbstractShaderNode {
    * @returns The output socket containing the transmission properties result
    */
   getSocketOutput() {
-    return this.Kr[0];
+    return this.Lr[0];
   }
 };
 export {

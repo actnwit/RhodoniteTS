@@ -50,7 +50,12 @@ export declare class WebGLStrategyWebGL2 implements CGAPIStrategy, WebGLStrategy
     private __lastComponentSIDsProgram?;
     private __lastUploadedComponentSIDs?;
     _totalSizeOfGPUShaderDataStorageExceptMorphData: number;
-    private static __isDebugOperationToDataTextureBufferDone;
+    /**
+     * Total byte length of the GPUVertexData (morph target) buffers that the current data texture
+     * contains. They are appended after the instance data, so the texture has to be recreated when
+     * a mesh setup adds new ones.
+     */
+    private __dataTextureMorphDataByteLength;
     private __uniformMorphOffsetsTypedArray?;
     private __uniformMorphWeightsTypedArray?;
     private __isPreviousMorphWeightsSettled;
@@ -75,16 +80,6 @@ export declare class WebGLStrategyWebGL2 implements CGAPIStrategy, WebGLStrategy
      * to avoid null reference errors during rendering.
      */
     private constructor();
-    /**
-     * Initiates the dumping of the data texture buffer for debugging purposes.
-     * This method flags the system to export the data texture buffer contents
-     * on the next rendering cycle.
-     *
-     * @remarks
-     * The dumped buffer will be downloaded as a binary file named 'Rhodonite_dataTextureBuffer.bin'.
-     * This is useful for debugging shader data layout and content issues.
-     */
-    static dumpDataTextureBuffer(): void;
     /**
      * method definitions for component data access for data texture-based rendering.
      * Provides GLSL functions for accessing component data through data textures.
@@ -202,9 +197,19 @@ export declare class WebGLStrategyWebGL2 implements CGAPIStrategy, WebGLStrategy
      * - Validates that the mesh component has a valid mesh
      * - Updates the current component SIDs for data texture access
      * - Triggers VBO/VAO setup if the mesh hasn't been set up yet
-     * - Deletes and recreates the data texture if needed for mesh updates
+     * - Recreates the data texture only when the setup added morph target data
      */
     $load(meshComponent: MeshComponent): boolean;
+    /**
+     * Recreates the data texture when the mesh setup added morph target data.
+     *
+     * @remarks
+     * The GPUVertexData (morph target) buffers are laid out after the instance data in the data
+     * texture, so new buffers change the texture layout and the texture has to be recreated. Any
+     * other mesh setup only adds instance data within the already allocated layers, which the
+     * row-range update of `__createAndUpdateDataTextureInner` uploads without a full recreation.
+     */
+    private __recreateDataTextureIfMorphDataGrew;
     private __updateMorphOffsetsUniformBuffersInner;
     common_$load(): void;
     private __initMorphUniformBuffers;
@@ -229,10 +234,10 @@ export declare class WebGLStrategyWebGL2 implements CGAPIStrategy, WebGLStrategy
      * @remarks
      * This method performs several critical operations:
      * - Retrieves the GPU instance data buffer from memory manager
-     * - Calculates appropriate texture size based on available data
+     * - Calculates appropriate texture size based on the reserved layout
      * - Handles both texture creation (first time) and texture updates (subsequent calls)
      * - Combines GPU instance data with morph target data for complete texture
-     * - Provides debug functionality to dump texture contents
+     * - Uploads only the bytes in use, not the whole reserved capacity
      * - Manages texture alignment and padding requirements
      */
     private __createAndUpdateDataTextureInner;

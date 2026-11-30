@@ -15,8 +15,8 @@ var GaussianBlur = class {
    * @param engine - The engine instance to use for creating the Gaussian blur effect
    */
   constructor(engine) {
-    this.fo = /* @__PURE__ */ new Map();
-    this.ho = /* @__PURE__ */ new Map();
+    this.go = /* @__PURE__ */ new Map();
+    this.io = /* @__PURE__ */ new Map();
     this.c = engine;
   }
   /**
@@ -51,7 +51,7 @@ var GaussianBlur = class {
       outputFrameBufferLayerIndex = 0
     }
   }) {
-    const renderPassesBlurred = this.po(
+    const renderPassesBlurred = this.qo(
       textureToBlur,
       blurPassLevel,
       gaussianKernelSize,
@@ -61,7 +61,7 @@ var GaussianBlur = class {
       isReduceBuffer,
       textureFormat
     );
-    const renderPassSynthesizeImage = this.oo(
+    const renderPassSynthesizeImage = this.po(
       textureToBlur,
       renderPassesBlurred,
       synthesizeCoefficient,
@@ -92,14 +92,14 @@ var GaussianBlur = class {
    *
    * @returns Array of render passes for horizontal and vertical blur operations
    */
-  po(frameBufferToBlur, blurPassLevel, gaussianKernelSize, gaussianVariance, maxResolutionWidth, maxResolutionHeight, isReduceBuffer, textureFormat) {
+  qo(frameBufferToBlur, blurPassLevel, gaussianKernelSize, gaussianVariance, maxResolutionWidth, maxResolutionHeight, isReduceBuffer, textureFormat) {
     const renderPasses = [];
     for (let i = 0; i < blurPassLevel; i++) {
       const resolutionWidthBlur = isReduceBuffer ? Math.max(maxResolutionWidth >> i + 1, 1) : maxResolutionWidth;
       const resolutionHeightBlur = isReduceBuffer ? Math.max(maxResolutionHeight >> i + 1, 1) : maxResolutionHeight;
       let renderPassBlurH;
       if (i === 0) {
-        renderPassBlurH = this.io(
+        renderPassBlurH = this.jo(
           frameBufferToBlur,
           gaussianKernelSize,
           gaussianVariance,
@@ -109,7 +109,7 @@ var GaussianBlur = class {
           textureFormat
         );
       } else {
-        renderPassBlurH = this.io(
+        renderPassBlurH = this.jo(
           renderPasses[renderPasses.length - 1].getFramebuffer().getColorAttachedRenderTargetTexture(0),
           gaussianKernelSize,
           gaussianVariance,
@@ -120,7 +120,7 @@ var GaussianBlur = class {
         );
       }
       renderPassBlurH.tryToSetUniqueName(`renderPassBlurH_${i}`, true);
-      const renderPassBlurHV = this.io(
+      const renderPassBlurHV = this.jo(
         renderPassBlurH.getFramebuffer().getColorAttachedRenderTargetTexture(0),
         gaussianKernelSize,
         gaussianVariance,
@@ -148,7 +148,7 @@ var GaussianBlur = class {
    *
    * @returns Render pass that performs the synthesis operation
    */
-  oo(texture, renderPassesBlurredHighLuminance, synthesizeCoefficient, textureFormat, outputFrameBuffer, outputFrameBufferLayerIndex) {
+  po(texture, renderPassesBlurredHighLuminance, synthesizeCoefficient, textureFormat, outputFrameBuffer, outputFrameBufferLayerIndex) {
     const texturesSynthesize = [texture];
     for (let i = 1; i < renderPassesBlurredHighLuminance.length; i += 2) {
       texturesSynthesize.push(
@@ -172,7 +172,7 @@ var GaussianBlur = class {
     let framebufferSynthesizeImages = outputFrameBuffer;
     if (framebufferSynthesizeImages == null) {
       const key = `${texture.width}x${texture.height}_${textureFormat.str}`;
-      framebufferSynthesizeImages = this.ho.get(key);
+      framebufferSynthesizeImages = this.io.get(key);
       if (framebufferSynthesizeImages == null) {
         framebufferSynthesizeImages = RenderableHelper.createFrameBuffer(this.c, {
           width: texture.width,
@@ -181,7 +181,7 @@ var GaussianBlur = class {
           textureFormats: [textureFormat],
           createDepthBuffer: false
         });
-        this.ho.set(key, framebufferSynthesizeImages);
+        this.io.set(key, framebufferSynthesizeImages);
       }
     }
     renderPassSynthesizeBlur.setFramebuffer(framebufferSynthesizeImages);
@@ -212,7 +212,7 @@ var GaussianBlur = class {
    *
    * @returns Configured render pass for Gaussian blur operation
    */
-  io(textureToBlur, gaussianKernelSize, gaussianVariance, isHorizontal, resolutionWidthBlur, resolutionHeightBlur, textureFormat) {
+  jo(textureToBlur, gaussianKernelSize, gaussianVariance, isHorizontal, resolutionWidthBlur, resolutionHeightBlur, textureFormat) {
     const material = createGaussianBlurMaterial(this.c);
     const gaussianDistributionRatio = MathUtil.computeGaussianDistributionRatioWhoseSumIsOne({
       kernelSize: gaussianKernelSize,
@@ -230,7 +230,7 @@ var GaussianBlur = class {
       textureToBlur
     );
     const key = `${resolutionWidthBlur}x${resolutionHeightBlur}_${textureFormat.str}_${isHorizontal}`;
-    let framebuffer = this.fo.get(key);
+    let framebuffer = this.go.get(key);
     if (framebuffer == null) {
       framebuffer = RenderableHelper.createFrameBuffer(this.c, {
         width: resolutionWidthBlur,
@@ -239,7 +239,7 @@ var GaussianBlur = class {
         textureFormats: [textureFormat],
         createDepthBuffer: false
       });
-      this.fo.set(key, framebuffer);
+      this.go.set(key, framebuffer);
     }
     renderPass.setFramebuffer(framebuffer);
     return renderPass;
@@ -250,14 +250,14 @@ var GaussianBlur = class {
    * to prevent memory leaks. Should be called when the GaussianBlur instance is no longer needed.
    */
   destroy3DAPIResources() {
-    this.fo.forEach((framebuffer) => {
+    this.go.forEach((framebuffer) => {
       framebuffer.destroy3DAPIResources();
     });
-    this.ho.forEach((framebuffer) => {
+    this.io.forEach((framebuffer) => {
       framebuffer.destroy3DAPIResources();
     });
-    this.fo.clear();
-    this.ho.clear();
+    this.go.clear();
+    this.io.clear();
   }
 };
 export {

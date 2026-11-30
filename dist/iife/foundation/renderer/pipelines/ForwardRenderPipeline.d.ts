@@ -353,7 +353,8 @@ export declare class ForwardRenderPipeline extends RnObject {
      * The diffuse texture provides ambient lighting, while the specular texture provides
      * reflections and specular highlights.
      *
-     * The sheen texture is optional and used for materials with fabric-like properties.
+     * The sheen texture is optional and used for materials with fabric-like properties. Omitting it clears
+     * a previously set sheen texture, so switching to an IBL without sheen falls back to the specular cube.
      *
      * @example
      * ```typescript
