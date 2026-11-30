@@ -70,6 +70,10 @@ export class MeshComponent extends Component {
     // merged AABB may have been computed before the mesh was attached (for example during
     // entity creation), so it has to be recomputed now.
     this.entity.tryToGetSceneGraph()?.setWorldAABBDirtyParentRecursively();
+    // The new mesh has no GPU vertex data yet. The renderer may already have passed the Load
+    // stage, so it has to visit it again (the Engine keeps the stage running while a renderer
+    // is pending, even when the scene is otherwise static).
+    this.entity.tryToGetMeshRenderer()?.markNeedsLoad();
   }
 
   /**
@@ -83,6 +87,9 @@ export class MeshComponent extends Component {
     this.__mesh._removeMeshComponent(this);
     this.__mesh = void 0;
     this.entity.tryToGetSceneGraph()?.setWorldAABBDirtyParentRecursively();
+    // Render bundles may still reference the removed mesh. The renderer is marked as pending so
+    // that the next Load pass sees the empty mesh component and the bundles are recorded again.
+    this.entity.tryToGetMeshRenderer()?.markNeedsLoad();
 
     return true;
   }

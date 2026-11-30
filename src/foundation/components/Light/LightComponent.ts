@@ -17,6 +17,7 @@ import { Scalar } from '../../math/Scalar';
 import { Vector3 } from '../../math/Vector3';
 import { Is } from '../../misc/Is';
 import type { Engine } from '../../system/Engine';
+import { CameraComponent } from '../Camera/CameraComponent';
 import type { ComponentToComponentMethods } from '../ComponentTypes';
 import { TransformComponent } from '../Transform/TransformComponent';
 import { WellKnownComponentTIDs } from '../WellKnownComponentTIDs';
@@ -61,6 +62,9 @@ export class LightComponent extends Component {
   private __lastRangeScale = -1;
   /** The number of changes of all light components, per engine. */
   private static __updateCountMap: Map<Engine, number> = new Map();
+  /** The camera component SID and update count last applied to the light gizmos, per engine. */
+  private static __lastGizmoCameraStateMap: Map<Engine, { componentSID: ComponentSID; updateCount: number }> =
+    new Map();
 
   /**
    * Creates a new LightComponent instance.
@@ -563,6 +567,37 @@ export class LightComponent extends Component {
   static common_$logic({ engine }: { engine: Engine }) {
     const lightComponents = engine.componentRepository.getComponentsWithType(LightComponent) as LightComponent[];
     LightComponent.__lightNumber._v[0] = lightComponents.length;
+  }
+
+  /**
+   * Re-applies the screen-space scale of the light gizmos after the camera has been updated.
+   *
+   * The light gizmos keep a constant on-screen size, so they have to be rescaled whenever the
+   * camera changes. LightComponent (TID 7) is processed before CameraComponent (TID 9) in the
+   * Logic stage, so this is called by the Engine right after the Logic stage has finished,
+   * which also covers frames in which the Engine skips the Logic stage entirely.
+   *
+   * @param engine - The engine whose current camera may have changed
+   * @internal
+   */
+  static _updateLightGizmosByCameraChange(engine: Engine): void {
+    const componentSID = CameraComponent.getCurrent(engine);
+    const updateCount = CameraComponent.getCurrentCameraUpdateCount(engine);
+
+    const lastCameraState = LightComponent.__lastGizmoCameraStateMap.get(engine);
+    if (
+      lastCameraState != null &&
+      lastCameraState.componentSID === componentSID &&
+      lastCameraState.updateCount === updateCount
+    ) {
+      return;
+    }
+    LightComponent.__lastGizmoCameraStateMap.set(engine, { componentSID, updateCount });
+
+    const lightComponents = engine.componentRepository.getComponentsWithType(LightComponent) as LightComponent[];
+    for (const lightComponent of lightComponents) {
+      lightComponent.__updateGizmo();
+    }
   }
 
   /**

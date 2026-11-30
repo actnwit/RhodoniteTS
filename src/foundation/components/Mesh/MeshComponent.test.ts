@@ -52,3 +52,39 @@ function _generateEntity() {
 test('dummy', async () => {
   expect(true).toBe(true);
 });
+
+describe('MeshComponent mesh assignment', async () => {
+  const engine = await Rn.Engine.init({
+    approach: Rn.ProcessApproach.None,
+    canvas: null as unknown as HTMLCanvasElement,
+    notToDisplayRnInfoAtInit: true,
+  });
+
+  test('assigning a mesh re-arms the Load stage of its renderer', () => {
+    const entity = Rn.createMeshEntity(engine);
+    const renderer = entity.getMeshRenderer();
+    renderer.moveStageTo(Rn.ProcessStage.Unknown);
+
+    const mesh = new Rn.Mesh(engine);
+    const updateCountBefore = Rn.MeshRendererComponent.updateCount;
+    entity.getMesh().setMesh(mesh);
+
+    // The new mesh has no GPU vertex data yet, so the renderer has to visit the Load stage
+    // again. The pending state keeps that stage running while the scene is otherwise static.
+    expect(renderer.currentProcessStage.str).toBe('LOAD');
+    expect(Rn.MeshRendererComponent.hasPendingLoad).toBe(true);
+    // Render bundles recorded before the new mesh gets its vertex data are stale.
+    expect(Rn.MeshRendererComponent.updateCount).toBeGreaterThan(updateCountBefore);
+  });
+
+  test('unsetting a mesh re-arms the Load stage of its renderer', () => {
+    const entity = Rn.createMeshEntity(engine);
+    entity.getMesh().setMesh(new Rn.Mesh(engine));
+    const renderer = entity.getMeshRenderer();
+    renderer.moveStageTo(Rn.ProcessStage.Unknown);
+
+    entity.getMesh().unsetMesh();
+
+    expect(renderer.currentProcessStage.str).toBe('LOAD');
+  });
+});

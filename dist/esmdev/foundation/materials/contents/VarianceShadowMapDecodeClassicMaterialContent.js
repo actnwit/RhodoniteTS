@@ -57,7 +57,7 @@ var VarianceShadowMapDecodeClassicMaterialContent = class extends AbstractMateri
     if (depthCameraComponent == null) {
       Logger.default.warn("need to set depth camera component");
     } else {
-      this.ur = depthCameraComponent;
+      this.Sr = depthCameraComponent;
     }
     for (const encodedDepthRenderPass of encodedDepthRenderPasses) {
       const viewport = encodedDepthRenderPass.getViewport();
@@ -316,7 +316,7 @@ var VarianceShadowMapDecodeClassicMaterialContent = class extends AbstractMateri
         CameraComponent.getCurrent(engine)
       );
     }
-    const encodedDepthCameraComponent = (_a = this.ur) != null ? _a : args.renderPass.cameraComponent;
+    const encodedDepthCameraComponent = (_a = this.Sr) != null ? _a : args.renderPass.cameraComponent;
     material.setParameter("zNearInner", encodedDepthCameraComponent.zNearInner);
     material.setParameter("zFarInner", encodedDepthCameraComponent.zFarInner);
     material.setParameter("lightViewProjectionMatrix", encodedDepthCameraComponent.viewProjectionMatrix);
@@ -342,7 +342,7 @@ var VarianceShadowMapDecodeClassicMaterialContent = class extends AbstractMateri
    * into light space for shadow map lookup operations.
    */
   set depthCameraComponent(depthCameraComponent) {
-    this.ur = depthCameraComponent;
+    this.Sr = depthCameraComponent;
   }
 };
 VarianceShadowMapDecodeClassicMaterialContent.IsPointLight = new ShaderSemanticsClass({ str: "isPointLight" });
@@ -367,8 +367,8 @@ VarianceShadowMapDecodeClassicMaterialContent.zFarInner = new ShaderSemanticsCla
 VarianceShadowMapDecodeClassicMaterialContent.DebugColorFactor = new ShaderSemanticsClass({
   str: "debugColorFactor"
 });
-VarianceShadowMapDecodeClassicMaterialContent.kr = 0;
-VarianceShadowMapDecodeClassicMaterialContent.lr = 0;
+VarianceShadowMapDecodeClassicMaterialContent.Ir = 0;
+VarianceShadowMapDecodeClassicMaterialContent.Jr = 0;
 export {
   VarianceShadowMapDecodeClassicMaterialContent
 };

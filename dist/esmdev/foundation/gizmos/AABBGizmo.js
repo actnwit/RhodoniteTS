@@ -17,7 +17,7 @@ var AABBGizmo = class _AABBGizmo extends Gizmo {
    * @returns True if the gizmo is set up and ready to render, false otherwise
    */
   get isSetup() {
-    if (this.qm != null) {
+    if (this.um != null) {
       return true;
     }
     return false;
@@ -34,17 +34,17 @@ var AABBGizmo = class _AABBGizmo extends Gizmo {
    * @internal
    */
   _setup() {
-    if (this.sm()) {
+    if (this.wm()) {
       return;
     }
-    this.qm = createMeshEntity(this.c);
-    this.qm.tryToSetUniqueName(`AABBGizmo_of_${this.rm.uniqueName}`, true);
-    this.qm.getSceneGraph().toMakeWorldMatrixTheSameAsLocalMatrix = true;
-    this.rm.getSceneGraph()._addGizmoChild(this.qm.getSceneGraph());
-    const meshComponent = this.qm.tryToGetMesh();
-    _AABBGizmo.Rd = new Mesh(this.c);
-    _AABBGizmo.Rd.addPrimitive(_AABBGizmo.generatePrimitive(this.c));
-    meshComponent.setMesh(_AABBGizmo.Rd);
+    this.um = createMeshEntity(this.c);
+    this.um.tryToSetUniqueName(`AABBGizmo_of_${this.vm.uniqueName}`, true);
+    this.um.getSceneGraph().toMakeWorldMatrixTheSameAsLocalMatrix = true;
+    this.vm.getSceneGraph()._addGizmoChild(this.um.getSceneGraph());
+    const meshComponent = this.um.tryToGetMesh();
+    _AABBGizmo.Sd = new Mesh(this.c);
+    _AABBGizmo.Sd.addPrimitive(_AABBGizmo.generatePrimitive(this.c));
+    meshComponent.setMesh(_AABBGizmo.Sd);
     this.setGizmoTag();
     this._update();
   }
@@ -164,14 +164,14 @@ var AABBGizmo = class _AABBGizmo extends Gizmo {
    * @internal
    */
   _update() {
-    if (this.qm == null) {
+    if (this.um == null) {
       return;
     }
-    const sg = this.rm.getSceneGraph();
+    const sg = this.vm.getSceneGraph();
     const aabb = sg.worldMergedAABBWithSkeletal;
-    this.qm.getTransform().localPosition = aabb.centerPoint;
+    this.um.getTransform().localPosition = aabb.centerPoint;
     const minHalfExtent = 1e-4;
-    this.qm.getTransform().localScale = Vector3.fromCopyArray([
+    this.um.getTransform().localScale = Vector3.fromCopyArray([
       Math.max(aabb.sizeX / 2, minHalfExtent),
       Math.max(aabb.sizeY / 2, minHalfExtent),
       Math.max(aabb.sizeZ / 2, minHalfExtent)
@@ -183,7 +183,7 @@ var AABBGizmo = class _AABBGizmo extends Gizmo {
    * @internal
    */
   _destroy() {
-    this.tm();
+    this.xm();
   }
   /**
    * Cleans up all static resources for a specific Engine.
@@ -191,7 +191,7 @@ var AABBGizmo = class _AABBGizmo extends Gizmo {
    * @internal Called from Engine.destroy()
    */
   static _cleanupForEngine(_engine) {
-    _AABBGizmo.Rd = void 0;
+    _AABBGizmo.Sd = void 0;
   }
 };
 export {

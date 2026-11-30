@@ -20,28 +20,28 @@ var PbrNormalPropsShaderNode = class extends AbstractShaderNode {
       codeGLSL: PbrNormalPropsShaderityObjectGLSL.code,
       codeWGSL: PbrNormalPropsShaderityObjectWGSL.code
     });
-    this.Ir.push(
+    this.es.push(
       new Socket("positionInWorld", CompositionType.Vec4, ComponentType.Float, Vector4.fromCopy4(0, 0, 0, 1))
     );
-    this.Ir.push(
+    this.es.push(
       new Socket("normalInWorld", CompositionType.Vec3, ComponentType.Float, Vector3.fromCopy3(0, 0, 1))
     );
-    this.Ir.push(
+    this.es.push(
       new Socket("tangentInWorld", CompositionType.Vec3, ComponentType.Float, Vector3.fromCopy3(1, 0, 0))
     );
-    this.Ir.push(
+    this.es.push(
       new Socket("bitangentInWorld", CompositionType.Vec3, ComponentType.Float, Vector3.fromCopy3(0, 1, 0))
     );
-    this.Ir.push(
+    this.es.push(
       new Socket("normalTexture", CompositionType.Vec4, ComponentType.Float, Vector4.fromCopy4(0.5, 0.5, 1, 1))
     );
-    this.Ir.push(new Socket("normalTexUv", CompositionType.Vec2, ComponentType.Float, Vector2.fromCopy2(0, 0)));
-    this.Ir.push(
+    this.es.push(new Socket("normalTexUv", CompositionType.Vec2, ComponentType.Float, Vector2.fromCopy2(0, 0)));
+    this.es.push(
       new Socket("normalScale", CompositionType.Scalar, ComponentType.Float, Scalar.fromCopyNumber(1))
     );
-    this.Lr.push(new Socket("outNormalInWorld", CompositionType.Vec3, ComponentType.Float));
-    this.Lr.push(new Socket("outGeomNormalInWorld", CompositionType.Vec3, ComponentType.Float));
-    this.Lr.push(new Socket("outTBN", CompositionType.Mat3, ComponentType.Float));
+    this.hs.push(new Socket("outNormalInWorld", CompositionType.Vec3, ComponentType.Float));
+    this.hs.push(new Socket("outGeomNormalInWorld", CompositionType.Vec3, ComponentType.Float));
+    this.hs.push(new Socket("outTBN", CompositionType.Mat3, ComponentType.Float));
   }
   /**
    * Gets the output socket that contains the result of the PBR normal properties operation.
@@ -49,7 +49,7 @@ var PbrNormalPropsShaderNode = class extends AbstractShaderNode {
    * @returns The output socket containing the PBR normal properties result
    */
   getSocketOutput() {
-    return this.Lr[0];
+    return this.hs[0];
   }
 };
 export {

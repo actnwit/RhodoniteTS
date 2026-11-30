@@ -68,27 +68,27 @@ var Gltf2Exporter = class {
     entities: void 0,
     type: GLTF2_EXPORT_GLB
   }) {
-    const { collectedEntities, topLevelEntities } = this.Zj(engine, option);
-    this.Oj.clear();
-    this.Qj.clear();
+    const { collectedEntities, topLevelEntities } = this.ak(engine, option);
     this.Rj.clear();
-    this.Sj.clear();
     this.Tj.clear();
-    const { json, fileName } = this._j(filename);
-    this.$j(json, collectedEntities);
-    this.ak(json, collectedEntities, topLevelEntities);
-    await this.bk(json, collectedEntities, option);
-    await this.ck(json, option);
-    this.dk(json, collectedEntities);
+    this.Uj.clear();
+    this.Vj.clear();
+    this.Wj.clear();
+    const { json, fileName } = this.bk(filename);
+    this.ck(json, collectedEntities);
+    this.dk(json, collectedEntities, topLevelEntities);
+    await this.ek(json, collectedEntities, option);
+    await this.fk(json, option);
+    this.gk(json, collectedEntities);
     createEffekseer(json, collectedEntities);
     __removeUnusedAccessorsAndBufferViews(json);
-    const arraybuffer = this.ek(json);
+    const arraybuffer = this.hk(json);
     __deleteEmptyArrays(json);
     const glbArrayBuffer = generateGlbArrayBuffer(json, arraybuffer);
     if (option.type === GLTF2_EXPORT_GLB) {
-      this.fk(json, fileName, glbArrayBuffer);
+      this.ik(json, fileName, glbArrayBuffer);
     } else if (option.type === GLTF2_EXPORT_GLTF) {
-      this.gk(json, fileName, arraybuffer);
+      this.jk(json, fileName, arraybuffer);
     }
     return glbArrayBuffer;
   }
@@ -102,7 +102,7 @@ var Gltf2Exporter = class {
    * @param option - Export configuration options containing entity filters
    * @returns Object containing collected entities and top-level entities
    */
-  static Zj(engine, option) {
+  static ak(engine, option) {
     const checkPassOrNotWithTags = (entity) => {
       if (Is.exist(option) && Is.exist(option.excludeTags)) {
         for (const tag of option.excludeTags) {
@@ -173,7 +173,7 @@ var Gltf2Exporter = class {
    * @param filename - Target output filename for generating URIs
    * @returns Object containing the initialized JSON structure and processed filename
    */
-  static _j(filename) {
+  static bk(filename) {
     const fileName = filename ? filename : `Rhodonite_${Date.now()}`;
     const json = {
       asset: {
@@ -213,7 +213,7 @@ var Gltf2Exporter = class {
    * @param json - The glTF2 JSON document to populate
    * @param entities - Array of entities to process for buffer creation
    */
-  static $j(json, entities) {
+  static ck(json, entities) {
     const existingUniqueRnBuffers = [];
     const existingUniqueRnBufferViews = [];
     const existingUniqueRnAccessors = [];
@@ -232,9 +232,9 @@ var Gltf2Exporter = class {
       existingUniqueRnAccessors
     );
   }
-  static dk(json, entities) {
+  static gk(json, entities) {
     const animationOptions = {
-      resolveAnimationTarget: ({ channel, trackName }) => this.hk(json, channel, trackName)
+      resolveAnimationTarget: ({ channel, trackName }) => this.kk(json, channel, trackName)
     };
     __createBufferViewsAndAccessorsOfAnimation(json, entities, animationOptions);
   }
@@ -249,7 +249,7 @@ var Gltf2Exporter = class {
    * @param entities - All entities to convert to nodes
    * @param topLevelEntities - Root-level entities for the scene
    */
-  static ak(json, entities, topLevelEntities) {
+  static dk(json, entities, topLevelEntities) {
     json.nodes = [];
     json.scenes = [{ nodes: [] }];
     const scene = json.scenes[0];
@@ -300,7 +300,7 @@ var Gltf2Exporter = class {
         node.extensions.KHR_node_visibility = {
           visible: localVisible
         };
-        this.Nj(json, "KHR_node_visibility");
+        this.Qj(json, "KHR_node_visibility");
       }
       const transform = entity.getTransform();
       const normalizedQuaternion = Quaternion.normalize(transform.localRotationInner);
@@ -370,10 +370,10 @@ var Gltf2Exporter = class {
         }
         json.cameras.push(glTF2Camera);
         node.camera = json.cameras.length - 1;
-        this.Rj.set(cameraComponent, node.camera);
+        this.Uj.set(cameraComponent, node.camera);
       }
-      this.ik(json, entity, node);
-      this.jk(json, entity, node);
+      this.lk(json, entity, node);
+      this.mk(json, entity, node);
     }
     for (const nodeIndex of skinnedMeshNodeIndices) {
       const node = json.nodes[nodeIndex];
@@ -414,7 +414,7 @@ var Gltf2Exporter = class {
       }
     });
   }
-  static ik(json, entity, node) {
+  static lk(json, entity, node) {
     var _a, _b;
     const lightComponent = (_a = entity.tryToGetLight) == null ? void 0 : _a.call(entity);
     if (Is.not.exist(lightComponent) || lightComponent.enable !== true) {
@@ -475,11 +475,11 @@ var Gltf2Exporter = class {
       ...(_b = gltfLight.extras) != null ? _b : {},
       rhodonite: rhodoniteExtras
     };
-    const lightsExtension = this.kk(json);
+    const lightsExtension = this.nk(json);
     const lightIndex = lightsExtension.lights.length;
     lightsExtension.lights.push(gltfLight);
-    this.Qj.set(lightComponent, lightIndex);
-    this.Nj(json, "KHR_lights_punctual");
+    this.Tj.set(lightComponent, lightIndex);
+    this.Qj(json, "KHR_lights_punctual");
     if (Is.not.exist(node.extensions)) {
       node.extensions = {};
     }
@@ -487,7 +487,7 @@ var Gltf2Exporter = class {
       light: lightIndex
     };
   }
-  static kk(json) {
+  static nk(json) {
     if (Is.not.exist(json.extensions)) {
       json.extensions = {};
     }
@@ -508,7 +508,7 @@ var Gltf2Exporter = class {
    * @param entity - The entity to export
    * @param node - The glTF node of the entity
    */
-  static jk(json, entity, node) {
+  static mk(json, entity, node) {
     var _a, _b;
     const raymarchingComponent = (_a = entity.tryToGetRaymarching) == null ? void 0 : _a.call(entity);
     if (Is.not.exist(raymarchingComponent)) {
@@ -523,29 +523,29 @@ var Gltf2Exporter = class {
       isPickable: raymarchingComponent.isPickable,
       castShadow: raymarchingComponent.castShadow
     };
-    this.Nj(json, "RHODONITE_raymarching");
+    this.Qj(json, "RHODONITE_raymarching");
   }
-  static Nj(json, extensionName) {
+  static Qj(json, extensionName) {
     if (json.extensionsUsed.indexOf(extensionName) === -1) {
       json.extensionsUsed.push(extensionName);
     }
   }
-  static Uj(rnMaterial, materialIndex) {
+  static Xj(rnMaterial, materialIndex) {
     if (Is.not.exist(rnMaterial)) {
       return;
     }
-    let indices = this.Oj.get(rnMaterial);
+    let indices = this.Rj.get(rnMaterial);
     if (Is.not.exist(indices)) {
       indices = [];
-      this.Oj.set(rnMaterial, indices);
+      this.Rj.set(rnMaterial, indices);
     }
     indices.push(materialIndex);
   }
-  static Pj(trackName, pointer) {
-    let exportedPointers = this.Sj.get(trackName);
+  static Sj(trackName, pointer) {
+    let exportedPointers = this.Vj.get(trackName);
     if (Is.not.exist(exportedPointers)) {
       exportedPointers = /* @__PURE__ */ new Set();
-      this.Sj.set(trackName, exportedPointers);
+      this.Vj.set(trackName, exportedPointers);
     }
     if (exportedPointers.has(pointer)) {
       return false;
@@ -553,7 +553,7 @@ var Gltf2Exporter = class {
     exportedPointers.add(pointer);
     return true;
   }
-  static hk(json, channel, trackName) {
+  static kk(json, channel, trackName) {
     const pathName = channel.target.pathName;
     if (typeof pathName !== "string") {
       return void 0;
@@ -563,20 +563,20 @@ var Gltf2Exporter = class {
     }
     if (pathName.startsWith("material/")) {
       const semantic = pathName.substring("material/".length);
-      return this.lk(json, channel, semantic, trackName);
+      return this.ok(json, channel, semantic, trackName);
     }
     if (pathName.startsWith("light_")) {
-      return this.mk(json, channel, pathName, trackName);
+      return this.pk(json, channel, pathName, trackName);
     }
     if (pathName.startsWith("camera_")) {
-      return this.nk(json, channel, pathName, trackName);
+      return this.qk(json, channel, pathName, trackName);
     }
     if (pathName === "visibility") {
-      return this.ok(json, channel, trackName);
+      return this.rk(json, channel, trackName);
     }
     return void 0;
   }
-  static ok(json, channel, trackName) {
+  static rk(json, channel, trackName) {
     var _a;
     const nodeIndex = channel.target.entity.gltfNodeIndex;
     if (Is.not.exist(nodeIndex)) {
@@ -594,11 +594,11 @@ var Gltf2Exporter = class {
       visible: typeof localVisible === "boolean" ? localVisible : channel.target.entity.getSceneGraph().isVisible
     };
     const pointer = `/nodes/${nodeIndex}/extensions/KHR_node_visibility/visible`;
-    if (!this.Pj(trackName, pointer)) {
+    if (!this.Sj(trackName, pointer)) {
       return null;
     }
-    this.Nj(json, "KHR_animation_pointer");
-    this.Nj(json, "KHR_node_visibility");
+    this.Qj(json, "KHR_animation_pointer");
+    this.Qj(json, "KHR_node_visibility");
     return {
       path: "pointer",
       extensions: {
@@ -608,22 +608,22 @@ var Gltf2Exporter = class {
       }
     };
   }
-  static lk(json, channel, semantic, trackName) {
-    const indices = this.pk(semantic, channel.animatedValue);
+  static ok(json, channel, semantic, trackName) {
+    const indices = this.sk(semantic, channel.animatedValue);
     if (indices.length === 0) {
-      this.Vj(semantic, true);
+      this.Yj(semantic, true);
       return null;
     }
-    const pointerSuffix = this.qk(semantic);
+    const pointerSuffix = this.tk(semantic);
     if (Is.not.exist(pointerSuffix)) {
-      this.Vj(semantic, false);
+      this.Yj(semantic, false);
       return null;
     }
-    this.Nj(json, "KHR_animation_pointer");
+    this.Qj(json, "KHR_animation_pointer");
     const targets = [];
     for (const materialIndex of indices) {
       const pointer = `/materials/${materialIndex}${pointerSuffix}`;
-      if (!this.Pj(trackName, pointer)) {
+      if (!this.Sj(trackName, pointer)) {
         continue;
       }
       targets.push({
@@ -637,9 +637,9 @@ var Gltf2Exporter = class {
     }
     return targets.length > 0 ? targets : null;
   }
-  static pk(semantic, animatedValue) {
+  static sk(semantic, animatedValue) {
     const indices = [];
-    for (const [rnMaterial, gltfIndices] of this.Oj.entries()) {
+    for (const [rnMaterial, gltfIndices] of this.Rj.entries()) {
       const parameter = rnMaterial.getParameter(semantic);
       if (parameter === animatedValue) {
         indices.push(...gltfIndices);
@@ -647,13 +647,13 @@ var Gltf2Exporter = class {
     }
     return Array.from(new Set(indices));
   }
-  static mk(json, channel, pathName, trackName) {
+  static pk(json, channel, pathName, trackName) {
     var _a, _b;
     const lightComponent = (_b = (_a = channel.target.entity).tryToGetLight) == null ? void 0 : _b.call(_a);
     if (Is.not.exist(lightComponent)) {
       return null;
     }
-    const lightIndex = this.Qj.get(lightComponent);
+    const lightIndex = this.Tj.get(lightComponent);
     if (Is.not.exist(lightIndex)) {
       return null;
     }
@@ -662,10 +662,10 @@ var Gltf2Exporter = class {
       return null;
     }
     const pointer = `/extensions/KHR_lights_punctual/lights/${lightIndex}${suffix}`;
-    if (!this.Pj(trackName, pointer)) {
+    if (!this.Sj(trackName, pointer)) {
       return null;
     }
-    this.Nj(json, "KHR_animation_pointer");
+    this.Qj(json, "KHR_animation_pointer");
     return {
       path: "pointer",
       extensions: {
@@ -675,25 +675,25 @@ var Gltf2Exporter = class {
       }
     };
   }
-  static nk(json, channel, pathName, trackName) {
+  static qk(json, channel, pathName, trackName) {
     var _a, _b;
     const cameraComponent = (_b = (_a = channel.target.entity).tryToGetCamera) == null ? void 0 : _b.call(_a);
     if (Is.not.exist(cameraComponent)) {
       return null;
     }
-    const cameraIndex = this.Rj.get(cameraComponent);
+    const cameraIndex = this.Uj.get(cameraComponent);
     if (Is.not.exist(cameraIndex)) {
       return null;
     }
-    const suffix = this.rk(pathName, cameraComponent);
+    const suffix = this.uk(pathName, cameraComponent);
     if (Is.not.exist(suffix)) {
       return null;
     }
     const pointer = `/cameras/${cameraIndex}${suffix}`;
-    if (!this.Pj(trackName, pointer)) {
+    if (!this.Sj(trackName, pointer)) {
       return null;
     }
-    this.Nj(json, "KHR_animation_pointer");
+    this.Qj(json, "KHR_animation_pointer");
     return {
       path: "pointer",
       extensions: {
@@ -703,7 +703,7 @@ var Gltf2Exporter = class {
       }
     };
   }
-  static qk(semantic) {
+  static tk(semantic) {
     const direct = MATERIAL_POINTER_SUFFIX_MAP[semantic];
     if (Is.exist(direct)) {
       return direct;
@@ -721,18 +721,18 @@ var Gltf2Exporter = class {
     }
     return void 0;
   }
-  static Vj(semantic, missingMaterial) {
-    if (this.Tj.has(semantic)) {
+  static Yj(semantic, missingMaterial) {
+    if (this.Wj.has(semantic)) {
       return;
     }
-    this.Tj.add(semantic);
+    this.Wj.add(semantic);
     if (missingMaterial) {
       Logger.default.warn(`KHR_animation_pointer: No material parameter found for semantic "${semantic}".`);
     } else {
       Logger.default.warn(`KHR_animation_pointer: Unsupported material semantic "${semantic}". Animation skipped.`);
     }
   }
-  static rk(pathName, cameraComponent) {
+  static uk(pathName, cameraComponent) {
     const type = cameraComponent.type;
     switch (pathName) {
       case "camera_znear":
@@ -761,7 +761,7 @@ var Gltf2Exporter = class {
    * @param option - Export options affecting material processing
    * @returns Promise that resolves when all materials and textures are processed
    */
-  static async bk(json, entities, option) {
+  static async ek(json, entities, option) {
     let countMesh = 0;
     const promises = [];
     const variantNameToIndex = /* @__PURE__ */ new Map();
@@ -772,7 +772,7 @@ var Gltf2Exporter = class {
       const meshComponent = entity.tryToGetMesh();
       if (meshComponent == null ? void 0 : meshComponent.mesh) {
         const gltf2Mesh = json.meshes[countMesh++];
-        await this.sk(
+        await this.vk(
           json,
           meshComponent.mesh,
           gltf2Mesh,
@@ -785,19 +785,19 @@ var Gltf2Exporter = class {
     }
     return Promise.all(promises);
   }
-  static async sk(json, mesh, gltf2Mesh, promises, bufferIdx, option, variantNameToIndex) {
+  static async vk(json, mesh, gltf2Mesh, promises, bufferIdx, option, variantNameToIndex) {
     const primitiveCount = mesh.getPrimitiveNumber();
     for (let j = 0; j < primitiveCount; j++) {
       const rnPrimitive = mesh.getPrimitiveAt(j);
       const primitive = gltf2Mesh.primitives[j];
       const rnMaterial = rnPrimitive.material;
-      const material = await this.Wj(json, rnMaterial, promises, bufferIdx, option);
+      const material = await this.Zj(json, rnMaterial, promises, bufferIdx, option);
       const materialIndex = json.materials.length;
       json.materials.push(material);
       primitive.material = materialIndex;
-      this.Uj(rnMaterial, materialIndex);
+      this.Xj(rnMaterial, materialIndex);
       __pruneUnusedVertexAttributes(primitive, material);
-      await this.tk(
+      await this.wk(
         json,
         rnPrimitive,
         primitive,
@@ -809,7 +809,7 @@ var Gltf2Exporter = class {
       );
     }
   }
-  static async tk(json, rnPrimitive, primitive, promises, bufferIdx, option, variantNameToIndex, baseMaterialIndex) {
+  static async wk(json, rnPrimitive, primitive, promises, bufferIdx, option, variantNameToIndex, baseMaterialIndex) {
     var _a;
     const variantNames = rnPrimitive.getVariantNames();
     if (variantNames.length === 0) {
@@ -826,7 +826,7 @@ var Gltf2Exporter = class {
       }
       let materialIndex = baseMaterialIndex;
       if (variantMaterial !== rnPrimitive.material) {
-        const gltfVariantMaterial = await this.Wj(
+        const gltfVariantMaterial = await this.Zj(
           json,
           variantMaterial,
           promises,
@@ -835,9 +835,9 @@ var Gltf2Exporter = class {
         );
         materialIndex = json.materials.length;
         json.materials.push(gltfVariantMaterial);
-        this.Uj(variantMaterial, materialIndex);
+        this.Xj(variantMaterial, materialIndex);
       }
-      const variantIndex = this.uk(json, variantName, variantNameToIndex);
+      const variantIndex = this.xk(json, variantName, variantNameToIndex);
       mappings.push({
         material: materialIndex,
         variants: [variantIndex]
@@ -855,14 +855,14 @@ var Gltf2Exporter = class {
         mappings
       };
     }
-    this.Nj(json, "KHR_materials_variants");
+    this.Qj(json, "KHR_materials_variants");
   }
-  static uk(json, variantName, variantNameToIndex) {
+  static xk(json, variantName, variantNameToIndex) {
     let variantIndex = variantNameToIndex.get(variantName);
     if (variantIndex !== void 0) {
       return variantIndex;
     }
-    const materialVariantsExtension = this.vk(json);
+    const materialVariantsExtension = this.yk(json);
     variantIndex = materialVariantsExtension.variants.length;
     materialVariantsExtension.variants.push({
       name: variantName
@@ -870,7 +870,7 @@ var Gltf2Exporter = class {
     variantNameToIndex.set(variantName, variantIndex);
     return variantIndex;
   }
-  static vk(json) {
+  static yk(json) {
     if (Is.not.exist(json.extensions)) {
       json.extensions = {};
     }
@@ -882,7 +882,7 @@ var Gltf2Exporter = class {
     }
     return rootExtensions.KHR_materials_variants;
   }
-  static async Wj(json, rnMaterial, promises, bufferIdx, option) {
+  static async Zj(json, rnMaterial, promises, bufferIdx, option) {
     const material = {
       pbrMetallicRoughness: {
         metallicFactor: 1,
@@ -891,9 +891,9 @@ var Gltf2Exporter = class {
     };
     if (Is.exist(rnMaterial)) {
       if (rnMaterial.isNodeBasedMaterial && rnMaterial.shaderNodeJson != null) {
-        await this.wk(material, rnMaterial, json, promises, bufferIdx, option);
+        await this.zk(material, rnMaterial, json, promises, bufferIdx, option);
       } else {
-        await this.xk(material, rnMaterial, json, promises, bufferIdx, option);
+        await this.Ak(material, rnMaterial, json, promises, bufferIdx, option);
       }
     }
     return material;
@@ -908,7 +908,7 @@ var Gltf2Exporter = class {
    * @param bufferIdx - The buffer index for texture data
    * @param option - Export options
    */
-  static async wk(material, rnMaterial, json, promises, bufferIdx, option) {
+  static async zk(material, rnMaterial, json, promises, bufferIdx, option) {
     var _a;
     const EXTENSION_NAME = "RHODONITE_materials_node";
     if (!material.extensions) {
@@ -921,7 +921,7 @@ var Gltf2Exporter = class {
     if (rnMaterial.shaderNodeUniforms != null) {
       extensionData.uniforms = { ...rnMaterial.shaderNodeUniforms };
     }
-    const textureUniforms = await this.Xj(
+    const textureUniforms = await this._j(
       rnMaterial,
       json,
       promises,
@@ -935,7 +935,7 @@ var Gltf2Exporter = class {
       Object.assign(extensionData.uniforms, textureUniforms);
     }
     material.extensions[EXTENSION_NAME] = extensionData;
-    this.Nj(json, EXTENSION_NAME);
+    this.Qj(json, EXTENSION_NAME);
   }
   /**
    * Processes texture parameters from a node-based material and exports them to glTF format.
@@ -947,7 +947,7 @@ var Gltf2Exporter = class {
    * @param option - Export options
    * @returns Object mapping texture names to their glTF texture indices
    */
-  static async Xj(rnMaterial, json, promises, bufferIdx, option, semanticFilter = () => true) {
+  static async _j(rnMaterial, json, promises, bufferIdx, option, semanticFilter = () => true) {
     const textureUniforms = {};
     const existedImages = [];
     const processSampler = (rnSampler) => {
@@ -1074,17 +1074,17 @@ var Gltf2Exporter = class {
    * @param json - The output glTF JSON
    * @param option - Export options, including the raymarching material to export
    */
-  static async ck(json, option) {
+  static async fk(json, option) {
     const componentMaterials = option.raymarchingComponentMaterials;
     if (componentMaterials != null && componentMaterials.length > 0) {
-      await this.yk(json, componentMaterials, option);
+      await this.Bk(json, componentMaterials, option);
       return;
     }
     const raymarchingMaterial = option.raymarchingMaterial;
     if (raymarchingMaterial == null) {
       return;
     }
-    const textures = await this.Yj(json, raymarchingMaterial, option);
+    const textures = await this.$j(json, raymarchingMaterial, option);
     if (textures == null) {
       return;
     }
@@ -1094,7 +1094,7 @@ var Gltf2Exporter = class {
     json.extensions.RHODONITE_raymarching_materials = {
       textures
     };
-    this.Nj(json, "RHODONITE_raymarching_materials");
+    this.Qj(json, "RHODONITE_raymarching_materials");
   }
   /**
    * Exports each component's raymarching textures into its `RHODONITE_raymarching` node
@@ -1108,7 +1108,7 @@ var Gltf2Exporter = class {
    * @param componentMaterials - The per-component materials to export
    * @param option - Export options
    */
-  static async yk(json, componentMaterials, option) {
+  static async Bk(json, componentMaterials, option) {
     var _a;
     for (const { entity, material } of componentMaterials) {
       const nodeIndex = entity.gltfNodeIndex;
@@ -1119,7 +1119,7 @@ var Gltf2Exporter = class {
       if (node == null) {
         continue;
       }
-      const textures = await this.Yj(json, material, option);
+      const textures = await this.$j(json, material, option);
       if (textures == null) {
         continue;
       }
@@ -1133,7 +1133,7 @@ var Gltf2Exporter = class {
         extensions.RHODONITE_raymarching = raymarchingExtension;
       }
       raymarchingExtension.textures = textures;
-      this.Nj(json, "RHODONITE_raymarching");
+      this.Qj(json, "RHODONITE_raymarching");
     }
   }
   /**
@@ -1148,7 +1148,7 @@ var Gltf2Exporter = class {
    * @param option - Export options
    * @returns The semantic to texture-index map, or undefined when the material has none
    */
-  static async Yj(json, material, option) {
+  static async $j(json, material, option) {
     var _a, _b, _c;
     const shaderNodeJson = material.shaderNodeJson;
     const userTextureSemantics = /* @__PURE__ */ new Set();
@@ -1166,7 +1166,7 @@ var Gltf2Exporter = class {
     const promises = [];
     json.extras.bufferViewByteLengthAccumulatedArray.push(0);
     const bufferIdx = json.extras.bufferViewByteLengthAccumulatedArray.length - 1;
-    const textures = await this.Xj(
+    const textures = await this._j(
       material,
       json,
       promises,
@@ -1177,7 +1177,7 @@ var Gltf2Exporter = class {
     await Promise.all(promises);
     return Object.keys(textures).length > 0 ? textures : void 0;
   }
-  static async xk(material, rnMaterial, json, promises, bufferIdx, option) {
+  static async Ak(material, rnMaterial, json, promises, bufferIdx, option) {
     const existedImages = [];
     const processSampler = (rnSampler) => {
       const gltf2TextureSampler = {
@@ -1262,9 +1262,9 @@ var Gltf2Exporter = class {
       }
       return json.textures.indexOf(gltf2Texture);
     };
-    this.zk(json, material, rnMaterial, processTexture);
+    this.Ck(json, material, rnMaterial, processTexture);
   }
-  static zk(json, material, rnMaterial, processTexture) {
+  static Ck(json, material, rnMaterial, processTexture) {
     const ensureExtensionUsed = (extensionName) => {
       if (json.extensionsUsed.indexOf(extensionName) === -1) {
         json.extensionsUsed.push(extensionName);
@@ -1476,7 +1476,7 @@ var Gltf2Exporter = class {
    * @param json - The glTF2 JSON document containing buffer view definitions
    * @returns ArrayBuffer containing the consolidated binary data
    */
-  static ek(json) {
+  static hk(json) {
     if (Is.undefined(json.accessors) || Is.undefined(json.bufferViews)) {
       return new ArrayBuffer(0);
     }
@@ -1522,7 +1522,7 @@ var Gltf2Exporter = class {
    * @param filename - Base filename for the download
    * @param arraybuffer - Binary data buffer containing the .glb file
    */
-  static fk(_json, filename, arraybuffer) {
+  static ik(_json, filename, arraybuffer) {
     {
       const a = document.createElement("a");
       a.download = `${filename}.glb`;
@@ -1551,7 +1551,7 @@ var Gltf2Exporter = class {
    * @param filename - Base filename for the downloads
    * @param arraybuffer - Binary data buffer for the .bin file
    */
-  static gk(json, filename, arraybuffer) {
+  static jk(json, filename, arraybuffer) {
     {
       const a = document.createElement("a");
       a.download = `${filename}.gltf`;
@@ -1571,11 +1571,11 @@ var Gltf2Exporter = class {
     }
   }
 };
-Gltf2Exporter.Oj = /* @__PURE__ */ new Map();
-Gltf2Exporter.Qj = /* @__PURE__ */ new Map();
 Gltf2Exporter.Rj = /* @__PURE__ */ new Map();
-Gltf2Exporter.Sj = /* @__PURE__ */ new Map();
-Gltf2Exporter.Tj = /* @__PURE__ */ new Set();
+Gltf2Exporter.Tj = /* @__PURE__ */ new Map();
+Gltf2Exporter.Uj = /* @__PURE__ */ new Map();
+Gltf2Exporter.Vj = /* @__PURE__ */ new Map();
+Gltf2Exporter.Wj = /* @__PURE__ */ new Set();
 var MATERIAL_POINTER_SUFFIX_MAP = {
   baseColorFactor: "/pbrMetallicRoughness/baseColorFactor",
   metallicFactor: "/pbrMetallicRoughness/metallicFactor",

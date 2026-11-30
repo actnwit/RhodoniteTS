@@ -19,10 +19,10 @@ var ClampShaderNode = class extends AbstractShaderNode {
       codeGLSL: ClampShaderityObjectGLSL.code,
       codeWGSL: ClampShaderityObjectWGSL.code
     });
-    this.Ir.push(new Socket("value", compositionType, componentType));
-    this.Ir.push(new Socket("min", compositionType, componentType));
-    this.Ir.push(new Socket("max", compositionType, componentType));
-    this.Lr.push(new Socket("outValue", compositionType, componentType));
+    this.es.push(new Socket("value", compositionType, componentType));
+    this.es.push(new Socket("min", compositionType, componentType));
+    this.es.push(new Socket("max", compositionType, componentType));
+    this.hs.push(new Socket("outValue", compositionType, componentType));
   }
   /**
    * Gets the input socket for the value parameter of the clamp function.
@@ -32,7 +32,7 @@ var ClampShaderNode = class extends AbstractShaderNode {
    * @returns The input socket for the value parameter
    */
   getSocketInputValue() {
-    return this.Ir[0];
+    return this.es[0];
   }
   /**
    * Gets the output socket that contains the result of the clamp operation.
@@ -42,7 +42,7 @@ var ClampShaderNode = class extends AbstractShaderNode {
    * @returns The output socket containing the clamp result
    */
   getSocketOutput() {
-    return this.Lr[0];
+    return this.hs[0];
   }
   /**
    * Gets the appropriate shader function name based on the current process approach and composition type.
@@ -56,21 +56,21 @@ var ClampShaderNode = class extends AbstractShaderNode {
    */
   getShaderFunctionNameDerivative(engine) {
     if (engine.engineState.currentProcessApproach === ProcessApproach.WebGPU) {
-      if (this.Ir[0].compositionType === CompositionType.Scalar) {
-        return `${this.Kr}F32`;
+      if (this.es[0].compositionType === CompositionType.Scalar) {
+        return `${this.gs}F32`;
       }
-      if (this.Ir[0].compositionType === CompositionType.Vec2) {
-        return `${this.Kr}Vec2f`;
+      if (this.es[0].compositionType === CompositionType.Vec2) {
+        return `${this.gs}Vec2f`;
       }
-      if (this.Ir[0].compositionType === CompositionType.Vec3) {
-        return `${this.Kr}Vec3f`;
+      if (this.es[0].compositionType === CompositionType.Vec3) {
+        return `${this.gs}Vec3f`;
       }
-      if (this.Ir[0].compositionType === CompositionType.Vec4) {
-        return `${this.Kr}Vec4f`;
+      if (this.es[0].compositionType === CompositionType.Vec4) {
+        return `${this.gs}Vec4f`;
       }
       throw new Error("Not implemented");
     }
-    return this.Kr;
+    return this.gs;
   }
 };
 export {

@@ -118,6 +118,13 @@ export class MeshRendererComponent extends Component {
   private static __fingerPrintIds = new Map<string, number>();
   private static __nextFingerPrintId = 0;
 
+  /**
+   * Renderers whose mesh was assigned, replaced or whose vertex data changed and that still
+   * have to visit the Load stage. Reported to the Engine so that the Load stage runs even while
+   * the scene is otherwise static (see `hasPendingLoad`).
+   */
+  private static __pendingLoadSet: Set<MeshRendererComponent> = new Set();
+
   /** Per-render-pass scratch buffers reused by sort_$render to avoid per-frame allocations. */
   private static __sortScratchMap: WeakMap<RenderPass, MeshRendererSortScratch> = new WeakMap();
 
@@ -198,6 +205,42 @@ export class MeshRendererComponent extends Component {
    */
   static get updateCount() {
     return MeshRendererComponent.__updateCount;
+  }
+
+  /**
+   * Whether any mesh renderer still has to visit the Load stage.
+   *
+   * The Engine skips the Load and Logic stages while nothing changed. A mesh assigned or replaced
+   * after its renderer was loaded (`MeshComponent.setMesh`) still needs the Load stage to create
+   * its GPU vertex data, so the Engine includes this state in its stage gate. A counter is not
+   * enough for this: the Engine records its counters at the end of a frame, which would swallow a
+   * change made later in that same frame (for example from the Logic stage).
+   *
+   * @returns True while at least one renderer is waiting for the Load stage
+   */
+  static get hasPendingLoad() {
+    return MeshRendererComponent.__pendingLoadSet.size > 0;
+  }
+
+  /**
+   * Marks this renderer as needing the Load stage because its mesh was assigned, replaced or its
+   * vertex data changed. The renderer is processed by the next Load stage, which also runs while
+   * the scene is otherwise static (see `hasPendingLoad`).
+   */
+  markNeedsLoad(): void {
+    this.__updateCount++;
+    // Render bundles recorded before this point may omit the mesh (it had no vertex data yet) or
+    // draw the previous mesh, so they have to be recorded again after the Load stage finished.
+    MeshRendererComponent.__updateCount++;
+    MeshRendererComponent.__pendingLoadSet.add(this);
+    this.moveStageTo(ProcessStage.Load);
+  }
+
+  /**
+   * Removes this renderer from the set that keeps the Load stage running.
+   */
+  private __clearPendingLoad(): void {
+    MeshRendererComponent.__pendingLoadSet.delete(this);
   }
 
   /**
@@ -349,11 +392,30 @@ export class MeshRendererComponent extends Component {
    * Sets up the component for rendering by loading the associated mesh.
    */
   $load() {
-    const strategy = MeshRendererComponent.__cgApiRenderingStrategyMap.get(this.__engine.objectUID);
-    const ready = strategy!.$load(this.entity.tryToGetMesh()!);
-    if (ready) {
-      this.moveStageTo(ProcessStage.Unknown);
+    const meshComponent = this.entity.tryToGetMesh();
+    if (meshComponent?.mesh == null) {
+      // Nothing to load yet. MeshComponent.setMesh marks this renderer again when a mesh is set.
+      this.__clearPendingLoad();
+      return;
     }
+
+    const strategy = MeshRendererComponent.__cgApiRenderingStrategyMap.get(this.__engine.objectUID);
+    if (strategy == null) {
+      // The backend strategy is initialized by common_$load. Keep the renderer pending so that a
+      // later Load pass retries.
+      return;
+    }
+
+    const ready = strategy.$load(meshComponent);
+    if (!ready) {
+      return;
+    }
+    // The mesh is drawable now. Bump the update count so that render bundles recorded before the
+    // Load stage (which omit this mesh or draw the previous mesh) are recorded again.
+    this.__updateCount++;
+    MeshRendererComponent.__updateCount++;
+    this.__clearPendingLoad();
+    this.moveStageTo(ProcessStage.Unknown);
   }
 
   /**
@@ -1051,6 +1113,7 @@ export class MeshRendererComponent extends Component {
    */
   _destroy(): void {
     super._destroy();
+    this.__clearPendingLoad();
     this.__diffuseCubeMap = undefined;
     this.__specularCubeMap = undefined;
   }

@@ -15,17 +15,17 @@ var OpSmoothUnionShaderNode = class extends AbstractShaderNode {
       codeWGSL: OpSmoothUnionShaderityObjectWGSL.code
     });
     this.setShaderStage("Fragment");
-    this.Ir.push(new Socket("lhs", CompositionType.Scalar, ComponentType.Float, Scalar.fromCopyNumber(0)));
-    this.Ir.push(new Socket("rhs", CompositionType.Scalar, ComponentType.Float, Scalar.fromCopyNumber(0)));
-    this.Ir.push(
+    this.es.push(new Socket("lhs", CompositionType.Scalar, ComponentType.Float, Scalar.fromCopyNumber(0)));
+    this.es.push(new Socket("rhs", CompositionType.Scalar, ComponentType.Float, Scalar.fromCopyNumber(0)));
+    this.es.push(
       new Socket("smoothness", CompositionType.Scalar, ComponentType.Float, Scalar.fromCopyNumber(0.1))
     );
-    this.Lr.push(
+    this.hs.push(
       new Socket("outValue", CompositionType.Scalar, ComponentType.Float, Scalar.fromCopyNumber(0))
     );
   }
   getSocketOutput() {
-    return this.Lr[0];
+    return this.hs[0];
   }
 };
 export {

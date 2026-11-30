@@ -21,8 +21,8 @@ var TanShaderNode = class extends AbstractShaderNode {
       codeGLSL: TanShaderityObjectGLSL.code,
       codeWGSL: TanShaderityObjectWGSL.code
     });
-    this.Ir.push(new Socket("value", compositionType, componentType));
-    this.Lr.push(new Socket("outValue", compositionType, componentType));
+    this.es.push(new Socket("value", compositionType, componentType));
+    this.hs.push(new Socket("outValue", compositionType, componentType));
   }
   /**
    * Gets the input socket for the value to compute the tangent of.
@@ -31,7 +31,7 @@ var TanShaderNode = class extends AbstractShaderNode {
    * @returns The input socket that accepts the value for tangent computation
    */
   getSocketInputValue() {
-    return this.Ir[0];
+    return this.es[0];
   }
   /**
    * Gets the output socket that provides the computed tangent value.
@@ -40,7 +40,7 @@ var TanShaderNode = class extends AbstractShaderNode {
    * @returns The output socket containing the tangent computation result
    */
   getSocketOutput() {
-    return this.Lr[0];
+    return this.hs[0];
   }
   /**
    * Gets the appropriate shader function name based on the current rendering approach and input type.
@@ -56,21 +56,21 @@ var TanShaderNode = class extends AbstractShaderNode {
    */
   getShaderFunctionNameDerivative(engine) {
     if (engine.engineState.currentProcessApproach === ProcessApproach.WebGPU) {
-      if (this.Ir[0].compositionType === CompositionType.Scalar) {
-        return `${this.Kr}F32`;
+      if (this.es[0].compositionType === CompositionType.Scalar) {
+        return `${this.gs}F32`;
       }
-      if (this.Ir[0].compositionType === CompositionType.Vec2) {
-        return `${this.Kr}Vec2f`;
+      if (this.es[0].compositionType === CompositionType.Vec2) {
+        return `${this.gs}Vec2f`;
       }
-      if (this.Ir[0].compositionType === CompositionType.Vec3) {
-        return `${this.Kr}Vec3f`;
+      if (this.es[0].compositionType === CompositionType.Vec3) {
+        return `${this.gs}Vec3f`;
       }
-      if (this.Ir[0].compositionType === CompositionType.Vec4) {
-        return `${this.Kr}Vec4f`;
+      if (this.es[0].compositionType === CompositionType.Vec4) {
+        return `${this.gs}Vec4f`;
       }
       throw new Error("Not implemented");
     }
-    return this.Kr;
+    return this.gs;
   }
 };
 export {

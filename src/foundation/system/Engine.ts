@@ -863,6 +863,7 @@ export class Engine extends RnObject {
       } else {
         if (
           !this.__engineState.webgpuRenderBundleMode ||
+          MeshRendererComponent.hasPendingLoad ||
           this.__isComponentRuntimeHookDirty() ||
           TransformComponent.getUpdateCount(this) !== this.__lastTransformComponentsUpdateCount ||
           CameraComponent.getCurrentCameraUpdateCount(this) !== this.__lastCameraComponentsUpdateCount ||
@@ -891,10 +892,11 @@ export class Engine extends RnObject {
         }
       }
       if (stage === ProcessStage.Logic) {
-        // The transform gizmos keep a constant on-screen size, so they have to be rescaled
-        // after the CameraComponent (TID 9) has updated its matrices. This runs outside the
-        // change gate above so that a frame which skips the Logic stage still corrects them.
+        // The gizmos that keep a constant on-screen size have to be rescaled after the
+        // CameraComponent (TID 9) has updated its matrices. This runs outside the change
+        // gate above so that a frame which skips the Logic stage still corrects them.
         SceneGraphComponent._updateTransformGizmosByCameraChange(this);
+        LightComponent._updateLightGizmosByCameraChange(this);
       }
     }
     this.__lastCameraComponentsUpdateCount = CameraComponent.getCurrentCameraUpdateCount(this);
@@ -1010,6 +1012,7 @@ export class Engine extends RnObject {
         }
       } else {
         if (
+          MeshRendererComponent.hasPendingLoad ||
           this.__isComponentRuntimeHookDirty() ||
           TransformComponent.getUpdateCount(this) !== this.__lastTransformComponentsUpdateCount ||
           CameraComponent.getCurrentCameraUpdateCount(this) !== this.__lastCameraComponentsUpdateCount ||
@@ -1036,10 +1039,11 @@ export class Engine extends RnObject {
         }
       }
       if (stage === ProcessStage.Logic) {
-        // The transform gizmos keep a constant on-screen size, so they have to be rescaled
-        // after the CameraComponent (TID 9) has updated its matrices. This runs outside the
-        // change gate above so that a frame which skips the Logic stage still corrects them.
+        // The gizmos that keep a constant on-screen size have to be rescaled after the
+        // CameraComponent (TID 9) has updated its matrices. This runs outside the change
+        // gate above so that a frame which skips the Logic stage still corrects them.
         SceneGraphComponent._updateTransformGizmosByCameraChange(this);
+        LightComponent._updateLightGizmosByCameraChange(this);
       }
     }
     this.__lastCameraComponentsUpdateCount = CameraComponent.getCurrentCameraUpdateCount(this);

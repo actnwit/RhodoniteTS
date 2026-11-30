@@ -9,83 +9,83 @@ import { Gizmo } from "./Gizmo.js";
 var ShapeGizmo = class extends Gizmo {
   constructor(engine, shapeComponent) {
     super(engine, shapeComponent.entity);
-    this.Zn = [];
-    this._n = shapeComponent;
+    this.wo = [];
+    this.xo = shapeComponent;
   }
   get isSetup() {
-    return Is.exist(this.qm);
+    return Is.exist(this.um);
   }
   /** Root entity to register in a dedicated or existing gizmo render pass. */
   get topEntity() {
-    return this.qm;
+    return this.um;
   }
   _setup() {
-    if (this.sm()) {
+    if (this.wm()) {
       return;
     }
-    this.qm = createGroupEntity(this.c);
-    this.qm.tryToSetUniqueName(`ShapeGizmo_of_${this.rm.uniqueName}`, true);
-    this.qm.getSceneGraph().toMakeWorldMatrixTheSameAsLocalMatrix = true;
-    this.rm.getSceneGraph()._addGizmoChild(this.qm.getSceneGraph());
-    this.Pl = createPbrUberMaterial(this.c, {
+    this.um = createGroupEntity(this.c);
+    this.um.tryToSetUniqueName(`ShapeGizmo_of_${this.vm.uniqueName}`, true);
+    this.um.getSceneGraph().toMakeWorldMatrixTheSameAsLocalMatrix = true;
+    this.vm.getSceneGraph()._addGizmoChild(this.um.getSceneGraph());
+    this.Tl = createPbrUberMaterial(this.c, {
       isLighting: false,
       isSkinning: false,
       isMorphing: false,
       maxInstancesNumber: 1
     });
-    this.Pl.addShaderDefine("RN_USE_WIREFRAME");
-    this.Pl.setParameter("wireframe", Vector3.fromCopy3(1, 0, 1));
-    this.Pl.setParameter("baseColorFactor", Vector4.fromCopy4(0, 1, 0, 1));
-    this.$n();
+    this.Tl.addShaderDefine("RN_USE_WIREFRAME");
+    this.Tl.setParameter("wireframe", Vector3.fromCopy3(1, 0, 1));
+    this.Tl.setParameter("baseColorFactor", Vector4.fromCopy4(0, 1, 0, 1));
+    this.yo();
     this.setGizmoTag();
-    this.qm.tryToSetTag({ tag: "Gizmo", value: "Shape" });
+    this.um.tryToSetTag({ tag: "Gizmo", value: "Shape" });
     this._update();
-    this.ym(this.isVisible);
+    this.Cm(this.isVisible);
   }
   _update() {
-    if (this.qm == null) {
+    if (this.um == null) {
       return;
     }
-    const targetSceneGraph = this.rm.getSceneGraph();
-    this.rm.getTransform().$logic();
+    const targetSceneGraph = this.vm.getSceneGraph();
+    this.vm.getTransform().$logic();
     targetSceneGraph.logicForce();
-    this.qm.getTransform().localMatrixWithoutPhysics = targetSceneGraph.matrixInner;
+    this.um.getTransform().localMatrixWithoutPhysics = targetSceneGraph.matrixInner;
   }
   rebuild() {
-    if (!this.isSetup || this.Pl == null) {
+    if (!this.isSetup || this.Tl == null) {
       return;
     }
-    for (const entity of this.Zn) {
+    for (const entity of this.wo) {
       this.c.entityRepository.deleteEntityRecursively(entity.entityUID);
     }
-    this.Zn.length = 0;
-    this.$n();
-    this.ym(this.isVisible);
+    this.wo.length = 0;
+    this.yo();
+    this.Cm(this.isVisible);
   }
   _destroy() {
-    this.tm();
-    this.Zn.length = 0;
-    this.Pl = void 0;
+    this.xm();
+    this.wo.length = 0;
+    this.Tl = void 0;
   }
-  $n() {
-    for (const [index, instance] of this._n._getShapeEntries()) {
-      this.ao(instance, index, this.Pl);
+  yo() {
+    for (const [index, instance] of this.xo._getShapeEntries()) {
+      this.zo(instance, index, this.Tl);
     }
   }
-  ao(instance, index, material) {
+  zo(instance, index, material) {
     const group = createGroupEntity(this.c);
-    group.tryToSetUniqueName(`ShapeGizmo_${index}_of_${this.rm.uniqueName}`, true);
+    group.tryToSetUniqueName(`ShapeGizmo_${index}_of_${this.vm.uniqueName}`, true);
     group.localPosition = instance.localPosition;
     group.localRotation = instance.localRotation;
-    this.qm.addChild(group.getSceneGraph());
-    this.Zn.push(group);
+    this.um.addChild(group.getSceneGraph());
+    this.wo.push(group);
     const shape = instance.shape;
     if (shape.type === "box") {
-      this.Yn(group, MeshHelper.createCube(this.c, { widthVector: shape.size, material }));
+      this.vo(group, MeshHelper.createCube(this.c, { widthVector: shape.size, material }));
     } else if (shape.type === "sphere") {
-      this.Yn(group, MeshHelper.createSphere(this.c, { radius: shape.radius, material }));
+      this.vo(group, MeshHelper.createSphere(this.c, { radius: shape.radius, material }));
     } else if (shape.type === "cylinder") {
-      this.Yn(
+      this.vo(
         group,
         MeshHelper.createCylinder(this.c, {
           height: shape.height,
@@ -95,7 +95,7 @@ var ShapeGizmo = class extends Gizmo {
         })
       );
     } else if (shape.radiusBottom === shape.radiusTop) {
-      this.Yn(
+      this.vo(
         group,
         MeshHelper.createCapsule(this.c, {
           height: shape.height,
@@ -104,7 +104,7 @@ var ShapeGizmo = class extends Gizmo {
         })
       );
     } else {
-      this.Yn(
+      this.vo(
         group,
         MeshHelper.createCylinder(this.c, {
           height: shape.height,
@@ -115,13 +115,13 @@ var ShapeGizmo = class extends Gizmo {
       );
       const bottom = MeshHelper.createSphere(this.c, { radius: shape.radiusBottom, material });
       bottom.localPosition = Vector3.fromCopy3(0, -shape.height / 2, 0);
-      this.Yn(group, bottom);
+      this.vo(group, bottom);
       const top = MeshHelper.createSphere(this.c, { radius: shape.radiusTop, material });
       top.localPosition = Vector3.fromCopy3(0, shape.height / 2, 0);
-      this.Yn(group, top);
+      this.vo(group, top);
     }
   }
-  Yn(parent, mesh) {
+  vo(parent, mesh) {
     mesh.getMesh().calcBaryCentricCoord();
     mesh.tryToSetTag({ tag: "Gizmo", value: "Shape" });
     parent.addChild(mesh.getSceneGraph());

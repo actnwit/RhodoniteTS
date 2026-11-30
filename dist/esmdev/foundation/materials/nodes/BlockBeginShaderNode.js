@@ -12,12 +12,12 @@ var BlockBeginShaderNode = class extends AbstractShaderNode {
   constructor() {
     super("blockBegin", {});
     /** Array of input sockets for value data (excluding the blockStart boolean input) */
-    this.dt = [];
+    this.Bt = [];
     /** Array of output sockets corresponding to the value inputs */
-    this.et = [];
-    this.Kr += `_${this.Or}`;
-    this.Jr = new BlockBeginShader(this.Kr, this.dt, this.et);
-    this.Ir.push({
+    this.Ct = [];
+    this.gs += `_${this.ks}`;
+    this.fs = new BlockBeginShader(this.gs, this.Bt, this.Ct);
+    this.es.push({
       compositionType: CompositionType.Scalar,
       componentType: ComponentType.Bool,
       name: "blockStart"
@@ -49,17 +49,17 @@ var BlockBeginShaderNode = class extends AbstractShaderNode {
     const input = {
       compositionType,
       componentType,
-      name: `value_${this.dt.length}`
+      name: `value_${this.Bt.length}`
     };
     const output = {
       compositionType,
       componentType,
-      name: `outValue_${this.et.length}`
+      name: `outValue_${this.Ct.length}`
     };
-    this.Ir.push(input);
-    this.Lr.push(output);
-    this.dt.push(input);
-    this.et.push(output);
+    this.es.push(input);
+    this.hs.push(output);
+    this.Bt.push(input);
+    this.Ct.push(output);
   }
 };
 export {

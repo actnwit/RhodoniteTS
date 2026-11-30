@@ -6,7 +6,6 @@ import { ComponentType } from '../definitions/ComponentType';
 import { CompositionType } from '../definitions/CompositionType';
 import { PrimitiveMode } from '../definitions/PrimitiveMode';
 import { ProcessApproach } from '../definitions/ProcessApproach';
-import { ProcessStage } from '../definitions/ProcessStage';
 import { VertexAttribute } from '../definitions/VertexAttribute';
 import type { IMeshEntity } from '../helpers/EntityHelper';
 import { AABB } from '../math/AABB';
@@ -83,6 +82,13 @@ export class Mesh implements IMesh {
   private __latestPrimitivePositionAccessorVersionForAABB = 0;
   private __latestPrimitivePositionAccessorVersionForSetUpDone = 0;
   private __belongToEntities: IMeshEntity[] = [];
+  /**
+   * True when the set of entities that share this mesh changed. The variation data (the instance
+   * identities written to the VBO, or the instance SID table in multi-draw mode) then has to be
+   * rebuilt, otherwise a draw whose instance count follows `meshEntitiesInner` reads past the end
+   * of the buffer. `isSetUpDone` reports false until the next Load stage rebuilds it.
+   */
+  private __isVariationDataDirty = false;
 
   /**
    * Specification of when calculate the tangent of a vertex to apply Normal texture (for pbr/MToon shader)
@@ -169,12 +175,28 @@ export class Mesh implements IMesh {
   }
 
   /**
+   * The number of instances whose identities are in the variation data (the instance data the GPU
+   * reads). A draw has to use this instead of `meshEntitiesInner.length`: an entity that joined
+   * the mesh after the last Load stage is not in the variation data yet, so drawing it would read
+   * past the end of the instance buffer.
+   * @internal
+   */
+  get _variationInstanceCount(): number {
+    if (this.__variationEntityInfo == null) {
+      return this.__belongToEntities.length;
+    }
+    return this.__variationEntityInfo.length / 4;
+  }
+
+  /**
    * Registers this mesh as belonging to a mesh component.
    * @param meshComponent - The mesh component that owns this mesh
    * @internal
    */
   _belongToMeshComponent(meshComponent: MeshComponent) {
     this.__belongToEntities.push(meshComponent.entity);
+    // The new instance has to be added to the variation data (its scene graph SID and so on).
+    this.__isVariationDataDirty = true;
     if (this.__isInstanceSidTextureMode()) {
       this.__engine.webglResourceRepository.getMultiDrawRepository(this.__engine).markDirtyForMesh(this);
     }
@@ -188,6 +210,12 @@ export class Mesh implements IMesh {
   _removeMeshComponent(meshComponent: MeshComponent) {
     const entity = meshComponent.entity;
     this.__belongToEntities = this.__belongToEntities.filter(belongToEntity => belongToEntity !== entity);
+    // The removed instance has to leave the variation data, and the remaining instances get a
+    // Load pass so that the data is rebuilt even while the scene is otherwise static.
+    this.__isVariationDataDirty = true;
+    for (const belongToEntity of this.__belongToEntities) {
+      belongToEntity.tryToGetMeshRenderer()?.markNeedsLoad();
+    }
     if (this.__isInstanceSidTextureMode()) {
       this.__engine.webglResourceRepository.getMultiDrawRepository(this.__engine).markDirtyForMesh(this);
     }
@@ -405,6 +433,7 @@ export class Mesh implements IMesh {
       this.__variationVBOInstanceCount = instanceNum;
       this.__variationVBOCulledEntityStamp = undefined;
       this.__variationVBOCullTick = -1;
+      this.__isVariationDataDirty = false;
       this._ensureInstanceSidBase();
       return true;
     }
@@ -417,6 +446,7 @@ export class Mesh implements IMesh {
     this.__variationVBOInstanceCount = instanceNum;
     this.__variationVBOCulledEntityStamp = undefined;
     this.__variationVBOCullTick = -1;
+    this.__isVariationDataDirty = false;
 
     return true;
   }
@@ -835,7 +865,9 @@ export class Mesh implements IMesh {
     this.__primitivePositionUpdateCount++;
     Mesh.__primitivePositionUpdateVersion++;
     for (const entity of this.__belongToEntities) {
-      entity.getMeshRenderer().moveStageTo(ProcessStage.Load);
+      // The vertex data has to be recreated in the Load stage. markNeedsLoad also keeps the
+      // stage running while the scene is otherwise static.
+      entity.getMeshRenderer().markNeedsLoad();
     }
   }
 
@@ -1310,6 +1342,11 @@ export class Mesh implements IMesh {
    * @returns True if setup is done, false otherwise
    */
   isSetUpDone() {
+    if (this.__isVariationDataDirty) {
+      // The instance identities are stale (an entity joined or left the mesh), so the Load
+      // stage has to rebuild them before the mesh can be drawn.
+      return false;
+    }
     let vertexHandlesReady = true;
     for (const primitive of this.primitives) {
       if (primitive.vertexHandles == null) {

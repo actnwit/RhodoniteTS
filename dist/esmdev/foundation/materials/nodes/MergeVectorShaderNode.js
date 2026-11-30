@@ -22,58 +22,58 @@ var MergeVectorShaderNode = class extends AbstractShaderNode {
       codeGLSL: MergeVectorShaderityObjectGLSL.code,
       codeWGSL: MergeVectorShaderityObjectWGSL.code
     });
-    this.ht = componentType;
-    this.Ir.push({
+    this.Ft = componentType;
+    this.es.push({
       compositionType: CompositionType.Vec3,
       componentType,
       name: "xyz"
     });
-    this.Ir.push({
+    this.es.push({
       compositionType: CompositionType.Vec2,
       componentType,
       name: "xy"
     });
-    this.Ir.push({
+    this.es.push({
       compositionType: CompositionType.Vec2,
       componentType,
       name: "zw"
     });
-    this.Ir.push({
+    this.es.push({
       compositionType: CompositionType.Scalar,
       componentType,
       name: "x"
     });
-    this.Ir.push({
+    this.es.push({
       compositionType: CompositionType.Scalar,
       componentType,
       name: "y"
     });
-    this.Ir.push({
+    this.es.push({
       compositionType: CompositionType.Scalar,
       componentType,
       name: "z"
     });
-    this.Ir.push({
+    this.es.push({
       compositionType: CompositionType.Scalar,
       componentType,
       name: "w"
     });
-    this.Lr.push({
+    this.hs.push({
       compositionType: CompositionType.Vec4,
       componentType,
       name: "xyzw"
     });
-    this.Lr.push({
+    this.hs.push({
       compositionType: CompositionType.Vec3,
       componentType,
       name: "xyz"
     });
-    this.Lr.push({
+    this.hs.push({
       compositionType: CompositionType.Vec2,
       componentType,
       name: "xy"
     });
-    this.Lr.push({
+    this.hs.push({
       compositionType: CompositionType.Vec2,
       componentType,
       name: "zw"
@@ -101,26 +101,26 @@ var MergeVectorShaderNode = class extends AbstractShaderNode {
   getShaderFunctionNameDerivative(engine) {
     let typeSuffix = "";
     if (engine.engineState.currentProcessApproach === ProcessApproach.WebGPU) {
-      if (this.ht === ComponentType.Int) {
+      if (this.Ft === ComponentType.Int) {
         typeSuffix = "I32";
-      } else if (this.ht === ComponentType.UnsignedInt) {
+      } else if (this.Ft === ComponentType.UnsignedInt) {
         typeSuffix = "U32";
       }
     }
     if (this.inputConnections[0] != null && this.inputConnections[6] != null) {
-      return `${this.Kr}XYZ_W${typeSuffix}`;
+      return `${this.gs}XYZ_W${typeSuffix}`;
     }
     if (this.inputConnections[1] != null && this.inputConnections[2] != null) {
-      return `${this.Kr}XY_ZW${typeSuffix}`;
+      return `${this.gs}XY_ZW${typeSuffix}`;
     }
     if (this.inputConnections[1] != null && this.inputConnections[5] != null && this.inputConnections[6] != null) {
-      return `${this.Kr}XY_Z_W${typeSuffix}`;
+      return `${this.gs}XY_Z_W${typeSuffix}`;
     }
     if (this.inputConnections[2] != null && this.inputConnections[3] != null && this.inputConnections[4] != null) {
-      return `${this.Kr}ZW_X_Y${typeSuffix}`;
+      return `${this.gs}ZW_X_Y${typeSuffix}`;
     }
     if (this.inputConnections[3] != null && this.inputConnections[4] != null && this.inputConnections[5] != null && this.inputConnections[6] != null) {
-      return `${this.Kr}X_Y_Z_W${typeSuffix}`;
+      return `${this.gs}X_Y_Z_W${typeSuffix}`;
     }
     throw new Error("Not implemented");
   }
