@@ -99,7 +99,7 @@ export class Material extends RnObject {
   _autoTextureFieldVariablesOnly: Map<ShaderSemanticsName, ShaderVariable> = new Map();
   _autoUniformFieldVariablesOnly: Map<ShaderSemanticsName, ShaderVariable> = new Map();
   _allFieldsInfo: Map<ShaderSemanticsName, ShaderSemanticsInfo> = new Map();
-  private __belongPrimitives: Map<PrimitiveUID, Primitive> = new Map();
+  private __belongPrimitives: Map<PrimitiveUID, WeakRef<Primitive>> = new Map();
 
   // Ids
   private _shaderProgramUidMap: Map<PrimitiveFingerPrint, CGAPIResourceHandle> = new Map();
@@ -525,19 +525,33 @@ export class Material extends RnObject {
 
   /**
    * Adds a primitive to the list of primitives that belong to this material.
+   *
+   * The primitive is held weakly: a material that stays reachable (for example a shared material) must not
+   * keep the primitives assigned to it, and with them their CPU vertex data, alive after they are destroyed.
    * @internal Called from Primitive class only
    * @param primitive - The primitive to add
    */
   _addBelongPrimitive(primitive: Primitive) {
-    this.__belongPrimitives.set(primitive.primitiveUid, primitive);
+    this.__belongPrimitives.set(primitive.primitiveUid, new WeakRef(primitive));
   }
 
   /**
-   * Gets all primitives that belong to this material.
-   * @returns A Map of primitive UIDs to Primitive objects
+   * Gets all primitives that belong to this material and are still alive.
+   *
+   * Entries whose primitive has been collected are pruned while resolving the map.
+   * @returns A Map of primitive UIDs to the live Primitive objects
    */
   getBelongPrimitives() {
-    return this.__belongPrimitives;
+    const belongPrimitives: Map<PrimitiveUID, Primitive> = new Map();
+    for (const [primitiveUid, primitiveRef] of this.__belongPrimitives) {
+      const primitive = primitiveRef.deref();
+      if (primitive != null) {
+        belongPrimitives.set(primitiveUid, primitive);
+      } else {
+        this.__belongPrimitives.delete(primitiveUid);
+      }
+    }
+    return belongPrimitives;
   }
 
   /**

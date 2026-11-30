@@ -1,7 +1,9 @@
 # CPU geometry memory ownership
 
-Code: `src/foundation/core/MemoryManager.ts` (`createBufferOnDemand`), `src/foundation/memory/Buffer.ts`
-Test: `src/foundation/core/MemoryManager.test.ts`. Issue: #1846.
+Code: `src/foundation/core/MemoryManager.ts` (`createBufferOnDemand`), `src/foundation/memory/Buffer.ts`,
+`src/foundation/materials/core/Material.ts` (`__belongPrimitives`).
+Tests: `src/foundation/core/MemoryManager.test.ts`, `src/foundation/materials/core/Material.test.ts`.
+Issue: #1846.
 
 ## What the layer map is for
 
@@ -26,6 +28,16 @@ layers in 8 s of play (issue #1846).
 Now only buffer uses that take part in the GPU layout (`GPUInstanceData`, `GPUVertexData`) are registered as
 layers. Any other use is returned unregistered: the buffer is owned by the `BufferView`s / `Accessor`s created
 from it, so the garbage collector reclaims it together with the primitive. No explicit release API is needed.
+
+## Primitive retainers (same change)
+
+The same issue showed that releasing the memory also depends on nothing else retaining the primitive.
+`Material.__belongPrimitives` was a strong `Map<PrimitiveUID, Primitive>`, so a shared material that stays
+reachable kept every primitive assigned to it — and with it the primitive's CPU vertex data — alive for the
+session, even after `entityRepository.deleteEntity`. It now stores `WeakRef<Primitive>` entries;
+`getBelongPrimitives()` resolves the live ones and prunes the collected ones. The three readers
+(`MaterialRepository` morph shader invalidation, `ModelConverter` KHR_animation_pointer, and
+`ShaderParameterDebugger`) only need live primitives, so the returned map keeps its shape.
 
 ## Rejected alternatives
 
