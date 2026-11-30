@@ -683,7 +683,8 @@ export class Gltf2Importer {
 
   /**
    * Resolves dependencies for glTF textures including samplers and image sources.
-   * Handles KHR_texture_basisu extension for Basis Universal texture compression.
+   * Handles the KHR_texture_basisu (Basis Universal) and EXT_texture_webp extensions,
+   * both of which keep the image index in the texture extension instead of in `source`.
    *
    * @param gltfJson - The glTF JSON data containing textures
    *
@@ -700,6 +701,11 @@ export class Gltf2Importer {
         if (texture.extensions?.KHR_texture_basisu?.source != null) {
           texture.extensions.KHR_texture_basisu.fallbackSourceIndex = texture.source;
           texture.source = texture.extensions.KHR_texture_basisu.source as number;
+          texture.sourceObject = gltfJson.images[texture.source];
+        } else if (texture.extensions?.EXT_texture_webp?.source != null) {
+          // Modern browsers decode WebP, so the extension's source is used even when the
+          // texture also has a core `source` (the fallback for clients without WebP support).
+          texture.source = texture.extensions.EXT_texture_webp.source as number;
           texture.sourceObject = gltfJson.images[texture.source];
         } else if (texture.source !== void 0) {
           texture.sourceObject = gltfJson.images[texture.source!];
