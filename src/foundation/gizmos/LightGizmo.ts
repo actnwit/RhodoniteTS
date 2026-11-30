@@ -10,6 +10,8 @@ import { Gizmo } from './Gizmo';
 export class LightGizmo extends Gizmo {
   private static __mesh: Mesh;
   private static __length = 1;
+  /** Gizmo size as a fraction of the viewport height (unit direction length). */
+  private static __screenSpaceRatio = 0.12;
 
   ///
   ///
@@ -26,6 +28,23 @@ export class LightGizmo extends Gizmo {
       return true;
     }
     return false;
+  }
+
+  /**
+   * Sets the gizmo size as a fraction of the viewport height.
+   * The unit direction length is projected to this fraction of the viewport height.
+   * @param val - The ratio of the viewport height (for example, 0.12 for 12%)
+   */
+  set screenSpaceRatio(val: number) {
+    LightGizmo.__screenSpaceRatio = val;
+  }
+
+  /**
+   * Gets the gizmo size as a fraction of the viewport height.
+   * @returns The ratio of the viewport height occupied by the unit direction length
+   */
+  get screenSpaceRatio(): number {
+    return LightGizmo.__screenSpaceRatio;
   }
 
   ///
@@ -60,8 +79,9 @@ export class LightGizmo extends Gizmo {
 
   /**
    * Updates the transform properties (position, rotation, scale) of the gizmo to match the target entity.
-   * The gizmo's position is set to either the target's position or the center of its bounding box,
-   * and its scale is adjusted based on the target's bounding box size.
+   * The gizmo's position is set to either the target's position or the center of its bounding box.
+   * Its scale is derived from the camera so that the gizmo keeps a constant on-screen size and
+   * therefore follows the camera's focus distance instead of being fixed in world units.
    * @internal
    */
   _update(): void {
@@ -71,18 +91,20 @@ export class LightGizmo extends Gizmo {
 
     const sg = this.__target.getSceneGraph()!;
     const aabb = sg.worldMergedAABBWithSkeletal;
-    if (aabb.isVanilla()) {
-      this.__topEntity.getTransform()!.localPosition = sg.position;
-    } else {
-      this.__topEntity.getTransform()!.localPosition = aabb.centerPoint;
-    }
-    this.__topEntity.getTransform()!.localRotation = sg.rotation;
+    // Gizmo entities are attached with toMakeWorldMatrixTheSameAsLocalMatrix = true,
+    // so local values are world values here.
+    const worldPosition = aabb.isVanilla() ? sg.position : aabb.centerPoint;
+    const transform = this.__topEntity.getTransform()!;
+    transform.localPosition = worldPosition;
+    transform.localRotation = sg.rotation;
 
-    this.__topEntity.getTransform()!.localScale = Vector3.fromCopyArray([
-      Math.max(1, aabb.isVanilla() ? 1 : aabb.sizeX / 2),
-      Math.max(1, aabb.isVanilla() ? 1 : aabb.sizeY / 2),
-      Math.max(1, aabb.isVanilla() ? 1 : aabb.sizeZ / 2),
-    ]);
+    // The gizmo is not an interactive transform handle, so only the camera defines its size.
+    const scale = Gizmo.__calcScreenSpaceScale(this.__engine, worldPosition, LightGizmo.__screenSpaceRatio);
+    transform.localScale = Vector3.fromCopy3(scale, scale, scale);
+
+    // Reflect the new scale in the same frame. The Render stage uploads the instance data
+    // before the matrices would be recalculated lazily, so materialize them now.
+    this.__updateWorldMatricesOfSubtree();
   }
 
   /**
