@@ -83,7 +83,7 @@ interface EngineInitDescription {
 }
 
 /**
- * The system class is the entry point of the Rhodonite library.
+ * The engine class is the entry point of the Rhodonite library.
  *
  * @example
  * ```
@@ -195,6 +195,7 @@ export class Engine extends RnObject {
    * @remarks
    * This method performs a comprehensive cleanup of all engine resources including:
    * - Stopping the render loop
+   * - Invalidating all shader caches in materials
    * - Deleting all entities and their components
    * - Destroying all textures (including dummy textures)
    * - Clearing material repository data
@@ -209,21 +210,6 @@ export class Engine extends RnObject {
    * // ... use the engine ...
    * engine.destroy(); // Clean up all resources
    * ```
-   */
-  /**
-   * Destroys the engine and releases all associated resources.
-   *
-   * @remarks
-   * This method performs a comprehensive cleanup of all engine resources including:
-   * - Stopping the render loop
-   * - Invalidating all shader caches in materials
-   * - Deleting all entities and their components
-   * - Destroying all textures (including dummy textures)
-   * - Clearing material repository data
-   * - Releasing GPU resources (WebGL/WebGPU)
-   * - Clearing memory manager buffers
-   *
-   * After calling this method, the engine instance should not be used.
    */
   public destroy(): void {
     this.stopRenderLoop();
