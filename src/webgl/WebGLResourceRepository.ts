@@ -2639,6 +2639,15 @@ export class WebGLResourceRepository extends CGAPIResourceRepository implements 
       loadImageToGPU(image.posZ, gl.TEXTURE_CUBE_MAP_POSITIVE_Z, i);
       loadImageToGPU(image.negZ, gl.TEXTURE_CUBE_MAP_NEGATIVE_Z, i);
     }
+    // WebGL2 treats a mipmapped texture whose chain stops above 1x1 as mipmap-incomplete and
+    // returns black for every sample. The compact specular / sheen IBL bakes intentionally stop
+    // at 8x8 (see docs/design-notes/specular-ibl-mip-skip.md), so cap the level range at the
+    // last uploaded level to keep the texture complete. Immutable texStorage textures define
+    // their range at allocation and do not need this.
+    if (this.__glw!.isWebGL2 && images.length > 0) {
+      const gl2 = this.__glw!.getRawContextAsWebGL2();
+      gl2.texParameteri(gl2.TEXTURE_CUBE_MAP, gl2.TEXTURE_MAX_LEVEL, images.length - 1);
+    }
     this.__glw!.unbindTextureCube(15);
 
     return [resourceHandle, sampler];
