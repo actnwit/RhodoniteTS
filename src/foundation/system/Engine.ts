@@ -42,6 +42,7 @@ import type { ILightClusterSystem } from '../renderer/lightCluster/LightClusterS
 import { LightClusterSystemStub } from '../renderer/lightCluster/LightClusterSystemStub';
 import { RenderPass } from '../renderer/RenderPass';
 import { EngineState } from './EngineState';
+import { detectGpuIdentity, findComputeDeformationBrokenGpu, type GpuIdentity } from './GpuDriverWorkarounds';
 import { ModuleManager } from './ModuleManager';
 
 declare const spector: any;
@@ -1193,6 +1194,7 @@ export class Engine extends RnObject {
 
     let maxGPUDataStorageSize: Byte = 0;
     let cgApiResourceRepository: ICGAPIResourceRepository | undefined;
+    let gpuIdentity: GpuIdentity | undefined;
     if (desc.approach === ProcessApproach.WebGPU) {
       // WebGPU
       await ModuleManager.getInstance().loadModule('webgpu');
@@ -1202,6 +1204,9 @@ export class Engine extends RnObject {
       const webgpuModule = ModuleManager.getInstance().getModule('webgpu');
       const WebGpuDeviceWrapperClass = webgpuModule.WebGpuDeviceWrapper as typeof WebGpuDeviceWrapper;
       const adapter = await navigator.gpu.requestAdapter({ xrCompatible: true });
+      // The GPU identity feeds the driver workarounds (see GpuDriverWorkarounds). It is probed only when
+      // a workaround can apply, since the probe creates a throwaway WebGL context.
+      gpuIdentity = desc.config?.isComputeSkinningWorkaroundEnabled !== false ? detectGpuIdentity(adapter) : undefined;
       const { maxBufferSize, maxStorageBufferBindingSize } = adapter!.limits;
       const features: GPUFeatureName[] = [];
       function addFeature(feature: GPUFeatureName) {
@@ -1260,6 +1265,21 @@ export class Engine extends RnObject {
       engine.__webglResourceRepository = cgApiResourceRepository as WebGLResourceRepository;
     }
     engine.__cgApiResourceRepository = cgApiResourceRepository!;
+
+    // A GPU whose driver is known to misrender the compute deformation switches the skinned and morphing
+    // meshes back to the CPU culling and the vertex shader deformation (see GpuDriverWorkarounds).
+    if (gpuIdentity !== undefined && engine.config.isComputeSkinningWorkaroundEnabled) {
+      const brokenGpu = findComputeDeformationBrokenGpu(gpuIdentity);
+      if (brokenGpu !== undefined) {
+        engine.config.isComputeSkinningEnabled = false;
+        engine.engineState.computeSkinningWorkaroundGpu = brokenGpu;
+        engine.logger.warn(
+          `Rhodonite: compute skinning is disabled because this GPU (${brokenGpu}) is known to misrender it. ` +
+            'Skinned and morphing meshes are deformed in the vertex shaders instead, and the other meshes keep the GPU culling. ' +
+            'Set Config.isComputeSkinningWorkaroundEnabled = false to keep the compute skinning.'
+        );
+      }
+    }
 
     if (desc.notToDisplayRnInfoAtInit !== true) {
       engine.__displayRnInfo();

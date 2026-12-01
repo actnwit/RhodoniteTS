@@ -32,6 +32,13 @@ export class EngineState {
    */
   totalSizeOfGPUShaderDataStorageExceptMorphData = 0;
 
+  /**
+   * The GPU name that matched a known driver workaround (currently the compute deformation one, see
+   * `Config.isComputeSkinningWorkaroundEnabled`), or undefined when no workaround applied. Meant for
+   * diagnostics and for applications that display the effective render settings.
+   */
+  computeSkinningWorkaroundGpu?: string;
+
   xrPoseWebGPU?: XRViewerPose;
 
   xrGpuBinding?: any;
