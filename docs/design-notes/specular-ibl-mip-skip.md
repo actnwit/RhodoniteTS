@@ -103,8 +103,10 @@ re-baked specular maps.
   already baked with a full chain (including the shipped RGBE cubemaps). The runtime clamp fixes those too.
 * The prefilter tool's `--compact-mips` option writes only the baked levels (7 for a 512px cube with skip 4) and
   prints the matching loader values (`mipmapLevelNumber=7`, `iblMipLevelSkip=1`; the sheen chain uses the same
-  physical count). The engine's WebGL cube textures use immutable `texStorage2D` and WebGPU uses `mipLevelCount`,
-  so a truncated chain is complete; the full chain remains the default to keep the 10-level/4-skip contract and
-  existing assets.
+  physical count). A truncated chain is complete because the WebGL file-backed cube textures are uploaded with
+  mutable `texImage2D`, so `createCubeTexture` sets `TEXTURE_MAX_LEVEL` to the last uploaded level in WebGL2
+  (without it the texture is mipmap-incomplete and every sample returns black), immutable `texStorage2D` textures
+  define their range at allocation, and WebGPU uses the texture's `mipLevelCount`; the full chain remains the
+  default to keep the 10-level/4-skip contract and existing assets.
 * Bake the bottom levels with more samples or a wider filter. This addresses the noise but not the cube face seam
   filtering of a 2x2 or 1x1 face, and it costs bake time.
