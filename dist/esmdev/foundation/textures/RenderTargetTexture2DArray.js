@@ -33,26 +33,26 @@ var RenderTargetTexture2DArray = class extends AbstractTexture {
   }) {
     this.pm = width;
     this.Hy = height;
-    this.vC = level;
-    this.xC = internalFormat;
-    this.yC = format;
+    this.DC = level;
+    this.FC = internalFormat;
+    this.GC = format;
     this.Gc = type;
     this.Hu = arrayLength;
-    this.GC();
+    this.OC();
   }
   /**
    * Sets the framebuffer object associated with this render target.
    * @param fbo - The framebuffer object to associate with this texture
    */
   set _fbo(fbo) {
-    this.DC = fbo;
+    this.LC = fbo;
   }
   /**
    * Gets the framebuffer object associated with this render target.
    * @returns The associated framebuffer object, or undefined if not set
    */
   get fbo() {
-    return this.DC;
+    return this.LC;
   }
   /**
    * Gets the number of layers in the texture array.
@@ -66,14 +66,14 @@ var RenderTargetTexture2DArray = class extends AbstractTexture {
    * This method handles both WebGL and WebGPU resource creation.
    * @private
    */
-  GC() {
+  OC() {
     const cgApiResourceRepository = this.c.cgApiResourceRepository;
     const texture = cgApiResourceRepository.createRenderTargetTextureArray({
       width: this.pm,
       height: this.Hy,
-      level: this.vC,
-      internalFormat: this.xC,
-      format: this.yC,
+      level: this.DC,
+      internalFormat: this.FC,
+      format: this.GC,
       type: this.Gc,
       arrayLength: this.Hu
     });
@@ -107,7 +107,7 @@ var RenderTargetTexture2DArray = class extends AbstractTexture {
     this.destroy3DAPIResources();
     this.pm = width;
     this.Hy = height;
-    this.GC();
+    this.OC();
   }
   /**
    * Destroys all graphics API resources associated with this texture.
@@ -131,8 +131,8 @@ var RenderTargetTexture2DArray = class extends AbstractTexture {
       this._textureResourceUid,
       this.pm,
       this.Hy,
-      this.DC.framebufferUID,
-      this.DC.whichColorAttachment(this)
+      this.LC.framebufferUID,
+      this.LC.whichColorAttachment(this)
     );
     return data;
   }
@@ -207,7 +207,7 @@ var RenderTargetTexture2DArray = class extends AbstractTexture {
     const webglResourceRepository = this.c.webglResourceRepository;
     webglResourceRepository.blitToTexture2dFromTexture2dArray(
       this._textureResourceUid,
-      targetTexture2D.DC.cgApiResourceUid,
+      targetTexture2D.LC.cgApiResourceUid,
       targetTexture2D.width,
       targetTexture2D.height
     );
@@ -224,7 +224,7 @@ var RenderTargetTexture2DArray = class extends AbstractTexture {
     const webglResourceRepository = this.c.webglResourceRepository;
     webglResourceRepository.blitToTexture2dFromTexture2dArrayFake(
       this._textureResourceUid,
-      targetTexture2D.DC.cgApiResourceUid,
+      targetTexture2D.LC.cgApiResourceUid,
       targetTexture2D.width,
       targetTexture2D.height
     );

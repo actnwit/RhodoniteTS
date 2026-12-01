@@ -88,9 +88,9 @@ var _InputManager = class _InputManager {
    * ```
    */
   static register(inputHandlingState, events) {
-    this.gC.set(inputHandlingState, events);
-    this.eC.set(inputHandlingState, true);
-    this.iC();
+    this.oC.set(inputHandlingState, events);
+    this.mC.set(inputHandlingState, true);
+    this.qC();
   }
   /**
    * Unregisters and deactivates input handlers for a specific input handling state.
@@ -107,10 +107,10 @@ var _InputManager = class _InputManager {
    * ```
    */
   static unregister(inputHandlingState) {
-    this.fC(inputHandlingState);
-    this.eC.set(inputHandlingState, false);
-    this.gC.delete(inputHandlingState);
-    this.iC();
+    this.nC(inputHandlingState);
+    this.mC.set(inputHandlingState, false);
+    this.oC.delete(inputHandlingState);
+    this.qC();
   }
   /**
    * Sets the active state of a specific input handling state.
@@ -135,18 +135,18 @@ var _InputManager = class _InputManager {
    * ```
    */
   static setActive(inputHandlingState, active) {
-    this.eC.set(inputHandlingState, active);
+    this.mC.set(inputHandlingState, active);
     if (inputHandlingState === INPUT_HANDLING_STATE_GIZMO_TRANSLATION && active) {
-      this.eC.set(INPUT_HANDLING_STATE_GIZMO_SCALE, false);
-      this.eC.set(INPUT_HANDLING_STATE_GIZMO_ROTATION, false);
+      this.mC.set(INPUT_HANDLING_STATE_GIZMO_SCALE, false);
+      this.mC.set(INPUT_HANDLING_STATE_GIZMO_ROTATION, false);
     } else if (inputHandlingState === INPUT_HANDLING_STATE_GIZMO_ROTATION && active) {
-      this.eC.set(INPUT_HANDLING_STATE_GIZMO_TRANSLATION, false);
-      this.eC.set(INPUT_HANDLING_STATE_GIZMO_SCALE, false);
+      this.mC.set(INPUT_HANDLING_STATE_GIZMO_TRANSLATION, false);
+      this.mC.set(INPUT_HANDLING_STATE_GIZMO_SCALE, false);
     } else if (inputHandlingState === INPUT_HANDLING_STATE_GIZMO_SCALE && active) {
-      this.eC.set(INPUT_HANDLING_STATE_GIZMO_TRANSLATION, false);
-      this.eC.set(INPUT_HANDLING_STATE_GIZMO_ROTATION, false);
+      this.mC.set(INPUT_HANDLING_STATE_GIZMO_TRANSLATION, false);
+      this.mC.set(INPUT_HANDLING_STATE_GIZMO_ROTATION, false);
     }
-    this.iC();
+    this.qC();
   }
   /**
    * Adds event listeners for a specific input handling state.
@@ -157,8 +157,8 @@ var _InputManager = class _InputManager {
    * @param inputHandlingState - The input handling state to add listeners for
    * @private
    */
-  static jC(inputHandlingState) {
-    const infos = _InputManager.gC.get(inputHandlingState);
+  static rC(inputHandlingState) {
+    const infos = _InputManager.oC.get(inputHandlingState);
     if (Is.exist(infos)) {
       for (const inputHandlerInfo of infos) {
         inputHandlerInfo.eventTargetDom.addEventListener(
@@ -178,8 +178,8 @@ var _InputManager = class _InputManager {
    * @param inputHandlingState - The input handling state to remove listeners for
    * @private
    */
-  static fC(inputHandlingState) {
-    const infos = _InputManager.gC.get(inputHandlingState);
+  static nC(inputHandlingState) {
+    const infos = _InputManager.oC.get(inputHandlingState);
     if (Is.exist(infos)) {
       for (const inputHandlerInfo of infos) {
         inputHandlerInfo.eventTargetDom.removeEventListener(
@@ -206,49 +206,49 @@ var _InputManager = class _InputManager {
    *
    * @private
    */
-  static iC() {
+  static qC() {
     var _a, _b, _c, _d;
-    const translationHandlers = _InputManager.gC.get(INPUT_HANDLING_STATE_GIZMO_TRANSLATION);
-    const rotationHandlers = _InputManager.gC.get(INPUT_HANDLING_STATE_GIZMO_ROTATION);
-    const scaleHandlers = _InputManager.gC.get(INPUT_HANDLING_STATE_GIZMO_SCALE);
-    const cameraHandlers = _InputManager.gC.get(INPUT_HANDLING_STATE_CAMERA_CONTROLLER);
-    const translationActive = ((_a = _InputManager.eC.get(INPUT_HANDLING_STATE_GIZMO_TRANSLATION)) != null ? _a : false) && Is.exist(translationHandlers);
-    const rotationActive = ((_b = _InputManager.eC.get(INPUT_HANDLING_STATE_GIZMO_ROTATION)) != null ? _b : false) && Is.exist(rotationHandlers);
-    const scaleActive = ((_c = _InputManager.eC.get(INPUT_HANDLING_STATE_GIZMO_SCALE)) != null ? _c : false) && Is.exist(scaleHandlers);
-    const cameraActive = ((_d = _InputManager.eC.get(INPUT_HANDLING_STATE_CAMERA_CONTROLLER)) != null ? _d : false) && Is.exist(cameraHandlers);
+    const translationHandlers = _InputManager.oC.get(INPUT_HANDLING_STATE_GIZMO_TRANSLATION);
+    const rotationHandlers = _InputManager.oC.get(INPUT_HANDLING_STATE_GIZMO_ROTATION);
+    const scaleHandlers = _InputManager.oC.get(INPUT_HANDLING_STATE_GIZMO_SCALE);
+    const cameraHandlers = _InputManager.oC.get(INPUT_HANDLING_STATE_CAMERA_CONTROLLER);
+    const translationActive = ((_a = _InputManager.mC.get(INPUT_HANDLING_STATE_GIZMO_TRANSLATION)) != null ? _a : false) && Is.exist(translationHandlers);
+    const rotationActive = ((_b = _InputManager.mC.get(INPUT_HANDLING_STATE_GIZMO_ROTATION)) != null ? _b : false) && Is.exist(rotationHandlers);
+    const scaleActive = ((_c = _InputManager.mC.get(INPUT_HANDLING_STATE_GIZMO_SCALE)) != null ? _c : false) && Is.exist(scaleHandlers);
+    const cameraActive = ((_d = _InputManager.mC.get(INPUT_HANDLING_STATE_CAMERA_CONTROLLER)) != null ? _d : false) && Is.exist(cameraHandlers);
     if (!translationActive && Is.exist(translationHandlers)) {
-      this.fC(INPUT_HANDLING_STATE_GIZMO_TRANSLATION);
+      this.nC(INPUT_HANDLING_STATE_GIZMO_TRANSLATION);
     }
     if (!rotationActive && Is.exist(rotationHandlers)) {
-      this.fC(INPUT_HANDLING_STATE_GIZMO_ROTATION);
+      this.nC(INPUT_HANDLING_STATE_GIZMO_ROTATION);
     }
     if (!scaleActive && Is.exist(scaleHandlers)) {
-      this.fC(INPUT_HANDLING_STATE_GIZMO_SCALE);
+      this.nC(INPUT_HANDLING_STATE_GIZMO_SCALE);
     }
     if (!cameraActive && Is.exist(cameraHandlers)) {
-      this.fC(INPUT_HANDLING_STATE_CAMERA_CONTROLLER);
+      this.nC(INPUT_HANDLING_STATE_CAMERA_CONTROLLER);
     }
     if (cameraActive) {
-      this.jC(INPUT_HANDLING_STATE_CAMERA_CONTROLLER);
-      this.hC = INPUT_HANDLING_STATE_CAMERA_CONTROLLER;
+      this.rC(INPUT_HANDLING_STATE_CAMERA_CONTROLLER);
+      this.pC = INPUT_HANDLING_STATE_CAMERA_CONTROLLER;
     }
     if (translationActive) {
-      this.jC(INPUT_HANDLING_STATE_GIZMO_TRANSLATION);
-      this.fC(INPUT_HANDLING_STATE_GIZMO_ROTATION);
-      this.fC(INPUT_HANDLING_STATE_GIZMO_SCALE);
-      this.hC = INPUT_HANDLING_STATE_GIZMO_TRANSLATION;
+      this.rC(INPUT_HANDLING_STATE_GIZMO_TRANSLATION);
+      this.nC(INPUT_HANDLING_STATE_GIZMO_ROTATION);
+      this.nC(INPUT_HANDLING_STATE_GIZMO_SCALE);
+      this.pC = INPUT_HANDLING_STATE_GIZMO_TRANSLATION;
     }
     if (rotationActive) {
-      this.jC(INPUT_HANDLING_STATE_GIZMO_ROTATION);
-      this.fC(INPUT_HANDLING_STATE_GIZMO_TRANSLATION);
-      this.fC(INPUT_HANDLING_STATE_GIZMO_SCALE);
-      this.hC = INPUT_HANDLING_STATE_GIZMO_ROTATION;
+      this.rC(INPUT_HANDLING_STATE_GIZMO_ROTATION);
+      this.nC(INPUT_HANDLING_STATE_GIZMO_TRANSLATION);
+      this.nC(INPUT_HANDLING_STATE_GIZMO_SCALE);
+      this.pC = INPUT_HANDLING_STATE_GIZMO_ROTATION;
     }
     if (scaleActive) {
-      this.jC(INPUT_HANDLING_STATE_GIZMO_SCALE);
-      this.fC(INPUT_HANDLING_STATE_GIZMO_ROTATION);
-      this.fC(INPUT_HANDLING_STATE_GIZMO_TRANSLATION);
-      this.hC = INPUT_HANDLING_STATE_GIZMO_SCALE;
+      this.rC(INPUT_HANDLING_STATE_GIZMO_SCALE);
+      this.nC(INPUT_HANDLING_STATE_GIZMO_ROTATION);
+      this.nC(INPUT_HANDLING_STATE_GIZMO_TRANSLATION);
+      this.pC = INPUT_HANDLING_STATE_GIZMO_SCALE;
     }
   }
   /**
@@ -264,9 +264,9 @@ var _InputManager = class _InputManager {
    * ```
    */
   static enableCameraController() {
-    this.jC(INPUT_HANDLING_STATE_CAMERA_CONTROLLER);
-    this.eC.set(INPUT_HANDLING_STATE_CAMERA_CONTROLLER, true);
-    this.iC();
+    this.rC(INPUT_HANDLING_STATE_CAMERA_CONTROLLER);
+    this.mC.set(INPUT_HANDLING_STATE_CAMERA_CONTROLLER, true);
+    this.qC();
   }
   /**
    * Disables the camera controller input handling.
@@ -281,9 +281,9 @@ var _InputManager = class _InputManager {
    * ```
    */
   static disableCameraController() {
-    this.fC(INPUT_HANDLING_STATE_CAMERA_CONTROLLER);
-    this.eC.set(INPUT_HANDLING_STATE_CAMERA_CONTROLLER, false);
-    this.iC();
+    this.nC(INPUT_HANDLING_STATE_CAMERA_CONTROLLER);
+    this.mC.set(INPUT_HANDLING_STATE_CAMERA_CONTROLLER, false);
+    this.qC();
   }
   /**
    * Gets the current active input handling state.
@@ -299,19 +299,19 @@ var _InputManager = class _InputManager {
    * ```
    */
   static getCurrentState() {
-    return this.hC;
+    return this.pC;
   }
 };
 /** Map storing input handler information for each input handling state */
-_InputManager.gC = /* @__PURE__ */ new Map();
+_InputManager.oC = /* @__PURE__ */ new Map();
 /**
  * This active information is set externally and does not change state internally.
  * Using this externally set active information, this class will add and remove event listeners as appropriate.
  * As a result, event handling for the entire Rhodonite works properly.
  */
-_InputManager.eC = /* @__PURE__ */ new Map();
+_InputManager.mC = /* @__PURE__ */ new Map();
 /** The currently active input handling state */
-_InputManager.hC = INPUT_HANDLING_STATE_NONE;
+_InputManager.pC = INPUT_HANDLING_STATE_NONE;
 var InputManager = _InputManager;
 export {
   EVENT_CLICK,

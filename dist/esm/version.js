@@ -1,1 +1,1 @@
-var e={version:"v0.27.0-7-g5dac1457b-dirty",branch:"feat/light-gizmo-screen-space-scale"};var t=e;export{t as VERSION};
+var r={version:"v0.27.0-21-gc2c8bd59f-dirty",branch:"main"};var n=r;export{n as VERSION};

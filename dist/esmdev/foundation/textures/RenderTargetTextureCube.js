@@ -44,12 +44,12 @@ var RenderTargetTextureCube = class extends AbstractTexture {
   }) {
     this.pm = width;
     this.Hy = height;
-    this.wC = mipLevelCount != null ? mipLevelCount : Math.floor(Math.log2(Math.max(width, height))) + 1;
+    this.EC = mipLevelCount != null ? mipLevelCount : Math.floor(Math.log2(Math.max(width, height))) + 1;
     const { format, type } = TextureFormat.getPixelFormatAndComponentTypeFromTextureFormat(internalFormat);
-    this.xC = internalFormat;
-    this.yC = format;
+    this.FC = internalFormat;
+    this.GC = format;
     this.Gc = type;
-    this.FC();
+    this.NC();
   }
   /**
    * Creates the underlying 3D API texture resources for the cube render target.
@@ -58,13 +58,13 @@ var RenderTargetTextureCube = class extends AbstractTexture {
    *
    * @private
    */
-  FC() {
+  NC() {
     const cgApiResourceRepository = this.c.cgApiResourceRepository;
     const texture = cgApiResourceRepository.createRenderTargetTextureCube({
       width: this.pm,
       height: this.Hy,
-      mipLevelCount: this.wC,
-      format: this.xC
+      mipLevelCount: this.EC,
+      format: this.FC
     });
     this._textureResourceUid = texture;
     if (this.c.engineState.currentProcessApproach === ProcessApproach.WebGPU) {
@@ -103,7 +103,7 @@ var RenderTargetTextureCube = class extends AbstractTexture {
     this.destroy3DAPIResources();
     this.pm = width;
     this.Hy = height;
-    this.FC();
+    this.NC();
   }
   /**
    * Destroys all 3D API resources associated with this texture.
@@ -150,7 +150,7 @@ var RenderTargetTextureCube = class extends AbstractTexture {
    * @internal
    */
   set _fbo(fbo) {
-    this.DC = fbo;
+    this.LC = fbo;
   }
   /**
    * Gets the framebuffer object associated with this render target texture.
@@ -158,7 +158,7 @@ var RenderTargetTextureCube = class extends AbstractTexture {
    * @returns The associated framebuffer object, or undefined if none is set
    */
   get fbo() {
-    return this.DC;
+    return this.LC;
   }
   /**
    * Gets the number of mip levels in this cube texture.
@@ -166,7 +166,7 @@ var RenderTargetTextureCube = class extends AbstractTexture {
    * @returns The total number of mip levels, including the base level
    */
   get mipmapLevelNumber() {
-    return this.wC;
+    return this.EC;
   }
   /**
    * Marks the texture as ready for use.
@@ -178,7 +178,7 @@ var RenderTargetTextureCube = class extends AbstractTexture {
    * and resource allocation.
    */
   setIsTextureReady() {
-    this.qC = true;
+    this.yC = true;
   }
 };
 export {

@@ -5,6 +5,7 @@ import { createDepthMomentEncodeMaterial } from './materials/createDepthMomentEn
 import { createDetectHighLuminanceMaterial } from './materials/createDetectHighLuminanceMaterial';
 import { createEntityUIDOutputMaterial } from './materials/createEntityUIDOutputMaterial';
 import { createEnvConstantMaterial } from './materials/createEnvConstantMaterial';
+import { createEnvConstantScreenSpaceMaterial } from './materials/createEnvConstantScreenSpaceMaterial';
 import { createFlatMaterial } from './materials/createFlatMaterial';
 import { createFurnaceTestMaterial } from './materials/createFurnaceTestMaterial';
 import { createFXAA3QualityMaterial } from './materials/createFXAA3QualityMaterial';
@@ -46,6 +47,7 @@ export declare const MaterialHelper: Readonly<{
     createFlatMaterial: typeof createFlatMaterial;
     createPbrUberMaterial: typeof createPbrUberMaterial;
     createEnvConstantMaterial: typeof createEnvConstantMaterial;
+    createEnvConstantScreenSpaceMaterial: typeof createEnvConstantScreenSpaceMaterial;
     createFXAA3QualityMaterial: typeof createFXAA3QualityMaterial;
     createDepthEncodeMaterial: typeof createDepthEncodeMaterial;
     createShadowMapDecodeClassicSingleMaterial: typeof createShadowMapDecodeClassicSingleMaterial;

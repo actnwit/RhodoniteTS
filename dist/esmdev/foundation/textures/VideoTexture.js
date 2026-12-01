@@ -29,7 +29,7 @@ var VideoTexture = class extends AbstractTexture {
    * @returns A canvas element containing the resized image
    * @private
    */
-  ZC(image, maxSize) {
+  fD(image, maxSize) {
     const canvas = document.createElement("canvas");
     const potWidth = DataUtil.getNearestPowerOfTwo(image.width);
     const potHeight = DataUtil.getNearestPowerOfTwo(image.height);
@@ -48,17 +48,17 @@ var VideoTexture = class extends AbstractTexture {
     const ctx = canvas.getContext("2d");
     ctx.drawImage(image, 0, 0, image.width, image.height, 0, 0, dstWidth, dstHeight);
     if (this.autoDetectTransparency) {
-      this.YC = ctx.getImageData(0, 0, dstWidth, dstHeight);
+      this.eD = ctx.getImageData(0, 0, dstWidth, dstHeight);
       for (let y = 0; y < dstHeight; y++) {
         for (let x = 0; x < dstWidth; x++) {
-          const alpha = this.YC.data[(x + y * dstWidth) * 4 + 3];
+          const alpha = this.eD.data[(x + y * dstWidth) * 4 + 3];
           if (alpha < 1) {
-            this.rC = true;
+            this.zC = true;
             return canvas;
           }
         }
       }
-      this.rC = false;
+      this.zC = false;
     }
     return canvas;
   }
@@ -92,7 +92,7 @@ var VideoTexture = class extends AbstractTexture {
     generateMipmap = false,
     mutedAutoPlay = true
   } = {}) {
-    this.tC = true;
+    this.BC = true;
     __privateSet(this, _htmlVideoElement, video);
     if (mutedAutoPlay) {
       video.autoplay = true;
@@ -113,8 +113,8 @@ var VideoTexture = class extends AbstractTexture {
       generateMipmap
     });
     this._textureResourceUid = textureHandle;
-    this.qC = true;
-    this.uC = video.src;
+    this.yC = true;
+    this.CC = video.src;
   }
   /**
    * Generates a texture from a video file URI.
@@ -150,8 +150,8 @@ var VideoTexture = class extends AbstractTexture {
     mutedAutoPlay = true,
     playButtonDomElement = void 0
   } = {}) {
-    this.uC = videoUri;
-    this.tC = true;
+    this.CC = videoUri;
+    this.BC = true;
     return new Promise((resolve, _reject) => {
       const button = playButtonDomElement;
       const setupTexture = async () => {
@@ -169,7 +169,7 @@ var VideoTexture = class extends AbstractTexture {
           generateMipmap
         });
         this._textureResourceUid = textureHandle;
-        this.qC = true;
+        this.yC = true;
         resolve();
       };
       button == null ? void 0 : button.addEventListener(
@@ -224,7 +224,7 @@ var VideoTexture = class extends AbstractTexture {
    */
   updateTexture() {
     const webGLResourceRepository = this.c.webglResourceRepository;
-    if (this.qC && __privateGet(this, _htmlVideoElement)) {
+    if (this.yC && __privateGet(this, _htmlVideoElement)) {
       webGLResourceRepository.updateTexture(this._textureResourceUid, __privateGet(this, _htmlVideoElement), {
         level: 0,
         offsetX: 0,
@@ -255,7 +255,7 @@ var VideoTexture = class extends AbstractTexture {
   getCurrentFramePixelData() {
     let pixel;
     const webGLResourceRepository = this.c.webglResourceRepository;
-    if (this.qC && __privateGet(this, _htmlVideoElement)) {
+    if (this.yC && __privateGet(this, _htmlVideoElement)) {
       pixel = webGLResourceRepository.getPixelDataFromTexture(this._textureResourceUid, 0, 0, this.width, this.height);
     }
     return [pixel, this.width, this.height];
@@ -316,7 +316,7 @@ var VideoTexture = class extends AbstractTexture {
   }
 };
 _htmlVideoElement = new WeakMap();
-VideoTexture.TC = false;
+VideoTexture.$C = false;
 export {
   VideoTexture
 };

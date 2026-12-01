@@ -73,6 +73,24 @@ vertex-shader deformation. The A/B against vertex-shader skinning showed 0–10 
 When TAA is on, the motion vector shader re-deforms from the vertex attributes, on the compute-skinning path too
 (see [temporal-aa.md](./temporal-aa.md)).
 
+## Driver workaround: the compute deformation on the Adreno 740
+
+On the Meta Quest 3 / Quest 3S (Adreno 740) and its built-in browser, `project_polly.glb` lost one of its two
+morphing eye meshes with the compute deformation on, while the same mesh rendered correctly with
+`Config.isComputeSkinningEnabled = false` and on WebGL2. The bone data type made no difference, so the failure
+is in the compute deformation path (deform compute or reading its result), not in the bone encoding.
+
+The browser exposes no driver version, so the workaround is keyed on the GPU names it does reveal:
+`GPUAdapter.info` when the browser fills it, otherwise the unmasked renderer of a throwaway WebGL context
+(`Adreno (TM) 740` on Chrome for Android and the Quest browser). `Engine.init` turns
+`isComputeSkinningEnabled` off when a name matches `computeDeformationBrokenGpuPatterns`
+(`src/foundation/system/GpuDriverWorkarounds.ts`). **Only an observed failure is listed**, so that the
+workaround does not take the feature away from GPUs that render correctly; adding a GPU is a one-line change
+after reproducing the failure on it. The skinned and morphing meshes then keep the CPU culling and the vertex
+shader deformation, while the other meshes keep the GPU culling and the indirect draws.
+`Config.isComputeSkinningWorkaroundEnabled = false` opts out, and the matched name is stored in
+`EngineState.computeSkinningWorkaroundGpu` so applications can show what was applied.
+
 ## How to A/B a WebGPU sample without editing it
 
 Intercept the sample's `main.js` with Playwright's `page.route`, and wrap `Rn.Engine.init` to force the config flag

@@ -161,6 +161,7 @@ export declare class WebGpuStrategyBasic implements CGAPIStrategy {
      * This is used for special rendering modes like full-screen effects or procedural geometry.
      *
      * @param renderPass - The render pass containing the material and rendering configuration
+     * @param displayIdx - The index of the display to render to (the eye in stereo VR)
      */
     private __renderWithoutBuffers;
     /**

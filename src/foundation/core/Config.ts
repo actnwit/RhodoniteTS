@@ -27,6 +27,7 @@ type ConfigInitDescription = {
   isDepthPrepassEnabled?: boolean;
   isGpuCullingEnabled?: boolean;
   isComputeSkinningEnabled?: boolean;
+  isComputeSkinningWorkaroundEnabled?: boolean;
   isClusteredForwardEnabled?: boolean;
   clusteredForwardBuildMode?: ClusteredForwardBuildMode;
   clusteredForwardGridSize?: [number, number, number];
@@ -325,6 +326,20 @@ export class Config {
    * vertex shader deformation.
    */
   isComputeSkinningEnabled = true;
+  /**
+   * Whether the engine turns `isComputeSkinningEnabled` off automatically on a GPU whose driver is known to misrender
+   * the compute deformation (WebGPU only).
+   *
+   * @remarks
+   * The browser exposes no driver version, so the workaround is keyed on the GPU names in
+   * `computeDeformationBrokenGpuPatterns` (`src/foundation/system/GpuDriverWorkarounds.ts`). Only GPUs whose failure
+   * was observed are listed; currently that is the Adreno 740 (Meta Quest 3 / Quest 3S), where a skinned morphing mesh
+   * fed by the compute deformation was not drawn at all while the same mesh rendered correctly through the vertex
+   * shader deformation. On such a GPU the skinned and morphing meshes keep the CPU culling and deform in the vertex
+   * shaders, while the other meshes keep the GPU culling; the detected GPU name is logged and stored in
+   * `EngineState.computeSkinningWorkaroundGpu`. Set this to false to keep the compute deformation everywhere.
+   */
+  isComputeSkinningWorkaroundEnabled = true;
 
   constructor(initDescription: ConfigInitDescription = {}) {
     if (initDescription.scenegraphComponentCountPerBufferView !== undefined) {
@@ -387,6 +402,9 @@ export class Config {
     }
     if (initDescription.isComputeSkinningEnabled !== undefined) {
       this.isComputeSkinningEnabled = initDescription.isComputeSkinningEnabled;
+    }
+    if (initDescription.isComputeSkinningWorkaroundEnabled !== undefined) {
+      this.isComputeSkinningWorkaroundEnabled = initDescription.isComputeSkinningWorkaroundEnabled;
     }
     if (initDescription.isClusteredForwardEnabled !== undefined) {
       this.isClusteredForwardEnabled = initDescription.isClusteredForwardEnabled;

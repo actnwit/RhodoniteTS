@@ -1,14 +1,14 @@
 // src/webgl/InstanceSidTable.ts
 var InstanceSidTable = class _InstanceSidTable {
   constructor(glw) {
-    this.dD = 0;
-    this.bD = [];
-    this.cD = true;
-    this.aD = true;
-    this.fD = _InstanceSidTable.isSupported(glw);
+    this.lD = 0;
+    this.jD = [];
+    this.kD = true;
+    this.iD = true;
+    this.nD = _InstanceSidTable.isSupported(glw);
     this.Ky = 16;
-    this._C = new Uint32Array(this.Ky * 4);
-    this.$C = new Uint32Array(this.Ky);
+    this.gD = new Uint32Array(this.Ky * 4);
+    this.hD = new Uint32Array(this.Ky);
   }
   /**
    * Whether the instance tables are usable in this context. The tables live in the
@@ -18,17 +18,17 @@ var InstanceSidTable = class _InstanceSidTable {
     return glw.isWebGL2;
   }
   get isSupported() {
-    return this.fD;
+    return this.nD;
   }
   /** The number of stable slots that have been handed out. */
   get usedEnd() {
-    return this.dD;
+    return this.lD;
   }
   get sidDirty() {
-    return this.cD;
+    return this.kD;
   }
   get remapDirty() {
-    return this.aD;
+    return this.iD;
   }
   /**
    * Allocates a contiguous range of stable instance slots.
@@ -38,25 +38,25 @@ var InstanceSidTable = class _InstanceSidTable {
     if (count <= 0) {
       return 0;
     }
-    for (let i = 0; i < this.bD.length; i++) {
-      const range = this.bD[i];
+    for (let i = 0; i < this.jD.length; i++) {
+      const range = this.jD[i];
       if (range.count >= count) {
         const base2 = range.start;
         range.start += count;
         range.count -= count;
         if (range.count === 0) {
-          this.bD.splice(i, 1);
+          this.jD.splice(i, 1);
         }
-        this.cD = true;
-        this.aD = true;
+        this.kD = true;
+        this.iD = true;
         return base2;
       }
     }
-    this.gD(this.dD + count);
-    const base = this.dD;
-    this.dD += count;
-    this.cD = true;
-    this.aD = true;
+    this.oD(this.lD + count);
+    const base = this.lD;
+    this.lD += count;
+    this.kD = true;
+    this.iD = true;
     return base;
   }
   /** Releases a range so that it can be reused by a later allocation. */
@@ -64,10 +64,10 @@ var InstanceSidTable = class _InstanceSidTable {
     if (count <= 0) {
       return;
     }
-    this.bD.push({ start: base, count });
-    this.bD.sort((a, b) => a.start - b.start);
+    this.jD.push({ start: base, count });
+    this.jD.sort((a, b) => a.start - b.start);
     const merged = [];
-    for (const range of this.bD) {
+    for (const range of this.jD) {
       const last = merged[merged.length - 1];
       if (last != null && last.start + last.count === range.start) {
         last.count += range.count;
@@ -75,60 +75,60 @@ var InstanceSidTable = class _InstanceSidTable {
         merged.push({ start: range.start, count: range.count });
       }
     }
-    this.bD = merged;
+    this.jD = merged;
   }
   /** Writes one instance identity record. */
   setRecord(index, componentSID, skeletalSID, blendShapeSID) {
     const offset = index * 4;
-    if (this._C[offset] !== componentSID || this._C[offset + 1] !== skeletalSID || this._C[offset + 2] !== blendShapeSID) {
-      this._C[offset] = componentSID;
-      this._C[offset + 1] = skeletalSID;
-      this._C[offset + 2] = blendShapeSID;
-      this._C[offset + 3] = 0;
-      this.cD = true;
+    if (this.gD[offset] !== componentSID || this.gD[offset + 1] !== skeletalSID || this.gD[offset + 2] !== blendShapeSID) {
+      this.gD[offset] = componentSID;
+      this.gD[offset + 1] = skeletalSID;
+      this.gD[offset + 2] = blendShapeSID;
+      this.gD[offset + 3] = 0;
+      this.kD = true;
     }
   }
   /** Resets the remap entries of a range to the identity mapping. */
   writeIdentityRemap(base, count) {
     let changed = false;
     for (let i = 0; i < count; i++) {
-      if (this.$C[base + i] !== i) {
-        this.$C[base + i] = i;
+      if (this.hD[base + i] !== i) {
+        this.hD[base + i] = i;
         changed = true;
       }
     }
     if (changed) {
-      this.aD = true;
+      this.iD = true;
     }
   }
   /** Gets the SID components of a stable slot (for tests and debugging). */
   getRecord(index) {
     const offset = index * 4;
-    return [this._C[offset], this._C[offset + 1], this._C[offset + 2]];
+    return [this.gD[offset], this.gD[offset + 1], this.gD[offset + 2]];
   }
   /** Gets a remap entry (for tests and debugging). */
   getRemapValue(index) {
-    return this.$C[index];
+    return this.hD[index];
   }
   /** Sets a remap entry: packed index -> local stable index. */
   setRemap(packedIndex, localIndex) {
-    if (this.$C[packedIndex] !== localIndex) {
-      this.$C[packedIndex] = localIndex;
-      this.aD = true;
+    if (this.hD[packedIndex] !== localIndex) {
+      this.hD[packedIndex] = localIndex;
+      this.iD = true;
     }
   }
   /** Marks both tables as changed without touching individual entries. */
   markAllDirty() {
-    this.cD = true;
-    this.aD = true;
+    this.kD = true;
+    this.iD = true;
   }
   /** Clears the dirty flag of the SID region after it has been uploaded. */
   clearSidDirty() {
-    this.cD = false;
+    this.kD = false;
   }
   /** Clears the dirty flag of the remap region after it has been uploaded. */
   clearRemapDirty() {
-    this.aD = false;
+    this.iD = false;
   }
   /**
    * Writes `count` SID texels starting at `texelOffset` into a data-texture upload
@@ -140,13 +140,13 @@ var InstanceSidTable = class _InstanceSidTable {
     for (let i = 0; i < count; i++) {
       const src = (texelOffset + i) * 4;
       const d = i * 4;
-      dst[d] = this.eD(this._C[src]);
-      dst[d + 1] = this.eD(this._C[src + 1]);
-      dst[d + 2] = this.eD(this._C[src + 2]);
+      dst[d] = this.mD(this.gD[src]);
+      dst[d + 1] = this.mD(this.gD[src + 1]);
+      dst[d + 2] = this.mD(this.gD[src + 2]);
       dst[d + 3] = 0;
     }
   }
-  eD(value) {
+  mD(value) {
     return value === 4294967295 ? -1 : value;
   }
   /**
@@ -157,13 +157,13 @@ var InstanceSidTable = class _InstanceSidTable {
     for (let i = 0; i < count; i++) {
       const src = (texelOffset + i) * 4;
       const d = i * 4;
-      dst[d] = this.$C[src];
-      dst[d + 1] = this.$C[src + 1];
-      dst[d + 2] = this.$C[src + 2];
-      dst[d + 3] = this.$C[src + 3];
+      dst[d] = this.hD[src];
+      dst[d + 1] = this.hD[src + 1];
+      dst[d + 2] = this.hD[src + 2];
+      dst[d + 3] = this.hD[src + 3];
     }
   }
-  gD(required) {
+  oD(required) {
     if (required <= this.Ky) {
       return;
     }
@@ -172,14 +172,14 @@ var InstanceSidTable = class _InstanceSidTable {
       newCapacity *= 2;
     }
     const newRecords = new Uint32Array(newCapacity * 4);
-    newRecords.set(this._C);
+    newRecords.set(this.gD);
     const newRemap = new Uint32Array(newCapacity);
-    newRemap.set(this.$C);
-    this._C = newRecords;
-    this.$C = newRemap;
+    newRemap.set(this.hD);
+    this.gD = newRecords;
+    this.hD = newRemap;
     this.Ky = newCapacity;
-    this.cD = true;
-    this.aD = true;
+    this.kD = true;
+    this.iD = true;
   }
 };
 export {

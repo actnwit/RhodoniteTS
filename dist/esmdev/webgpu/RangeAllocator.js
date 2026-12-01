@@ -5,13 +5,13 @@ var RangeAllocator = class {
    */
   constructor(capacity) {
     /** Sorted, non-overlapping, non-adjacent free ranges. */
-    this.UG = [];
-    this.VG = [];
-    this.WG = 0;
+    this.aH = [];
+    this.bH = [];
+    this.cH = 0;
     this.Ky = capacity;
     if (capacity > 0) {
-      this.UG.push(0);
-      this.VG.push(capacity);
+      this.aH.push(0);
+      this.bH.push(capacity);
     }
   }
   /** The size of the region in bytes. */
@@ -20,11 +20,11 @@ var RangeAllocator = class {
   }
   /** The total size of the allocated ranges in bytes. */
   get usedSize() {
-    return this.WG;
+    return this.cH;
   }
   /** Whether no range is allocated. */
   get isEmpty() {
-    return this.WG === 0;
+    return this.cH === 0;
   }
   /**
    * Allocates a range.
@@ -33,8 +33,8 @@ var RangeAllocator = class {
    * @returns The offset of the range, or -1 if no free range is large enough
    */
   allocate(size, alignment) {
-    const offsets = this.UG;
-    const sizes = this.VG;
+    const offsets = this.aH;
+    const sizes = this.bH;
     for (let i = 0; i < offsets.length; i++) {
       const freeOffset = offsets[i];
       const freeSize = sizes[i];
@@ -57,7 +57,7 @@ var RangeAllocator = class {
       }
       offsets.splice(i, 1, ...replacementOffsets);
       sizes.splice(i, 1, ...replacementSizes);
-      this.WG += size;
+      this.cH += size;
       return alignedOffset;
     }
     return -1;
@@ -68,8 +68,8 @@ var RangeAllocator = class {
    * @param size - The size of the range in bytes
    */
   release(offset, size) {
-    const offsets = this.UG;
-    const sizes = this.VG;
+    const offsets = this.aH;
+    const sizes = this.bH;
     let low = 0;
     let high = offsets.length;
     while (low < high) {
@@ -97,11 +97,11 @@ var RangeAllocator = class {
       offsets.splice(next, 0, offset);
       sizes.splice(next, 0, size);
     }
-    this.WG -= size;
+    this.cH -= size;
   }
   /** The free ranges as [offset, size] pairs, for tests and debugging. */
   getFreeRanges() {
-    return this.UG.map((offset, i) => [offset, this.VG[i]]);
+    return this.aH.map((offset, i) => [offset, this.bH[i]]);
   }
 };
 export {
