@@ -32,12 +32,16 @@ const entityCameraMain = createEntityMainCamera();
 const entityRootGroup = await createEntityGltf2(uriGltf);
 const renderPassesDepth = createRenderPassDepth(entityCameraDepth.getCamera(), entityRootGroup);
 
-const entityEnvironmentCube = await createEntityEnvironmentCube(basePathIBL);
+const backgroundRenderPass = Rn.RenderPassHelper.createScreenDrawRenderPass(
+  engine,
+  await createBackgroundMaterial(basePathIBL)
+);
+backgroundRenderPass.cameraComponent = entityCameraMain.getCamera();
 const entityBoardCastedShadow = createEntityBoard(renderPassesDepth);
 
 const renderPassMain = new Rn.RenderPass(engine);
 renderPassMain.cameraComponent = entityCameraMain.getCamera();
-renderPassMain.addEntities([entityEnvironmentCube, entityBoardCastedShadow, entityRootGroup]);
+renderPassMain.addEntities([entityBoardCastedShadow, entityRootGroup]);
 
 // set target of camera controller
 const cameraControllerComponent = entityCameraMain.getCameraController();
@@ -45,7 +49,7 @@ const controller = cameraControllerComponent.controller;
 controller.setTarget(entityRootGroup);
 
 // prepare expressions
-const expression = createExpression([renderPassesDepth, renderPassMain]);
+const expression = createExpression([backgroundRenderPass, renderPassesDepth, renderPassMain]);
 
 // set ibl textures
 await setIBLTexture(basePathIBL);
@@ -85,7 +89,7 @@ async function createEntityGltf2(uriGltf: string) {
   return entityRootGroup;
 }
 
-async function createEntityEnvironmentCube(basePathIBL: string) {
+async function createBackgroundMaterial(basePathIBL: string) {
   const cubeTextureEnvironment = new Rn.CubeTexture(engine);
   await cubeTextureEnvironment.loadTextureImages({
     baseUrl: `${basePathIBL}/environment/environment`,
@@ -94,34 +98,16 @@ async function createEntityEnvironmentCube(basePathIBL: string) {
     hdriFormat: Rn.HdriFormat.RGB9_E5_PNG,
   });
 
-  const materialSphere = Rn.MaterialHelper.createEnvConstantMaterial(engine);
-  materialSphere.setParameter('envHdriFormat', Rn.HdriFormat.RGB9_E5_PNG.index);
-  const samplerSphere = new Rn.Sampler(engine, {
+  const backgroundMaterial = Rn.MaterialHelper.createEnvConstantScreenSpaceMaterial(engine);
+  backgroundMaterial.setParameter('envHdriFormat', Rn.HdriFormat.RGB9_E5_PNG.index);
+  const sampler = new Rn.Sampler(engine, {
     magFilter: Rn.TextureParameter.Linear,
     minFilter: Rn.TextureParameter.LinearMipmapLinear,
     wrapS: Rn.TextureParameter.ClampToEdge,
     wrapT: Rn.TextureParameter.ClampToEdge,
   });
-  materialSphere.setTextureParameter('colorEnvTexture', cubeTextureEnvironment, samplerSphere);
-
-  const primitiveSphere = new Rn.Sphere(engine);
-  primitiveSphere.generate({
-    radius: 2500,
-    widthSegments: 40,
-    heightSegments: 40,
-    material: materialSphere,
-  });
-  const meshSphere = new Rn.Mesh(engine);
-  meshSphere.addPrimitive(primitiveSphere);
-
-  const entitySphere = Rn.createMeshEntity(engine);
-  const meshComponentSphere = entitySphere.getMesh();
-  meshComponentSphere.setMesh(meshSphere);
-
-  entitySphere.getTransform().localScale = Rn.Vector3.fromCopyArray([-1, 1, 1]);
-  entitySphere.getTransform().localPosition = Rn.Vector3.fromCopyArray([0, 300, 0]);
-
-  return entitySphere;
+  backgroundMaterial.setTextureParameter('colorEnvTexture', cubeTextureEnvironment, sampler);
+  return backgroundMaterial;
 }
 
 function createEntityBoard(renderPassDepth: Rn.RenderPass) {

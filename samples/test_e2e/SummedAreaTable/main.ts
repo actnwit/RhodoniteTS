@@ -52,8 +52,11 @@ const assets = await Rn.defaultAssetLoader.load({
 const expressions: Rn.Expression[] = [];
 
 // Background Env Cube Map Expression
-const envExpression = await createBackgroundEnvCubeExpression();
-expressions.push(envExpression);
+const backgroundRenderPass = Rn.RenderPassHelper.createScreenDrawRenderPass(engine, createBackgroundMaterial());
+backgroundRenderPass.cameraComponent = cameraComponent;
+const backgroundExpression = new Rn.Expression();
+backgroundExpression.addRenderPasses([backgroundRenderPass]);
+expressions.push(backgroundExpression);
 
 // setup the Main RenderPass
 await createMainExpression(expressions);
@@ -98,33 +101,17 @@ async function createMainExpression(expressions: Rn.Expression[]) {
   controller.setTarget(mainRenderPass.sceneTopLevelGraphComponents[0].entity);
 }
 
-async function createBackgroundEnvCubeExpression() {
-  const sphereMaterial = Rn.MaterialHelper.createEnvConstantMaterial(engine);
+function createBackgroundMaterial() {
+  const backgroundMaterial = Rn.MaterialHelper.createEnvConstantScreenSpaceMaterial(engine);
   const sampler = new Rn.Sampler(engine, {
     magFilter: Rn.TextureParameter.Linear,
     minFilter: Rn.TextureParameter.Linear,
     wrapS: Rn.TextureParameter.ClampToEdge,
     wrapT: Rn.TextureParameter.ClampToEdge,
   });
-  sphereMaterial.setTextureParameter('colorEnvTexture', assets.environment, sampler);
-  sphereMaterial.setParameter('envHdriFormat', Rn.HdriFormat.RGB9_E5_PNG.index);
-
-  const sphereEntity = Rn.MeshHelper.createSphere(engine, {
-    radius: 50,
-    widthSegments: 40,
-    heightSegments: 40,
-    material: sphereMaterial,
-  });
-  sphereEntity.localScale = Rn.Vector3.fromCopy3(-1, 1, 1);
-  sphereEntity.localPosition = Rn.Vector3.fromCopy3(0, 20, -20);
-
-  const sphereRenderPass = new Rn.RenderPass(engine);
-  sphereRenderPass.addEntities([sphereEntity]);
-
-  const sphereExpression = new Rn.Expression();
-  sphereExpression.addRenderPasses([sphereRenderPass]);
-
-  return sphereExpression;
+  backgroundMaterial.setTextureParameter('colorEnvTexture', assets.environment, sampler);
+  backgroundMaterial.setParameter('envHdriFormat', Rn.HdriFormat.RGB9_E5_PNG.index);
+  return backgroundMaterial;
 }
 
 async function setIBL() {

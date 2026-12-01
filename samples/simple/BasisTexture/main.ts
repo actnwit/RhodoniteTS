@@ -45,15 +45,6 @@ planeMesh.addPrimitive(planePrimitive);
 planeMeshComponent.setMesh(planeMesh);
 planeEntity.getTransform().localEulerAngles = Rn.Vector3.fromCopyArray([Math.PI / 2, 0, 0]);
 
-const sphereEntity = Rn.createMeshEntity(engine);
-const spherePrimitive = new Rn.Sphere(engine);
-const sphereMaterial = Rn.MaterialHelper.createEnvConstantMaterial(engine);
-spherePrimitive.generate({
-  radius: -100,
-  widthSegments: 40,
-  heightSegments: 40,
-  material: sphereMaterial,
-});
 const environmentCubeTexture = new Rn.CubeTexture(engine);
 {
   const response = await fetch('../../../assets/images/cubemap_test.basis');
@@ -67,11 +58,8 @@ const samplerSphere = new Rn.Sampler(engine, {
   wrapS: Rn.TextureParameter.ClampToEdge,
   wrapT: Rn.TextureParameter.ClampToEdge,
 });
-sphereMaterial.setTextureParameter('colorEnvTexture', environmentCubeTexture, samplerSphere);
-const sphereMeshComponent = sphereEntity.getMesh();
-const sphereMesh = new Rn.Mesh(engine);
-sphereMesh.addPrimitive(spherePrimitive);
-sphereMeshComponent.setMesh(sphereMesh);
+const backgroundMaterial = Rn.MaterialHelper.createEnvConstantScreenSpaceMaterial(engine);
+backgroundMaterial.setTextureParameter('colorEnvTexture', environmentCubeTexture, samplerSphere);
 
 // Camera
 const cameraEntity = Rn.createCameraControllerEntity(engine, true);
@@ -90,13 +78,16 @@ const controller = cameraControllerComponent.controller as Rn.OrbitCameraControl
 controller.setTarget(planeEntity);
 
 // renderPass
+const backgroundRenderPass = Rn.RenderPassHelper.createScreenDrawRenderPass(engine, backgroundMaterial);
+backgroundRenderPass.cameraComponent = cameraComponent;
+
 const renderPass = new Rn.RenderPass(engine);
-renderPass.toClearColorBuffer = true;
-renderPass.addEntities([planeEntity, sphereEntity]);
+renderPass.toClearColorBuffer = false;
+renderPass.addEntities([planeEntity]);
 
 // expression
 const expression = new Rn.Expression();
-expression.addRenderPasses([renderPass]);
+expression.addRenderPasses([backgroundRenderPass, renderPass]);
 
 Rn.CameraComponent.setCurrent(engine, 0);
 let startTime = Date.now();

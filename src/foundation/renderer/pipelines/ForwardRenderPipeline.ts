@@ -124,6 +124,11 @@ export class ForwardRenderPipeline extends RnObject {
   private __frameBufferResolveForReference?: FrameBuffer;
   private __initialExpression?: Expression;
 
+  /** Screen-space background material and its buffer-less full-screen pass. */
+  private __backgroundMaterial?: Material;
+  private __backgroundExpression?: Expression;
+  private __backgroundRenderPass?: RenderPass;
+
   /** main expressions */
   private __expressions: Expression[] = [];
   private __gizmoExpression: Expression = new Expression();
@@ -217,6 +222,8 @@ export class ForwardRenderPipeline extends RnObject {
     this.__multiViewBlitExpression = undefined;
     this.__bloomExpression = undefined;
     this.__toneMappingExpression = undefined;
+    this.__backgroundExpression = undefined;
+    this.__backgroundRenderPass = undefined;
     this.__raymarchingExpression = undefined;
     this.__raymarchingShadowJson = undefined;
     this.__raymarchingShadowRegularMaterial = undefined;
@@ -359,6 +366,11 @@ export class ForwardRenderPipeline extends RnObject {
     const [raymarchingExpression, raymarchingRenderPass] = this.__setupRaymarchingExpression();
     this.__raymarchingExpression = raymarchingExpression;
     this.__raymarchingRenderPass = raymarchingRenderPass;
+
+    this.__backgroundExpression = this.__setupBackgroundExpression();
+    if (this.__backgroundMaterial != null) {
+      this.__backgroundRenderPass!.setBufferLessFullScreenRendering(this.__backgroundMaterial);
+    }
 
     this.__setUpExpressionsForRendering();
 
@@ -779,6 +791,56 @@ export class ForwardRenderPipeline extends RnObject {
    */
   getInitialExpression(): Expression | undefined {
     return this.__initialExpression;
+  }
+
+  /**
+   * Sets the material used to draw the screen-space background.
+   *
+   * The material is rendered by a buffer-less full-screen pass (typically created with
+   * `createEnvConstantScreenSpaceMaterial`) before the shadow, raymarching and opaque
+   * expressions. The pass has depth test and depth write disabled, so the background
+   * never occludes scene objects and does not depend on the camera's near / far planes,
+   * frustum culling or any mesh scale.
+   *
+   * The material can be set before or after `setup()`. Call {@link removeBackgroundMaterial}
+   * to stop drawing the background.
+   *
+   * @param material - The background material
+   *
+   * @example
+   * ```ts
+   * const backgroundMaterial = Rn.MaterialHelper.createEnvConstantScreenSpaceMaterial(engine);
+   * backgroundMaterial.setTextureParameter('colorEnvTexture', environmentCubeTexture, sampler);
+   * pipeline.setBackgroundMaterial(backgroundMaterial);
+   * ```
+   */
+  public setBackgroundMaterial(material: Material) {
+    this.__backgroundMaterial = material;
+    this.__backgroundRenderPass?.setBufferLessFullScreenRendering(material);
+    if (this.__frame != null) {
+      this.__setUpExpressionsForRendering();
+    }
+  }
+
+  /**
+   * Gets the material used to draw the screen-space background.
+   *
+   * @returns The background material, or undefined when no background is drawn
+   */
+  public getBackgroundMaterial(): Material | undefined {
+    return this.__backgroundMaterial;
+  }
+
+  /**
+   * Stops drawing the screen-space background.
+   *
+   * The material itself is not destroyed; the caller keeps ownership of it.
+   */
+  public removeBackgroundMaterial() {
+    this.__backgroundMaterial = undefined;
+    if (this.__frame != null) {
+      this.__setUpExpressionsForRendering();
+    }
   }
 
   /**
@@ -1493,16 +1555,43 @@ export class ForwardRenderPipeline extends RnObject {
   }
 
   /**
-   * Points a buffer-less raymarching pass at the pipeline's render targets, including
+   * Creates the screen-space background expression.
+   *
+   * The background is drawn by a buffer-less full-screen pass before the shadow,
+   * raymarching and opaque expressions, with depth test and depth write disabled.
+   * It therefore has no depth: scene geometry and SDFs always composite over it,
+   * regardless of their distance from the camera.
+   */
+  private __setupBackgroundExpression(): Expression {
+    const expression = new Expression();
+    expression.tryToSetUniqueName('Background', true);
+
+    const renderPass = new RenderPass(this.__engine);
+    renderPass.tryToSetUniqueName('Background', true);
+    renderPass.toClearColorBuffer = false;
+    renderPass.toClearDepthBuffer = false;
+    renderPass.isDepthTest = false;
+    renderPass.depthWriteMask = false;
+    // Render the background for both eyes in WebXR, like the scene expressions.
+    renderPass.isVrRendering = true;
+    this.__configureMainFrameBufferPassTargets(renderPass);
+
+    this.__backgroundRenderPass = renderPass;
+    expression.addRenderPasses([renderPass]);
+    return expression;
+  }
+
+  /**
+   * Points a buffer-less full-screen pass at the pipeline's main render targets, including
    * the MSAA resolve targets the transmission pass and mipmap generation read.
    */
-  private __configureRaymarchingPassTargets(renderPass: RenderPass) {
+  private __configureMainFrameBufferPassTargets(renderPass: RenderPass) {
     const mainFrameBuffer = this.__getMainFrameBuffer();
     renderPass.setFramebuffer(mainFrameBuffer);
     if (mainFrameBuffer != null && this.__frameBufferMsaa != null) {
       renderPass.setResolveFramebuffer(this.__frameBufferResolve!);
       // The reference resolve target is the back buffer the transmission pass samples.
-      // Resolving the raymarching result into it keeps the SDF in the scene color that
+      // Resolving the pass result into it keeps the drawn color in the scene color that
       // transparent materials refract, and in the mipmaps generated after this pass.
       renderPass.setResolveFramebuffer2(this.__frameBufferResolveForReference ?? undefined);
     } else {
@@ -1510,6 +1599,14 @@ export class ForwardRenderPipeline extends RnObject {
       // Without MSAA (temporal anti-aliasing), the render target is copied into the back buffer directly.
       renderPass.setResolveFramebuffer2(mainFrameBuffer != null ? this.__frameBufferResolveForReference : undefined);
     }
+  }
+
+  /**
+   * Points a buffer-less raymarching pass at the pipeline's render targets, including
+   * the MSAA resolve targets the transmission pass and mipmap generation read.
+   */
+  private __configureRaymarchingPassTargets(renderPass: RenderPass) {
+    this.__configureMainFrameBufferPassTargets(renderPass);
   }
 
   /**
@@ -2475,15 +2572,16 @@ export class ForwardRenderPipeline extends RnObject {
    * This method is called automatically during the render loop to configure
    * the frame with all necessary expressions in the correct order:
    * 1. Initial expression (buffer clearing)
-   * 2. Shadow expressions
-   * 3. Main expressions (opaque rendering)
-   * 4. Mipmap generation
-   * 5. Multi-view blitting
-   * 6. Raymarching expression for transmission materials (samples the scene color;
-   *    without transmission the raymarching expression is drawn before step 3)
-   * 7. Transparent expressions
-   * 8. Bloom effect
-   * 9. Tone mapping
+   * 2. Background expression (screen-space environment, no depth)
+   * 3. Shadow expressions
+   * 4. Main expressions (opaque rendering)
+   * 5. Mipmap generation
+   * 6. Multi-view blitting
+   * 7. Raymarching expression for transmission materials (samples the scene color;
+   *    without transmission the raymarching expression is drawn before step 4)
+   * 8. Transparent expressions
+   * 9. Bloom effect
+   * 10. Tone mapping
    *
    * @internal
    */
@@ -2496,6 +2594,14 @@ export class ForwardRenderPipeline extends RnObject {
     frame.clearExpressions();
     // initial expression for clearing the frame buffer
     frame.addExpression(this.__initialExpression!);
+
+    // Screen-space background: a buffer-less full-screen pass with depth test and depth
+    // write disabled. Drawing it before the scene guarantees that it never occludes
+    // geometry or the raymarching SDF, whatever their distance from the camera.
+    if (this.__backgroundMaterial != null && this.__backgroundExpression != null) {
+      this.__backgroundRenderPass!.isOutputForVr = this.__isSimple;
+      frame.addExpression(this.__backgroundExpression);
+    }
 
     // Per-component materials render one pass per component (SID order); otherwise the
     // legacy merged material renders everything in a single pass.

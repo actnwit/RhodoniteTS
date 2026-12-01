@@ -53,18 +53,20 @@ const assets = await Rn.defaultAssetLoader.load({
 // import gltf2
 const rootGroup = await createEntityGltf2(uriGltf);
 
-// prepare environment cube
-const entityEnvironmentCube = await createEntityEnvironmentCube();
-
 // prepare cameras
 const cameraComponentMain = createEntityMainCamera(rootGroup).getCamera();
 
 // prepare renderPasses
-const renderPassMain = await createRenderPassMain(cameraComponentMain, [rootGroup, entityEnvironmentCube]);
+const renderPassMain = await createRenderPassMain(cameraComponentMain, [rootGroup]);
 createAndSetFramebuffer(renderPassMain, rnCanvasElement.width, rnCanvasElement.height, 1, {
   internalFormat: Rn.TextureFormat.RGBA16F,
 });
+renderPassMain.toClearColorBuffer = false;
 renderPassMain.clearColor = Rn.Vector4.fromCopyArray([0.0, 0.0, 0.0, 1.0]);
+
+const backgroundRenderPass = Rn.RenderPassHelper.createScreenDrawRenderPass(engine, createBackgroundMaterial());
+backgroundRenderPass.cameraComponent = cameraComponentMain;
+backgroundRenderPass.setFramebuffer(renderPassMain.getFramebuffer()!);
 
 const bloomHelper = new Rn.Bloom(engine);
 const { bloomExpression, bloomedRenderTarget } = bloomHelper.createBloomExpression({
@@ -86,10 +88,11 @@ const renderPassGamma = Rn.RenderPassHelper.createScreenDrawRenderPassWithBaseCo
 );
 
 // prepare expressions
+const backgroundExpression = createExpression([backgroundRenderPass]);
 const mainExpression = createExpression([renderPassMain]);
 const gammaExpression = createExpression([renderPassGamma]);
 
-const expressions = [mainExpression, bloomExpression, gammaExpression];
+const expressions = [backgroundExpression, mainExpression, bloomExpression, gammaExpression];
 
 // set ibl textures
 await setIBLTexture();
@@ -108,37 +111,19 @@ async function createEntityGltf2(uriGltf: string) {
   return rootGroup;
 }
 
-async function createEntityEnvironmentCube() {
-  const materialSphere = Rn.MaterialHelper.createEnvConstantMaterial(engine, {
+function createBackgroundMaterial() {
+  const backgroundMaterial = Rn.MaterialHelper.createEnvConstantScreenSpaceMaterial(engine, {
     makeOutputSrgb: false,
   });
-  materialSphere.setParameter('envHdriFormat', Rn.HdriFormat.RGB9_E5_PNG.index);
-  const samplerSphere = new Rn.Sampler(engine, {
+  const sampler = new Rn.Sampler(engine, {
     magFilter: Rn.TextureParameter.Linear,
     minFilter: Rn.TextureParameter.Linear,
     wrapS: Rn.TextureParameter.ClampToEdge,
     wrapT: Rn.TextureParameter.ClampToEdge,
   });
-  materialSphere.setTextureParameter('colorEnvTexture', assets.environment, samplerSphere);
-
-  const primitiveSphere = new Rn.Sphere(engine);
-  primitiveSphere.generate({
-    radius: 2500,
-    widthSegments: 40,
-    heightSegments: 40,
-    material: materialSphere,
-  });
-  const meshSphere = new Rn.Mesh(engine);
-  meshSphere.addPrimitive(primitiveSphere);
-
-  const entitySphere = Rn.createMeshEntity(engine);
-  const meshComponentSphere = entitySphere.getMesh();
-  meshComponentSphere.setMesh(meshSphere);
-
-  entitySphere.getTransform().localScale = Rn.Vector3.fromCopyArray([-1, 1, 1]);
-  entitySphere.getTransform().localPosition = Rn.Vector3.fromCopyArray([0, 300, 0]);
-
-  return entitySphere;
+  backgroundMaterial.setParameter('envHdriFormat', Rn.HdriFormat.RGB9_E5_PNG.index);
+  backgroundMaterial.setTextureParameter('colorEnvTexture', assets.environment, sampler);
+  return backgroundMaterial;
 }
 
 function createEntityMainCamera(entityCameraTarget: Rn.ISceneGraphEntity) {

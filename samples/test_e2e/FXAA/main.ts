@@ -8,6 +8,8 @@ const expressionWithOutFXAA = new Rn.Expression();
 let activeExpression: Rn.Expression;
 let framebuffer: Rn.FrameBuffer;
 let renderPassMain: Rn.RenderPass;
+let backgroundRenderPass: Rn.RenderPass;
+let backgroundMaterial: Rn.Material;
 
 const canvas = document.getElementById('world') as HTMLCanvasElement;
 const engine = await Rn.Engine.init({
@@ -27,6 +29,7 @@ framebuffer = Rn.RenderableHelper.createFrameBuffer(engine, {
   createDepthBuffer: true,
 });
 // renderPassMain.setFramebuffer(framebuffer);
+backgroundRenderPass.setFramebuffer(framebuffer);
 
 // setup the FXAA RenderPass
 const renderPassFxaa = await setupRenderPassFxaa(
@@ -35,14 +38,14 @@ const renderPassFxaa = await setupRenderPassFxaa(
 );
 
 // register renderPasses to expressions
-expressionWithFXAA.addRenderPasses([renderPassMain, renderPassFxaa]);
-expressionWithOutFXAA.addRenderPasses([renderPassMain]);
+expressionWithFXAA.addRenderPasses([backgroundRenderPass, renderPassMain, renderPassFxaa]);
+expressionWithOutFXAA.addRenderPasses([backgroundRenderPass, renderPassMain]);
 
 frame.addExpression(expressionWithFXAA, {
   outputs: [
     {
       renderPass: {
-        index: 0,
+        index: 1,
       },
       frameBuffer: framebuffer,
     },
@@ -92,15 +95,6 @@ async function setupRenderPassMain() {
   planeMesh.addPrimitive(planePrimitive);
   planeMeshComponent.setMesh(planeMesh);
   planeEntity.getTransform().localEulerAngles = Rn.Vector3.fromCopyArray([Math.PI / 2, 0, Math.PI / 3]);
-  const sphereEntity = Rn.createMeshEntity(engine);
-  const spherePrimitive = new Rn.Sphere(engine);
-  const sphereMaterial = Rn.MaterialHelper.createEnvConstantMaterial(engine);
-  spherePrimitive.generate({
-    radius: -100,
-    widthSegments: 40,
-    heightSegments: 40,
-    material: sphereMaterial,
-  });
   const environmentCubeTexture = new Rn.CubeTexture(engine);
   {
     const response = await fetch('../../../assets/images/cubemap_test.basis');
@@ -115,12 +109,9 @@ async function setupRenderPassMain() {
     wrapS: Rn.TextureParameter.ClampToEdge,
     wrapT: Rn.TextureParameter.ClampToEdge,
   });
-  sphereMaterial.setTextureParameter('colorEnvTexture', environmentCubeTexture, samplerSphere);
-  sphereMaterial.setParameter('envHdriFormat', Rn.HdriFormat.LDR_SRGB.index);
-  const sphereMeshComponent = sphereEntity.getMesh();
-  const sphereMesh = new Rn.Mesh(engine);
-  sphereMesh.addPrimitive(spherePrimitive);
-  sphereMeshComponent.setMesh(sphereMesh);
+  backgroundMaterial = Rn.MaterialHelper.createEnvConstantScreenSpaceMaterial(engine);
+  backgroundMaterial.setTextureParameter('colorEnvTexture', environmentCubeTexture, samplerSphere);
+  backgroundMaterial.setParameter('envHdriFormat', Rn.HdriFormat.LDR_SRGB.index);
   // Camera
   const cameraEntity = Rn.createCameraControllerEntity(engine, true);
   const cameraComponent = cameraEntity.getCamera();
@@ -135,8 +126,12 @@ async function setupRenderPassMain() {
   controller.setTarget(planeEntity);
   // renderPass
   const renderPass = new Rn.RenderPass(engine);
-  renderPass.toClearColorBuffer = true;
-  renderPass.addEntities([planeEntity, sphereEntity]);
+  renderPass.toClearColorBuffer = false;
+  renderPass.addEntities([planeEntity]);
+
+  backgroundRenderPass = Rn.RenderPassHelper.createScreenDrawRenderPass(engine, backgroundMaterial);
+  backgroundRenderPass.cameraComponent = cameraComponent;
+
   return renderPass;
 }
 
@@ -153,10 +148,12 @@ window.toggleFXAA = () => {
   if (activeExpression === expressionWithFXAA) {
     activeExpression = expressionWithOutFXAA;
     renderPassMain.setFramebuffer(undefined as any);
+    backgroundRenderPass.setFramebuffer(undefined as any);
     (toggleButton.firstChild as ChildNode).textContent = 'Now FXAA Off';
   } else {
     activeExpression = expressionWithFXAA;
     renderPassMain.setFramebuffer(framebuffer);
+    backgroundRenderPass.setFramebuffer(framebuffer);
     (toggleButton.firstChild as ChildNode).textContent = 'Now FXAA On';
   }
   frame.clearExpressions();
