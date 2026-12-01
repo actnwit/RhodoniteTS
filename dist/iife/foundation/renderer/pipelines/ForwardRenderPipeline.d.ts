@@ -69,6 +69,16 @@ export declare class ForwardRenderPipeline extends RnObject {
     private __frameBufferResolve?;
     private __frameBufferResolveForReference?;
     private __initialExpression?;
+    /**
+     * The WebXR multiview mode the render targets were built for (`Config.multiViewForWebVR`).
+     * The targets and the compiled shaders depend on it, so a change during a session rebuilds
+     * them (see `__updateRenderTargetsForMultiViewModeChange`).
+     */
+    private __lastMultiViewMode;
+    /** Screen-space background material and its buffer-less full-screen pass. */
+    private __backgroundMaterial?;
+    private __backgroundExpression?;
+    private __backgroundRenderPass?;
     /** main expressions */
     private __expressions;
     private __gizmoExpression;
@@ -168,6 +178,20 @@ export declare class ForwardRenderPipeline extends RnObject {
         isTemporalAA?: boolean | undefined;
         shadowMapSize?: number | undefined;
     }): Promise<Err<unknown, undefined> | Ok<unknown, unknown>>;
+    /**
+     * Whether WebXR is rendering with multiview (one multiview draw writes both eye layers).
+     */
+    private __isMultiViewMode;
+    /**
+     * Rebuilds the render targets and invalidates the shaders when the WebXR multiview mode
+     * changes during a session.
+     *
+     * The pipeline picks the multiview targets and the `WEBGL2_MULTI_VIEW` shader definitions
+     * when it is set up. Without this rebuild, flipping `Config.multiViewForWebVR` while a
+     * session is running keeps the single-display camera path: the scene is drawn once with
+     * one eye's camera and both eyes show the same image.
+     */
+    private __updateRenderTargetsForMultiViewModeChange;
     /**
      * Gets the main frame buffer used for back buffer operations.
      *
@@ -381,6 +405,40 @@ export declare class ForwardRenderPipeline extends RnObject {
      * clearing of color and depth buffers before main rendering begins.
      */
     getInitialExpression(): Expression | undefined;
+    /**
+     * Sets the material used to draw the screen-space background.
+     *
+     * The material is rendered by a buffer-less full-screen pass (typically created with
+     * `createEnvConstantScreenSpaceMaterial`) before the shadow, raymarching and opaque
+     * expressions. The pass has depth test and depth write disabled, so the background
+     * never occludes scene objects and does not depend on the camera's near / far planes,
+     * frustum culling or any mesh scale.
+     *
+     * The material can be set before or after `setup()`. Call {@link removeBackgroundMaterial}
+     * to stop drawing the background.
+     *
+     * @param material - The background material
+     *
+     * @example
+     * ```ts
+     * const backgroundMaterial = Rn.MaterialHelper.createEnvConstantScreenSpaceMaterial(engine);
+     * backgroundMaterial.setTextureParameter('colorEnvTexture', environmentCubeTexture, sampler);
+     * pipeline.setBackgroundMaterial(backgroundMaterial);
+     * ```
+     */
+    setBackgroundMaterial(material: Material): void;
+    /**
+     * Gets the material used to draw the screen-space background.
+     *
+     * @returns The background material, or undefined when no background is drawn
+     */
+    getBackgroundMaterial(): Material | undefined;
+    /**
+     * Stops drawing the screen-space background.
+     *
+     * The material itself is not destroyed; the caller keeps ownership of it.
+     */
+    removeBackgroundMaterial(): void;
     /**
      * Gets the tone mapping expression used for HDR to LDR conversion.
      *
@@ -612,6 +670,20 @@ export declare class ForwardRenderPipeline extends RnObject {
     setToneMappingType(type: ToneMappingTypeEnum): void;
     private __setupRaymarchingExpression;
     /**
+     * Creates the screen-space background expression.
+     *
+     * The background is drawn by a buffer-less full-screen pass before the shadow,
+     * raymarching and opaque expressions, with depth test and depth write disabled.
+     * It therefore has no depth: scene geometry and SDFs always composite over it,
+     * regardless of their distance from the camera.
+     */
+    private __setupBackgroundExpression;
+    /**
+     * Points a buffer-less full-screen pass at the pipeline's main render targets, including
+     * the MSAA resolve targets the transmission pass and mipmap generation read.
+     */
+    private __configureMainFrameBufferPassTargets;
+    /**
      * Points a buffer-less raymarching pass at the pipeline's render targets, including
      * the MSAA resolve targets the transmission pass and mipmap generation read.
      */
@@ -824,15 +896,16 @@ export declare class ForwardRenderPipeline extends RnObject {
      * This method is called automatically during the render loop to configure
      * the frame with all necessary expressions in the correct order:
      * 1. Initial expression (buffer clearing)
-     * 2. Shadow expressions
-     * 3. Main expressions (opaque rendering)
-     * 4. Mipmap generation
-     * 5. Multi-view blitting
-     * 6. Raymarching expression for transmission materials (samples the scene color;
-     *    without transmission the raymarching expression is drawn before step 3)
-     * 7. Transparent expressions
-     * 8. Bloom effect
-     * 9. Tone mapping
+     * 2. Background expression (screen-space environment, no depth)
+     * 3. Shadow expressions
+     * 4. Main expressions (opaque rendering)
+     * 5. Mipmap generation
+     * 6. Multi-view blitting
+     * 7. Raymarching expression for transmission materials (samples the scene color;
+     *    without transmission the raymarching expression is drawn before step 4)
+     * 8. Transparent expressions
+     * 9. Bloom effect
+     * 10. Tone mapping
      *
      * @internal
      */

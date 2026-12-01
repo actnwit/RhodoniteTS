@@ -1,4 +1,4 @@
-import{ProcessApproach as l}from"../../foundation/definitions/ProcessApproach.js";import d from"../../webgpu/shaderity_shaders/nodes/PbrShader.wgsl.js";import u from"../shaderity_shaders/nodes/PbrShader.glsl.js";import{CommonShaderPart as h}from"./CommonShaderPart.js";var g=typeof __RN_WEBGPU__=="undefined"||__RN_WEBGPU__?d:void 0,p=class m extends h{getMainBegin(r,a){return r.engineState.currentProcessApproach===l.WebGPU?a?`
+import{ProcessApproach as l}from"../../foundation/definitions/ProcessApproach.js";import v from"../../webgpu/shaderity_shaders/nodes/PbrShader.wgsl.js";import u from"../shaderity_shaders/nodes/PbrShader.glsl.js";import{CommonShaderPart as h}from"./CommonShaderPart.js";var g=typeof __RN_WEBGPU__=="undefined"||__RN_WEBGPU__?v:void 0,p=class m extends h{getMainBegin(r,a){return r.engineState.currentProcessApproach===l.WebGPU?a?`
 var<private> output : VertexOutput;
 @vertex
 fn main(
@@ -45,8 +45,8 @@ ${i}`:`
     g_hitNormal = normal;
     let hitObjectId = i32(g_hitObjectId + 0.5);
     var color = vec3f(0.0);
-${t.map((f,v)=>`    ${v===0?"if":"else if"} (hitObjectId == ${f.objectId}) {
-      ${f.functionName}();
+${t.map((d,f)=>`    ${f===0?"if":"else if"} (hitObjectId == ${d.objectId}) {
+      ${d.functionName}();
       color = g_shadingColor.rgb;
     }
 `).join("")}    else {
@@ -127,12 +127,16 @@ fn main(
 ${o}
     rt0=vec4f(pow(color, vec3f(0.4545)),1.0);// Gamma correction
 
-    // Calculate depth from raymarching hit position
+    // Calculate depth from raymarching hit position. Hits beyond the camera's far
+    // plane are clamped just below the cleared depth (1.0), which the LESS depth
+    // test would otherwise reject. Geometry beyond the far plane is clipped during
+    // rasterization, so it cannot be depth-ordered against these hits anyway.
     let clipPos = projectionMatrix * viewMatrix * vec4f(p, 1.0);
-    output.depth = clipPos.z / clipPos.w; // WebGPU depth range is [0, 1]
+    output.depth = min(clipPos.z / clipPos.w, 0.999999); // WebGPU depth range is [0, 1]
   }else{
-    rt0=vec4f(0.0,0.0,0.0,1.0);
-    output.depth = 1.0; // Maximum depth for background
+    // The ray missed the SDF: write neither color nor depth, so the background and
+    // the geometry behind the SDF stay intact.
+    discard;
   }
 
   output.color = rt0;
@@ -238,13 +242,17 @@ void main() {
 ${c}
     rt0=vec4(pow(color, vec3(0.4545)),1);// Gamma correction
 
-    // Calculate depth from raymarching hit position
+    // Calculate depth from raymarching hit position. Hits beyond the camera's far
+    // plane are clamped just below the cleared depth (1.0), which the LESS depth
+    // test would otherwise reject. Geometry beyond the far plane is clipped during
+    // rasterization, so it cannot be depth-ordered against these hits anyway.
     vec4 clipPos = projectionMatrix * viewMatrix * vec4(p, 1.0);
     // Convert from NDC [-1, 1] to depth buffer range [0, 1]
-    gl_FragDepth = (clipPos.z / clipPos.w) * 0.5 + 0.5;
+    gl_FragDepth = min((clipPos.z / clipPos.w) * 0.5 + 0.5, 0.999999);
   }else{
-    rt0=vec4(0,0,0,1);
-    gl_FragDepth = 1.0; // Maximum depth for background
+    // The ray missed the SDF: write neither color nor depth, so the background and
+    // the geometry behind the SDF stay intact.
+    discard;
   }
 }
 `}getMaterialSIDForWebGL(){return`

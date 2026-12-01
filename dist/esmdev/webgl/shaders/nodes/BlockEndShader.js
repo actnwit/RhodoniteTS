@@ -10,7 +10,7 @@ var BlockEndShader = class extends StandardShaderPart {
    */
   constructor(__functionName, __valueInputs, __valueOutputs) {
     super();
-    this.jG = __functionName;
+    this.rG = __functionName;
     this.Bt = __valueInputs;
     this.Ct = __valueOutputs;
   }
@@ -21,7 +21,7 @@ var BlockEndShader = class extends StandardShaderPart {
    * @returns The GLSL function definition string for vertex shaders
    */
   getVertexShaderDefinitions(_engine) {
-    let funcStr = `void ${this.jG}(`;
+    let funcStr = `void ${this.rG}(`;
     for (let i = 0; i < this.Bt.length; i++) {
       const input = this.Bt[i];
       const type = input.compositionType.getGlslStr(input.componentType);

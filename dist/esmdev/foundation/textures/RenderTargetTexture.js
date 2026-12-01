@@ -22,12 +22,12 @@ var RenderTargetTexture = class extends AbstractTexture {
   }) {
     this.pm = width;
     this.Hy = height;
-    this.wC = mipLevelCount != null ? mipLevelCount : Math.floor(Math.log2(Math.max(width, height))) + 1;
+    this.EC = mipLevelCount != null ? mipLevelCount : Math.floor(Math.log2(Math.max(width, height))) + 1;
     const { format, type } = TextureFormat.getPixelFormatAndComponentTypeFromTextureFormat(internalFormat);
-    this.xC = internalFormat;
-    this.yC = format;
+    this.FC = internalFormat;
+    this.GC = format;
     this.Gc = type;
-    this.FC();
+    this.NC();
   }
   /**
    * Sets the framebuffer object associated with this render target texture.
@@ -35,7 +35,7 @@ var RenderTargetTexture = class extends AbstractTexture {
    * @param fbo - The FrameBuffer object to associate with this texture
    */
   set _fbo(fbo) {
-    this.DC = fbo;
+    this.LC = fbo;
   }
   /**
    * Gets the framebuffer object associated with this render target texture.
@@ -43,7 +43,7 @@ var RenderTargetTexture = class extends AbstractTexture {
    * @returns The associated FrameBuffer object, or undefined if not set
    */
   get fbo() {
-    return this.DC;
+    return this.LC;
   }
   /**
    * Creates the underlying 3D API resources for the render target texture.
@@ -51,13 +51,13 @@ var RenderTargetTexture = class extends AbstractTexture {
    *
    * @private
    */
-  FC() {
+  NC() {
     const cgApiResourceRepository = this.c.cgApiResourceRepository;
     const texture = cgApiResourceRepository.createRenderTargetTexture({
       width: this.pm,
       height: this.Hy,
-      mipLevelCount: this.wC,
-      format: this.xC
+      mipLevelCount: this.EC,
+      format: this.FC
     });
     this._textureResourceUid = texture;
     if (this.c.engineState.currentProcessApproach === ProcessApproach.WebGPU) {
@@ -78,7 +78,7 @@ var RenderTargetTexture = class extends AbstractTexture {
     this.destroy3DAPIResources();
     this.pm = width;
     this.Hy = height;
-    this.FC();
+    this.NC();
   }
   /**
    * Destroys all 3D API resources associated with this render target texture.
@@ -104,8 +104,8 @@ var RenderTargetTexture = class extends AbstractTexture {
       this._textureResourceUid,
       this.pm,
       this.Hy,
-      this.DC.framebufferUID,
-      this.DC.whichColorAttachment(this)
+      this.LC.framebufferUID,
+      this.LC.whichColorAttachment(this)
     );
     return data;
   }

@@ -54,15 +54,15 @@ var WebGLStereoUtil = class _WebGLStereoUtil {
    * @param gl - The WebGL2 rendering context to use for operations
    */
   constructor(gl) {
-    this.oD = gl;
-    this.zE = gl.createProgram();
-    this.EE(VSMultiview, gl.VERTEX_SHADER);
-    this.EE(FSMultiview, gl.FRAGMENT_SHADER);
-    this.oD.linkProgram(this.zE);
-    this.FE({
+    this.wD = gl;
+    this.HE = gl.createProgram();
+    this.ME(VSMultiview, gl.VERTEX_SHADER);
+    this.ME(FSMultiview, gl.FRAGMENT_SHADER);
+    this.wD.linkProgram(this.HE);
+    this.NE({
       v_texcoord: 0
     });
-    this.GE();
+    this.OE();
   }
   /**
    * Gets the singleton instance of WebGLStereoUtil.
@@ -84,23 +84,23 @@ var WebGLStereoUtil = class _WebGLStereoUtil {
    * @param type - The shader type (gl.VERTEX_SHADER or gl.FRAGMENT_SHADER)
    * @private
    */
-  EE(source, type) {
-    const gl = this.oD;
+  ME(source, type) {
+    const gl = this.wD;
     let shader;
     switch (type) {
       case gl.VERTEX_SHADER:
-        this.BE = gl.createShader(type);
-        shader = this.BE;
+        this.JE = gl.createShader(type);
+        shader = this.JE;
         break;
       case gl.FRAGMENT_SHADER:
-        this.CE = gl.createShader(type);
-        shader = this.CE;
+        this.KE = gl.createShader(type);
+        shader = this.KE;
         break;
       default:
         Logger.default.error(`Invalid Shader Type: ${type}`);
         return;
     }
-    gl.attachShader(this.zE, shader);
+    gl.attachShader(this.HE, shader);
     gl.shaderSource(shader, source);
     gl.compileShader(shader);
   }
@@ -110,13 +110,13 @@ var WebGLStereoUtil = class _WebGLStereoUtil {
    * @param attribLocationMap - A map of attribute names to their location indices
    * @private
    */
-  FE(attribLocationMap) {
-    const gl = this.oD;
+  NE(attribLocationMap) {
+    const gl = this.wD;
     if (attribLocationMap) {
-      this.DE = {};
+      this.LE = {};
       for (const attribName in attribLocationMap) {
-        gl.bindAttribLocation(this.zE, attribLocationMap[attribName], attribName);
-        this.DE[attribName] = attribLocationMap[attribName];
+        gl.bindAttribLocation(this.HE, attribLocationMap[attribName], attribName);
+        this.LE[attribName] = attribLocationMap[attribName];
       }
     }
   }
@@ -127,16 +127,16 @@ var WebGLStereoUtil = class _WebGLStereoUtil {
    *
    * @private
    */
-  GE() {
-    const gl = this.oD;
-    if (this.AE == null) {
-      this.AE = {};
-      const uniformCount = gl.getProgramParameter(this.zE, gl.ACTIVE_UNIFORMS);
+  OE() {
+    const gl = this.wD;
+    if (this.IE == null) {
+      this.IE = {};
+      const uniformCount = gl.getProgramParameter(this.HE, gl.ACTIVE_UNIFORMS);
       let uniformName = "";
       for (let i = 0; i < uniformCount; i++) {
-        const uniformInfo = gl.getActiveUniform(this.zE, i);
+        const uniformInfo = gl.getActiveUniform(this.HE, i);
         uniformName = uniformInfo.name.replace("[0]", "");
-        this.AE[uniformName] = gl.getUniformLocation(this.zE, uniformName);
+        this.IE[uniformName] = gl.getUniformLocation(this.HE, uniformName);
       }
     }
   }
@@ -154,8 +154,8 @@ var WebGLStereoUtil = class _WebGLStereoUtil {
    * @param dest_surface_height - The height of the destination surface in pixels
    */
   blit(source_texture, source_rect_uv_x, source_rect_uv_y, source_rect_uv_width, source_rect_uv_height, dest_surface_width, dest_surface_height) {
-    const gl = this.oD;
-    const program = this.zE;
+    const gl = this.wD;
+    const program = this.HE;
     gl.activeTexture(gl.TEXTURE15);
     gl.bindTexture(gl.TEXTURE_2D_ARRAY, source_texture);
     gl.useProgram(program);
@@ -172,11 +172,11 @@ var WebGLStereoUtil = class _WebGLStereoUtil {
     }
     const viewport = gl.getParameter(gl.VIEWPORT);
     gl.viewport(0, 0, dest_surface_width, dest_surface_height);
-    gl.uniform2f(this.AE.u_scale, source_rect_uv_width, source_rect_uv_height);
-    gl.uniform2f(this.AE.u_offset, source_rect_uv_x, source_rect_uv_y);
-    gl.uniform1i(this.AE.u_source_texture, 15);
+    gl.uniform2f(this.IE.u_scale, source_rect_uv_width, source_rect_uv_height);
+    gl.uniform2f(this.IE.u_offset, source_rect_uv_x, source_rect_uv_y);
+    gl.uniform1i(this.IE.u_source_texture, 15);
     gl.drawArrays(gl.TRIANGLES, 0, 12);
-    gl.yE = true;
+    gl.GE = true;
     gl.viewport(viewport[0], viewport[1], viewport[2], viewport[3]);
     if (depthTestEnabled) {
       gl.enable(gl.DEPTH_TEST);
@@ -199,18 +199,18 @@ var WebGLStereoUtil = class _WebGLStereoUtil {
    * @param dest_surface_height - The height of the destination surface in pixels
    */
   blitFake(source_texture, source_rect_uv_x, source_rect_uv_y, source_rect_uv_width, source_rect_uv_height, dest_surface_width, dest_surface_height) {
-    const gl = this.oD;
-    const program = this.zE;
+    const gl = this.wD;
+    const program = this.HE;
     gl.activeTexture(gl.TEXTURE15);
     gl.bindTexture(gl.TEXTURE_2D_ARRAY, source_texture);
     gl.useProgram(program);
     const viewport = gl.getParameter(gl.VIEWPORT);
     gl.viewport(0, 0, dest_surface_width, dest_surface_height);
-    gl.uniform2f(this.AE.u_scale, source_rect_uv_width, source_rect_uv_height);
-    gl.uniform2f(this.AE.u_offset, source_rect_uv_x, source_rect_uv_y);
-    gl.uniform1i(this.AE.u_source_texture, 15);
+    gl.uniform2f(this.IE.u_scale, source_rect_uv_width, source_rect_uv_height);
+    gl.uniform2f(this.IE.u_offset, source_rect_uv_x, source_rect_uv_y);
+    gl.uniform1i(this.IE.u_source_texture, 15);
     gl.drawArrays(gl.TRIANGLES, 0, 12);
-    gl.yE = true;
+    gl.GE = true;
     gl.viewport(viewport[0], viewport[1], viewport[2], viewport[3]);
   }
   /**
@@ -226,7 +226,7 @@ var WebGLStereoUtil = class _WebGLStereoUtil {
    * @param height - The height of each eye view in pixels
    */
   blit2(srcTexture, dstTexture, width, height) {
-    const gl = this.oD;
+    const gl = this.wD;
     const readFramebuffer = gl.createFramebuffer();
     const drawFramebuffer = gl.createFramebuffer();
     function blitTextureArrayLayer(layer, xOffset) {

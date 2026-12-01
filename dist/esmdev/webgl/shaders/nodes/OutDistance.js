@@ -9,10 +9,10 @@ var _OutDistanceShader = class _OutDistanceShader extends RaymarchingShaderPart 
    * instance so each terminal can carry its component's correction.
    */
   static getInstance() {
-    if (!this.lG) {
-      this.lG = new _OutDistanceShader();
+    if (!this.tG) {
+      this.tG = new _OutDistanceShader();
     }
-    return this.lG;
+    return this.tG;
   }
   /**
    * @param shaderFunctionName - Unique function name of the terminal node
