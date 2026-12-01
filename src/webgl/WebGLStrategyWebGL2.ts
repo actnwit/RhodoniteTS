@@ -1908,17 +1908,11 @@ ${returnType} get_${methodName}(highp uint _instanceId, const uint idxOfArray) {
     this.bindDataTexture(gl, shaderProgram);
 
     this.__setCurrentComponentSIDsForEachPrimitive(gl, material, shaderProgram);
-    this.__setCurrentComponentSIDsForEachDisplayIdx(renderPass, 0, isVRMainPass);
 
-    this.__uploadCurrentComponentSIDs(gl, shaderProgram);
-    this.__uploadLightClusterView(gl, shaderProgram);
-
-    if ((shaderProgram as any).vrState != null && isVRMainPass) {
-      const vrState = this.__engine.globalDataRepository.getValue('vrState', 0) as Vector2;
-      vrState._v[0] = isVRMainPass ? 1 : 0;
-      vrState._v[1] = 0;
-      (shaderProgram as any)._gl.uniform2iv((shaderProgram as any).vrState, vrState._v);
-    }
+    // The regular draws loop over the eyes of a stereo VR pass themselves (the engine does not
+    // split the pass for WebGL). The buffer-less pass has to do the same: drawing once with the
+    // camera of display 0 gave the right eye the left eye's background (or none at all).
+    const displayCount = WebGLStrategyCommonMethod.getDisplayCount(isVRMainPass, this.__engine._webXRSystemIfEnabled);
 
     WebGLStrategyCommonMethod.setWebGLParameters(this.__engine, material, gl);
 
@@ -1932,8 +1926,6 @@ ${returnType} get_${methodName}(highp uint _instanceId, const uint idxOfArray) {
     } else {
       gl.depthMask(false);
     }
-
-    this.__engine.webglResourceRepository.setViewport(this.__engine, renderPass.getViewport());
 
     // A buffer-less draw binds no vertex buffer, so the shader reads the generic value of the
     // materialSID attribute. Full-screen shaders (blur, luminance detection, tone mapping, ...)
@@ -1951,11 +1943,30 @@ ${returnType} get_${methodName}(highp uint _instanceId, const uint idxOfArray) {
       this.__setInstanceSidDataTextureIndices(gl, shaderProgram);
     }
 
-    gl.drawArrays(
-      renderPass._primitiveModeForBufferLessRendering.index,
-      0,
-      renderPass._drawVertexNumberForBufferLessRendering
-    );
+    for (let displayIdx = 0; displayIdx < displayCount; displayIdx++) {
+      if (isVRMainPass) {
+        WebGLStrategyCommonMethod.setVRViewport(this.__engine, renderPass, displayIdx);
+      } else {
+        this.__engine.webglResourceRepository.setViewport(this.__engine, renderPass.getViewport());
+      }
+      this.__setCurrentComponentSIDsForEachDisplayIdx(renderPass, displayIdx as 0 | 1, isVRMainPass);
+
+      this.__uploadCurrentComponentSIDs(gl, shaderProgram);
+      this.__uploadLightClusterView(gl, shaderProgram);
+
+      if ((shaderProgram as any).vrState != null && isVRMainPass) {
+        const vrState = this.__engine.globalDataRepository.getValue('vrState', 0) as Vector2;
+        vrState._v[0] = 1;
+        vrState._v[1] = displayCount > 1 ? displayIdx : 0;
+        (shaderProgram as any)._gl.uniform2iv((shaderProgram as any).vrState, vrState._v);
+      }
+
+      gl.drawArrays(
+        renderPass._primitiveModeForBufferLessRendering.index,
+        0,
+        renderPass._drawVertexNumberForBufferLessRendering
+      );
+    }
   }
 
   /** Whether the per-vertex materialSID / instanceBase attribute path is active. */
