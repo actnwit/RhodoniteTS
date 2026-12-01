@@ -53,7 +53,8 @@ forwardRenderPipeline.setup(canvas.width, canvas.height, {
 });
 
 // env
-const envExpression = await createEnvCubeExpression(cameraEntity);
+const backgroundMaterial = createBackgroundMaterial();
+forwardRenderPipeline.setBackgroundMaterial(backgroundMaterial);
 
 const mainRenderPass = assets.mainExpression.renderPasses[0];
 mainRenderPass.tryToSetUniqueName('main', true);
@@ -63,7 +64,7 @@ const controller = mainCameraControllerComponent.controller as Rn.OrbitCameraCon
 controller.setTarget(mainRenderPass.sceneTopLevelGraphComponents[0].entity);
 controller.dolly = 0.83;
 
-await forwardRenderPipeline.setExpressions([envExpression, assets.mainExpression]);
+await forwardRenderPipeline.setExpressions([assets.mainExpression]);
 
 forwardRenderPipeline.setIBLTextures(assets.diffuse, assets.specular);
 
@@ -103,42 +104,15 @@ function createCamera() {
   return { cameraComponent, cameraEntity };
 }
 
-async function createEnvCubeExpression(cameraEntity) {
-  const sphereMaterial = Rn.MaterialHelper.createEnvConstantMaterial(engine);
+function createBackgroundMaterial() {
+  const backgroundMaterial = Rn.MaterialHelper.createEnvConstantScreenSpaceMaterial(engine);
   const sampler = new Rn.Sampler(engine, {
     wrapS: Rn.TextureParameter.ClampToEdge,
     wrapT: Rn.TextureParameter.ClampToEdge,
     minFilter: Rn.TextureParameter.Linear,
     magFilter: Rn.TextureParameter.Linear,
   });
-  sphereMaterial.setTextureParameter('colorEnvTexture', assets.environment, sampler);
-  sphereMaterial.setParameter('envHdriFormat', Rn.HdriFormat.RGB9_E5_PNG.index);
-
-  const spherePrimitive = new Rn.Sphere(engine);
-  spherePrimitive.generate({
-    radius: 20,
-    widthSegments: 40,
-    heightSegments: 40,
-    material: sphereMaterial,
-  });
-
-  const sphereMesh = new Rn.Mesh(engine);
-  sphereMesh.addPrimitive(spherePrimitive);
-
-  const sphereEntity = Rn.createMeshEntity(engine);
-  sphereEntity.getTransform().localScale = Rn.Vector3.fromCopyArray([-1, 1, 1]);
-  sphereEntity.getTransform().localPosition = Rn.Vector3.fromCopyArray([0, 0, 0]);
-
-  const sphereMeshComponent = sphereEntity.getMesh();
-  sphereMeshComponent.setMesh(sphereMesh);
-
-  const sphereRenderPass = new Rn.RenderPass(engine);
-  sphereRenderPass.tryToSetUniqueName('envCube', true);
-  sphereRenderPass.addEntities([sphereEntity]);
-  sphereRenderPass.cameraComponent = cameraEntity.getCamera();
-
-  const sphereExpression = new Rn.Expression();
-  sphereExpression.addRenderPasses([sphereRenderPass]);
-
-  return sphereExpression;
+  backgroundMaterial.setTextureParameter('colorEnvTexture', assets.environment, sampler);
+  backgroundMaterial.setParameter('envHdriFormat', Rn.HdriFormat.RGB9_E5_PNG.index);
+  return backgroundMaterial;
 }
