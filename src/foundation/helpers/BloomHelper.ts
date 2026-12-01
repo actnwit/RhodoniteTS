@@ -104,12 +104,19 @@ export class Bloom {
     );
 
     // Setup Expression
-    const expression = new Expression();
-    expression.addRenderPasses([
+    const renderPasses = [
       renderPassDetectHighLuminance,
       ...renderPassesBlurredHighLuminance,
       renderPassSynthesizeImage,
-    ]);
+    ];
+    for (const renderPass of renderPasses) {
+      // Bloom is a screen-space effect over the whole scene texture (which is side by side in
+      // stereo VR), not a per-eye scene pass, so the VR renderer must draw it once. Drawing it
+      // per eye wrote half-width copies into the full-size bloom targets and tripled the image.
+      renderPass.isVrRendering = false;
+    }
+    const expression = new Expression();
+    expression.addRenderPasses(renderPasses);
 
     return {
       bloomExpression: expression,

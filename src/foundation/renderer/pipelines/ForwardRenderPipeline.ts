@@ -124,6 +124,13 @@ export class ForwardRenderPipeline extends RnObject {
   private __frameBufferResolveForReference?: FrameBuffer;
   private __initialExpression?: Expression;
 
+  /**
+   * The WebXR multiview mode the render targets were built for (`Config.multiViewForWebVR`).
+   * The targets and the compiled shaders depend on it, so a change during a session rebuilds
+   * them (see `__updateRenderTargetsForMultiViewModeChange`).
+   */
+  private __lastMultiViewMode = false;
+
   /** Screen-space background material and its buffer-less full-screen pass. */
   private __backgroundMaterial?: Material;
   private __backgroundExpression?: Expression;
@@ -374,7 +381,38 @@ export class ForwardRenderPipeline extends RnObject {
 
     this.__setUpExpressionsForRendering();
 
+    // The render targets and the shader definitions were chosen for this multiview mode.
+    this.__lastMultiViewMode = this.__isMultiViewMode();
+
     return new Ok();
+  }
+
+  /**
+   * Whether WebXR is rendering with multiview (one multiview draw writes both eye layers).
+   */
+  private __isMultiViewMode(): boolean {
+    const webXRSystem = this.__engine._webXRSystemIfEnabled;
+    return (webXRSystem?.isWebXRMode ?? false) && webXRSystem!.isMultiView();
+  }
+
+  /**
+   * Rebuilds the render targets and invalidates the shaders when the WebXR multiview mode
+   * changes during a session.
+   *
+   * The pipeline picks the multiview targets and the `WEBGL2_MULTI_VIEW` shader definitions
+   * when it is set up. Without this rebuild, flipping `Config.multiViewForWebVR` while a
+   * session is running keeps the single-display camera path: the scene is drawn once with
+   * one eye's camera and both eyes show the same image.
+   */
+  private __updateRenderTargetsForMultiViewModeChange() {
+    const isMultiViewMode = this.__isMultiViewMode();
+    if (this.__lastMultiViewMode === isMultiViewMode) {
+      return;
+    }
+    this.__lastMultiViewMode = isMultiViewMode;
+    // The programs compiled for the other mode have (or lack) the multiview layout.
+    this.__engine.materialRepository._makeShaderInvalidateToAllMaterials();
+    this.resize(this.__width, this.__height);
   }
 
   /**
@@ -530,6 +568,8 @@ export class ForwardRenderPipeline extends RnObject {
     this.__setUpExpressionsForRendering();
 
     this.__engine.startRenderLoop(() => {
+      // A multiview mode change replaces the render targets and the frame.
+      this.__updateRenderTargetsForMultiViewModeChange();
       // Read the fields every frame: resize() replaces the frame and the shadow system.
       const shadowSystem = this.__shadowSystem;
       if (shadowSystem != null) {
@@ -570,6 +610,7 @@ export class ForwardRenderPipeline extends RnObject {
    * ```
    */
   draw() {
+    this.__updateRenderTargetsForMultiViewModeChange();
     this.__prepareTemporalAAFrame();
     this.__drawFunc!(this.__frame!);
   }

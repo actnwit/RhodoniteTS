@@ -3,6 +3,13 @@
 
 /* shaderity: @{definitions} */
 
+#ifdef WEBGL2_MULTI_VIEW
+  // The background is drawn into the multiview framebuffer, whose color attachment covers
+  // both eye layers. Without this declaration the program is not a multiview program and
+  // the draw leaves the background black.
+  layout(num_views=2) in;
+#endif
+
 /* shaderity: @{vertexInOut} */
 
 /* shaderity: @{prerequisites} */
