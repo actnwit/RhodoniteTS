@@ -5,6 +5,7 @@ export { createDepthMomentEncodeMaterial } from './createDepthMomentEncodeMateri
 export { createDetectHighLuminanceMaterial } from './createDetectHighLuminanceMaterial';
 export { createEntityUIDOutputMaterial } from './createEntityUIDOutputMaterial';
 export { createEnvConstantMaterial } from './createEnvConstantMaterial';
+export { createEnvConstantScreenSpaceMaterial } from './createEnvConstantScreenSpaceMaterial';
 export { createFlatMaterial } from './createFlatMaterial';
 export { createFurnaceTestMaterial } from './createFurnaceTestMaterial';
 export { createFXAA3QualityMaterial } from './createFXAA3QualityMaterial';

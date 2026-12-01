@@ -5,6 +5,7 @@ import { createDepthMomentEncodeMaterial } from './materials/createDepthMomentEn
 import { createDetectHighLuminanceMaterial } from './materials/createDetectHighLuminanceMaterial';
 import { createEntityUIDOutputMaterial } from './materials/createEntityUIDOutputMaterial';
 import { createEnvConstantMaterial } from './materials/createEnvConstantMaterial';
+import { createEnvConstantScreenSpaceMaterial } from './materials/createEnvConstantScreenSpaceMaterial';
 import { createFlatMaterial } from './materials/createFlatMaterial';
 import { createFurnaceTestMaterial } from './materials/createFurnaceTestMaterial';
 import { createFXAA3QualityMaterial } from './materials/createFXAA3QualityMaterial';
@@ -60,6 +61,7 @@ export const MaterialHelper = Object.freeze({
   createFlatMaterial,
   createPbrUberMaterial,
   createEnvConstantMaterial,
+  createEnvConstantScreenSpaceMaterial,
   createFXAA3QualityMaterial,
   createDepthEncodeMaterial,
   createShadowMapDecodeClassicSingleMaterial,
