@@ -920,6 +920,17 @@ export class Primitive extends RnObject {
       return false;
     }
 
+    // The attributes or the indices can change after the GPU buffers were created (for
+    // example when face normals are added to a mesh that another component already loaded).
+    // The existing handles then describe a different vertex layout, so the buffers have to
+    // be recreated instead of updated through the stale handle array.
+    const attributeCountChanged = vertexHandles.vboHandles.length !== this.attributeAccessors.length;
+    const indicesChanged = Is.exist(vertexHandles.iboHandle) !== this.hasIndices();
+    if (attributeCountChanged || indicesChanged) {
+      this.delete3DAPIVertexData();
+      return this.create3DAPIVertexData();
+    }
+
     const cgApiResourceRepository = this.__engine.cgApiResourceRepository;
     cgApiResourceRepository.updateVertexBufferAndIndexBuffer(this, vertexHandles);
 

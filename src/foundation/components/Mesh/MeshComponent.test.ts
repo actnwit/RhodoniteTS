@@ -87,4 +87,49 @@ describe('MeshComponent mesh assignment', async () => {
 
     expect(renderer.currentProcessStage.str).toBe('LOAD');
   });
+
+  test('assigning another mesh re-arms the Load stage of the mesh component', () => {
+    const entity = Rn.createMeshEntity(engine);
+    const meshComponent = entity.getMesh();
+    meshComponent.setMesh(new Rn.Mesh(engine));
+    // The Load stage prepared the first mesh and moved the component on.
+    meshComponent.$load();
+    expect(meshComponent.currentProcessStage.str).toBe('LOGIC');
+
+    meshComponent.setMesh(new Rn.Mesh(engine));
+
+    // The Load stage prepares the mesh of this component (tangents, face normals, barycentric
+    // coordinates), so a replaced mesh has to visit it before its renderer creates the GPU
+    // vertex buffers.
+    expect(meshComponent.currentProcessStage.str).toBe('LOAD');
+  });
+
+  test('the Load stage prepares the mesh that replaced an already loaded one', () => {
+    const createPositionOnlyMesh = () => {
+      const mesh = new Rn.Mesh(engine);
+      mesh.addPrimitive(
+        Rn.Primitive.createPrimitive(engine, {
+          attributeSemantics: [Rn.VertexAttribute.Position.XYZ],
+          attributes: [new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0])],
+          primitiveMode: Rn.PrimitiveMode.Triangles,
+        })
+      );
+      return mesh;
+    };
+    const entity = Rn.createMeshEntity(engine);
+    const meshComponent = entity.getMesh();
+
+    const firstMesh = createPositionOnlyMesh();
+    meshComponent.setMesh(firstMesh);
+    meshComponent.$load();
+
+    const replacedMesh = createPositionOnlyMesh();
+    meshComponent.setMesh(replacedMesh);
+    Rn.MeshComponent.process(engine, Rn.MeshComponent, Rn.ProcessStage.Load);
+
+    // Face normals are computed by the MeshComponent's Load stage. A mesh assigned after the
+    // component's stage already ran has to get the same preparation; otherwise its renderer
+    // creates the vertex buffers without the normal attribute.
+    expect(replacedMesh.primitives[0].attributeSemantics).toContain(Rn.VertexAttribute.Normal.XYZ);
+  });
 });
