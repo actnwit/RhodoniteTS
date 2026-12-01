@@ -74,6 +74,12 @@ export class MeshComponent extends Component {
     // stage, so it has to visit it again (the Engine keeps the stage running while a renderer
     // is pending, even when the scene is otherwise static).
     this.entity.tryToGetMeshRenderer()?.markNeedsLoad();
+    // This component's Load stage prepares the mesh for rendering (tangents, face normals,
+    // barycentric coordinates). It already ran for the previous mesh, so the new mesh has to
+    // visit the stage again before its renderer creates the vertex buffers. Otherwise the
+    // buffers are created from an unprepared mesh and a later update of a primitive whose
+    // attributes changed in the meantime would index a vertex buffer that does not exist.
+    this.moveStageTo(ProcessStage.Load);
   }
 
   /**
