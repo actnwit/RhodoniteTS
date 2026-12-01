@@ -33,10 +33,12 @@ fn main(
     viewDir = vec3f(0.0, 0.0, -1.0);
   } else {
     // Perspective camera: recover the view-space ray at the near plane from the
-    // projection matrix, which is independent of the near / far distances.
+    // projection matrix, which is independent of the near / far distances. Each
+    // WebXR eye has an off-center (asymmetric) frustum encoded in the third column,
+    // so add that offset back before dividing by the scale terms.
     viewDir = normalize(vec3f(
-      ndc.x / projectionMatrix[0][0],
-      ndc.y / projectionMatrix[1][1],
+      (ndc.x + projectionMatrix[2][0]) / projectionMatrix[0][0],
+      (ndc.y + projectionMatrix[2][1]) / projectionMatrix[1][1],
       -1.0
     ));
   }

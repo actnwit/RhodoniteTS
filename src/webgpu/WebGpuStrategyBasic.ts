@@ -907,7 +907,7 @@ ${indexStr}
     displayIdx: Index
   ): boolean {
     if (renderPass.isBufferLessRenderingMode()) {
-      this.__renderWithoutBuffers(renderPass);
+      this.__renderWithoutBuffers(renderPass, displayIdx);
       return true;
     }
 
@@ -968,17 +968,23 @@ ${indexStr}
    * This is used for special rendering modes like full-screen effects or procedural geometry.
    *
    * @param renderPass - The render pass containing the material and rendering configuration
+   * @param displayIdx - The index of the display to render to (the eye in stereo VR)
    */
-  private __renderWithoutBuffers(renderPass: RenderPass) {
+  private __renderWithoutBuffers(renderPass: RenderPass, displayIdx: Index) {
     const material = renderPass.material!;
     const primitive = renderPass._dummyPrimitiveForBufferLessRendering;
     this._setupShaderProgram(material, primitive);
 
     const webGpuResourceRepository = this.__engine.webGpuResourceRepository;
-    const cameraSID = this.__getAppropriateCameraComponentSID(renderPass, 0, false);
+    const webxrSystem = this.__engine._webXRSystemIfEnabled;
+    // The pass is recorded into the render bundle of this display, so a stereo VR pass has to
+    // read the camera of the same eye. Using display 0 for every eye drew the background (and
+    // the raymarching SDF) of the left eye into the right eye as well.
+    const isVRMainPass = (webxrSystem?.isWebXRMode ?? false) && renderPass.isVrRendering;
+    const cameraSID = this.__getAppropriateCameraComponentSID(renderPass, displayIdx as 0 | 1, isVRMainPass);
     webGpuResourceRepository.setDrawParameters(material.materialSID, cameraSID, 0, 0);
     const isZWrite = renderPass.isDepthTest && renderPass.depthWriteMask;
-    webGpuResourceRepository.draw(this.__engine, primitive, material, renderPass, cameraSID, isZWrite, 0);
+    webGpuResourceRepository.draw(this.__engine, primitive, material, renderPass, cameraSID, isZWrite, displayIdx);
   }
 
   /**
