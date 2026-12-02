@@ -190,13 +190,24 @@ fn pbrShader(
     dispersion
   );
 
+  // Ambient lights: a uniform diffuse term, occluded like the IBL below.
+  let ambient: vec3f = ambientLightContribution(NdotV, baseColor.rgb, perceptualRoughness, metallic,
+    specularProps.specularWeight, dielectricF0,
+    clearcoatProps,
+    transmission,
+    volumeProps,
+    sheenProps,
+    iridescenceProps,
+    diffuseTransmissionProps
+  );
+
   #ifdef RN_USE_OCCLUSION_TEXTURE
     let occlusion = occlusionProps.occlusionTexture.r;
     let occlusionStrength = occlusionProps.occlusionStrength;
     // Occlusion to Indirect Lights
-    let indirectLight = ibl * (1.0 + occlusionStrength * (occlusion - 1.0));
+    let indirectLight = (ibl + ambient) * (1.0 + occlusionStrength * (occlusion - 1.0));
   #else
-    let indirectLight = ibl;
+    let indirectLight = ibl + ambient;
   #endif
 
   shadingColor += vec4<f32>(indirectLight, 0.0);

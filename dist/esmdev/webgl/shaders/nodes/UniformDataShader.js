@@ -4,55 +4,55 @@ import { StandardShaderPart } from "../StandardShaderPart.js";
 var UniformDataShader = class extends StandardShaderPart {
   constructor(__functionName, __compositionType, __componentType) {
     super();
-    this.rG = __functionName;
-    this.Dt = __compositionType;
-    this.Ft = __componentType;
-    this.uG = "";
-    this.wG = "";
+    this.yG = __functionName;
+    this.Ht = __compositionType;
+    this.Jt = __componentType;
+    this.BG = "";
+    this.DG = "";
   }
   setVariableName(name) {
-    this.uG = name;
+    this.BG = name;
   }
   setDefaultValue(value) {
-    this.wG = value.toString();
+    this.DG = value.toString();
   }
   getVertexShaderDefinitions(engine) {
     if (engine.engineState.currentProcessApproach === ProcessApproach.WebGPU) {
       return `
-// #param ${this.uG}: ${this.Dt.toWGSLType(
-        this.Ft
-      )}; // initialValue=${this.wG}
-fn ${this.rG}(outValue: ptr<function, ${this.Dt.toWGSLType(this.Ft)}>) {
-  *outValue = get_${this.uG}(uniformDrawParameters.materialSid, 0u);
+// #param ${this.BG}: ${this.Ht.toWGSLType(
+        this.Jt
+      )}; // initialValue=${this.DG}
+fn ${this.yG}(outValue: ptr<function, ${this.Ht.toWGSLType(this.Jt)}>) {
+  *outValue = get_${this.BG}(uniformDrawParameters.materialSid, 0u);
 }
 `;
     }
     return `
-uniform ${this.Dt.getGlslStr(this.Ft)} u_${this.uG}; // initialValue=${this.wG}
-void ${this.rG}(out ${this.Dt.getGlslStr(this.Ft)} outValue) {
+uniform ${this.Ht.getGlslStr(this.Jt)} u_${this.BG}; // initialValue=${this.DG}
+void ${this.yG}(out ${this.Ht.getGlslStr(this.Jt)} outValue) {
   ${this.getMaterialSIDForWebGL()}
 
-  outValue = get_${this.uG}(materialSID, 0u);
+  outValue = get_${this.BG}(materialSID, 0u);
 }
 `;
   }
   getPixelShaderDefinitions(engine) {
     if (engine.engineState.currentProcessApproach === ProcessApproach.WebGPU) {
       return `
-// #param ${this.uG}: ${this.Dt.toWGSLType(
-        this.Ft
-      )}; // initialValue=${this.wG}
-fn ${this.rG}(outValue: ptr<function, ${this.Dt.toWGSLType(this.Ft)}>) {
-  *outValue = get_${this.uG}(uniformDrawParameters.materialSid, 0u);
+// #param ${this.BG}: ${this.Ht.toWGSLType(
+        this.Jt
+      )}; // initialValue=${this.DG}
+fn ${this.yG}(outValue: ptr<function, ${this.Ht.toWGSLType(this.Jt)}>) {
+  *outValue = get_${this.BG}(uniformDrawParameters.materialSid, 0u);
 }
 `;
     }
     return `
-uniform ${this.Dt.getGlslStr(this.Ft)} u_${this.uG}; // initialValue=${this.wG}
-void ${this.rG}(out ${this.Dt.getGlslStr(this.Ft)} outValue) {
+uniform ${this.Ht.getGlslStr(this.Jt)} u_${this.BG}; // initialValue=${this.DG}
+void ${this.yG}(out ${this.Ht.getGlslStr(this.Jt)} outValue) {
   ${this.getMaterialSIDForWebGL()}
 
-outValue = get_${this.uG}(materialSID, 0u);
+outValue = get_${this.BG}(materialSID, 0u);
     }
     `;
   }

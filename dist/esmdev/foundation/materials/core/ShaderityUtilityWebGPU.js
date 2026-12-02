@@ -43,7 +43,7 @@ var ShaderityUtilityWebGPU = class {
    * @returns Object containing array of shader semantics info and processed shader object
    */
   static getShaderDataReflection(engine, shaderityObject) {
-    const copiedShaderityObject = this.tt(shaderityObject);
+    const copiedShaderityObject = this.xt(shaderityObject);
     const textureMap = /* @__PURE__ */ new Map();
     const splitCode = shaderityObject.code.split(/\r\n|\n/);
     const uniformOmittedShaderRows = [];
@@ -59,7 +59,7 @@ var ShaderityUtilityWebGPU = class {
         const type = matchUniformDeclaration[2];
         const variableName = matchUniformDeclaration[1];
         const info = matchUniformDeclaration[4];
-        const shaderSemanticsInfo = this.vt(
+        const shaderSemanticsInfo = this.zt(
           engine,
           type,
           variableName,
@@ -72,7 +72,7 @@ var ShaderityUtilityWebGPU = class {
         const variableName = matchTextureDeclaration[2];
         const type = matchTextureDeclaration[3];
         const info = matchTextureDeclaration[4];
-        const shaderSemanticsInfo = this.zt(
+        const shaderSemanticsInfo = this.Dt(
           engine,
           type,
           variableName,
@@ -119,7 +119,7 @@ var ShaderityUtilityWebGPU = class {
    * @param isFragmentShader - Whether this is for a fragment shader
    * @returns A configured ShaderSemanticsInfo object for the texture
    */
-  static zt(engine, type, variableName, binding, info, isFragmentShader) {
+  static Dt(engine, type, variableName, binding, info, isFragmentShader) {
     const componentType = ComponentType.Int;
     let compositionType = CompositionType.Texture2D;
     if (type.indexOf("texture_2d") !== -1) {
@@ -140,14 +140,14 @@ var ShaderityUtilityWebGPU = class {
     const initialValue = info.match(/initialValue[\t ]*=[\t ]*(.+)[,\t ]*/);
     if (initialValue) {
       const initialValueText = initialValue[1];
-      shaderSemanticsInfo.initialValue = this.At(
+      shaderSemanticsInfo.initialValue = this.Et(
         engine,
         shaderSemanticsInfo,
         binding,
         initialValueText
       );
     } else {
-      shaderSemanticsInfo.initialValue = this.yt(engine, shaderSemanticsInfo);
+      shaderSemanticsInfo.initialValue = this.Ct(engine, shaderSemanticsInfo);
     }
     return shaderSemanticsInfo;
   }
@@ -161,7 +161,7 @@ var ShaderityUtilityWebGPU = class {
    * @param isFragmentShader - Whether this is for a fragment shader
    * @returns A configured ShaderSemanticsInfo object for the uniform
    */
-  static vt(engine, type, variableName, info, isFragmentShader) {
+  static zt(engine, type, variableName, info, isFragmentShader) {
     const componentType = ComponentType.fromWgslString(type);
     const compositionType = CompositionType.fromWgslString(type);
     const stage = isFragmentShader ? ShaderType.PixelShader : ShaderType.VertexShader;
@@ -174,7 +174,7 @@ var ShaderityUtilityWebGPU = class {
       isInternalSetting: false,
       stage
     };
-    this.wt(engine, shaderSemanticsInfo, info);
+    this.At(engine, shaderSemanticsInfo, info);
     return shaderSemanticsInfo;
   }
   /**
@@ -185,7 +185,7 @@ var ShaderityUtilityWebGPU = class {
    * @param shaderSemanticsInfo - The ShaderSemanticsInfo object to modify
    * @param info - The parameter information string to parse
    */
-  static wt(engine, shaderSemanticsInfo, info) {
+  static At(engine, shaderSemanticsInfo, info) {
     const soloDatum = info.match(/soloDatum[\t ]*=[\t ]*(\w+)[,\t ]*/);
     let isSoloDatumFlg = false;
     if ((soloDatum == null ? void 0 : soloDatum[1]) === "true") {
@@ -201,9 +201,9 @@ var ShaderityUtilityWebGPU = class {
     const initialValue = info.match(/initialValue[\t ]*=[\t ]*(.+)[,\t ]*/);
     if (initialValue) {
       const initialValueText = initialValue[1];
-      shaderSemanticsInfo.initialValue = this.xt(shaderSemanticsInfo, initialValueText);
+      shaderSemanticsInfo.initialValue = this.Bt(shaderSemanticsInfo, initialValueText);
     } else {
-      shaderSemanticsInfo.initialValue = this.yt(engine, shaderSemanticsInfo);
+      shaderSemanticsInfo.initialValue = this.Ct(engine, shaderSemanticsInfo);
     }
     const needUniformInDataTextureMode = info.match(/needUniformInDataTextureMode[\t ]*=[\t ]*(.+)[,\t ]*/);
     if (needUniformInDataTextureMode) {
@@ -231,7 +231,7 @@ var ShaderityUtilityWebGPU = class {
    * @param initialValueText - The text containing the initial value specification
    * @returns An array containing binding, texture, and sampler objects
    */
-  static At(engine, shaderSemanticsInfo, binding, initialValueText) {
+  static Et(engine, shaderSemanticsInfo, binding, initialValueText) {
     let initialValue;
     const sampler = new Sampler(engine, {
       magFilter: TextureParameter.Linear,
@@ -259,7 +259,7 @@ var ShaderityUtilityWebGPU = class {
    * @param initialValueText - The text containing the initial value specification
    * @returns A mathematical object representing the initial value
    */
-  static xt(shaderSemanticsInfo, initialValueText) {
+  static Bt(shaderSemanticsInfo, initialValueText) {
     const tuple = initialValueText.match(/\(([\d\w., ]+)\)/);
     const checkCompositionNumber = (expected) => {
       if (shaderSemanticsInfo.compositionType !== expected) {
@@ -360,7 +360,7 @@ var ShaderityUtilityWebGPU = class {
    * @param shaderSemanticsInfo - The ShaderSemanticsInfo object to get default value for
    * @returns A default initial value appropriate for the given composition type
    */
-  static yt(engine, shaderSemanticsInfo) {
+  static Ct(engine, shaderSemanticsInfo) {
     if (shaderSemanticsInfo.compositionType === CompositionType.Scalar) {
       return new MutableScalar(new Float32Array([0]));
     }
@@ -401,7 +401,7 @@ var ShaderityUtilityWebGPU = class {
    * @param obj - The ShaderityObject to copy
    * @returns A new ShaderityObject with copied properties
    */
-  static tt(obj) {
+  static xt(obj) {
     const copiedObj = {
       code: obj.code,
       shaderStage: obj.shaderStage,

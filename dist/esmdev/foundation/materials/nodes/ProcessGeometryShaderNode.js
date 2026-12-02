@@ -14,94 +14,94 @@ var ProcessGeometryShaderNode = class extends AbstractShaderNode {
       codeGLSL: "/* shaderity: @{processGeometry} */",
       codeWGSL: "/* shaderity: @{processGeometry} */"
     });
-    this.es.push(new Socket("worldMatrix", CompositionType.Mat4, ComponentType.Float));
-    this.es.push(new Socket("normalMatrix", CompositionType.Mat3, ComponentType.Float));
-    this.es.push(new Socket("viewMatrix", CompositionType.Mat4, ComponentType.Float));
-    this.es.push(new Socket("position", CompositionType.Vec4, ComponentType.Float));
-    this.es.push(new Socket("normal", CompositionType.Vec3, ComponentType.Float));
-    this.es.push(new Socket("joint", CompositionType.Vec4, ComponentType.UnsignedInt));
-    this.es.push(new Socket("weight", CompositionType.Vec4, ComponentType.Float));
-    this.es.push(new Socket("isBillboard", CompositionType.Scalar, ComponentType.Bool, Scalar.fromCopyNumber(0)));
-    this.hs.push(new Socket("outNormalMatrix", CompositionType.Mat3, ComponentType.Float));
-    this.hs.push(new Socket("outPositionInWorld", CompositionType.Vec4, ComponentType.Float));
-    this.hs.push(new Socket("outNormalInWorld", CompositionType.Vec3, ComponentType.Float));
+    this.is.push(new Socket("worldMatrix", CompositionType.Mat4, ComponentType.Float));
+    this.is.push(new Socket("normalMatrix", CompositionType.Mat3, ComponentType.Float));
+    this.is.push(new Socket("viewMatrix", CompositionType.Mat4, ComponentType.Float));
+    this.is.push(new Socket("position", CompositionType.Vec4, ComponentType.Float));
+    this.is.push(new Socket("normal", CompositionType.Vec3, ComponentType.Float));
+    this.is.push(new Socket("joint", CompositionType.Vec4, ComponentType.UnsignedInt));
+    this.is.push(new Socket("weight", CompositionType.Vec4, ComponentType.Float));
+    this.is.push(new Socket("isBillboard", CompositionType.Scalar, ComponentType.Bool, Scalar.fromCopyNumber(0)));
+    this.ls.push(new Socket("outNormalMatrix", CompositionType.Mat3, ComponentType.Float));
+    this.ls.push(new Socket("outPositionInWorld", CompositionType.Vec4, ComponentType.Float));
+    this.ls.push(new Socket("outNormalInWorld", CompositionType.Vec3, ComponentType.Float));
   }
   /**
    * Gets the input socket for the world transformation matrix.
    * @returns The world matrix input socket
    */
   getSocketInputWorldMatrix() {
-    return this.es[0];
+    return this.is[0];
   }
   /**
    * Gets the input socket for the normal transformation matrix.
    * @returns The normal matrix input socket
    */
   getSocketInputNormalMatrix() {
-    return this.es[1];
+    return this.is[1];
   }
   /**
    * Gets the input socket for the view transformation matrix.
    * @returns The view matrix input socket
    */
   getSocketInputViewMatrix() {
-    return this.es[2];
+    return this.is[2];
   }
   /**
    * Gets the input socket for vertex position data.
    * @returns The position input socket
    */
   getSocketInputPosition() {
-    return this.es[3];
+    return this.is[3];
   }
   /**
    * Gets the input socket for vertex normal data.
    * @returns The normal input socket
    */
   getSocketInputNormal() {
-    return this.es[4];
+    return this.is[4];
   }
   /**
    * Gets the input socket for skeletal animation joint indices.
    * @returns The joint input socket
    */
   getSocketInputJoint() {
-    return this.es[5];
+    return this.is[5];
   }
   /**
    * Gets the input socket for skeletal animation joint weights.
    * @returns The weight input socket
    */
   getSocketInputWeight() {
-    return this.es[6];
+    return this.is[6];
   }
   /**
    * Gets the input socket for billboard rendering flag.
    * @returns The billboard flag input socket
    */
   getSocketInputIsBillboard() {
-    return this.es[7];
+    return this.is[7];
   }
   /**
    * Gets the output socket for the processed normal matrix.
    * @returns The normal matrix output socket
    */
   getSocketOutputNormalMatrix() {
-    return this.hs[0];
+    return this.ls[0];
   }
   /**
    * Gets the output socket for the transformed position in world space.
    * @returns The world position output socket
    */
   getSocketOutputPositionInWorld() {
-    return this.hs[1];
+    return this.ls[1];
   }
   /**
    * Gets the output socket for the transformed normal in world space.
    * @returns The world normal output socket
    */
   getSocketOutputNormalInWorld() {
-    return this.hs[2];
+    return this.ls[2];
   }
 };
 export {

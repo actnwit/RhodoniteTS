@@ -18,12 +18,12 @@ var PremultipliedAlphaShaderNode = class extends AbstractShaderNode {
       codeGLSL: PremultipliedAlphaShaderityObjectGLSL.code,
       codeWGSL: PremultipliedAlphaShaderityObjectWGSL.code
     });
-    this.es.push({
+    this.is.push({
       compositionType: CompositionType.Vec4,
       componentType,
       name: "value"
     });
-    this.hs.push({
+    this.ls.push({
       compositionType: CompositionType.Vec4,
       componentType,
       name: "outValue"
@@ -38,9 +38,9 @@ var PremultipliedAlphaShaderNode = class extends AbstractShaderNode {
    */
   getShaderFunctionNameDerivative(engine) {
     if (engine.engineState.currentProcessApproach === ProcessApproach.WebGPU) {
-      return `${this.gs}Vec4f`;
+      return `${this.ks}Vec4f`;
     }
-    return this.gs;
+    return this.ks;
   }
 };
 export {

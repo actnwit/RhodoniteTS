@@ -13,16 +13,16 @@ var _AbstractShaderNode = class _AbstractShaderNode extends RnObject {
    */
   constructor(shaderNodeName, shader) {
     super();
-    this.es = [];
-    this.hs = [];
     this.is = [];
+    this.ls = [];
+    this.ms = [];
     this._shaderStage = "Neutral";
-    this.gs = shaderNodeName;
-    this.ls = shader.codeGLSL;
-    this.ms = shader.codeWGSL;
-    this.ks = ++_AbstractShaderNode.js;
-    _AbstractShaderNode._shaderNodes[_AbstractShaderNode.js] = this;
-    this.fs = shader.commonPart;
+    this.ks = shaderNodeName;
+    this.ps = shader.codeGLSL;
+    this.qs = shader.codeWGSL;
+    this.os = ++_AbstractShaderNode.ns;
+    _AbstractShaderNode._shaderNodes[_AbstractShaderNode.ns] = this;
+    this.js = shader.commonPart;
   }
   /**
    * Sets the shader stage for this node (Neutral, Vertex, or Fragment).
@@ -57,13 +57,13 @@ var _AbstractShaderNode = class _AbstractShaderNode extends RnObject {
    */
   addInputConnection(inputShaderNode, outputSocketOfInput, inputSocketOfThis) {
     let idx = -1;
-    for (let i = 0; i < this.es.length; i++) {
-      if (this.es[i].name === inputSocketOfThis.name) {
+    for (let i = 0; i < this.is.length; i++) {
+      if (this.is[i].name === inputSocketOfThis.name) {
         idx = i;
         break;
       }
     }
-    this.is[idx] = {
+    this.ms[idx] = {
       shaderNodeUid: inputShaderNode.shaderNodeUid,
       outputNameOfPrev: outputSocketOfInput.name,
       inputNameOfThis: inputSocketOfThis.name
@@ -74,7 +74,7 @@ var _AbstractShaderNode = class _AbstractShaderNode extends RnObject {
    * @returns The function name used in shader code
    */
   get shaderFunctionName() {
-    return this.gs;
+    return this.ks;
   }
   /**
    * Gets the derivative shader function name for this node.
@@ -82,7 +82,7 @@ var _AbstractShaderNode = class _AbstractShaderNode extends RnObject {
    * @returns The derivative function name used in shader code
    */
   getShaderFunctionNameDerivative(_engine) {
-    return this.gs;
+    return this.ks;
   }
   /**
    * Retrieves the shader code for the specified shader stage.
@@ -92,23 +92,23 @@ var _AbstractShaderNode = class _AbstractShaderNode extends RnObject {
    * @returns The shader code string for the specified stage
    */
   getShaderCode(engine, shaderStage) {
-    if (this.fs != null) {
+    if (this.js != null) {
       if (shaderStage === ShaderType.VertexShader) {
-        return this.fs.getVertexShaderDefinitions(engine);
+        return this.js.getVertexShaderDefinitions(engine);
       }
-      return this.fs.getPixelShaderDefinitions(engine);
+      return this.js.getPixelShaderDefinitions(engine);
     }
     if (engine.engineState.currentProcessApproach === ProcessApproach.WebGPU) {
-      return this.ms;
+      return this.qs;
     }
-    return this.ls;
+    return this.ps;
   }
   /**
    * Gets the unique identifier for this shader node.
    * @returns The unique node identifier
    */
   get shaderNodeUid() {
-    return this.ks;
+    return this.os;
   }
   /**
    * Finds and returns an input socket by name.
@@ -116,7 +116,7 @@ var _AbstractShaderNode = class _AbstractShaderNode extends RnObject {
    * @returns The input socket if found, undefined otherwise
    */
   getInput(name) {
-    for (const input of this.es) {
+    for (const input of this.is) {
       if (input.name === name) {
         return input;
       }
@@ -128,7 +128,7 @@ var _AbstractShaderNode = class _AbstractShaderNode extends RnObject {
    * @returns An array of all input sockets
    */
   getInputs() {
-    return this.es;
+    return this.is;
   }
   /**
    * Finds and returns an output socket by name.
@@ -136,7 +136,7 @@ var _AbstractShaderNode = class _AbstractShaderNode extends RnObject {
    * @returns The output socket if found, undefined otherwise
    */
   getOutput(name) {
-    for (const output of this.hs) {
+    for (const output of this.ls) {
       if (output.name === name) {
         return output;
       }
@@ -148,14 +148,14 @@ var _AbstractShaderNode = class _AbstractShaderNode extends RnObject {
    * @returns An array of all output sockets
    */
   getOutputs() {
-    return this.hs;
+    return this.ls;
   }
   /**
    * Gets all input connections for this node.
    * @returns An array of input connection configurations
    */
   get inputConnections() {
-    return this.is;
+    return this.ms;
   }
   /**
    * Generates a function call statement for this shader node in the final shader code.
@@ -197,7 +197,7 @@ var _AbstractShaderNode = class _AbstractShaderNode extends RnObject {
   }
 };
 _AbstractShaderNode._shaderNodes = [];
-_AbstractShaderNode.js = -1;
+_AbstractShaderNode.ns = -1;
 var AbstractShaderNode = _AbstractShaderNode;
 export {
   AbstractShaderNode

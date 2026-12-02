@@ -19,13 +19,13 @@ var PbrDiffuseTransmissionPropsShaderNode = class extends AbstractShaderNode {
       codeGLSL: PbrDiffuseTransmissionPropsShaderityObjectGLSL.code,
       codeWGSL: PbrDiffuseTransmissionPropsShaderityObjectWGSL.code
     });
-    this.es.push(
+    this.is.push(
       new Socket("diffuseTransmissionFactor", CompositionType.Scalar, ComponentType.Float, Scalar.fromCopyNumber(0))
     );
-    this.es.push(
+    this.is.push(
       new Socket("diffuseTransmissionTexture", CompositionType.Vec4, ComponentType.Float, Vector4.fromCopy4(1, 1, 1, 1))
     );
-    this.es.push(
+    this.is.push(
       new Socket(
         "diffuseTransmissionColorFactor",
         CompositionType.Vec3,
@@ -33,7 +33,7 @@ var PbrDiffuseTransmissionPropsShaderNode = class extends AbstractShaderNode {
         Vector3.fromCopy3(1, 1, 1)
       )
     );
-    this.es.push(
+    this.is.push(
       new Socket(
         "diffuseTransmissionColorTexture",
         CompositionType.Vec4,
@@ -41,7 +41,7 @@ var PbrDiffuseTransmissionPropsShaderNode = class extends AbstractShaderNode {
         Vector4.fromCopy4(1, 1, 1, 1)
       )
     );
-    this.hs.push(
+    this.ls.push(
       new Socket("outDiffuseTransmissionProps", CompositionType.DiffuseTransmissionProps, ComponentType.Unknown)
     );
   }
@@ -51,7 +51,7 @@ var PbrDiffuseTransmissionPropsShaderNode = class extends AbstractShaderNode {
    * @returns The output socket containing the diffuse transmission properties result
    */
   getSocketOutput() {
-    return this.hs[0];
+    return this.ls[0];
   }
 };
 export {

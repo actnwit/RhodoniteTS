@@ -12,12 +12,12 @@ var Frustum = class {
     this.zNear = MutableVector4.zero();
     this.zFar = MutableVector4.zero();
     this.R = false;
-    this.Fk = MutableMatrix44.zero();
-    this.Ik = MutableMatrix44.zero();
+    this.Gk = MutableMatrix44.zero();
     this.Jk = MutableMatrix44.zero();
-    this.Gk = MutableVector4.zero();
+    this.Kk = MutableMatrix44.zero();
     this.Hk = MutableVector4.zero();
-    this.Kk = [
+    this.Ik = MutableVector4.zero();
+    this.Lk = [
       MutableVector4.zero(),
       MutableVector4.zero(),
       MutableVector4.zero(),
@@ -27,7 +27,7 @@ var Frustum = class {
       MutableVector4.zero(),
       MutableVector4.zero()
     ];
-    this.Lk = [
+    this.Mk = [
       // near
       Vector4.fromCopy4(-1, 1, 1, 1),
       Vector4.fromCopy4(1, 1, 1, 1),
@@ -55,41 +55,41 @@ var Frustum = class {
    * The planes are stored as Vector4 where (x,y,z) is the normal and w is the distance from origin.
    */
   update(viewMatrix, projectionMatrix) {
-    Matrix44.multiplyTo(projectionMatrix, viewMatrix, this.Fk);
-    this.zNear.x = this.Fk.m20 + this.Fk.m30;
-    this.zNear.y = this.Fk.m21 + this.Fk.m31;
-    this.zNear.z = this.Fk.m22 + this.Fk.m32;
-    this.zNear.w = this.Fk.m23 + this.Fk.m33;
-    this.zFar.x = -this.Fk.m20 + this.Fk.m30;
-    this.zFar.y = -this.Fk.m21 + this.Fk.m31;
-    this.zFar.z = -this.Fk.m22 + this.Fk.m32;
-    this.zFar.w = -this.Fk.m23 + this.Fk.m33;
-    this.bottom.x = this.Fk.m10 + this.Fk.m30;
-    this.bottom.y = this.Fk.m11 + this.Fk.m31;
-    this.bottom.z = this.Fk.m12 + this.Fk.m32;
-    this.bottom.w = this.Fk.m13 + this.Fk.m33;
-    this.top.x = -this.Fk.m10 + this.Fk.m30;
-    this.top.y = -this.Fk.m11 + this.Fk.m31;
-    this.top.z = -this.Fk.m12 + this.Fk.m32;
-    this.top.w = -this.Fk.m13 + this.Fk.m33;
-    this.left.x = this.Fk.m00 + this.Fk.m30;
-    this.left.y = this.Fk.m01 + this.Fk.m31;
-    this.left.z = this.Fk.m02 + this.Fk.m32;
-    this.left.w = this.Fk.m03 + this.Fk.m33;
-    this.right.x = -this.Fk.m00 + this.Fk.m30;
-    this.right.y = -this.Fk.m01 + this.Fk.m31;
-    this.right.z = -this.Fk.m02 + this.Fk.m32;
-    this.right.w = -this.Fk.m03 + this.Fk.m33;
-    Matrix44.invertTo(projectionMatrix, this.Ik);
-    Matrix44.invertTo(viewMatrix, this.Jk);
+    Matrix44.multiplyTo(projectionMatrix, viewMatrix, this.Gk);
+    this.zNear.x = this.Gk.m20 + this.Gk.m30;
+    this.zNear.y = this.Gk.m21 + this.Gk.m31;
+    this.zNear.z = this.Gk.m22 + this.Gk.m32;
+    this.zNear.w = this.Gk.m23 + this.Gk.m33;
+    this.zFar.x = -this.Gk.m20 + this.Gk.m30;
+    this.zFar.y = -this.Gk.m21 + this.Gk.m31;
+    this.zFar.z = -this.Gk.m22 + this.Gk.m32;
+    this.zFar.w = -this.Gk.m23 + this.Gk.m33;
+    this.bottom.x = this.Gk.m10 + this.Gk.m30;
+    this.bottom.y = this.Gk.m11 + this.Gk.m31;
+    this.bottom.z = this.Gk.m12 + this.Gk.m32;
+    this.bottom.w = this.Gk.m13 + this.Gk.m33;
+    this.top.x = -this.Gk.m10 + this.Gk.m30;
+    this.top.y = -this.Gk.m11 + this.Gk.m31;
+    this.top.z = -this.Gk.m12 + this.Gk.m32;
+    this.top.w = -this.Gk.m13 + this.Gk.m33;
+    this.left.x = this.Gk.m00 + this.Gk.m30;
+    this.left.y = this.Gk.m01 + this.Gk.m31;
+    this.left.z = this.Gk.m02 + this.Gk.m32;
+    this.left.w = this.Gk.m03 + this.Gk.m33;
+    this.right.x = -this.Gk.m00 + this.Gk.m30;
+    this.right.y = -this.Gk.m01 + this.Gk.m31;
+    this.right.z = -this.Gk.m02 + this.Gk.m32;
+    this.right.w = -this.Gk.m03 + this.Gk.m33;
+    Matrix44.invertTo(projectionMatrix, this.Jk);
+    Matrix44.invertTo(viewMatrix, this.Kk);
     for (let i = 0; i < 8; i++) {
-      this.Ik.multiplyVectorTo(this.Lk[i], this.Gk);
-      this.Hk.x = this.Gk.x / this.Gk.w;
-      this.Hk.y = this.Gk.y / this.Gk.w;
-      this.Hk.z = this.Gk.z / this.Gk.w;
-      this.Hk.w = 1;
-      this.Jk.multiplyVectorTo(this.Hk, this.Kk[i]);
-      this.corners[i] = this.Kk[i];
+      this.Jk.multiplyVectorTo(this.Mk[i], this.Hk);
+      this.Ik.x = this.Hk.x / this.Hk.w;
+      this.Ik.y = this.Hk.y / this.Hk.w;
+      this.Ik.z = this.Hk.z / this.Hk.w;
+      this.Ik.w = 1;
+      this.Kk.multiplyVectorTo(this.Ik, this.Lk[i]);
+      this.corners[i] = this.Lk[i];
     }
   }
   /**

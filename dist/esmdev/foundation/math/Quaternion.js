@@ -245,7 +245,7 @@ var Quaternion_ = class extends AbstractQuaternion {
    * @returns True if the quaternion could be extracted, false otherwise
    * @private
    */
-  static ju(mat, outV) {
+  static nu(mat, outV) {
     const sxRaw = Math.hypot(mat.m00, mat.m10, mat.m20);
     const sy = Math.hypot(mat.m01, mat.m11, mat.m21);
     const sz = Math.hypot(mat.m02, mat.m12, mat.m22);
@@ -306,7 +306,7 @@ var Quaternion_ = class extends AbstractQuaternion {
    */
   static tryFromMatrix(mat) {
     const outV = new this._type(4);
-    if (!this.ju(mat, outV)) {
+    if (!this.nu(mat, outV)) {
       return null;
     }
     return this.fromCopy4(outV[0], outV[1], outV[2], outV[3]);
@@ -342,7 +342,7 @@ var Quaternion_ = class extends AbstractQuaternion {
    * @returns True if the quaternion could be extracted, false otherwise
    */
   static tryFromMatrixTo(mat, out) {
-    return this.ju(mat, out._v);
+    return this.nu(mat, out._v);
   }
   /**
    * Creates a quaternion from a 4x4 rotation matrix and stores it in the output parameter.
@@ -387,10 +387,10 @@ var Quaternion_ = class extends AbstractQuaternion {
    * @returns A quaternion representing the look rotation, or null if the direction is degenerate
    */
   static tryLookForward(forward) {
-    if (this.hu == null) {
-      this.hu = new forward.constructor(0, 1, 0);
+    if (this.lu == null) {
+      this.lu = new forward.constructor(0, 1, 0);
     }
-    return this.tryLookForwardAccordingToThisUp(forward, this.hu);
+    return this.tryLookForwardAccordingToThisUp(forward, this.lu);
   }
   /**
    * Creates a quaternion that looks in the specified forward direction using default up vector (0, 1, 0).
@@ -934,7 +934,7 @@ var Quaternion_ = class extends AbstractQuaternion {
    * @returns A new transformed vector
    */
   transformVector3(v) {
-    const u = Quaternion.iu;
+    const u = Quaternion.mu;
     u.setComponents(this._v[0], this._v[1], this._v[2]);
     const uv = Vector3.cross(u, v);
     const uuv = Vector3.cross(u, uv);
@@ -950,13 +950,13 @@ var Quaternion_ = class extends AbstractQuaternion {
    * @returns The output vector containing the transformed result
    */
   transformVector3To(v, out) {
-    const u = Quaternion.iu;
+    const u = Quaternion.mu;
     u.setComponents(this._v[0], this._v[1], this._v[2]);
     const uv = Vector3.crossTo(u, v, Quaternion.Mg);
     const uuv = Vector3.crossTo(u, uv, Quaternion.Ng);
     const uvw = Vector3.multiplyTo(uv, this._v[3], Quaternion.Og);
-    const uuv_uvw = Vector3.addTo(uuv, uvw, Quaternion.ku);
-    const uuv_uvw_2 = Vector3.multiplyTo(uuv_uvw, 2, Quaternion.lu);
+    const uuv_uvw = Vector3.addTo(uuv, uvw, Quaternion.ou);
+    const uuv_uvw_2 = Vector3.multiplyTo(uuv_uvw, 2, Quaternion.pu);
     return Vector3.addTo(v, uuv_uvw_2, out);
   }
   /**
@@ -1113,13 +1113,13 @@ var Quaternion_ = class extends AbstractQuaternion {
 };
 /** The typed array constructor used for newly created quaternions. */
 Quaternion_._type = Float32Array;
-Quaternion_.hu = void 0;
+Quaternion_.lu = void 0;
 Quaternion_.Mg = MutableVector3.zero();
 Quaternion_.Ng = MutableVector3.zero();
 Quaternion_.Og = MutableVector3.zero();
-Quaternion_.ku = MutableVector3.zero();
-Quaternion_.lu = MutableVector3.zero();
-Quaternion_.iu = MutableVector3.zero();
+Quaternion_.ou = MutableVector3.zero();
+Quaternion_.pu = MutableVector3.zero();
+Quaternion_.mu = MutableVector3.zero();
 var Quaternion = class extends Quaternion_ {
   /**
    * Creates a new Quaternion instance.

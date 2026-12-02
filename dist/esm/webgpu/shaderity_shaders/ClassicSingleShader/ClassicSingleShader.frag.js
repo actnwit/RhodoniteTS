@@ -102,6 +102,13 @@ fn classicShader(vertexColor: vec4<f32>, diffuseColorFactor: vec4<f32>, diffuseT
 
       shadingColor += vec4<f32>(diffuse + specular, 0.0);
     }
+
+    // Ambient lights: a uniform diffuse term with the same scale as the diffuse term of the lights above.
+    var ambientAlbedo = diffuseColor.rgb / 2.0;
+    if (shadingModel == 1u) { // LAMBERT
+      ambientAlbedo *= 2.0; // for energy conservation, as above
+    }
+    shadingColor += vec4<f32>(ambientAlbedo * get_ambientLightIntensity(0, 0), 0.0);
   } else {
     shadingColor = diffuseColor;
   }

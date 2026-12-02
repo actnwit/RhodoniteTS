@@ -26,9 +26,9 @@ var MinShaderNode = class extends AbstractShaderNode {
       codeGLSL: MinShaderityObjectGLSL.code,
       codeWGSL: MinShaderityObjectWGSL.code
     });
-    this.es.push(new Socket("lhs", compositionType, componentType, this.getDefaultValue(compositionType)));
-    this.es.push(new Socket("rhs", compositionType, componentType, this.getDefaultValue(compositionType)));
-    this.hs.push(new Socket("outValue", compositionType, componentType));
+    this.is.push(new Socket("lhs", compositionType, componentType, this.getDefaultValue(compositionType)));
+    this.is.push(new Socket("rhs", compositionType, componentType, this.getDefaultValue(compositionType)));
+    this.ls.push(new Socket("outValue", compositionType, componentType));
   }
   /**
    * Returns the default value for a given composition type.
@@ -61,7 +61,7 @@ var MinShaderNode = class extends AbstractShaderNode {
    * @returns The left-hand side input socket
    */
   getSocketInputLhs() {
-    return this.es[0];
+    return this.is[0];
   }
   /**
    * Gets the right-hand side input socket.
@@ -70,7 +70,7 @@ var MinShaderNode = class extends AbstractShaderNode {
    * @returns The right-hand side input socket
    */
   getSocketInputRhs() {
-    return this.es[1];
+    return this.is[1];
   }
   /**
    * Gets the output socket that contains the result of the minimum operation.
@@ -78,7 +78,7 @@ var MinShaderNode = class extends AbstractShaderNode {
    * @returns The output socket containing the minimum result
    */
   getSocketOutput() {
-    return this.hs[0];
+    return this.ls[0];
   }
   /**
    * Generates the appropriate shader function name derivative based on the current
@@ -94,27 +94,27 @@ var MinShaderNode = class extends AbstractShaderNode {
    */
   getShaderFunctionNameDerivative(engine) {
     if (engine.engineState.currentProcessApproach === ProcessApproach.WebGPU) {
-      if (this.es[0].compositionType === CompositionType.Scalar && this.es[1].compositionType === CompositionType.Scalar) {
-        if (this.es[0].componentType === ComponentType.Float && this.es[1].componentType === ComponentType.Float) {
-          return `${this.gs}F32F32`;
+      if (this.is[0].compositionType === CompositionType.Scalar && this.is[1].compositionType === CompositionType.Scalar) {
+        if (this.is[0].componentType === ComponentType.Float && this.is[1].componentType === ComponentType.Float) {
+          return `${this.ks}F32F32`;
         }
-        if (this.es[0].componentType === ComponentType.Int && this.es[1].componentType === ComponentType.Int) {
-          return `${this.gs}I32I32`;
+        if (this.is[0].componentType === ComponentType.Int && this.is[1].componentType === ComponentType.Int) {
+          return `${this.ks}I32I32`;
         }
         throw new Error("Not implemented");
       }
-      if (this.es[0].compositionType === CompositionType.Vec2 && this.es[1].compositionType === CompositionType.Vec2) {
-        return `${this.gs}Vec2fVec2f`;
+      if (this.is[0].compositionType === CompositionType.Vec2 && this.is[1].compositionType === CompositionType.Vec2) {
+        return `${this.ks}Vec2fVec2f`;
       }
-      if (this.es[0].compositionType === CompositionType.Vec3 && this.es[1].compositionType === CompositionType.Vec3) {
-        return `${this.gs}Vec3fVec3f`;
+      if (this.is[0].compositionType === CompositionType.Vec3 && this.is[1].compositionType === CompositionType.Vec3) {
+        return `${this.ks}Vec3fVec3f`;
       }
-      if (this.es[0].compositionType === CompositionType.Vec4 && this.es[1].compositionType === CompositionType.Vec4) {
-        return `${this.gs}Vec4fVec4f`;
+      if (this.is[0].compositionType === CompositionType.Vec4 && this.is[1].compositionType === CompositionType.Vec4) {
+        return `${this.ks}Vec4fVec4f`;
       }
       throw new Error("Not implemented");
     }
-    return this.gs;
+    return this.ks;
   }
 };
 export {

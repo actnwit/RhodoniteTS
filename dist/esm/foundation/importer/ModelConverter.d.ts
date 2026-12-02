@@ -259,6 +259,25 @@ export declare class ModelConverter {
      */
     private static __setupLight;
     /**
+     * Returns the ambient light stored in the Rhodonite extras of a node by Gltf2Exporter, if any.
+     * KHR_lights_punctual has no ambient light type, so ambient lights are stored there.
+     * @param node - The glTF node
+     */
+    private static __getAmbientLightExtras;
+    /**
+     * Creates an ambient light entity from the Rhodonite extras of a node.
+     * @param engine - The engine instance
+     * @param ambientLight - The ambient light data stored by Gltf2Exporter
+     * @param gltfModel - The glTF model
+     */
+    private static __setupAmbientLight;
+    /**
+     * Applies the ambient light data stored by Gltf2Exporter to a LightComponent.
+     * @param lightComponent - The component to configure
+     * @param ambientLight - The ambient light data
+     */
+    private static __configureAmbientLightComponent;
+    /**
      * Applies glTF light data to a LightComponent. This is used for nodes that contain only a
      * light and for nodes that contain both a camera and a light.
      * @param lightComponent - The component to configure

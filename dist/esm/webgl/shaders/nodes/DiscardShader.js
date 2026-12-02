@@ -1,4 +1,4 @@
-import{ProcessApproach as e}from"../../../foundation/definitions/ProcessApproach.js";import{ShaderNode as n}from"../../../foundation/definitions/ShaderNode.js";import{StandardShaderPart as o}from"../StandardShaderPart.js";var t=class t extends o{constructor(){super()}static getInstance(){return this.rc||(this.rc=new t),this.rc}getVertexShaderDefinitions(i){return i.engineState.currentProcessApproach===e.WebGPU?`
+import{ProcessApproach as e}from"../../../foundation/definitions/ProcessApproach.js";import{ShaderNode as n}from"../../../foundation/definitions/ShaderNode.js";import{StandardShaderPart as o}from"../StandardShaderPart.js";var t=class t extends o{constructor(){super()}static getInstance(){return this.rm||(this.rm=new t),this.rm}getVertexShaderDefinitions(i){return i.engineState.currentProcessApproach===e.WebGPU?`
       fn conditionalDiscard(condition: bool) {
         // discard is not available in vertex shader
       }

@@ -11,6 +11,7 @@ import {
   type KHR_lights_punctual_Light,
   type KHR_materials_variants,
   type KHR_materials_variants_PrimitiveExtension,
+  type RhodoniteAmbientLightExtras,
   TagKhrNodeVisibilityEnabled,
   TagKhrNodeVisibilityVisible,
 } from '../../types/glTF2';
@@ -560,6 +561,11 @@ export class Gltf2Exporter {
       return;
     }
 
+    if (lightComponent.type === LightType.Ambient) {
+      this.__exportAmbientLight(lightComponent, node);
+      return;
+    }
+
     let lightType: KHR_lights_punctual_Light['type'] | undefined;
     if (lightComponent.type === LightType.Point) {
       lightType = 'point';
@@ -639,6 +645,32 @@ export class Gltf2Exporter {
     }
     node.extensions.KHR_lights_punctual = {
       light: lightIndex,
+    };
+  }
+
+  /**
+   * Exports an ambient light. KHR_lights_punctual has no ambient light type, so the light is stored in the
+   * Rhodonite extras of the node (`node.extras.rhodonite.ambientLight`), which ModelConverter restores. Other
+   * viewers see the node as an empty node.
+   */
+  private static __exportAmbientLight(lightComponent: LightComponent, node: Gltf2Node) {
+    const color = lightComponent.color;
+    const ambientLight: RhodoniteAmbientLightExtras = {
+      color: [
+        Number.isFinite(color.x) ? color.x : 1,
+        Number.isFinite(color.y) ? color.y : 1,
+        Number.isFinite(color.z) ? color.z : 1,
+      ],
+      intensity: Number.isFinite(lightComponent.intensity) ? lightComponent.intensity : 1,
+    };
+    const extras = (node.extras ?? {}) as Record<string, unknown>;
+    const rhodoniteExtras = (extras.rhodonite ?? {}) as Record<string, unknown>;
+    node.extras = {
+      ...extras,
+      rhodonite: {
+        ...rhodoniteExtras,
+        ambientLight,
+      },
     };
   }
 

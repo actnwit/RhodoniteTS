@@ -216,6 +216,9 @@ void main (){
   vec3 uniformedGi = (rawGiUp + rawGiDown) / 2.0;
   vec3 passthroughGi = rawGiNormal;
   vec3 indirectLighting = mix(uniformedGi, passthroughGi, indirectLightIntensity);
+  // Ambient lights: get_ambientLightIntensity is in the scale of the punctual light intensity (the shading below
+  // divides by PI), so an ambient light of intensity 1 shades a white surface 1.
+  indirectLighting += get_ambientLightIntensity(0u, 0u) * M_PI;
   indirectLighting = mix(indirectLighting, vec3(max(EPS_COL, max(indirectLighting.x, max(indirectLighting.y, indirectLighting.z)))), lightColorAttenuation); // color atten
 
   rt0.xyz += indirectLighting * litColor * RECIPROCAL_PI;
@@ -292,4 +295,4 @@ void main (){
 
 
 }
-`,e="fragment",r=!0,a={code:t,shaderStage:e,isFragmentShader:r};export{t as code,a as default,r as isFragmentShader,e as shaderStage};
+`,e="fragment",a=!0,r={code:t,shaderStage:e,isFragmentShader:a};export{t as code,r as default,a as isFragmentShader,e as shaderStage};

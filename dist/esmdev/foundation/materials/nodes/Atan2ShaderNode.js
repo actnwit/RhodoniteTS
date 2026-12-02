@@ -17,48 +17,48 @@ var Atan2ShaderNode = class extends AbstractShaderNode {
       codeGLSL: Atan2ShaderityObjectGLSL.code,
       codeWGSL: Atan2ShaderityObjectWGSL.code
     });
-    this.es.push(new Socket("y", compositionType, componentType));
-    this.es.push(new Socket("x", compositionType, componentType));
-    this.hs.push(new Socket("outValue", compositionType, componentType));
+    this.is.push(new Socket("y", compositionType, componentType));
+    this.is.push(new Socket("x", compositionType, componentType));
+    this.ls.push(new Socket("outValue", compositionType, componentType));
   }
   /**
    * Gets the input socket for the numerator (y) of atan2.
    */
   getSocketInputY() {
-    return this.es[0];
+    return this.is[0];
   }
   /**
    * Gets the input socket for the denominator (x) of atan2.
    */
   getSocketInputX() {
-    return this.es[1];
+    return this.is[1];
   }
   /**
    * Gets the output socket that contains the computed angle.
    */
   getSocketOutput() {
-    return this.hs[0];
+    return this.ls[0];
   }
   /**
    * Gets the platform-specific shader function name for the atan2 operation.
    */
   getShaderFunctionNameDerivative(engine) {
     if (engine.engineState.currentProcessApproach === ProcessApproach.WebGPU) {
-      if (this.es[0].compositionType === CompositionType.Scalar) {
-        return `${this.gs}F32`;
+      if (this.is[0].compositionType === CompositionType.Scalar) {
+        return `${this.ks}F32`;
       }
-      if (this.es[0].compositionType === CompositionType.Vec2) {
-        return `${this.gs}Vec2f`;
+      if (this.is[0].compositionType === CompositionType.Vec2) {
+        return `${this.ks}Vec2f`;
       }
-      if (this.es[0].compositionType === CompositionType.Vec3) {
-        return `${this.gs}Vec3f`;
+      if (this.is[0].compositionType === CompositionType.Vec3) {
+        return `${this.ks}Vec3f`;
       }
-      if (this.es[0].compositionType === CompositionType.Vec4) {
-        return `${this.gs}Vec4f`;
+      if (this.is[0].compositionType === CompositionType.Vec4) {
+        return `${this.ks}Vec4f`;
       }
       throw new Error("Not implemented");
     }
-    return this.gs;
+    return this.ks;
   }
 };
 export {

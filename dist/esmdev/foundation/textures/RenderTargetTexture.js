@@ -20,14 +20,14 @@ var RenderTargetTexture = class extends AbstractTexture {
     mipLevelCount,
     format: internalFormat
   }) {
-    this.pm = width;
-    this.Hy = height;
-    this.EC = mipLevelCount != null ? mipLevelCount : Math.floor(Math.log2(Math.max(width, height))) + 1;
+    this.qm = width;
+    this.Ly = height;
+    this.LC = mipLevelCount != null ? mipLevelCount : Math.floor(Math.log2(Math.max(width, height))) + 1;
     const { format, type } = TextureFormat.getPixelFormatAndComponentTypeFromTextureFormat(internalFormat);
-    this.FC = internalFormat;
-    this.GC = format;
+    this.MC = internalFormat;
+    this.NC = format;
     this.Gc = type;
-    this.NC();
+    this.UC();
   }
   /**
    * Sets the framebuffer object associated with this render target texture.
@@ -35,7 +35,7 @@ var RenderTargetTexture = class extends AbstractTexture {
    * @param fbo - The FrameBuffer object to associate with this texture
    */
   set _fbo(fbo) {
-    this.LC = fbo;
+    this.SC = fbo;
   }
   /**
    * Gets the framebuffer object associated with this render target texture.
@@ -43,7 +43,7 @@ var RenderTargetTexture = class extends AbstractTexture {
    * @returns The associated FrameBuffer object, or undefined if not set
    */
   get fbo() {
-    return this.LC;
+    return this.SC;
   }
   /**
    * Creates the underlying 3D API resources for the render target texture.
@@ -51,13 +51,13 @@ var RenderTargetTexture = class extends AbstractTexture {
    *
    * @private
    */
-  NC() {
+  UC() {
     const cgApiResourceRepository = this.c.cgApiResourceRepository;
     const texture = cgApiResourceRepository.createRenderTargetTexture({
-      width: this.pm,
-      height: this.Hy,
-      mipLevelCount: this.EC,
-      format: this.FC
+      width: this.qm,
+      height: this.Ly,
+      mipLevelCount: this.LC,
+      format: this.MC
     });
     this._textureResourceUid = texture;
     if (this.c.engineState.currentProcessApproach === ProcessApproach.WebGPU) {
@@ -76,9 +76,9 @@ var RenderTargetTexture = class extends AbstractTexture {
    */
   resize(width, height) {
     this.destroy3DAPIResources();
-    this.pm = width;
-    this.Hy = height;
-    this.NC();
+    this.qm = width;
+    this.Ly = height;
+    this.UC();
   }
   /**
    * Destroys all 3D API resources associated with this render target texture.
@@ -102,10 +102,10 @@ var RenderTargetTexture = class extends AbstractTexture {
     const cgApiResourceRepository = this.c.cgApiResourceRepository;
     const data = cgApiResourceRepository.getTexturePixelData(
       this._textureResourceUid,
-      this.pm,
-      this.Hy,
-      this.LC.framebufferUID,
-      this.LC.whichColorAttachment(this)
+      this.qm,
+      this.Ly,
+      this.SC.framebufferUID,
+      this.SC.whichColorAttachment(this)
     );
     return data;
   }
@@ -117,8 +117,8 @@ var RenderTargetTexture = class extends AbstractTexture {
   async downloadTexturePixelData() {
     const data = await this.getTexturePixelData();
     const canvas = document.createElement("canvas");
-    canvas.width = this.pm;
-    canvas.height = this.Hy;
+    canvas.width = this.qm;
+    canvas.height = this.Ly;
     const ctx = canvas.getContext("2d");
     if (!(data.buffer instanceof ArrayBuffer)) {
       throw new Error("SharedArrayBuffer is not supported when downloading texture pixel data.");
@@ -128,8 +128,8 @@ var RenderTargetTexture = class extends AbstractTexture {
       data.byteOffset,
       data.byteLength / Uint8ClampedArray.BYTES_PER_ELEMENT
     );
-    const imageData = new ImageData(pixelData, this.pm, this.Hy);
-    ctx.putImageData(imageData, this.pm, this.Hy);
+    const imageData = new ImageData(pixelData, this.qm, this.Ly);
+    ctx.putImageData(imageData, this.qm, this.Ly);
     const dataUri = canvas.toDataURL("image/png");
     const a = document.createElement("a");
     const e = document.createEvent("MouseEvent");

@@ -37,6 +37,8 @@ void ${a}() {
           let NdotL = max(dot(normal, light.direction), 0.0);
           color += light.attenuatedIntensity * NdotL * RECIPROCAL_PI;
         }
+        // Ambient lights (a white Lambertian surface, like the lights above)
+        color += get_ambientLightIntensity(0, 0);
       #endif // RN_USE_PBR
 `,o=t.length===0?`
     var color = vec3f(0.0);
@@ -156,6 +158,8 @@ ${o}
         float NdotL = max(dot(normal, light.direction), 0.0);
         color += light.attenuatedIntensity * NdotL * RECIPROCAL_PI;
       }
+      // Ambient lights (a white Lambertian surface, like the lights above)
+      color += get_ambientLightIntensity(0u, 0u);
       #endif // RN_USE_PBR
 `,c=t.length===0?`
     vec3 color = vec3(0.0);

@@ -218,7 +218,10 @@ fn main (
   let rawGiNormal = getIBLIrradiance(normal_forEnv, iblParameter, hdriFormat) * IBLDiffuseContribution;
   let uniformedGi = (rawGiUp + rawGiDown) / 2.0;
   let passthroughGi = rawGiNormal;
-  let gi = mix(uniformedGi, passthroughGi, giEqualizationFactor);
+  var gi = mix(uniformedGi, passthroughGi, giEqualizationFactor);
+  // Ambient lights: get_ambientLightIntensity is in the scale of the punctual light intensity (the shading below
+  // divides by PI), so an ambient light of intensity 1 shades a white surface 1.
+  gi += get_ambientLightIntensity(0, 0) * M_PI;
   rt0 += vec4f(gi * baseColorTerm * RECIPROCAL_PI, rt0.a);
 
   // rim lighting

@@ -28,7 +28,7 @@ var ConstantVector3VariableShaderNode = class extends ConstantVariableShaderNode
    * ```
    */
   setDefaultInputValue(value) {
-    this.fs.setConstantValue(value);
+    this.js.setConstantValue(value);
   }
 };
 export {

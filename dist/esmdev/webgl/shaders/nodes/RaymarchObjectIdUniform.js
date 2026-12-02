@@ -4,12 +4,12 @@ import { RaymarchingShaderPart } from "../RaymarchingShaderPart.js";
 var RaymarchObjectIdUniformShader = class extends RaymarchingShaderPart {
   constructor(shaderFunctionName) {
     super();
-    this.uG = "";
-    this.gs = "";
-    this.gs = shaderFunctionName;
+    this.BG = "";
+    this.ks = "";
+    this.ks = shaderFunctionName;
   }
   setVariableName(name) {
-    this.uG = name;
+    this.BG = name;
   }
   getVertexShaderDefinitions(_engine) {
     return "";
@@ -20,15 +20,15 @@ var RaymarchObjectIdUniformShader = class extends RaymarchingShaderPart {
   getPixelShaderDefinitions(engine) {
     if (engine.engineState.currentProcessApproach === ProcessApproach.WebGPU) {
       return `
-fn ${this.gs}(outValue: ptr<function, f32>) {
-  *outValue = get_${this.uG}(uniformDrawParameters.materialSid, 0u);
+fn ${this.ks}(outValue: ptr<function, f32>) {
+  *outValue = get_${this.BG}(uniformDrawParameters.materialSid, 0u);
 }
       `;
     }
     return `
-void ${this.gs}(out float outValue) {
+void ${this.ks}(out float outValue) {
   ${this.getMaterialSIDForWebGL()}
-  outValue = get_${this.uG}(materialSID, 0u);
+  outValue = get_${this.BG}(materialSID, 0u);
 }
       `;
   }
