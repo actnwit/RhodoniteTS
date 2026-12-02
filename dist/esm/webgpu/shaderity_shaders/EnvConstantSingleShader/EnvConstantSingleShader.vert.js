@@ -1,11 +1,11 @@
-var e=`/* shaderity: @{definitions} */
+var r=`/* shaderity: @{definitions} */
 /* shaderity: @{vertexOutput} */
 /* shaderity: @{prerequisites} */
 
 /* shaderity: @{getters} */
 /* shaderity: @{matricesGetters} */
 
-// #param enableViewMatrix: bool; // initialValue=true
+// #param enableViewMatrix: bool; // initialValue=true, min=0, max=1, valueStep=1
 
 @vertex
 fn main(
@@ -40,4 +40,4 @@ fn main(
 
   return output;
 }
-`,n="vertex",i=!1,a={code:e,shaderStage:n,isFragmentShader:i};export{e as code,a as default,i as isFragmentShader,n as shaderStage};
+`,n="vertex",i=!1,a={code:r,shaderStage:n,isFragmentShader:i};export{r as code,a as default,i as isFragmentShader,n as shaderStage};

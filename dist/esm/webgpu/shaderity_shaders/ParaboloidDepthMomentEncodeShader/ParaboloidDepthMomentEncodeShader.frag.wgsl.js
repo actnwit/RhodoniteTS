@@ -4,7 +4,7 @@ var t=`/* shaderity: @{definitions} */
 
 /* shaderity: @{getters} */
 
-// #param frontHemisphere: bool; // initialValue=true
+// #param frontHemisphere: bool; // initialValue=true, min=0, max=1, valueStep=1, isHiddenInEditor=true
 
 @fragment
 fn main(
@@ -38,4 +38,4 @@ fn main(
   return rt0;
 }
 
-`,r="fragment",d=!0,i={code:t,shaderStage:r,isFragmentShader:d};export{t as code,i as default,d as isFragmentShader,r as shaderStage};
+`,r="fragment",i=!0,d={code:t,shaderStage:r,isFragmentShader:i};export{t as code,d as default,i as isFragmentShader,r as shaderStage};

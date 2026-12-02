@@ -1,4 +1,4 @@
-var n=`/* shaderity: @{definitions} */
+var r=`/* shaderity: @{definitions} */
 /* shaderity: @{vertexOutput} */
 /* shaderity: @{prerequisites} */
 
@@ -7,7 +7,7 @@ var n=`/* shaderity: @{definitions} */
 @group(1) @binding(1) var baseColorTexture: texture_2d<f32>; // initialValue=white
 @group(2) @binding(1) var baseColorSampler: sampler;
 
-// #param enableLinearToSrgb: bool; // initialValue=true
+// #param enableLinearToSrgb: bool; // initialValue=true, min=0, max=1, valueStep=1
 
 
 
@@ -26,4 +26,4 @@ fn main (
   return baseColor;
 
 }
-`,a="fragment",t=!0,i={code:n,shaderStage:a,isFragmentShader:t};export{n as code,i as default,t as isFragmentShader,a as shaderStage};
+`,a="fragment",t=!0,i={code:r,shaderStage:a,isFragmentShader:t};export{r as code,i as default,t as isFragmentShader,a as shaderStage};

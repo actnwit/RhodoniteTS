@@ -16,10 +16,10 @@ const EPS_COL: f32 = 0.00001;
 @group(1) @binding(18) var specularEnvTexture: texture_cube<f32>; // initialValue=black, isInternalSetting=true
 @group(2) @binding(18) var specularEnvSampler: sampler;
 
-// #param inverseEnvironment: bool; // initialValue=false
-// #param iblParameter: vec4<f32>; // initialValue=(1,1,1,1), isInternalSetting=true
-// #param iblMipLevelSkip: f32; // initialValue=0, isInternalSetting=true
-// #param hdriFormat: vec2<i32>; // initialValue=(0,0), isInternalSetting=true
+// #param inverseEnvironment: bool; // initialValue=false, min=0, max=1, valueStep=1
+// #param iblParameter: vec4<f32>; // initialValue=(1,1,1,1), isInternalSetting=true, min=0, max=10, valueStep=0.001
+// #param iblMipLevelSkip: f32; // initialValue=0, isInternalSetting=true, min=0, max=10, valueStep=0.1
+// #param hdriFormat: vec2<i32>; // initialValue=(0,0), isInternalSetting=true, min=0, max=5, valueStep=1
 
 /* shaderity: @{iblDefinition} */
 

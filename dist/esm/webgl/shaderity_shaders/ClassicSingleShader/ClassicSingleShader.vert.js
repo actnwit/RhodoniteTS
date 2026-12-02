@@ -1,4 +1,4 @@
-var t=`
+var e=`
 /* shaderity: @{enableVertexExtensions} */
 /* shaderity: @{glslPrecision} */
 
@@ -10,11 +10,11 @@ var t=`
 
 /* shaderity: @{vertexInOut} */
 
-uniform float u_pointSize; // initialValue=30
-uniform vec3 u_pointDistanceAttenuation; // initialValue=(0,0.1,0.01)
+uniform float u_pointSize; // initialValue=30, min=0, max=100, valueStep=0.1
+uniform vec3 u_pointDistanceAttenuation; // initialValue=(0,0.1,0.01), min=0, max=1, valueStep=0.001
 
 #ifdef RN_IS_MORPHING
-uniform int u_currentPrimitiveIdx; // initialValue=0, isInternalSetting=true, soloDatum=false, needUniformInDataTextureMode=true
+uniform int u_currentPrimitiveIdx; // initialValue=0, isInternalSetting=true, soloDatum=false, needUniformInDataTextureMode=true, min=0, max=1024, valueStep=1
 #endif
 
 
@@ -66,4 +66,4 @@ void main()
     gl_Position = vec4(0.0);
   }
 }
-`,e="vertex",a=!1,r={code:t,shaderStage:e,isFragmentShader:a};export{t as code,r as default,a as isFragmentShader,e as shaderStage};
+`,t="vertex",a=!1,r={code:e,shaderStage:t,isFragmentShader:a};export{e as code,r as default,a as isFragmentShader,t as shaderStage};

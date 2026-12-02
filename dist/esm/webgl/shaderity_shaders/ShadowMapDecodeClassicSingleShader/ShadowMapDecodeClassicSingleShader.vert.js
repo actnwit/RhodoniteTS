@@ -9,7 +9,7 @@ out vec4 v_projPosition_from_light;
 out vec4 v_texcoord_light;
 
 #ifdef RN_IS_MORPHING
-uniform int u_currentPrimitiveIdx; // initialValue=0, isInternalSetting=true, soloDatum=false, needUniformInDataTextureMode=true
+uniform int u_currentPrimitiveIdx; // initialValue=0, isInternalSetting=true, soloDatum=false, needUniformInDataTextureMode=true, min=0, max=1024, valueStep=1
 #endif
 
 
@@ -67,4 +67,4 @@ void main(){
   v_texcoord_0 = a_texcoord_0;
 
 }
-`,r="vertex",e=!1,o={code:i,shaderStage:r,isFragmentShader:e};export{i as code,o as default,e as isFragmentShader,r as shaderStage};
+`,e="vertex",r=!1,a={code:i,shaderStage:e,isFragmentShader:r};export{i as code,a as default,r as isFragmentShader,e as shaderStage};

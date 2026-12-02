@@ -48,12 +48,12 @@ highp vec4 fetchElement(int vec4_idx) {
 #if defined(RN_IS_WEBGL2_MODE) && defined(RN_USE_INSTANCE_SID_TEXTURE) && defined(RN_IS_VERTEX_SHADER)
   in uint a_instanceBase;
   // 1 when no instance was culled in this render pass, so the remap lookup can be skipped.
-  uniform highp int u_instanceRemapIdentity;
+  uniform highp int u_instanceRemapIdentity; // min=0, max=2147483647, valueStep=1, isHiddenInEditor=true
 
   // Base vec4 indices of the instance SID and remap regions inside the engine data
   // texture. Storing the tables there avoids consuming additional texture units.
-  uniform highp int u_instanceSidDataTextureIndex;
-  uniform highp int u_instanceRemapDataTextureIndex;
+  uniform highp int u_instanceSidDataTextureIndex; // min=0, max=2147483647, valueStep=1, isHiddenInEditor=true
+  uniform highp int u_instanceRemapDataTextureIndex; // min=0, max=2147483647, valueStep=1, isHiddenInEditor=true
 
   // The instance SID lookup reads the engine data texture (unit 0) twice (remap and
   // SID) and its result is referenced several times per vertex (world matrix, normal

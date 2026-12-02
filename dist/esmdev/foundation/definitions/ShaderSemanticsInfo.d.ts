@@ -12,6 +12,7 @@ export type ShaderSemanticsInfo = {
     max: number;
     initialValue?: any;
     isInternalSetting?: boolean;
+    isHiddenInEditor?: boolean;
     arrayLength?: Count;
     soloDatum?: boolean;
     needUniformInDataTextureMode?: boolean;

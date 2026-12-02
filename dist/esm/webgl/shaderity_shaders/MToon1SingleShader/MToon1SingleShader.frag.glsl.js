@@ -19,65 +19,65 @@ in vec3 v_normal_inView;
 
 /* shaderity: @{iblDefinition} */
 
-uniform vec3 u_wireframe; // initialValue=(0,0,1)
+uniform vec3 u_wireframe; // initialValue=(0,0,1), min=0, max=1, valueStep=0.001
 
-uniform vec4 u_baseColorFactor; // initialValue=(1,1,1,1)
+uniform vec4 u_baseColorFactor; // initialValue=(1,1,1,1), min=0, max=1, valueStep=0.001
 uniform sampler2D u_baseColorTexture; // initialValue=(2,white)
-uniform int u_baseColorTexcoordIndex; // initialValue=0
-uniform vec2 u_baseColorTextureTransformScale; // initialValue=(1,1)
-uniform vec2 u_baseColorTextureTransformOffset; // initialValue=(0,0)
-uniform float u_baseColorTextureTransformRotation; // initialValue=0
+uniform int u_baseColorTexcoordIndex; // initialValue=0, min=0, max=7, valueStep=1
+uniform vec2 u_baseColorTextureTransformScale; // initialValue=(1,1), min=0, max=10, valueStep=0.001
+uniform vec2 u_baseColorTextureTransformOffset; // initialValue=(0,0), min=-10, max=10, valueStep=0.001
+uniform float u_baseColorTextureTransformRotation; // initialValue=0, min=-6.2832, max=6.2832, valueStep=0.001
 
 uniform sampler2D u_normalTexture; // initialValue=(3,black)
-uniform vec2 u_normalTextureTransformScale; // initialValue=(1,1)
-uniform vec2 u_normalTextureTransformOffset; // initialValue=(0,0)
-uniform float u_normalTextureTransformRotation; // initialValue=0
-uniform int u_normalTexcoordIndex; // initialValue=0
-uniform float u_normalScale; // initialValue=(1)
+uniform vec2 u_normalTextureTransformScale; // initialValue=(1,1), min=0, max=10, valueStep=0.001
+uniform vec2 u_normalTextureTransformOffset; // initialValue=(0,0), min=-10, max=10, valueStep=0.001
+uniform float u_normalTextureTransformRotation; // initialValue=0, min=-6.2832, max=6.2832, valueStep=0.001
+uniform int u_normalTexcoordIndex; // initialValue=0, min=0, max=7, valueStep=1
+uniform float u_normalScale; // initialValue=(1), min=0, max=2, valueStep=0.01
 
-uniform float u_shadingShiftFactor; // initialValue=0.0
+uniform float u_shadingShiftFactor; // initialValue=0.0, min=-1, max=1, valueStep=0.001
 uniform sampler2D u_shadingShiftTexture; // initialValue=(4,black)
-uniform int u_shadingShiftTexcoordIndex; // initialValue=0
-uniform float u_shadingShiftTextureScale; // initialValue=1.0
+uniform int u_shadingShiftTexcoordIndex; // initialValue=0, min=0, max=7, valueStep=1
+uniform float u_shadingShiftTextureScale; // initialValue=1.0, min=0, max=2, valueStep=0.01
 
-uniform float u_shadingToonyFactor; // initialValue=0.9
-uniform vec3 u_shadeColorFactor; // initialValue=(0,0,0)
+uniform float u_shadingToonyFactor; // initialValue=0.9, min=0, max=1, valueStep=0.001
+uniform vec3 u_shadeColorFactor; // initialValue=(0,0,0), min=0, max=1, valueStep=0.001
 uniform sampler2D u_shadeMultiplyTexture; // initialValue=(5,white)
-uniform int u_shadeMultiplyTexcoordIndex; // initialValue=0
+uniform int u_shadeMultiplyTexcoordIndex; // initialValue=0, min=0, max=7, valueStep=1
 
 uniform samplerCube u_diffuseEnvTexture; // initialValue=(6,black), isInternalSetting=true
 uniform samplerCube u_specularEnvTexture; // initialValue=(7,black), isInternalSetting=true
 
-uniform float u_giEqualizationFactor; // initialValue=0.9
+uniform float u_giEqualizationFactor; // initialValue=0.9, min=0, max=1, valueStep=0.001
 
 uniform sampler2D u_matcapTexture; // initialValue=(9,black)
-uniform vec3 u_matcapFactor; // initialValue=(1,1,1)
-uniform vec3 u_parametricRimColorFactor; // initialValue=(0,0,0)
-uniform float u_parametricRimFresnelPowerFactor; // initialValue=5.0
-uniform float u_parametricRimLiftFactor; // initialValue=0.0
+uniform vec3 u_matcapFactor; // initialValue=(1,1,1), min=0, max=1, valueStep=0.001
+uniform vec3 u_parametricRimColorFactor; // initialValue=(0,0,0), min=0, max=1, valueStep=0.001
+uniform float u_parametricRimFresnelPowerFactor; // initialValue=5.0, min=0, max=100, valueStep=0.01
+uniform float u_parametricRimLiftFactor; // initialValue=0.0, min=0, max=1, valueStep=0.001
 uniform sampler2D u_rimMultiplyTexture; // initialValue=(10,white)
-uniform int u_rimMultiplyTexcoordIndex; // initialValue=0
-uniform float u_rimLightingMixFactor; // initialValue=1.0
+uniform int u_rimMultiplyTexcoordIndex; // initialValue=0, min=0, max=7, valueStep=1
+uniform float u_rimLightingMixFactor; // initialValue=1.0, min=0, max=1, valueStep=0.001
 
-uniform vec3 u_emissiveFactor; // initialValue=(0,0,0)
+uniform vec3 u_emissiveFactor; // initialValue=(0,0,0), min=0, max=1, valueStep=0.001
 uniform sampler2D u_emissiveTexture; // initialValue=(11,white)
-uniform int u_emissiveTexcoordIndex; // initialValue=0
+uniform int u_emissiveTexcoordIndex; // initialValue=0, min=0, max=7, valueStep=1
 
-uniform vec3 u_outlineColorFactor; // initialValue=(0,0,0)
-uniform float u_outlineLightingMixFactor; // initialValue=1.0
+uniform vec3 u_outlineColorFactor; // initialValue=(0,0,0), min=0, max=1, valueStep=0.001
+uniform float u_outlineLightingMixFactor; // initialValue=1.0, min=0, max=1, valueStep=0.001
 
 uniform sampler2D u_uvAnimationMaskTexture; // initialValue=(12,white)
-uniform int u_uvAnimationMaskTexcoordIndex; // initialValue=0
-uniform float u_uvAnimationScrollXSpeedFactor; // initialValue=0.0
-uniform float u_uvAnimationScrollYSpeedFactor; // initialValue=0.0
-uniform float u_uvAnimationRotationSpeedFactor; // initialValue=0.0
+uniform int u_uvAnimationMaskTexcoordIndex; // initialValue=0, min=0, max=7, valueStep=1
+uniform float u_uvAnimationScrollXSpeedFactor; // initialValue=0.0, min=-10, max=10, valueStep=0.001
+uniform float u_uvAnimationScrollYSpeedFactor; // initialValue=0.0, min=-10, max=10, valueStep=0.001
+uniform float u_uvAnimationRotationSpeedFactor; // initialValue=0.0, min=-10, max=10, valueStep=0.001
 
-uniform bool u_inverseEnvironment; // initialValue=false
-uniform vec4 u_iblParameter; // initialValue=(1,1,1,1), isInternalSetting=true
-uniform float u_iblMipLevelSkip; // initialValue=0, isInternalSetting=true
-uniform ivec2 u_hdriFormat; // initialValue=(0,0), isInternalSetting=true
-uniform float u_alphaCutoff; // initialValue=0.5
-uniform bool u_makeOutputSrgb; // initialValue=false
+uniform bool u_inverseEnvironment; // initialValue=false, min=0, max=1, valueStep=1
+uniform vec4 u_iblParameter; // initialValue=(1,1,1,1), isInternalSetting=true, min=0, max=10, valueStep=0.001
+uniform float u_iblMipLevelSkip; // initialValue=0, isInternalSetting=true, min=0, max=10, valueStep=0.1
+uniform ivec2 u_hdriFormat; // initialValue=(0,0), isInternalSetting=true, min=0, max=5, valueStep=1
+uniform float u_alphaCutoff; // initialValue=0.5, min=0, max=1, valueStep=0.001
+uniform bool u_makeOutputSrgb; // initialValue=false, min=0, max=1, valueStep=1
 
 float linearstep(float a, float b, float t) {
   return clamp((t - a) / (b - a), 0.0, 1.0);
@@ -277,4 +277,4 @@ void main() {
 
 
 }
-`,t="fragment",o=!0,a={code:n,shaderStage:t,isFragmentShader:o};export{n as code,a as default,o as isFragmentShader,t as shaderStage};
+`,a="fragment",t=!0,o={code:n,shaderStage:a,isFragmentShader:t};export{n as code,o as default,t as isFragmentShader,a as shaderStage};

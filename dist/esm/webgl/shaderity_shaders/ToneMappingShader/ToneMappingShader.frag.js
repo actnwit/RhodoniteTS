@@ -9,7 +9,7 @@ var e=`
 /* shaderity: @{vertexIn} */
 
 uniform sampler2D u_baseColorTexture; // initialValue=(1,white)
-uniform bool u_enableLinearToSrgb; // initialValue=true
+uniform bool u_enableLinearToSrgb; // initialValue=true, min=0, max=1, valueStep=1
 
 /* shaderity: @{renderTargetBegin} */
 

@@ -5,12 +5,12 @@ var e=`
 /* shaderity: @{definitions} */
 
 /* shaderity: @{vertexInOut} */
-uniform bool u_frontHemisphere; // initialValue=true
-uniform int u_lightIndex; // initialValue=0
-uniform float u_farPlane; // initialValue=1000.0
+uniform bool u_frontHemisphere; // initialValue=true, min=0, max=1, valueStep=1, isHiddenInEditor=true
+uniform int u_lightIndex; // initialValue=0, min=0, max=1023, valueStep=1, isHiddenInEditor=true
+uniform float u_farPlane; // initialValue=1000.0, min=0, max=10000, valueStep=1, isHiddenInEditor=true
 
 #ifdef RN_IS_MORPHING
-uniform int u_currentPrimitiveIdx; // initialValue=0, isInternalSetting=true, soloDatum=false, needUniformInDataTextureMode=true
+uniform int u_currentPrimitiveIdx; // initialValue=0, isInternalSetting=true, soloDatum=false, needUniformInDataTextureMode=true, min=0, max=1024, valueStep=1
 #endif
 
 

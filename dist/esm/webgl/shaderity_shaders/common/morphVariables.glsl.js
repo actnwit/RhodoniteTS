@@ -1,4 +1,4 @@
 var t=`#ifdef RN_IS_MORPHING
-uniform int u_currentPrimitiveIdx; // initialValue=0, isInternalSetting=true, soloDatum=false, needUniformInDataTextureMode=true
+uniform int u_currentPrimitiveIdx; // initialValue=0, isInternalSetting=true, soloDatum=false, needUniformInDataTextureMode=true, min=0, max=1024, valueStep=1
 #endif
-`,i="fragment",r=!0,a={code:t,shaderStage:i,isFragmentShader:r};export{t as code,a as default,r as isFragmentShader,i as shaderStage};
+`,i="fragment",a=!0,r={code:t,shaderStage:i,isFragmentShader:a};export{t as code,r as default,a as isFragmentShader,i as shaderStage};

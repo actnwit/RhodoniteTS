@@ -9,8 +9,8 @@ var r=`
 /* shaderity: @{vertexIn} */
 
 uniform sampler2DRect u_baseColorTexture; // initialValue=(1,white)
-uniform float u_count; // initialValue=0.0
-uniform float u_direction; // initialValue=0.0
+uniform float u_count; // initialValue=0.0, min=0, max=4096, valueStep=1, isHiddenInEditor=true
+uniform float u_direction; // initialValue=0.0, min=0, max=1, valueStep=1, isHiddenInEditor=true
 /* shaderity: @{renderTargetBegin} */
 
 /* shaderity: @{getters} */
@@ -36,4 +36,4 @@ if (dir > 0.0) {
 
 
 }
-`,t="fragment",i=!0,a={code:r,shaderStage:t,isFragmentShader:i};export{r as code,a as default,i as isFragmentShader,t as shaderStage};
+`,i="fragment",t=!0,a={code:r,shaderStage:i,isFragmentShader:t};export{r as code,a as default,t as isFragmentShader,i as shaderStage};

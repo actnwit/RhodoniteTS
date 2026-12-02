@@ -9,10 +9,10 @@ var t=`
 /* shaderity: @{vertexIn} */
 
 uniform samplerCube u_baseColorTexture; // initialValue=(1,white)
-uniform int u_cubeMapFaceId; // initialValue=0
-uniform int u_distributionType; // initialValue=0
-uniform float u_roughness; // initialValue=0.0
-uniform int u_sampleCount; // initialValue=1024
+uniform int u_cubeMapFaceId; // initialValue=0, min=0, max=5, valueStep=1, isHiddenInEditor=true
+uniform int u_distributionType; // initialValue=0, min=0, max=2, valueStep=1, isHiddenInEditor=true
+uniform float u_roughness; // initialValue=0.0, min=0, max=1, valueStep=0.001, isHiddenInEditor=true
+uniform int u_sampleCount; // initialValue=1024, min=1, max=4096, valueStep=1, isHiddenInEditor=true
 
 /* shaderity: @{renderTargetBegin} */
 
@@ -229,4 +229,4 @@ void main ()
 
 
 }
-`,a="fragment",i=!0,o={code:t,shaderStage:a,isFragmentShader:i};export{t as code,o as default,i as isFragmentShader,a as shaderStage};
+`,i="fragment",a=!0,o={code:t,shaderStage:i,isFragmentShader:a};export{t as code,o as default,a as isFragmentShader,i as shaderStage};

@@ -1,1 +1,1 @@
-var t={version:"v0.27.0-31-ga86df5ebf-dirty",branch:"feat/ambient-light"};var o=t;export{o as VERSION};
+var r={version:"v0.27.1-0-g3e376f514-dirty",branch:"main"};var t=r;export{t as VERSION};

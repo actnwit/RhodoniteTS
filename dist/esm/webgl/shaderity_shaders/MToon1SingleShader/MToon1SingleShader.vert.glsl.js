@@ -12,7 +12,7 @@ var t=`
 out vec3 v_normal_inView;
 
 #ifdef RN_IS_MORPHING
-uniform int u_currentPrimitiveIdx; // initialValue=0, isInternalSetting=true, soloDatum=false, needUniformInDataTextureMode=true
+uniform int u_currentPrimitiveIdx; // initialValue=0, isInternalSetting=true, soloDatum=false, needUniformInDataTextureMode=true, min=0, max=1024, valueStep=1
 #endif
 
 
@@ -24,8 +24,8 @@ uniform int u_currentPrimitiveIdx; // initialValue=0, isInternalSetting=true, so
 
 /* shaderity: @{processGeometry} */
 
-uniform int u_outlineWidthMode; // initialValue=0
-uniform float u_outlineWidthFactor; // initialValue=0.0008
+uniform int u_outlineWidthMode; // initialValue=0, min=0, max=2, valueStep=1
+uniform float u_outlineWidthFactor; // initialValue=0.0008, min=0, max=0.1, valueStep=0.0001
 uniform sampler2D u_outlineWidthMultiplyTexture; // initialValue=(1,white)
 
 void main(){
@@ -92,4 +92,4 @@ void main(){
   v_displayIdx = float(gl_ViewID_OVR);
 #endif
 }
-`,e="vertex",o=!1,r={code:t,shaderStage:e,isFragmentShader:o};export{t as code,r as default,o as isFragmentShader,e as shaderStage};
+`,e="vertex",o=!1,a={code:t,shaderStage:e,isFragmentShader:o};export{t as code,a as default,o as isFragmentShader,e as shaderStage};

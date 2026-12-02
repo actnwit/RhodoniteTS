@@ -8,7 +8,7 @@ var e=`
 out vec4 v_position_inLocal;
 
 #ifdef RN_IS_MORPHING
-uniform int u_currentPrimitiveIdx; // initialValue=0, isInternalSetting=true, soloDatum=false, needUniformInDataTextureMode=true
+uniform int u_currentPrimitiveIdx; // initialValue=0, isInternalSetting=true, soloDatum=false, needUniformInDataTextureMode=true, min=0, max=1024, valueStep=1
 #endif
 
 
@@ -51,4 +51,4 @@ void main(){
 
 
 }
-`,t="vertex",r=!1,a={code:e,shaderStage:t,isFragmentShader:r};export{e as code,a as default,r as isFragmentShader,t as shaderStage};
+`,t="vertex",a=!1,r={code:e,shaderStage:t,isFragmentShader:a};export{e as code,r as default,a as isFragmentShader,t as shaderStage};

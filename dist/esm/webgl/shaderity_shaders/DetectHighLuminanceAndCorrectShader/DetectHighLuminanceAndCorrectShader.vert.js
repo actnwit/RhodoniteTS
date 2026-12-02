@@ -4,7 +4,7 @@ var t=`/* shaderity: @{enableVertexExtensions} */
 /* shaderity: @{vertexInOut} */
 
 #ifdef RN_IS_MORPHING
-uniform int u_currentPrimitiveIdx; // initialValue=0, isInternalSetting=true, soloDatum=false, needUniformInDataTextureMode=true
+uniform int u_currentPrimitiveIdx; // initialValue=0, isInternalSetting=true, soloDatum=false, needUniformInDataTextureMode=true, min=0, max=1024, valueStep=1
 #endif
 
 
@@ -18,4 +18,4 @@ void main(){
 /* shaderity: @{mainPrerequisites} */
 /* shaderity: @{fullscreen} */
 }
-`,i="vertex",r=!1,s={code:t,shaderStage:i,isFragmentShader:r};export{t as code,s as default,r as isFragmentShader,i as shaderStage};
+`,i="vertex",r=!1,a={code:t,shaderStage:i,isFragmentShader:r};export{t as code,a as default,r as isFragmentShader,i as shaderStage};

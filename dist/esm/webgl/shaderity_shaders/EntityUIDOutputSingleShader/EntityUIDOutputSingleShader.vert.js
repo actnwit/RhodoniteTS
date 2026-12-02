@@ -6,7 +6,7 @@ var i=`
 
 /* shaderity: @{vertexInOut} */
 #ifdef RN_IS_MORPHING
-uniform int u_currentPrimitiveIdx; // initialValue=0, isInternalSetting=true, soloDatum=false, needUniformInDataTextureMode=true
+uniform int u_currentPrimitiveIdx; // initialValue=0, isInternalSetting=true, soloDatum=false, needUniformInDataTextureMode=true, min=0, max=1024, valueStep=1
 #endif
 
 
@@ -48,4 +48,4 @@ void main()
 
   v_instanceIds = a_instanceIds;
 }
-`,t="vertex",r=!1,a={code:i,shaderStage:t,isFragmentShader:r};export{i as code,a as default,r as isFragmentShader,t as shaderStage};
+`,t="vertex",a=!1,r={code:i,shaderStage:t,isFragmentShader:a};export{i as code,r as default,a as isFragmentShader,t as shaderStage};
