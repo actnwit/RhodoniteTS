@@ -54,18 +54,22 @@ export function createMotionVectorMaterial(
       componentType: ComponentType.Float,
       compositionType: CompositionType.Mat4,
       stage: ShaderType.VertexShader,
+      isInternalSetting: true,
       initialValue: Matrix44.fromCopy16RowMajor(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1),
       min: -Number.MAX_VALUE,
       max: Number.MAX_VALUE,
+      valueStep: 0.001,
     },
     {
       semantic: 'currentJitter',
       componentType: ComponentType.Float,
       compositionType: CompositionType.Vec2,
       stage: ShaderType.VertexShader,
+      isInternalSetting: true,
       initialValue: Vector2.fromCopy2(0, 0),
       min: -1,
       max: 1,
+      valueStep: 0.001,
     },
   ];
 

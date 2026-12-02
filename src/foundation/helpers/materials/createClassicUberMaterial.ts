@@ -83,9 +83,11 @@ export function createClassicUberMaterial(
       compositionType: CompositionType.ScalarArray,
       arrayLength: engine.config.maxLightNumber,
       stage: ShaderType.PixelShader,
+      isInternalSetting: true,
       initialValue: new VectorN(new Int32Array(engine.config.maxLightNumber)),
       min: 0,
       max: Number.MAX_VALUE,
+      valueStep: 1,
     });
     // BiasMatrix * LightProjectionMatrix * LightViewMatrix, See: http://www.opengl-tutorial.org/intermediate-tutorials/tutorial-16-shadow-mapping/#basic-shader
     additionalShaderSemanticInfo.push({
@@ -94,9 +96,11 @@ export function createClassicUberMaterial(
       compositionType: CompositionType.Mat4Array,
       arrayLength: engine.config.maxLightNumber,
       stage: ShaderType.PixelShader,
+      isInternalSetting: true,
       initialValue: new VectorN(new Float32Array(engine.config.maxLightNumber * 16)),
       min: 0,
       max: Number.MAX_VALUE,
+      valueStep: 0.001,
     });
     additionalShaderSemanticInfo.push({
       semantic: 'pointLightFarPlane',
@@ -104,18 +108,22 @@ export function createClassicUberMaterial(
       compositionType: CompositionType.ScalarArray,
       arrayLength: engine.config.maxLightNumber,
       stage: ShaderType.PixelShader,
+      isInternalSetting: true,
       initialValue: new VectorN(new Float32Array(engine.config.maxLightNumber).fill(1000.0)),
       min: 0,
-      max: Number.MAX_VALUE,
+      max: 10000,
+      valueStep: 1,
     });
     additionalShaderSemanticInfo.push({
       semantic: 'pointLightShadowMapUvScale',
       componentType: ComponentType.Float,
       compositionType: CompositionType.Scalar,
       stage: ShaderType.PixelShader,
+      isInternalSetting: true,
       initialValue: Scalar.fromCopyNumber(0.93),
       min: 0,
-      max: Number.MAX_VALUE,
+      max: 1,
+      valueStep: 0.001,
     });
   }
 

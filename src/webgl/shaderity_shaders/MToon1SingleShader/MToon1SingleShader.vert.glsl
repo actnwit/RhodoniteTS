@@ -21,8 +21,8 @@ out vec3 v_normal_inView;
 
 /* shaderity: @{processGeometry} */
 
-uniform int u_outlineWidthMode; // initialValue=0
-uniform float u_outlineWidthFactor; // initialValue=0.0008
+uniform int u_outlineWidthMode; // initialValue=0, min=0, max=2, valueStep=1
+uniform float u_outlineWidthFactor; // initialValue=0.0008, min=0, max=0.1, valueStep=0.0001
 uniform sampler2D u_outlineWidthMultiplyTexture; // initialValue=(1,white)
 
 void main(){

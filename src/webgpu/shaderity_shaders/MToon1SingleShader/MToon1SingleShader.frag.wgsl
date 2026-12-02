@@ -11,75 +11,75 @@ const EPS_COL: f32 = 0.00001;
 
 /* shaderity: @{pbrDefinition} */
 
-// #param wireframe: vec3<f32>; // initialValue=(0,0,1)
+// #param wireframe: vec3<f32>; // initialValue=(0,0,1), min=0, max=1, valueStep=0.001
 
-// #param baseColorFactor: vec4<f32>; // initialValue=(1,1,1,1)
+// #param baseColorFactor: vec4<f32>; // initialValue=(1,1,1,1), min=0, max=1, valueStep=0.001
 @group(1) @binding(2) var baseColorTexture: texture_2d<f32>; // initialValue=white
 @group(2) @binding(2) var baseColorSampler: sampler;
-// #param baseColorTexcoordIndex: f32; // initialValue=0
-// #param baseColorTextureTransformScale: vec2<f32>; // initialValue=(1,1)
-// #param baseColorTextureTransformOffset: vec2<f32>; // initialValue=(0,0)
-// #param baseColorTextureTransformRotation: f32; // initialValue=0
+// #param baseColorTexcoordIndex: f32; // initialValue=0, min=0, max=7, valueStep=1
+// #param baseColorTextureTransformScale: vec2<f32>; // initialValue=(1,1), min=0, max=10, valueStep=0.001
+// #param baseColorTextureTransformOffset: vec2<f32>; // initialValue=(0,0), min=-10, max=10, valueStep=0.001
+// #param baseColorTextureTransformRotation: f32; // initialValue=0, min=-6.2832, max=6.2832, valueStep=0.001
 
 @group(1) @binding(3) var normalTexture: texture_2d<f32>; // initialValue=black
 @group(2) @binding(3) var normalSampler: sampler;
-// #param normalTexcoordIndex: f32; // initialValue=0
-// #param normalTextureTransformScale: vec2<f32>; // initialValue=(1,1)
-// #param normalTextureTransformOffset: vec2<f32>; // initialValue=(0,0)
-// #param normalTextureTransformRotation: f32; // initialValue=0
-// #param normalScale: f32; // initialValue=1
+// #param normalTexcoordIndex: f32; // initialValue=0, min=0, max=7, valueStep=1
+// #param normalTextureTransformScale: vec2<f32>; // initialValue=(1,1), min=0, max=10, valueStep=0.001
+// #param normalTextureTransformOffset: vec2<f32>; // initialValue=(0,0), min=-10, max=10, valueStep=0.001
+// #param normalTextureTransformRotation: f32; // initialValue=0, min=-6.2832, max=6.2832, valueStep=0.001
+// #param normalScale: f32; // initialValue=1, min=0, max=2, valueStep=0.01
 
-// #param shadingShiftFactor: f32; // initialValue=0.0
+// #param shadingShiftFactor: f32; // initialValue=0.0, min=-1, max=1, valueStep=0.001
 @group(1) @binding(4) var shadingShiftTexture: texture_2d<f32>; // initialValue=black
 @group(2) @binding(4) var shadingShiftSampler: sampler;
-// #param shadingShiftTexcoordIndex: f32; // initialValue=0
-// #param shadingShiftTextureScale: f32; // initialValue=1.0
+// #param shadingShiftTexcoordIndex: f32; // initialValue=0, min=0, max=7, valueStep=1
+// #param shadingShiftTextureScale: f32; // initialValue=1.0, min=0, max=2, valueStep=0.01
 
-// #param shadingToonyFactor: f32; // initialValue=0.9
-// #param shadeColorFactor: vec3<f32>; // initialValue=(0,0,0)
+// #param shadingToonyFactor: f32; // initialValue=0.9, min=0, max=1, valueStep=0.001
+// #param shadeColorFactor: vec3<f32>; // initialValue=(0,0,0), min=0, max=1, valueStep=0.001
 @group(1) @binding(5) var shadeMultiplyTexture: texture_2d<f32>; // initialValue=white
 @group(2) @binding(5) var shadeMultiplySampler: sampler;
-// #param shadeMultiplyTexcoordIndex: f32; // initialValue=0
+// #param shadeMultiplyTexcoordIndex: f32; // initialValue=0, min=0, max=7, valueStep=1
 
 @group(1) @binding(17) var diffuseEnvTexture: texture_cube<f32>; // initialValue=black, isInternalSetting=true
 @group(2) @binding(17) var diffuseEnvSampler: sampler;
 @group(1) @binding(18) var specularEnvTexture: texture_cube<f32>; // initialValue=black, isInternalSetting=true
 @group(2) @binding(18) var specularEnvSampler: sampler;
 
-// #param giEqualizationFactor: f32; // initialValue=0.9
+// #param giEqualizationFactor: f32; // initialValue=0.9, min=0, max=1, valueStep=0.001
 
 @group(1) @binding(6) var matcapTexture: texture_2d<f32>; // initialValue=black
 @group(2) @binding(6) var matcapSampler: sampler;
-// #param matcapFactor: vec3<f32>; // initialValue=(1,1,1)
-// #param parametricRimColorFactor: vec3<f32>; // initialValue=(0,0,0)
-// #param parametricRimFresnelPowerFactor: f32; // initialValue=5.0
-// #param parametricRimLiftFactor: f32; // initialValue=0.0
+// #param matcapFactor: vec3<f32>; // initialValue=(1,1,1), min=0, max=1, valueStep=0.001
+// #param parametricRimColorFactor: vec3<f32>; // initialValue=(0,0,0), min=0, max=1, valueStep=0.001
+// #param parametricRimFresnelPowerFactor: f32; // initialValue=5.0, min=0, max=100, valueStep=0.01
+// #param parametricRimLiftFactor: f32; // initialValue=0.0, min=0, max=1, valueStep=0.001
 @group(1) @binding(7) var rimMultiplyTexture: texture_2d<f32>; // initialValue=white
 @group(2) @binding(7) var rimMultiplySampler: sampler;
-// #param rimMultiplyTexcoordIndex: f32; // initialValue=0
-// #param rimLightingMixFactor: f32; // initialValue=1.0
+// #param rimMultiplyTexcoordIndex: f32; // initialValue=0, min=0, max=7, valueStep=1
+// #param rimLightingMixFactor: f32; // initialValue=1.0, min=0, max=1, valueStep=0.001
 
-// #param emissiveFactor: vec3<f32>; // initialValue=(0,0,0)
+// #param emissiveFactor: vec3<f32>; // initialValue=(0,0,0), min=0, max=1, valueStep=0.001
 @group(1) @binding(8) var emissiveTexture: texture_2d<f32>; // initialValue=white
 @group(2) @binding(8) var emissiveSampler: sampler;
-// #param emissiveTexcoordIndex: f32; // initialValue=0
+// #param emissiveTexcoordIndex: f32; // initialValue=0, min=0, max=7, valueStep=1
 
-// #param outlineColorFactor: vec3<f32>; // initialValue=(0,0,0)
-// #param outlineLightingMixFactor: f32; // initialValue=1.0
+// #param outlineColorFactor: vec3<f32>; // initialValue=(0,0,0), min=0, max=1, valueStep=0.001
+// #param outlineLightingMixFactor: f32; // initialValue=1.0, min=0, max=1, valueStep=0.001
 
 @group(1) @binding(9) var uvAnimationMaskTexture: texture_2d<f32>; // initialValue=white
 @group(2) @binding(9) var uvAnimationMaskSampler: sampler;
-// #param uvAnimationMaskTexcoordIndex: f32; // initialValue=0
-// #param uvAnimationScrollXSpeedFactor: f32; // initialValue=0.0
-// #param uvAnimationScrollYSpeedFactor: f32; // initialValue=0.0
-// #param uvAnimationRotationSpeedFactor: f32; // initialValue=0.0
+// #param uvAnimationMaskTexcoordIndex: f32; // initialValue=0, min=0, max=7, valueStep=1
+// #param uvAnimationScrollXSpeedFactor: f32; // initialValue=0.0, min=-10, max=10, valueStep=0.001
+// #param uvAnimationScrollYSpeedFactor: f32; // initialValue=0.0, min=-10, max=10, valueStep=0.001
+// #param uvAnimationRotationSpeedFactor: f32; // initialValue=0.0, min=-10, max=10, valueStep=0.001
 
-// #param inverseEnvironment: bool; // initialValue=false
-// #param iblParameter: vec4<f32>; // initialValue=(1,1,1,1), isInternalSetting=true
-// #param iblMipLevelSkip: f32; // initialValue=0, isInternalSetting=true
-// #param hdriFormat: vec2<i32>; // initialValue=(0,0), isInternalSetting=true
-// #param alphaCutoff: f32; // initialValue=0.5
-// #param makeOutputSrgb: bool; // initialValue=false
+// #param inverseEnvironment: bool; // initialValue=false, min=0, max=1, valueStep=1
+// #param iblParameter: vec4<f32>; // initialValue=(1,1,1,1), isInternalSetting=true, min=0, max=10, valueStep=0.001
+// #param iblMipLevelSkip: f32; // initialValue=0, isInternalSetting=true, min=0, max=10, valueStep=0.1
+// #param hdriFormat: vec2<i32>; // initialValue=(0,0), isInternalSetting=true, min=0, max=5, valueStep=1
+// #param alphaCutoff: f32; // initialValue=0.5, min=0, max=1, valueStep=0.001
+// #param makeOutputSrgb: bool; // initialValue=false, min=0, max=1, valueStep=1
 
 /* shaderity: @{iblDefinition} */
 

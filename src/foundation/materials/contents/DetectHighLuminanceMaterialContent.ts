@@ -70,7 +70,8 @@ export class DetectHighLuminanceMaterialContent extends AbstractMaterialContent 
         stage: ShaderType.PixelShader,
         initialValue: Scalar.fromCopyNumber(2),
         min: 0,
-        max: Number.MAX_VALUE,
+        max: 10,
+        valueStep: 0.01,
       },
       // {
       //   semantic: DetectHighLuminanceMaterialContent.LuminanceReduce,

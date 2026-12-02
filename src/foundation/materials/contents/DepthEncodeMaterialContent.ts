@@ -69,7 +69,8 @@ export class DepthEncodeMaterialContent extends AbstractMaterialContent {
         isInternalSetting: true,
         initialValue: Scalar.fromCopyNumber(0.1),
         min: 0.0001,
-        max: Number.MAX_SAFE_INTEGER,
+        max: 10000,
+        valueStep: 0.001,
       },
       {
         semantic: 'zFarInner',
@@ -79,7 +80,8 @@ export class DepthEncodeMaterialContent extends AbstractMaterialContent {
         isInternalSetting: true,
         initialValue: Scalar.fromCopyNumber(10000.0),
         min: 0.0001,
-        max: Number.MAX_SAFE_INTEGER,
+        max: 10000,
+        valueStep: 0.001,
       },
       {
         semantic: 'isPointLight',
@@ -89,6 +91,7 @@ export class DepthEncodeMaterialContent extends AbstractMaterialContent {
         initialValue: Scalar.fromCopyNumber(1),
         min: 0,
         max: 1,
+        valueStep: 1,
       },
       {
         semantic: 'depthPow',
@@ -98,6 +101,7 @@ export class DepthEncodeMaterialContent extends AbstractMaterialContent {
         initialValue: Scalar.fromCopyNumber(depthPow),
         min: 1,
         max: 2,
+        valueStep: 0.01,
       },
       {
         semantic: 'pointSize',
@@ -108,6 +112,7 @@ export class DepthEncodeMaterialContent extends AbstractMaterialContent {
         initialValue: Scalar.fromCopyNumber(30.0),
         min: 0,
         max: 100,
+        valueStep: 0.1,
       },
       {
         semantic: 'pointDistanceAttenuation',
@@ -118,6 +123,7 @@ export class DepthEncodeMaterialContent extends AbstractMaterialContent {
         initialValue: Vector3.fromCopyArray([0.0, 0.1, 0.01]),
         min: 0,
         max: 1,
+        valueStep: 0.001,
       },
     ];
 

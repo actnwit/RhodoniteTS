@@ -8,16 +8,16 @@
 /* shaderity: @{opticalDefinition} */
 /* shaderity: @{shadowDefinition} */
 
-// #param shadingModel: u32; // initialValue=0
-// #param alphaCutoff: f32; // initialValue=0.01
-// #param shininess: f32; // initialValue=5
-// #param diffuseColorFactor: vec4<f32>; // initialValue=(1,1,1,1)
+// #param shadingModel: u32; // initialValue=0, min=0, max=3, valueStep=1
+// #param alphaCutoff: f32; // initialValue=0.01, min=0, max=1, valueStep=0.001
+// #param shininess: f32; // initialValue=5, min=0, max=100, valueStep=0.1
+// #param diffuseColorFactor: vec4<f32>; // initialValue=(1,1,1,1), min=0, max=1, valueStep=0.001
 @group(1) @binding(1) var diffuseColorTexture: texture_2d<f32>; // initialValue=white
 @group(2) @binding(1) var diffuseColorSampler: sampler;
 @group(1) @binding(2) var normalTexture: texture_2d<f32>; // initialValue=blue
 @group(2) @binding(2) var normalSampler: sampler;
-// #param diffuseColorTextureTransform: vec4<f32>; // initialValue=(1,1,0,0)
-// #param diffuseColorTextureRotation: f32; // initialValue=0
+// #param diffuseColorTextureTransform: vec4<f32>; // initialValue=(1,1,0,0), min=-10, max=10, valueStep=0.001
+// #param diffuseColorTextureRotation: f32; // initialValue=0, min=-6.2832, max=6.2832, valueStep=0.001
 
 #pragma shaderity: require(../nodes/ClassicShader.wgsl)
 

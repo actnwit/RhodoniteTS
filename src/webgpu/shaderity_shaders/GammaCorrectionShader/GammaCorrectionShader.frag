@@ -7,7 +7,7 @@
 @group(1) @binding(1) var baseColorTexture: texture_2d<f32>; // initialValue=white
 @group(2) @binding(1) var baseColorSampler: sampler;
 
-// #param enableLinearToSrgb: bool; // initialValue=true
+// #param enableLinearToSrgb: bool; // initialValue=true, min=0, max=1, valueStep=1
 
 
 
