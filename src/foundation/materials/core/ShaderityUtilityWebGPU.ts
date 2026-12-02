@@ -294,7 +294,7 @@ export class ShaderityUtilityWebGPU {
       shaderSemanticsInfo.initialValue = this.__getDefaultInitialValue(engine, shaderSemanticsInfo);
     }
 
-    const needUniformInDataTextureMode = info.match(/needUniformInDataTextureMode[\t ]*=[\t ]*(.+)[,\t ]*/);
+    const needUniformInDataTextureMode = info.match(/needUniformInDataTextureMode[\t ]*=[\t ]*(\w+)/);
     if (needUniformInDataTextureMode) {
       let needUniformInDataTextureModeFlg = false;
       if (needUniformInDataTextureMode?.[1] === 'true') {
