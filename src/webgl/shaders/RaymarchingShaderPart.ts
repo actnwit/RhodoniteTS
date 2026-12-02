@@ -125,6 +125,8 @@ void ${functionName}() {
           let NdotL = max(dot(normal, light.direction), 0.0);
           color += light.attenuatedIntensity * NdotL * RECIPROCAL_PI;
         }
+        // Ambient lights (a white Lambertian surface, like the lights above)
+        color += get_ambientLightIntensity(0, 0);
       #endif // RN_USE_PBR
 `;
       const hitShading =
@@ -261,6 +263,8 @@ ${hitShading}
         float NdotL = max(dot(normal, light.direction), 0.0);
         color += light.attenuatedIntensity * NdotL * RECIPROCAL_PI;
       }
+      // Ambient lights (a white Lambertian surface, like the lights above)
+      color += get_ambientLightIntensity(0u, 0u);
       #endif // RN_USE_PBR
 `;
     const hitShading =

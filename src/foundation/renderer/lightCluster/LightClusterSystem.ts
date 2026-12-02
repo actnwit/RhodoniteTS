@@ -60,6 +60,8 @@ const MaxPackableShadowSlot = 254;
  *
  * - Every enabled light is written to the all-light list of the `clusteredLightData` global property
  *   (lights that can not be culled first, then the local lights, each sorted by the component SID).
+ *   Ambient lights are the exception: their (color * intensity) is summed into the `ambientLightIntensity`
+ *   global property, which the shaders add once per fragment.
  * - For each camera used by the render passes of the frame (up to `Config.clusteredForwardMaxViewNumber`),
  *   a view region with the cluster grid is built when there are local lights, and the camera's
  *   `lightClusterViewInfo` points to it. Other cameras use the all-light list.
@@ -87,6 +89,10 @@ export class LightClusterSystem {
 
   private __globalData?: Float32Array;
   private __globalDataVec4Base = -1;
+  /** The `ambientLightIntensity` global property: the sum of (color * intensity) of the enabled ambient lights. */
+  private __ambientData?: Float32Array;
+  /** The ambient sum of the current frame, collected by __collectLights(). */
+  private __ambientSum = new Float64Array(3);
   private __capacity = 0;
   private __layout?: LightClusterViewLayout;
   private __scratch?: LightClusterBuildScratch;
@@ -243,6 +249,8 @@ export class LightClusterSystem {
     //    input changed since the previous frame (the rest of the update is skipped when nothing changed).
     let isChanged = this.__collectLights();
     const isLightsChanged = isChanged;
+    // The ambient lights are not in the lists, so a change of them does not rebuild the clusters.
+    const isAmbientChanged = this.__writeAmbientData();
 
     const config = this.__engine.config;
     const isGpuBuild = this.isGpuBuild;
@@ -271,7 +279,7 @@ export class LightClusterSystem {
     // 4. Give the cameras view slots, rebuild the views whose inputs changed and point the cameras at them.
     isChanged = this.__assignViews(cameraSids, maxViewNumber, isLightsChanged, isGpuBuild) || isChanged;
 
-    if (isChanged) {
+    if (isChanged || isAmbientChanged) {
       this.__dataVersion++;
     }
   }
@@ -285,7 +293,12 @@ export class LightClusterSystem {
     if (value == null) {
       return false;
     }
+    const ambientValue = engine.globalDataRepository.getValue('ambientLightIntensity', 0);
+    if (ambientValue == null) {
+      return false;
+    }
     this.__globalData = value._v as Float32Array;
+    this.__ambientData = ambientValue._v as Float32Array;
     this.__globalDataVec4Base = engine.globalDataRepository.getLocationOffsetOfProperty('clusteredLightData');
     const config = engine.config;
     // The capacity is limited by both the configured list length and the size of the global property, so the
@@ -344,6 +357,10 @@ export class LightClusterSystem {
     let localCount = 0;
     let emittingLocalCount = 0;
     let isCapacityExceeded = false;
+    const ambientSum = this.__ambientSum;
+    ambientSum[0] = 0;
+    ambientSum[1] = 0;
+    ambientSum[2] = 0;
 
     if (lightComponents != null) {
       for (let sid = 0; sid < lightComponents.length; sid++) {
@@ -357,6 +374,15 @@ export class LightClusterSystem {
         const typeValue = property[0];
         if (typeValue < -0.5) {
           continue; // disabled
+        }
+        if (typeValue > 2.5) {
+          // An ambient light (LightType.Ambient, index 3) lights every fragment uniformly, so it is not in the
+          // lists: the shaders add the sum of the ambient lights once, outside the light loop.
+          const intensity = light._lightIntensityForGpu._v;
+          ambientSum[0] += intensity[0];
+          ambientSum[1] += intensity[1];
+          ambientSum[2] += intensity[2];
+          continue;
         }
         // The entry packing limits the SID to 16 bits, and the list has a fixed capacity; the lights beyond it are
         // ignored (a warning is logged once below) instead of overflowing the buffers.
@@ -434,6 +460,27 @@ export class LightClusterSystem {
       this.__prevGlobalCount = globalCount;
     }
     return isChanged;
+  }
+
+  /**
+   * Writes the sum of the ambient lights (collected by __collectLights) into the `ambientLightIntensity` global
+   * property.
+   * @returns true if the value changed
+   */
+  private __writeAmbientData() {
+    const data = this.__ambientData!;
+    const sum = this.__ambientSum;
+    // Compare with the stored Float32 values, so a sum that rounds to the same value is not a change.
+    const r = Math.fround(sum[0]);
+    const g = Math.fround(sum[1]);
+    const b = Math.fround(sum[2]);
+    if (data[0] === r && data[1] === g && data[2] === b) {
+      return false;
+    }
+    data[0] = r;
+    data[1] = g;
+    data[2] = b;
+    return true;
   }
 
   /**

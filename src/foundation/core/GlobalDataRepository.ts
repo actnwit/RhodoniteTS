@@ -10,6 +10,7 @@ import { ShaderType } from '../definitions/ShaderType';
 import { MathClassUtil } from '../math/MathClassUtil';
 import { Scalar } from '../math/Scalar';
 import { Vector2 } from '../math/Vector2';
+import { Vector3 } from '../math/Vector3';
 import { VectorN } from '../math/VectorN';
 import type { Accessor } from '../memory/Accessor';
 import type { BufferView } from '../memory/BufferView';
@@ -110,6 +111,22 @@ export class GlobalDataRepository {
     };
     this.__registerProperty(clusteredLightDataInfo, 1);
     this.takeOne('clusteredLightData');
+
+    // The sum of (color * intensity) of the enabled ambient lights. Ambient lights are not in the light lists: the
+    // shaders add this uniform diffuse term once, outside the light loop. LightClusterSystem writes it every frame
+    // the lights change; it stays zero until the first light exists.
+    const ambientLightIntensityInfo = {
+      semantic: 'ambientLightIntensity',
+      compositionType: CompositionType.Vec3,
+      componentType: ComponentType.Float,
+      stage: ShaderType.VertexAndPixelShader,
+      min: 0,
+      max: Number.MAX_VALUE,
+      isInternalSetting: true,
+      initialValue: Vector3.fromCopy3(0, 0, 0),
+    };
+    this.__registerProperty(ambientLightIntensityInfo, 1);
+    this.takeOne('ambientLightIntensity');
 
     // BackBufferTextureSize
     const backBufferTextureSize = {

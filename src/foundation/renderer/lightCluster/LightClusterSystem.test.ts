@@ -3,10 +3,11 @@ import { computeLightClusterIndex, readLightClusterEntries } from './LightCluste
 import { getLightClusterViewLayout, LightClusterLayout, unpackLightEntry } from './LightClusterLayout';
 
 type TestLightDesc = {
-  type: 'directional' | 'point' | 'spot';
+  type: 'directional' | 'point' | 'spot' | 'ambient';
   position?: [number, number, number];
   range?: number;
   intensity?: number;
+  color?: [number, number, number];
   enable?: boolean;
 };
 
@@ -28,8 +29,11 @@ async function createScene(config: Rn.Config, lightDescs: TestLightDesc[]) {
         ? Rn.LightType.Directional
         : desc.type === 'spot'
           ? Rn.LightType.Spot
-          : Rn.LightType.Point;
+          : desc.type === 'ambient'
+            ? Rn.LightType.Ambient
+            : Rn.LightType.Point;
     if (desc.range != null) light.range = desc.range;
+    if (desc.color != null) light.color = Rn.Vector3.fromCopyArray3(desc.color);
     if (desc.intensity != null) light.intensity = desc.intensity;
     if (desc.enable != null) light.enable = desc.enable;
     if (desc.position != null) entity.localPosition = Rn.Vector3.fromCopyArray(desc.position);
@@ -65,6 +69,10 @@ function readGlobalData(engine: Rn.Engine) {
   const allCount = data[0];
   const entries = Array.from(data.subarray(4, 4 + allCount));
   return { allCount, globalCount: data[1], localCount: data[2], entries };
+}
+
+function readAmbient(engine: Rn.Engine) {
+  return Array.from(engine.globalDataRepository.getValue('ambientLightIntensity', 0)._v as Float32Array);
 }
 
 function readView(engine: Rn.Engine, camera: Rn.CameraComponent) {
@@ -359,4 +367,63 @@ test('keeps the nearest lights in a cluster that receives more lights than the c
     maxCount = Math.max(maxCount, view[tableOffset + i * 4 + 1]);
   }
   expect(maxCount).toBe(16);
+});
+
+test('sums the ambient lights into ambientLightIntensity and keeps them out of the light lists', async () => {
+  const { engine, lights, camera, expression } = await createScene(new Rn.Config(), [
+    { type: 'ambient', color: [1, 0.5, 0.25], intensity: 2 }, // SID 0
+    { type: 'directional' }, // SID 1
+    { type: 'ambient', color: [0.5, 0.5, 0.5], intensity: 1 }, // SID 2
+    { type: 'ambient', color: [1, 1, 1], intensity: 10, enable: false }, // SID 3: disabled
+    // An ambient light with a range is still not a local light (it must not enable clustering).
+    { type: 'ambient', color: [0, 0, 1], intensity: 1, position: [0, 0, 0], range: 1 }, // SID 4
+  ]);
+  expect(lights.map(l => l.componentSID)).toEqual([0, 1, 2, 3, 4]);
+
+  engine.lightClusterSystem.update([expression]);
+
+  const global = readGlobalData(engine);
+  expect([global.allCount, global.globalCount, global.localCount]).toEqual([1, 1, 0]);
+  expect(global.entries.map(e => unpackLightEntry(e)[0])).toEqual([1]);
+  expect(readAmbient(engine)).toEqual([2.5, 1.5, 2]);
+  expect(readView(engine, camera)).toBeUndefined();
+});
+
+test('updates ambientLightIntensity when an ambient light changes or is removed', async () => {
+  const { engine, lights, expression, runLogic } = await createScene(new Rn.Config(), [
+    { type: 'ambient', color: [1, 1, 1], intensity: 0.5 },
+    { type: 'directional' },
+  ]);
+  const system = engine.lightClusterSystem;
+  system.update([expression]);
+  expect(readAmbient(engine)).toEqual([0.5, 0.5, 0.5]);
+
+  // Nothing changed: the data version stays.
+  let version = system.dataVersion;
+  runLogic();
+  system.update([expression]);
+  expect(system.dataVersion).toBe(version);
+
+  // The ambient intensity changed: the light lists are the same, but the data must be uploaded again.
+  lights[0].intensity = 1.5;
+  runLogic();
+  system.update([expression]);
+  expect(readAmbient(engine)).toEqual([1.5, 1.5, 1.5]);
+  expect(system.dataVersion).toBeGreaterThan(version);
+
+  // Disabling the ambient light removes its contribution.
+  version = system.dataVersion;
+  lights[0].enable = false;
+  runLogic();
+  system.update([expression]);
+  expect(readAmbient(engine)).toEqual([0, 0, 0]);
+  expect(system.dataVersion).toBeGreaterThan(version);
+
+  // Changing the type to a punctual light moves it into the light list.
+  lights[0].enable = true;
+  lights[0].type = Rn.LightType.Directional;
+  runLogic();
+  system.update([expression]);
+  expect(readAmbient(engine)).toEqual([0, 0, 0]);
+  expect(readGlobalData(engine).allCount).toBe(2);
 });

@@ -185,6 +185,18 @@ void pbrShader(
     diffuseTransmissionProps,
     dispersion);
 
+  // Ambient lights: a uniform diffuse term, occluded like the IBL below.
+  #ifdef RN_IS_LIGHTING
+    ibl += ambientLightContribution(NdotV, baseColor.rgb, perceptualRoughness, metallic,
+      specularProps.specularWeight, dielectricF0,
+      clearcoatProps,
+      transmission,
+      volumeProps,
+      sheenProps,
+      iridescenceProps,
+      diffuseTransmissionProps);
+  #endif
+
   #ifdef RN_USE_OCCLUSION_TEXTURE
     float occlusion = occlusionProps.occlusionTexture.r;
     float occlusionStrength = occlusionProps.occlusionStrength;

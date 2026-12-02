@@ -209,6 +209,9 @@ fn main (
   let uniformedGi = (rawGiUp + rawGiDown) / 2.0;
   let passthroughGi = rawGiNormal;
   var indirectLighting = mix(uniformedGi, passthroughGi, indirectLightIntensity);
+  // Ambient lights: get_ambientLightIntensity is in the scale of the punctual light intensity (the shading below
+  // divides by PI), so an ambient light of intensity 1 shades a white surface 1.
+  indirectLighting += get_ambientLightIntensity(0, 0) * M_PI;
   indirectLighting = mix(indirectLighting, vec3f(max(EPS_COL, max(indirectLighting.x, max(indirectLighting.y, indirectLighting.z)))), lightColorAttenuation); // color atten
   rt0 += vec4f(indirectLighting * litColor * RECIPROCAL_PI, 0.0);
   // rt0 = vec4f(min(rt0.xyz, litColor), rt0.w); // comment out if you want to PBR absolutely.
