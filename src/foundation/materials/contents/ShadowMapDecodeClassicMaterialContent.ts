@@ -140,7 +140,7 @@ export class ShadowMapDecodeClassicMaterialContent extends AbstractMaterialConte
         compositionType: CompositionType.Mat4,
         componentType: ComponentType.Float,
         stage: ShaderType.VertexShader,
-        isInternalSetting: true,
+        isHiddenInEditor: true,
         initialValue: MutableMatrix44.zero(),
         min: -Number.MAX_VALUE,
         max: Number.MAX_VALUE,

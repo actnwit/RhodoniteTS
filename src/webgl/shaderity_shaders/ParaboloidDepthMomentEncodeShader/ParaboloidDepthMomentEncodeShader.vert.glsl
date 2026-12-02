@@ -5,9 +5,9 @@
 /* shaderity: @{definitions} */
 
 /* shaderity: @{vertexInOut} */
-uniform bool u_frontHemisphere; // initialValue=true, min=0, max=1, valueStep=1, isInternalSetting=true
-uniform int u_lightIndex; // initialValue=0, min=0, max=1023, valueStep=1, isInternalSetting=true
-uniform float u_farPlane; // initialValue=1000.0, min=0, max=10000, valueStep=1, isInternalSetting=true
+uniform bool u_frontHemisphere; // initialValue=true, min=0, max=1, valueStep=1, isHiddenInEditor=true
+uniform int u_lightIndex; // initialValue=0, min=0, max=1023, valueStep=1, isHiddenInEditor=true
+uniform float u_farPlane; // initialValue=1000.0, min=0, max=10000, valueStep=1, isHiddenInEditor=true
 
 #pragma shaderity: require(../common/morphVariables.glsl)
 

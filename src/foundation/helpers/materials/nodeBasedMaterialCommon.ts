@@ -90,7 +90,7 @@ export function reuseOrRecreateCustomMaterial(
         compositionType: CompositionType.ScalarArray,
         arrayLength: engine.config.maxLightNumber,
         stage: ShaderType.VertexAndPixelShader,
-        isInternalSetting: true,
+        isHiddenInEditor: true,
         initialValue: new VectorN(new Int32Array(engine.config.maxLightNumber)),
         min: 0,
         max: Number.MAX_VALUE,
@@ -103,7 +103,7 @@ export function reuseOrRecreateCustomMaterial(
         compositionType: CompositionType.Mat4Array,
         arrayLength: engine.config.maxLightNumber,
         stage: ShaderType.VertexAndPixelShader,
-        isInternalSetting: true,
+        isHiddenInEditor: true,
         initialValue: new VectorN(new Float32Array(engine.config.maxLightNumber * 16)),
         min: 0,
         max: Number.MAX_VALUE,
@@ -115,7 +115,7 @@ export function reuseOrRecreateCustomMaterial(
         compositionType: CompositionType.ScalarArray,
         arrayLength: engine.config.maxLightNumber,
         stage: ShaderType.VertexAndPixelShader,
-        isInternalSetting: true,
+        isHiddenInEditor: true,
         initialValue: new VectorN(new Float32Array(engine.config.maxLightNumber).fill(1000.0)),
         min: 0,
         max: 10000,
@@ -126,7 +126,7 @@ export function reuseOrRecreateCustomMaterial(
         componentType: ComponentType.Float,
         compositionType: CompositionType.Scalar,
         stage: ShaderType.VertexAndPixelShader,
-        isInternalSetting: true,
+        isHiddenInEditor: true,
         initialValue: Scalar.fromCopyNumber(0.93),
         min: 0,
         max: 1,
@@ -387,7 +387,7 @@ export function addPbrIblSemanticInfo(engine: Engine, additionalShaderSemanticIn
     min: 0,
     max: 10,
     valueStep: 0.001,
-    isInternalSetting: true,
+    isHiddenInEditor: true,
   });
 
   additionalShaderSemanticInfo.push({
@@ -399,7 +399,7 @@ export function addPbrIblSemanticInfo(engine: Engine, additionalShaderSemanticIn
     min: 0,
     max: 10,
     valueStep: 0.1,
-    isInternalSetting: true,
+    isHiddenInEditor: true,
   });
 
   additionalShaderSemanticInfo.push({
@@ -411,7 +411,7 @@ export function addPbrIblSemanticInfo(engine: Engine, additionalShaderSemanticIn
     min: 0,
     max: 5,
     valueStep: 1,
-    isInternalSetting: true,
+    isHiddenInEditor: true,
   });
   addBackBufferTextureSemanticInfo(engine, additionalShaderSemanticInfo, shaderStage);
 }

@@ -14,6 +14,7 @@ export type ShaderSemanticsInfo = {
   max: number;
   initialValue?: any; // initial value
   isInternalSetting?: boolean;
+  isHiddenInEditor?: boolean; // hide this parameter from the material inspector UI
   arrayLength?: Count; // the array length of the array type shader variable
   soloDatum?: boolean; // is the shader variable's value unique (one resource) in the material
   needUniformInDataTextureMode?: boolean;

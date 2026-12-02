@@ -401,7 +401,7 @@ export class MToon0xMaterialContent extends AbstractMaterialContent {
         componentType: ComponentType.Float,
         compositionType: CompositionType.Vec3,
         stage: ShaderType.PixelShader,
-        isInternalSetting: true,
+        isHiddenInEditor: true,
         soloDatum: true,
         initialValue: Vector3.fromCopyArray([0, 1, 0]),
         min: -1,

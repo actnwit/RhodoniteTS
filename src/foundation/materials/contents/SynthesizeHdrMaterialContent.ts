@@ -102,7 +102,7 @@ export class SynthesizeHdrMaterialContent extends AbstractMaterialContent {
         compositionType: CompositionType.ScalarArray,
         arrayLength: 6,
         stage: ShaderType.PixelShader,
-        isInternalSetting: true,
+        isHiddenInEditor: true,
         initialValue: new VectorN(new Float32Array(6)),
         min: 0,
         max: 1,

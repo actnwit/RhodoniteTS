@@ -95,7 +95,7 @@ export class FurnaceTestMaterialContent extends AbstractMaterialContent {
         componentType: ComponentType.Float,
         compositionType: CompositionType.Vec2,
         stage: ShaderType.PixelShader,
-        isInternalSetting: true,
+        isHiddenInEditor: true,
         initialValue: Vector2.fromCopyArray2([0, 0]),
         min: 0,
         max: Number.MAX_SAFE_INTEGER,

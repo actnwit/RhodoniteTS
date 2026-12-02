@@ -7,7 +7,7 @@
 @group(1) @binding(1) var baseColorTexture: texture_2d<f32>; // initialValue=white
 @group(2) @binding(1) var baseColorSampler: sampler;
 
-// #param cubeMapFaceId: i32; // initialValue=0, min=0, max=5, valueStep=1, isInternalSetting=true
+// #param cubeMapFaceId: i32; // initialValue=0, min=0, max=5, valueStep=1, isHiddenInEditor=true
 
 fn dirToPanoramaUV(dir: vec3f) -> vec2f
 {

@@ -325,6 +325,9 @@ export class ShaderityUtilityWebGL {
     }
     shaderSemanticsInfo.isInternalSetting = isInternalSettingFlg;
 
+    const isHiddenInEditor = info.match(/isHiddenInEditor[\t ]*=[\t ]*(\w+)/);
+    shaderSemanticsInfo.isHiddenInEditor = isHiddenInEditor?.[1] === 'true';
+
     // Capture either a parenthesized tuple (which may contain commas) or a single
     // token up to the next comma, so metadata that follows initialValue
     // (min, max, valueStep, ...) cannot leak into the value text.
