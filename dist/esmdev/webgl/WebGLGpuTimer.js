@@ -2,18 +2,18 @@
 var MAX_PENDING_QUERIES = 4;
 var WebGLGpuTimer = class {
   constructor(gl) {
-    this.dE = [];
-    this.eE = [];
-    this.wD = gl;
-    this.cE = gl.getExtension("EXT_disjoint_timer_query_webgl2");
+    this.kE = [];
+    this.lE = [];
+    this.DD = gl;
+    this.jE = gl.getExtension("EXT_disjoint_timer_query_webgl2");
   }
   /** Whether the context supports GPU timer queries. */
   get isSupported() {
-    return this.cE != null;
+    return this.jE != null;
   }
   /** The GPU time of the latest measured frame in milliseconds, or undefined if none is available yet. */
   get lastGpuTimeMilliseconds() {
-    return this.fE;
+    return this.mE;
   }
   /**
    * Starts measuring the GL commands issued until end().
@@ -21,41 +21,41 @@ var WebGLGpuTimer = class {
    */
   begin() {
     var _a;
-    const ext = this.cE;
-    if (ext == null || this.bE != null || this.dE.length >= MAX_PENDING_QUERIES) {
+    const ext = this.jE;
+    if (ext == null || this.iE != null || this.kE.length >= MAX_PENDING_QUERIES) {
       return;
     }
-    const gl = this.wD;
-    const query = (_a = this.eE.pop()) != null ? _a : gl.createQuery();
+    const gl = this.DD;
+    const query = (_a = this.lE.pop()) != null ? _a : gl.createQuery();
     if (query == null) {
       return;
     }
     gl.beginQuery(ext.TIME_ELAPSED_EXT, query);
-    this.bE = query;
+    this.iE = query;
   }
   /**
    * Ends the measurement started by begin() and collects the results that have become available.
    */
   end() {
-    const ext = this.cE;
+    const ext = this.jE;
     if (ext == null) {
       return;
     }
-    const gl = this.wD;
-    if (this.bE != null) {
+    const gl = this.DD;
+    if (this.iE != null) {
       gl.endQuery(ext.TIME_ELAPSED_EXT);
-      this.dE.push(this.bE);
-      this.bE = void 0;
+      this.kE.push(this.iE);
+      this.iE = void 0;
     }
-    this.gE();
+    this.nE();
   }
-  gE() {
-    const gl = this.wD;
-    const pending = this.dE;
+  nE() {
+    const gl = this.DD;
+    const pending = this.kE;
     if (pending.length === 0 || !gl.getQueryParameter(pending[0], gl.QUERY_RESULT_AVAILABLE)) {
       return;
     }
-    const disjoint = gl.getParameter(this.cE.GPU_DISJOINT_EXT);
+    const disjoint = gl.getParameter(this.jE.GPU_DISJOINT_EXT);
     let collected = 0;
     while (collected < pending.length) {
       const query = pending[collected];
@@ -64,9 +64,9 @@ var WebGLGpuTimer = class {
       }
       if (!disjoint) {
         const nanoseconds = gl.getQueryParameter(query, gl.QUERY_RESULT);
-        this.fE = nanoseconds / 1e6;
+        this.mE = nanoseconds / 1e6;
       }
-      this.eE.push(query);
+      this.lE.push(query);
       collected++;
     }
     if (collected > 0) {
@@ -75,20 +75,20 @@ var WebGLGpuTimer = class {
   }
   /** Deletes the queries. The timer must not be used afterwards. */
   destroy() {
-    const gl = this.wD;
-    if (this.bE != null && this.cE != null) {
-      gl.endQuery(this.cE.TIME_ELAPSED_EXT);
-      gl.deleteQuery(this.bE);
-      this.bE = void 0;
+    const gl = this.DD;
+    if (this.iE != null && this.jE != null) {
+      gl.endQuery(this.jE.TIME_ELAPSED_EXT);
+      gl.deleteQuery(this.iE);
+      this.iE = void 0;
     }
-    for (const query of this.dE) {
+    for (const query of this.kE) {
       gl.deleteQuery(query);
     }
-    for (const query of this.eE) {
+    for (const query of this.lE) {
       gl.deleteQuery(query);
     }
-    this.dE.length = 0;
-    this.eE.length = 0;
+    this.kE.length = 0;
+    this.lE.length = 0;
   }
 };
 export {

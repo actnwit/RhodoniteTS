@@ -229,6 +229,9 @@ void main() {
   vec3 uniformedGi = (rawGiUp + rawGiDown) / 2.0;
   vec3 passthroughGi = rawGiNormal;
   vec3 gi = mix(uniformedGi, passthroughGi, giEqualizationFactor);
+  // Ambient lights: get_ambientLightIntensity is in the scale of the punctual light intensity (the shading below
+  // divides by PI), so an ambient light of intensity 1 shades a white surface 1.
+  gi += get_ambientLightIntensity(0u, 0u) * M_PI;
   rt0.xyz += gi * baseColorTerm * RECIPROCAL_PI;
 
   // rim lighting
@@ -274,4 +277,4 @@ void main() {
 
 
 }
-`,o="fragment",t=!0,a={code:n,shaderStage:o,isFragmentShader:t};export{n as code,a as default,t as isFragmentShader,o as shaderStage};
+`,t="fragment",o=!0,a={code:n,shaderStage:t,isFragmentShader:o};export{n as code,a as default,o as isFragmentShader,t as shaderStage};

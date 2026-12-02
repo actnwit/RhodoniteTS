@@ -6,24 +6,24 @@ import { Is } from "../../misc/Is.js";
 var _SphereCollider = class _SphereCollider {
   constructor(engine, position, radius, baseSceneGraph) {
     /** The local position of the sphere collider relative to its base scene graph node */
-    this.mu = Vector3.zero();
+    this.qu = Vector3.zero();
     /** The radius of the sphere collider */
-    this.xu = 0;
-    this.jx = MutableVector3.zero();
+    this.Bu = 0;
+    this.nx = MutableVector3.zero();
     this.c = engine;
-    this.mu = position;
-    this.xu = radius;
-    this.gx = baseSceneGraph;
+    this.qu = position;
+    this.Bu = radius;
+    this.kx = baseSceneGraph;
   }
   /**
    * Updates the cached world position of the collider.
    * Should be called once per frame before collision checks.
    */
   updateWorldState() {
-    const baseMatrix = this.gx.matrixInner;
-    baseMatrix.multiplyVector3To(this.mu, this.jx);
-    if (Is.exist(this.dx) && this.dx.isVisible) {
-      this.dx._update();
+    const baseMatrix = this.kx.matrixInner;
+    baseMatrix.multiplyVector3To(this.qu, this.nx);
+    if (Is.exist(this.hx) && this.hx.isVisible) {
+      this.hx._update();
     }
   }
   /**
@@ -36,9 +36,9 @@ var _SphereCollider = class _SphereCollider {
    *   - distance: The penetration distance (negative if penetrating, positive if separated)
    */
   collision(bonePosition, boneRadius) {
-    const delta = Vector3.subtractTo(bonePosition, this.jx, _SphereCollider.Ng);
+    const delta = Vector3.subtractTo(bonePosition, this.nx, _SphereCollider.Ng);
     const length = delta.length();
-    const radius = this.xu + boneRadius;
+    const radius = this.Bu + boneRadius;
     const distance = length - radius;
     return { distance, delta, length };
   }
@@ -47,42 +47,42 @@ var _SphereCollider = class _SphereCollider {
    * @returns The local position vector
    */
   get position() {
-    return this.mu;
+    return this.qu;
   }
   /**
    * Gets the world position of the collider.
    * @returns The world position vector
    */
   get worldPosition() {
-    return this.jx;
+    return this.nx;
   }
   /**
    * Gets the radius of the collider.
    * @returns The radius value
    */
   get radius() {
-    return this.xu;
+    return this.Bu;
   }
   /**
    * Gets the base scene graph component.
    * @returns The base scene graph component
    */
   get baseSceneGraph() {
-    return this.gx;
+    return this.kx;
   }
   /**
    * Gets the gizmo used to visualize this collider.
    * @returns The gizmo instance, or undefined if not set
    */
   get gizmo() {
-    return this.dx;
+    return this.hx;
   }
   /**
    * Sets the gizmo used to visualize this collider.
    * @param gizmo - The gizmo instance to set
    */
   set gizmo(gizmo) {
-    this.dx = gizmo;
+    this.hx = gizmo;
   }
   /**
    * Sets the visibility of the collider's gizmo.
@@ -90,11 +90,11 @@ var _SphereCollider = class _SphereCollider {
    * @param visible - Whether the gizmo should be visible
    */
   setGizmoVisible(visible) {
-    if (this.dx == null) {
-      this.dx = new (_getGizmoClass("sphereCollider"))(this.c, this);
-      this.dx._setup();
+    if (this.hx == null) {
+      this.hx = new (_getGizmoClass("sphereCollider"))(this.c, this);
+      this.hx._setup();
     }
-    this.dx.isVisible = visible;
+    this.hx.isVisible = visible;
   }
   /**
    * Gets whether the gizmo is currently visible.
@@ -102,15 +102,15 @@ var _SphereCollider = class _SphereCollider {
    */
   get isGizmoVisible() {
     var _a, _b;
-    return (_b = (_a = this.dx) == null ? void 0 : _a.isVisible) != null ? _b : false;
+    return (_b = (_a = this.hx) == null ? void 0 : _a.isVisible) != null ? _b : false;
   }
   /**
    * Destroys the gizmo if it exists.
    */
   destroyGizmo() {
-    if (this.dx != null) {
-      this.dx._destroy();
-      this.dx = void 0;
+    if (this.hx != null) {
+      this.hx._destroy();
+      this.hx = void 0;
     }
   }
 };

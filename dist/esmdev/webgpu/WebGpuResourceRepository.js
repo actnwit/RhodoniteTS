@@ -39,36 +39,36 @@ var RENDER_PASS_TARGET_KIND_CANVAS = 3;
 var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIResourceRepository {
   constructor() {
     super();
-    this.AI = /* @__PURE__ */ new Map();
-    this.BE = CGAPIResourceRepository.InvalidCGAPIResourceUid;
-    this.NJ = "";
+    this.HI = /* @__PURE__ */ new Map();
+    this.IE = CGAPIResourceRepository.InvalidCGAPIResourceUid;
+    this.UJ = "";
     /** The buffers bound by `__bindGroupStorageBuffer`, used to detect when it must be recreated. */
-    this.kJ = [];
-    this.lJ = /* @__PURE__ */ new Map();
-    this.mJ = /* @__PURE__ */ new Map();
-    this.aJ = /* @__PURE__ */ new Map();
-    this.QJ = /* @__PURE__ */ new Map();
+    this.rJ = [];
+    this.sJ = /* @__PURE__ */ new Map();
+    this.tJ = /* @__PURE__ */ new Map();
+    this.hJ = /* @__PURE__ */ new Map();
+    this.XJ = /* @__PURE__ */ new Map();
     /** Group 1 (textures), keyed by layout and bound texture views. */
-    this.nJ = /* @__PURE__ */ new Map();
+    this.uJ = /* @__PURE__ */ new Map();
     /** Group 2 (samplers), keyed by layout and bound samplers. */
-    this.oJ = /* @__PURE__ */ new Map();
+    this.vJ = /* @__PURE__ */ new Map();
     /** Group 3 (draw parameters), keyed by the parameter values. The uniform buffers are immutable. */
-    this.RJ = /* @__PURE__ */ new Map();
+    this.YJ = /* @__PURE__ */ new Map();
     /**
      * Uniform buffers holding the draw parameters. Each buffer holds many entries at the uniform offset
      * alignment: the browser's GPU process and the driver track every distinct buffer referenced by a
      * frame, so one small buffer per entry costs much more than offsets into a few large buffers.
      */
-    this.pJ = [];
-    this.qJ = 0;
+    this.wJ = [];
+    this.xJ = 0;
     /** The arguments of the last setDrawParameters() call (without the deformed vertex offset). */
-    this.SJ = [0, 0, 0, 0];
+    this.ZJ = [0, 0, 0, 0];
     /** Views created for dummy textures when a texture has no view yet, by texture and dimension. */
-    this.UJ = /* @__PURE__ */ new WeakMap();
+    this.$J = /* @__PURE__ */ new WeakMap();
     /** Identifiers of GPU objects used to build cache keys. */
-    this.VJ = /* @__PURE__ */ new WeakMap();
-    this.vK = 0;
-    this.UI = {
+    this.aK = /* @__PURE__ */ new WeakMap();
+    this.CK = 0;
+    this.$I = {
       count: 0,
       slots: [],
       dimensions: [],
@@ -76,24 +76,24 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
       views: [],
       samplers: []
     };
-    this.XJ = [];
-    this.YJ = [];
-    this.LI = /* @__PURE__ */ new Map();
-    this.bJ = /* @__PURE__ */ new Map();
+    this.cK = [];
+    this.dK = [];
+    this.SI = /* @__PURE__ */ new Map();
+    this.iJ = /* @__PURE__ */ new Map();
     /** Set when the GPU culling recreated its buffers: the render bundles binding them were dropped. */
-    this.wJ = false;
-    this.XI = -1;
-    this.zJ = RENDER_PASS_TARGET_KIND_NONE;
-    this.AJ = [];
+    this.DJ = false;
+    this.cJ = -1;
+    this.GJ = RENDER_PASS_TARGET_KIND_NONE;
+    this.HJ = [];
     /** Scratch array swapped with `__renderPassEncoderTargetViews` to avoid per-pass allocations. */
-    this.cJ = [];
+    this.jJ = [];
     /** Render bundles waiting to be executed in the open render pass. See __executeRenderBundle(). */
-    this.bK = [];
+    this.iK = [];
     /**
      * The clear of a render pass that draws nothing, not encoded yet. See clearFrameBuffer().
      * The object is reused to keep the per-frame path free of allocations.
      */
-    this.MI = {
+    this.TI = {
       active: false,
       engine: void 0,
       renderPass: void 0,
@@ -105,17 +105,17 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
       isDepthClear: false,
       clearDepth: 1
     };
-    this.CJ = -1;
-    this.dK = -1;
-    this.eK = -1;
-    this.fK = -1;
-    this.gK = -1;
-    this.hK = -1;
-    this.ZI = /* @__PURE__ */ new Map();
-    this.NI = /* @__PURE__ */ new Map();
-    this.OI = /* @__PURE__ */ new Map();
+    this.JJ = -1;
+    this.kK = -1;
+    this.lK = -1;
+    this.mK = -1;
+    this.nK = -1;
+    this.oK = -1;
+    this.eJ = /* @__PURE__ */ new Map();
+    this.UI = /* @__PURE__ */ new Map();
+    this.VI = /* @__PURE__ */ new Map();
   }
-  static II(array) {
+  static PI(array) {
     if (!(array.buffer instanceof ArrayBuffer)) {
       throw new Error("SharedArrayBuffer is not supported in this code path.");
     }
@@ -125,13 +125,13 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
    * This method should be called when resources need to be recreated or when the rendering context changes.
    */
   clearCache() {
-    this.lJ.clear();
-    this.mJ.clear();
-    this.nJ.clear();
-    this.oJ.clear();
-    this.wI = void 0;
-    this.kJ.length = 0;
-    this.EI();
+    this.sJ.clear();
+    this.tJ.clear();
+    this.uJ.clear();
+    this.vJ.clear();
+    this.DI = void 0;
+    this.rJ.length = 0;
+    this.LI();
   }
   /**
    * Adds a WebGPU device wrapper to the repository and initializes the command encoder.
@@ -140,9 +140,9 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
    * @param webGpuDeviceWrapper - The WebGPU device wrapper containing the device and context
    */
   addWebGpuDeviceWrapper(webGpuDeviceWrapper) {
-    this.zI = webGpuDeviceWrapper;
-    this.ZJ = webGpuDeviceWrapper.gpuDevice.queue;
-    this.FI = this.zI.gpuDevice.createCommandEncoder();
+    this.GI = webGpuDeviceWrapper;
+    this.eK = webGpuDeviceWrapper.gpuDevice.queue;
+    this.MI = this.GI.gpuDevice.createCommandEncoder();
   }
   /**
    * Returns the WebGPU device wrapper instance.
@@ -151,7 +151,7 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
    * @throws Error if the device wrapper has not been initialized
    */
   getWebGpuDeviceWrapper() {
-    return this.zI;
+    return this.GI;
   }
   /**
    * Returns the singleton instance of WebGpuResourceRepository.
@@ -168,7 +168,7 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
    * @returns A unique resource handle number
    */
   getResourceNumber() {
-    return ++this.BE;
+    return ++this.IE;
   }
   /**
    * Registers a WebGPU resource and assigns it a unique handle.
@@ -176,10 +176,10 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
    * @param obj - The WebGPU resource to register
    * @returns The unique handle for the registered resource
    */
-  iE(obj) {
+  pE(obj) {
     const handle = this.getResourceNumber();
     obj._resourceUid = handle;
-    this.AI.set(handle, obj);
+    this.HI.set(handle, obj);
     return handle;
   }
   /**
@@ -188,7 +188,7 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
    * @returns A tuple containing [width, height] of the canvas
    */
   getCanvasSize() {
-    const canvas = this.zI.canvas;
+    const canvas = this.GI.canvas;
     return [canvas.width, canvas.height];
   }
   /**
@@ -213,7 +213,7 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
     height,
     generateMipmap
   }) {
-    const textureHandle = await this.iK(width, height, internalFormat, generateMipmap, imageData);
+    const textureHandle = await this.pK(width, height, internalFormat, generateMipmap, imageData);
     return textureHandle;
   }
   /**
@@ -258,7 +258,7 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
    * @param height - Height of the base texture level
    */
   generateMipmaps2d(textureHandle, width, height) {
-    const gpuTexture = this.AI.get(textureHandle);
+    const gpuTexture = this.HI.get(textureHandle);
     const textureDescriptor = {
       size: [width, height, 1],
       format: gpuTexture.format,
@@ -276,7 +276,7 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
    * @param height - Height of the base texture level
    */
   generateMipmapsCube(textureHandle, width, height) {
-    const gpuTexture = this.AI.get(textureHandle);
+    const gpuTexture = this.HI.get(textureHandle);
     const textureDescriptor = {
       size: [width, height, 6],
       format: gpuTexture.format,
@@ -297,9 +297,9 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
    * @returns Promise that resolves to the pixel data as Uint8Array
    */
   async getTexturePixelData(textureHandle, width, height, _frameBufferUid, _colorAttachmentIndex) {
-    const gpuTexture = this.AI.get(textureHandle);
+    const gpuTexture = this.HI.get(textureHandle);
     const textureData = new Uint8Array(width * height * 4);
-    const gpuDevice = this.zI.gpuDevice;
+    const gpuDevice = this.GI.gpuDevice;
     const commandEncoder = gpuDevice.createCommandEncoder();
     const buffer = gpuDevice.createBuffer({
       size: width * height * 4,
@@ -338,11 +338,11 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
    * @returns Promise resolving to the pixel data as a Uint8Array in RGBA format
    */
   async getPixelDataFromTextureAsync(textureHandle, _x, _y, width, height) {
-    const gpuTexture = this.AI.get(textureHandle);
+    const gpuTexture = this.HI.get(textureHandle);
     if (!gpuTexture) {
       return new Uint8Array(0);
     }
-    const gpuDevice = this.zI.gpuDevice;
+    const gpuDevice = this.GI.gpuDevice;
     const shaderModule = gpuDevice.createShaderModule({
       code: (
         /* wgsl */
@@ -458,8 +458,8 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
    * @returns Promise resolving to the pixel data as a Uint8Array (RGBA format)
    */
   async getCubeTexturePixelData(textureHandle, width, height, faceIndex) {
-    const gpuTexture = this.AI.get(textureHandle);
-    const gpuDevice = this.zI.gpuDevice;
+    const gpuTexture = this.HI.get(textureHandle);
+    const gpuDevice = this.GI.gpuDevice;
     const textureFormat = gpuTexture.format;
     const isHdrFormat = textureFormat.includes("float") || textureFormat === "rgb10a2unorm";
     const shaderModule = gpuDevice.createShaderModule({
@@ -616,9 +616,9 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
    * @param textureDescriptor - Descriptor containing texture format and dimensions
    */
   generateMipmaps(texture, textureDescriptor) {
-    const gpuDevice = this.zI.gpuDevice;
-    if (this.eJ == null) {
-      this.eJ = gpuDevice.createShaderModule({
+    const gpuDevice = this.GI.gpuDevice;
+    if (this.lJ == null) {
+      this.lJ = gpuDevice.createShaderModule({
         code: (
           /* wgsl */
           `
@@ -650,11 +650,11 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
         )
       });
     }
-    if (this.YI != null && textureDescriptor.format !== this.cK) {
-      this.YI = void 0;
+    if (this.dJ != null && textureDescriptor.format !== this.jK) {
+      this.dJ = void 0;
     }
-    if (this.YI == null) {
-      this.EJ = gpuDevice.createBindGroupLayout({
+    if (this.dJ == null) {
+      this.LJ = gpuDevice.createBindGroupLayout({
         entries: [
           {
             binding: 0,
@@ -673,16 +673,16 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
         ]
       });
       const pipelineLayout = gpuDevice.createPipelineLayout({
-        bindGroupLayouts: [this.EJ]
+        bindGroupLayouts: [this.LJ]
       });
-      this.YI = gpuDevice.createRenderPipeline({
+      this.dJ = gpuDevice.createRenderPipeline({
         layout: pipelineLayout,
         vertex: {
-          module: this.eJ,
+          module: this.lJ,
           entryPoint: "vertexMain"
         },
         fragment: {
-          module: this.eJ,
+          module: this.lJ,
           entryPoint: "fragmentMain",
           targets: [
             {
@@ -695,16 +695,16 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
           stripIndexFormat: "uint32"
         }
       });
-      this.cK = textureDescriptor.format;
+      this.jK = textureDescriptor.format;
     }
-    if (this.DJ == null) {
-      this.DJ = gpuDevice.createSampler({ minFilter: "linear" });
+    if (this.KJ == null) {
+      this.KJ = gpuDevice.createSampler({ minFilter: "linear" });
     }
-    this.SI();
+    this.ZI();
     const isCubemap = texture.dimension === "2d" && texture.depthOrArrayLayers === 6;
     const layerCount = isCubemap ? 6 : 1;
     for (let layer = 0; layer < layerCount; ++layer) {
-      const srcTextureViewsMap = this.ZI.get(texture);
+      const srcTextureViewsMap = this.eJ.get(texture);
       if (srcTextureViewsMap == null || srcTextureViewsMap[layer] == null) {
         const srcView2 = texture.createView({
           dimension: "2d",
@@ -714,13 +714,13 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
           arrayLayerCount: 1
         });
         if (srcTextureViewsMap == null) {
-          this.ZI.set(texture, []);
+          this.eJ.set(texture, []);
         }
-        this.ZI.get(texture)[layer] = srcView2;
+        this.eJ.get(texture)[layer] = srcView2;
       }
-      let srcView = this.ZI.get(texture)[layer];
+      let srcView = this.eJ.get(texture)[layer];
       for (let i = 1; i < textureDescriptor.mipLevelCount; ++i) {
-        const dstTextureViewsMap = this.NI.get(texture);
+        const dstTextureViewsMap = this.UI.get(texture);
         if (dstTextureViewsMap == null || dstTextureViewsMap[layer] == null || dstTextureViewsMap[layer][i] == null) {
           const dstView2 = texture.createView({
             dimension: "2d",
@@ -730,15 +730,15 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
             arrayLayerCount: 1
           });
           if (dstTextureViewsMap == null) {
-            this.NI.set(texture, []);
+            this.UI.set(texture, []);
           }
-          if (this.NI.get(texture)[layer] == null) {
-            this.NI.get(texture)[layer] = [];
+          if (this.UI.get(texture)[layer] == null) {
+            this.UI.get(texture)[layer] = [];
           }
-          this.NI.get(texture)[layer][i] = dstView2;
+          this.UI.get(texture)[layer][i] = dstView2;
         }
-        const dstView = this.NI.get(texture)[layer][i];
-        const passEncoder = this.FI.beginRenderPass({
+        const dstView = this.UI.get(texture)[layer][i];
+        const passEncoder = this.MI.beginRenderPass({
           colorAttachments: [
             {
               view: dstView,
@@ -747,14 +747,14 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
             }
           ]
         });
-        const bindGroupsMap = this.OI.get(texture);
+        const bindGroupsMap = this.VI.get(texture);
         if (bindGroupsMap == null || bindGroupsMap[layer] == null || bindGroupsMap[layer][i] == null) {
           const bindGroup2 = gpuDevice.createBindGroup({
-            layout: this.EJ,
+            layout: this.LJ,
             entries: [
               {
                 binding: 0,
-                resource: this.DJ
+                resource: this.KJ
               },
               {
                 binding: 1,
@@ -763,15 +763,15 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
             ]
           });
           if (bindGroupsMap == null) {
-            this.OI.set(texture, []);
+            this.VI.set(texture, []);
           }
-          if (this.OI.get(texture)[layer] == null) {
-            this.OI.get(texture)[layer] = [];
+          if (this.VI.get(texture)[layer] == null) {
+            this.VI.get(texture)[layer] = [];
           }
-          this.OI.get(texture)[layer][i] = bindGroup2;
+          this.VI.get(texture)[layer][i] = bindGroup2;
         }
-        const bindGroup = this.OI.get(texture)[layer][i];
-        passEncoder.setPipeline(this.YI);
+        const bindGroup = this.VI.get(texture)[layer][i];
+        passEncoder.setPipeline(this.dJ);
         passEncoder.setBindGroup(0, bindGroup);
         passEncoder.draw(4);
         passEncoder.end();
@@ -800,7 +800,7 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
     wrapR,
     anisotropy
   }) {
-    const gpuDevice = this.zI.gpuDevice;
+    const gpuDevice = this.GI.gpuDevice;
     const maxAnisotropy = anisotropy ? 4 : 1;
     const desc = {
       magFilter: magFilter.webgpu,
@@ -817,7 +817,7 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
       desc.maxAnisotropy = 1;
     }
     const sampler = gpuDevice.createSampler(desc);
-    const samplerHandle = this.iE(sampler);
+    const samplerHandle = this.pE(sampler);
     return samplerHandle;
   }
   /**
@@ -828,7 +828,7 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
    * @returns Handle to the created vertex buffer
    */
   createVertexBuffer(accessor) {
-    return this.FJ(accessor.getUint8Array());
+    return this.MJ(accessor.getUint8Array());
   }
   /**
    * Creates a WebGPU vertex buffer from a typed array.
@@ -838,7 +838,7 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
    * @returns Handle to the created vertex buffer resource
    */
   createVertexBufferFromTypedArray(typedArray) {
-    return this.FJ(
+    return this.MJ(
       new Uint8Array(typedArray.buffer, typedArray.byteOffset, typedArray.byteLength)
     );
   }
@@ -850,7 +850,7 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
    * @param accessor - Accessor of the vertex attribute
    * @returns The vertex format to declare in the pipeline layout
    */
-  static jK(accessor) {
+  static qK(accessor) {
     const componentType = accessor.componentType;
     const compositionType = accessor.compositionType;
     if (accessor.normalized) {
@@ -865,7 +865,7 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
         prefix = "snorm16";
       }
       const normalizedFormat = prefix + compositionType.webgpu;
-      if (prefix !== "" && _WebGpuResourceRepository.wK.has(normalizedFormat)) {
+      if (prefix !== "" && _WebGpuResourceRepository.DK.has(normalizedFormat)) {
         return normalizedFormat;
       }
     }
@@ -880,13 +880,13 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
    * @returns Handle to the created index buffer resource
    */
   createIndexBuffer(accessor) {
-    return this.FJ(_WebGpuResourceRepository.kK(accessor));
+    return this.MJ(_WebGpuResourceRepository.rK(accessor));
   }
   /**
    * Returns the index data of an accessor in a format WebGPU accepts.
    * WebGPU does not support 8-bit indices, so they are widened to 16 bits.
    */
-  static kK(accessor) {
+  static rK(accessor) {
     if (accessor.componentType !== ComponentType.UnsignedByte) {
       return accessor.getUint8Array();
     }
@@ -897,22 +897,22 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
     }
     return new Uint8Array(uint16Array.buffer);
   }
-  xK() {
-    if (this.QI == null) {
-      this.QI = new WebGpuBufferArena(
-        this.zI.gpuDevice,
+  EK() {
+    if (this.XI == null) {
+      this.XI = new WebGpuBufferArena(
+        this.GI.gpuDevice,
         GPUBufferUsage.VERTEX | GPUBufferUsage.INDEX
       );
     }
-    return this.QI;
+    return this.XI;
   }
   /**
    * Uploads vertex or index data into the shared vertex buffer arena and returns a handle to the range.
    */
-  FJ(data) {
-    const range = this.xK().allocate(data);
+  MJ(data) {
+    const range = this.EK().allocate(data);
     const handle = this.getResourceNumber();
-    this.LI.set(handle, range);
+    this.SI.set(handle, range);
     return handle;
   }
   /**
@@ -920,16 +920,16 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
    * @internal
    */
   _getVertexBufferRange(resourceHandle) {
-    return this.LI.get(resourceHandle);
+    return this.SI.get(resourceHandle);
   }
-  GJ(resourceHandle) {
-    const range = this.LI.get(resourceHandle);
+  NJ(resourceHandle) {
+    const range = this.SI.get(resourceHandle);
     if (range == null) {
       return false;
     }
-    this.QI.release(range);
-    this.LI.delete(resourceHandle);
-    this.EI();
+    this.XI.release(range);
+    this.SI.delete(resourceHandle);
+    this.LI();
     return true;
   }
   /**
@@ -941,11 +941,11 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
    * @throws Error if the vertex buffer is not found
    */
   updateVertexBuffer(accessor, resourceHandle) {
-    const range = this.LI.get(resourceHandle);
+    const range = this.SI.get(resourceHandle);
     if (Is.not.exist(range)) {
       throw new Error("Not found VBO.");
     }
-    this.QI.write(range, accessor.getUint8Array());
+    this.XI.write(range, accessor.getUint8Array());
   }
   /**
    * Updates the data in an existing index buffer with new data from an accessor.
@@ -956,11 +956,11 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
    * @throws Error if the index buffer is not found
    */
   updateIndexBuffer(accessor, resourceHandle) {
-    const range = this.LI.get(resourceHandle);
+    const range = this.SI.get(resourceHandle);
     if (Is.not.exist(range)) {
       throw new Error("Not found IBO.");
     }
-    this.QI.write(range, _WebGpuResourceRepository.kK(accessor));
+    this.XI.write(range, _WebGpuResourceRepository.rK(accessor));
   }
   /**
    * Deletes a vertex buffer and releases its range of the vertex buffer arena.
@@ -969,7 +969,7 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
    * @throws Error if the vertex buffer is not found
    */
   deleteVertexBuffer(resourceHandle) {
-    if (!this.GJ(resourceHandle)) {
+    if (!this.NJ(resourceHandle)) {
       throw new Error("Not found VBO.");
     }
   }
@@ -1029,10 +1029,10 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
    */
   deleteVertexDataResources(vertexHandles) {
     if (Is.exist(vertexHandles.iboHandle)) {
-      this.GJ(vertexHandles.iboHandle);
+      this.NJ(vertexHandles.iboHandle);
     }
     for (const vboHandle of vertexHandles.vboHandles) {
-      this.GJ(vboHandle);
+      this.NJ(vboHandle);
     }
   }
   /**
@@ -1050,7 +1050,7 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
     const attributes = [];
     for (let i = 0; i < vboHandles.length; i++) {
       const shaderLocation = VertexAttribute.toAttributeSlotFromJoinedString(primitive.attributeSemantics[i]);
-      const gpuVertexFormat = _WebGpuResourceRepository.jK(primitive.attributeAccessors[i]);
+      const gpuVertexFormat = _WebGpuResourceRepository.qK(primitive.attributeAccessors[i]);
       attributes.push({
         shaderLocation,
         offset: primitive.attributeAccessors[i].byteOffsetInBufferView,
@@ -1084,7 +1084,7 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
    * @param info - WebGPU compilation info containing messages and errors
    * @returns True if compilation was successful, false otherwise
    */
-  yE(engine, materialTypeName, shaderText, info) {
+  FE(engine, materialTypeName, shaderText, info) {
     engine.logger.info(`MaterialTypeName: ${materialTypeName}`);
     const lineNumberedShaderText = MiscUtil.addLineNumberToCode(shaderText);
     engine.logger.info(lineNumberedShaderText);
@@ -1113,7 +1113,7 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
     vertexShaderStr,
     fragmentShaderStr
   }) {
-    const gpuDevice = this.zI.gpuDevice;
+    const gpuDevice = this.GI.gpuDevice;
     const vsModule = gpuDevice.createShaderModule({
       code: vertexShaderStr,
       label: `${material.materialTypeName} vertex shader`
@@ -1121,7 +1121,7 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
     if (config.cgApiDebugConsoleOutput) {
       vsModule.getCompilationInfo().then((info) => {
         if (info.messages.length > 0) {
-          this.yE(engine, material.materialTypeName, vertexShaderStr, info);
+          this.FE(engine, material.materialTypeName, vertexShaderStr, info);
         }
       });
     }
@@ -1132,7 +1132,7 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
     if (config.cgApiDebugConsoleOutput) {
       fsModule.getCompilationInfo().then((info) => {
         if (info.messages.length > 0) {
-          this.yE(engine, material.materialTypeName, fragmentShaderStr, info);
+          this.FE(engine, material.materialTypeName, fragmentShaderStr, info);
         }
       });
     }
@@ -1140,7 +1140,7 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
       vsModule,
       fsModule
     };
-    const modulesHandle = this.iE(modules);
+    const modulesHandle = this.pE(modules);
     return modulesHandle;
   }
   /**
@@ -1160,12 +1160,12 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
     const webXRSystem = engine._webXRSystemIfEnabled;
     const isXrTarget = renderPass.getFramebuffer() == null && (webXRSystem == null ? void 0 : webXRSystem.isWebXRMode) && renderPass.isOutputForVr;
     if (renderPass.getResolveFramebuffer() == null && !isXrTarget) {
-      const targetViews = this.cJ;
-      const targetKind = this.lK(engine, renderPass, targetViews);
-      const pendingClear = this.MI;
+      const targetViews = this.jJ;
+      const targetKind = this.sK(engine, renderPass, targetViews);
+      const pendingClear = this.TI;
       if (pendingClear.active) {
-        if (targetKind !== pendingClear.targetKind || !_WebGpuResourceRepository.HJ(targetViews, pendingClear.targetViews)) {
-          this.IJ();
+        if (targetKind !== pendingClear.targetKind || !_WebGpuResourceRepository.OJ(targetViews, pendingClear.targetViews)) {
+          this.PJ();
         }
       }
       if (!pendingClear.active) {
@@ -1174,7 +1174,7 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
         pendingClear.renderPass = renderPass;
         pendingClear.displayIdx = displayIdx;
         pendingClear.targetKind = targetKind;
-        this.cJ = pendingClear.targetViews;
+        this.jJ = pendingClear.targetViews;
         pendingClear.targetViews = targetViews;
       }
       if (renderPass.toClearColorBuffer) {
@@ -1191,7 +1191,7 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
       }
       return;
     }
-    this.SI();
+    this.ZI();
     const colorAttachments = [];
     let depthStencilAttachment;
     const webxrSystem = engine._webXRSystemIfEnabled;
@@ -1199,7 +1199,7 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
       const framebuffer = renderPass.getFramebuffer();
       if (framebuffer != null) {
         for (let colorAttachment of framebuffer.colorAttachments) {
-          const textureView = this.AI.get(
+          const textureView = this.HI.get(
             colorAttachment._textureViewAsRenderTargetResourceUid
           );
           colorAttachments.push({
@@ -1233,7 +1233,7 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
         });
       } else {
         colorAttachments.push({
-          view: this.gJ(),
+          view: this.nJ(),
           clearValue: {
             r: renderPass.clearColor.x,
             g: renderPass.clearColor.y,
@@ -1248,7 +1248,7 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
     if (renderPass.toClearDepthBuffer) {
       const framebuffer = renderPass.getFramebuffer();
       if (framebuffer != null && framebuffer.depthAttachment != null) {
-        const depthTextureView = this.AI.get(
+        const depthTextureView = this.HI.get(
           framebuffer.depthAttachment._textureViewAsRenderTargetResourceUid
         );
         depthStencilAttachment = {
@@ -1271,7 +1271,7 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
         };
       } else {
         depthStencilAttachment = {
-          view: this.KI,
+          view: this.RI,
           depthClearValue: renderPass.clearDepth,
           depthLoadOp: "clear",
           depthStoreOp: "store"
@@ -1283,7 +1283,7 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
       depthStencilAttachment,
       label: renderPass.uniqueName
     };
-    const passEncoder = this._I(renderPassDescriptor);
+    const passEncoder = this.fJ(renderPassDescriptor);
     passEncoder.end();
   }
   /**
@@ -1341,8 +1341,8 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
         sheenCubeMap = sheenEnvValue[1];
       }
     }
-    const renderPipelineId = `${primitive._getFingerPrint()} ${material._getFingerPrint()} ${material.os} ${renderPass.renderPassUID} ${meshRendererComponentFingerPrint} ${zWrite} `;
-    const bindGroups = this.yK(engine, material, diffuseCubeMap, specularCubeMap, sheenCubeMap);
+    const renderPipelineId = `${primitive._getFingerPrint()} ${material._getFingerPrint()} ${material.ss} ${renderPass.renderPassUID} ${meshRendererComponentFingerPrint} ${zWrite} `;
+    const bindGroups = this.FK(engine, material, diffuseCubeMap, specularCubeMap, sheenCubeMap);
     const [pipeline, _recreated] = this.getOrCreateRenderPipeline(
       renderPipelineId,
       bindGroups.pipelineLayoutKey,
@@ -1353,15 +1353,15 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
       zWrite,
       options
     );
-    const renderBundleEncoder = this.DI;
-    const boundBindGroups = this.XJ;
+    const renderBundleEncoder = this.KI;
+    const boundBindGroups = this.cK;
     if (boundBindGroups[0] !== bindGroups.storage) {
       renderBundleEncoder.setBindGroup(0, bindGroups.storage);
       boundBindGroups[0] = bindGroups.storage;
     }
-    if (this.tJ !== pipeline) {
+    if (this.AJ !== pipeline) {
       renderBundleEncoder.setPipeline(pipeline);
-      this.tJ = pipeline;
+      this.AJ = pipeline;
     }
     if (boundBindGroups[1] !== bindGroups.texture) {
       renderBundleEncoder.setBindGroup(1, bindGroups.texture);
@@ -1371,11 +1371,11 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
       renderBundleEncoder.setBindGroup(2, bindGroups.sampler);
       boundBindGroups[2] = bindGroups.sampler;
     }
-    const culledDraw = isBufferLessRendering ? void 0 : this.zK(engine, primitive, primitive.mesh, renderPass, cameraId);
+    const culledDraw = isBufferLessRendering ? void 0 : this.GK(engine, primitive, primitive.mesh, renderPass, cameraId);
     if ((culledDraw == null ? void 0 : culledDraw.deformedVertexOffset) !== void 0) {
-      this.AK(culledDraw.deformedVertexOffset);
+      this.HK(culledDraw.deformedVertexOffset);
     }
-    const drawParametersBindGroup = this.TJ;
+    const drawParametersBindGroup = this._J;
     if (boundBindGroups[3] !== drawParametersBindGroup) {
       renderBundleEncoder.setBindGroup(3, drawParametersBindGroup);
       boundBindGroups[3] = drawParametersBindGroup;
@@ -1384,8 +1384,8 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
       renderBundleEncoder.draw(renderPass._drawVertexNumberForBufferLessRendering);
     } else {
       const mesh = primitive.mesh;
-      const vertexBufferRanges = this.LI;
-      const boundVertexBuffers = this.YJ;
+      const vertexBufferRanges = this.SI;
+      const boundVertexBuffers = this.dK;
       const instanceBuffer = (_a = culledDraw == null ? void 0 : culledDraw.instanceVertexBuffer) != null ? _a : vertexBufferRanges.get(mesh._variationVBOUid);
       if (boundVertexBuffers[0] !== instanceBuffer) {
         renderBundleEncoder.setVertexBuffer(0, instanceBuffer.buffer, instanceBuffer.offset, instanceBuffer.size);
@@ -1402,15 +1402,15 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
       if (primitive.hasIndices()) {
         const indicesBuffer = vertexBufferRanges.get(VertexHandles.iboHandle);
         const indexBitSize = primitive.getIndexBitSize();
-        if (this.uJ !== indicesBuffer || this.vJ !== indexBitSize) {
+        if (this.BJ !== indicesBuffer || this.CJ !== indexBitSize) {
           renderBundleEncoder.setIndexBuffer(
             indicesBuffer.buffer,
             indexBitSize,
             indicesBuffer.offset,
             indicesBuffer.size
           );
-          this.uJ = indicesBuffer;
-          this.vJ = indexBitSize;
+          this.BJ = indicesBuffer;
+          this.CJ = indexBitSize;
         }
         if (culledDraw != null) {
           renderBundleEncoder.drawIndexedIndirect(culledDraw.indirectBuffer, culledDraw.indirectOffset);
@@ -1434,8 +1434,8 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
    * @returns The indirect draw, or undefined to draw every instance directly (GPU culling disabled, not applicable,
    *   or its tables are full for this frame)
    */
-  zK(engine, primitive, mesh, renderPass, cameraId) {
-    const gpuCulling = this.CI;
+  GK(engine, primitive, mesh, renderPass, cameraId) {
+    const gpuCulling = this.JI;
     if (gpuCulling == null || !gpuCulling.isRecording || !mesh._isGpuCullable || !MeshRendererComponent._isGpuCullingActive(engine, renderPass)) {
       return void 0;
     }
@@ -1449,26 +1449,26 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
    */
   _markGpuCullingInputsDirty() {
     var _a;
-    (_a = this.CI) == null ? void 0 : _a.markInputsDirty();
+    (_a = this.JI) == null ? void 0 : _a.markInputsDirty();
   }
   /**
    * The GPU culling of the instances, if it was created (for tests and statistics).
    * @internal
    */
   _getGpuCulling() {
-    return this.CI;
+    return this.JI;
   }
   /**
    * Releases the GPU culling resources. The render bundles recording culled draws are dropped with them.
    * @internal
    */
   _destroyGpuCulling() {
-    if (this.CI == null) {
+    if (this.JI == null) {
       return;
     }
-    this.EI();
-    this.CI.destroy();
-    this.CI = void 0;
+    this.LI();
+    this.JI.destroy();
+    this.JI = void 0;
   }
   /**
    * Creates a render bundle encoder for efficient rendering.
@@ -1476,7 +1476,7 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
    *
    * @param renderPass - The render pass that will use this render bundle encoder
    */
-  BK(engine, renderPass, displayIdx) {
+  IK(engine, renderPass, displayIdx) {
     const framebuffer = renderPass.getFramebuffer();
     const resolveFramebuffer = renderPass.getResolveFramebuffer();
     let colorFormats = [];
@@ -1492,7 +1492,7 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
         if (textureResourceUid == null || textureResourceUid < 0) {
           continue;
         }
-        const texture = this.AI.get(textureResourceUid);
+        const texture = this.HI.get(textureResourceUid);
         if (texture != null) {
           colorFormats.push(texture.format);
         }
@@ -1507,7 +1507,7 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
       if (framebuffer.depthAttachment != null) {
         const depthTextureUid = framebuffer.depthAttachment._textureResourceUid;
         if (depthTextureUid != null && depthTextureUid >= 0) {
-          const depthTexture = this.AI.get(depthTextureUid);
+          const depthTexture = this.HI.get(depthTextureUid);
           depthStencilFormat = depthTexture == null ? void 0 : depthTexture.format;
         } else {
           depthStencilFormat = void 0;
@@ -1525,7 +1525,7 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
       depthStencilFormat = subImage.depthStencilTexture.format;
     } else {
       colorFormats = [navigator.gpu.getPreferredCanvasFormat()];
-      depthStencilFormat = this.RI != null ? this.RI.format : DEFAULT_DEPTH_FORMAT;
+      depthStencilFormat = this.YI != null ? this.YI.format : DEFAULT_DEPTH_FORMAT;
     }
     if (colorFormats.length === 0) {
       colorFormats = [navigator.gpu.getPreferredCanvasFormat()];
@@ -1551,11 +1551,11 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
     let colorFormat;
     if (resolveFramebuffer != null && resolveFramebuffer.colorAttachments.length > 0) {
       const textureResourceUid = resolveFramebuffer.colorAttachments[0]._textureResourceUid;
-      const texture = textureResourceUid != null ? this.AI.get(textureResourceUid) : void 0;
+      const texture = textureResourceUid != null ? this.HI.get(textureResourceUid) : void 0;
       colorFormat = texture == null ? void 0 : texture.format;
     } else if (framebuffer != null && framebuffer.colorAttachments.length > 0) {
       const textureResourceUid = framebuffer.colorAttachments[0]._textureResourceUid;
-      const texture = textureResourceUid != null ? this.AI.get(textureResourceUid) : void 0;
+      const texture = textureResourceUid != null ? this.HI.get(textureResourceUid) : void 0;
       colorFormat = texture == null ? void 0 : texture.format;
     } else if (((_a = engine._webXRSystemIfEnabled) == null ? void 0 : _a.isWebXRMode) && renderPass.isOutputForVr) {
       const view = engine.engineState.xrPoseWebGPU.views[displayIdx];
@@ -1574,9 +1574,9 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
     return options;
   }
   getOrCreateRenderPassEncoderForEffekseerExternalRendering(engine, renderPass, displayIdx) {
-    this.SI();
-    if (this.DI != null) {
-      this.TI();
+    this.ZI();
+    if (this.KI != null) {
+      this._I();
     }
     const framebuffer = renderPass.getFramebuffer();
     const resolveFramebuffer = renderPass.getResolveFramebuffer();
@@ -1584,7 +1584,7 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
     const colorAttachments = [];
     if (resolveFramebuffer != null) {
       for (const colorAttachment of resolveFramebuffer.colorAttachments) {
-        const textureView = this.AI.get(
+        const textureView = this.HI.get(
           colorAttachment._textureViewAsRenderTargetResourceUid
         );
         colorAttachments.push({
@@ -1595,7 +1595,7 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
       }
     } else if (framebuffer != null) {
       for (const colorAttachment of framebuffer.colorAttachments) {
-        const textureView = this.AI.get(
+        const textureView = this.HI.get(
           colorAttachment._textureViewAsRenderTargetResourceUid
         );
         colorAttachments.push({
@@ -1617,7 +1617,7 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
       });
     } else {
       colorAttachments.push({
-        view: this.gJ(),
+        view: this.nJ(),
         loadOp: "load",
         storeOp: "store"
       });
@@ -1629,42 +1629,42 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
       colorAttachments,
       label: `${renderPass.uniqueName}_EffekseerExternal`
     };
-    this.mK(renderPassDescriptor);
-    this.BI = this.FI.beginRenderPass(renderPassDescriptor);
-    return this.BI;
+    this.tK(renderPassDescriptor);
+    this.II = this.MI.beginRenderPass(renderPassDescriptor);
+    return this.II;
   }
   createRenderBundleEncoder(engine, renderPass, displayIdx) {
     var _a, _b, _c, _d;
-    const gpuDevice = this.zI.gpuDevice;
-    const renderBundleDescriptor = this.BK(engine, renderPass, displayIdx);
+    const gpuDevice = this.GI.gpuDevice;
+    const renderBundleDescriptor = this.IK(engine, renderPass, displayIdx);
     const descriptorKey = JSON.stringify({
       colorFormats: renderBundleDescriptor.colorFormats,
       depthStencilFormat: (_a = renderBundleDescriptor.depthStencilFormat) != null ? _a : null,
       sampleCount: renderBundleDescriptor.sampleCount
     });
-    this.BJ = renderPass;
-    this.CJ = displayIdx;
-    if (this.DI != null && this.yJ === descriptorKey) {
+    this.IJ = renderPass;
+    this.JJ = displayIdx;
+    if (this.KI != null && this.FJ === descriptorKey) {
       return;
     }
-    this.DI = gpuDevice.createRenderBundleEncoder(renderBundleDescriptor);
-    this.yJ = descriptorKey;
-    this.nK();
+    this.KI = gpuDevice.createRenderBundleEncoder(renderBundleDescriptor);
+    this.FJ = descriptorKey;
+    this.uK();
     if (engine.config.isGpuCullingEnabled) {
-      (_c = this[_b = "CI"]) != null ? _c : this[_b] = new WebGpuGpuCulling(gpuDevice);
+      (_c = this[_b = "JI"]) != null ? _c : this[_b] = new WebGpuGpuCulling(gpuDevice);
     }
-    (_d = this.CI) == null ? void 0 : _d.beginRecording();
+    (_d = this.JI) == null ? void 0 : _d.beginRecording();
   }
   /**
    * Forgets the state recorded into the render bundle encoder. A new encoder starts without any
    * pipeline, bind group or buffer set.
    */
-  nK() {
-    this.tJ = void 0;
-    this.XJ.length = 0;
-    this.YJ.length = 0;
-    this.uJ = void 0;
-    this.vJ = void 0;
+  uK() {
+    this.AJ = void 0;
+    this.cK.length = 0;
+    this.dK.length = 0;
+    this.BJ = void 0;
+    this.CJ = void 0;
   }
   /**
    * Creates a render pass encoder for immediate rendering commands.
@@ -1675,38 +1675,38 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
    * @param displayIdx - The display index for stereo rendering (0 for left eye, 1 for right eye)
    */
   createRenderPassEncoder(engine, renderPass, displayIdx) {
-    if (this.BI != null && this.WI === renderPass && this.XI === displayIdx && !this.MI.active) {
+    if (this.II != null && this.bJ === renderPass && this.cJ === displayIdx && !this.TI.active) {
       return;
     }
-    const targetViews = this.cJ;
-    const targetKind = this.lK(engine, renderPass, targetViews);
+    const targetViews = this.jJ;
+    const targetKind = this.sK(engine, renderPass, targetViews);
     let mergePendingClear = false;
-    const pendingClear = this.MI;
+    const pendingClear = this.TI;
     if (pendingClear.active) {
-      if (targetKind !== RENDER_PASS_TARGET_KIND_NONE && targetKind === pendingClear.targetKind && _WebGpuResourceRepository.HJ(targetViews, pendingClear.targetViews)) {
+      if (targetKind !== RENDER_PASS_TARGET_KIND_NONE && targetKind === pendingClear.targetKind && _WebGpuResourceRepository.OJ(targetViews, pendingClear.targetViews)) {
         mergePendingClear = true;
       } else {
-        this.IJ();
+        this.PJ();
       }
     }
-    if (this.BI != null) {
-      if (!mergePendingClear && targetKind !== RENDER_PASS_TARGET_KIND_NONE && targetKind === this.zJ && !renderPass.toClearColorBuffer && !renderPass.toClearDepthBuffer && _WebGpuResourceRepository.HJ(targetViews, this.AJ)) {
-        this.WI = renderPass;
-        this.XI = displayIdx;
+    if (this.II != null) {
+      if (!mergePendingClear && targetKind !== RENDER_PASS_TARGET_KIND_NONE && targetKind === this.GJ && !renderPass.toClearColorBuffer && !renderPass.toClearDepthBuffer && _WebGpuResourceRepository.OJ(targetViews, this.HJ)) {
+        this.bJ = renderPass;
+        this.cJ = displayIdx;
         return;
       }
-      this.hJ();
+      this.oJ();
     }
-    this.oK(engine, renderPass, displayIdx, mergePendingClear);
+    this.vK(engine, renderPass, displayIdx, mergePendingClear);
     if (mergePendingClear) {
-      this.JJ();
+      this.QJ();
     }
-    if (this.BI != null) {
-      this.WI = renderPass;
-      this.XI = displayIdx;
-      this.zJ = targetKind;
-      this.cJ = this.AJ;
-      this.AJ = targetViews;
+    if (this.II != null) {
+      this.bJ = renderPass;
+      this.cJ = displayIdx;
+      this.GJ = targetKind;
+      this.jJ = this.HJ;
+      this.HJ = targetViews;
     }
   }
   /**
@@ -1715,12 +1715,12 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
    *
    * @returns The kind of the target, or `RENDER_PASS_TARGET_KIND_NONE` if the render pass must not be merged.
    */
-  lK(engine, renderPass, out) {
+  sK(engine, renderPass, out) {
     var _a;
     out.length = 0;
     const framebuffer = renderPass.getFramebuffer();
     const resolveFramebuffer = renderPass.getResolveFramebuffer();
-    const webGpuResources = this.AI;
+    const webGpuResources = this.HI;
     if (resolveFramebuffer != null && framebuffer != null) {
       for (let i = 0; i < resolveFramebuffer.colorAttachments.length; i++) {
         const colorAttachment = framebuffer.colorAttachments[i];
@@ -1728,7 +1728,7 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
         out.push(webGpuResources.get(colorAttachment._textureViewAsRenderTargetResourceUid));
         out.push(webGpuResources.get(resolveColorAttachment._textureViewAsRenderTargetResourceUid));
       }
-      let depthTextureView = this.KI;
+      let depthTextureView = this.RI;
       const depthAttachment = framebuffer.depthAttachment;
       if (depthAttachment != null && webGpuResources.get(depthAttachment._textureResourceUid) != null) {
         depthTextureView = webGpuResources.get(depthAttachment._textureViewResourceUid);
@@ -1751,8 +1751,8 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
     if (((_a = engine._webXRSystemIfEnabled) == null ? void 0 : _a.isWebXRMode) && renderPass.isOutputForVr) {
       return RENDER_PASS_TARGET_KIND_NONE;
     }
-    out.push(this.gJ());
-    out.push(this.KI);
+    out.push(this.nJ());
+    out.push(this.RI);
     return RENDER_PASS_TARGET_KIND_CANVAS;
   }
   /**
@@ -1761,12 +1761,12 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
    * When the browser accepts a GPUTexture where a GPUTextureView is expected (the texture's default
    * view is used), the texture itself is returned. This saves a `createView()` call per frame.
    */
-  gJ() {
-    let view = this.fJ;
+  nJ() {
+    let view = this.mJ;
     if (view == null) {
-      const texture = this.zI.context.getCurrentTexture();
-      view = _WebGpuResourceRepository.CK(this.zI.gpuDevice) ? texture : texture.createView();
-      this.fJ = view;
+      const texture = this.GI.context.getCurrentTexture();
+      view = _WebGpuResourceRepository.JK(this.GI.gpuDevice) ? texture : texture.createView();
+      this.mJ = view;
     }
     return view;
   }
@@ -1774,8 +1774,8 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
    * Detects once whether a GPUTexture can be passed as a render pass attachment view.
    * Browsers that do not support it throw a TypeError while converting the descriptor.
    */
-  static CK(gpuDevice) {
-    let supported = _WebGpuResourceRepository.pK;
+  static JK(gpuDevice) {
+    let supported = _WebGpuResourceRepository.wK;
     if (supported !== void 0) {
       return supported;
     }
@@ -1796,32 +1796,32 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
     } finally {
       texture == null ? void 0 : texture.destroy();
     }
-    _WebGpuResourceRepository.pK = supported;
+    _WebGpuResourceRepository.wK = supported;
     return supported;
   }
   /**
    * Begins a render pass on the frame's command encoder. A deferred clear of the system depth
    * texture (see flush()) is applied here to the first render pass that attaches it.
    */
-  _I(renderPassDescriptor) {
-    const deferredDepthClearValue = this.dJ;
+  fJ(renderPassDescriptor) {
+    const deferredDepthClearValue = this.kJ;
     if (deferredDepthClearValue !== void 0) {
       const depthStencilAttachment = renderPassDescriptor.depthStencilAttachment;
-      if (depthStencilAttachment != null && depthStencilAttachment.view === this.KI) {
+      if (depthStencilAttachment != null && depthStencilAttachment.view === this.RI) {
         if (depthStencilAttachment.depthLoadOp === "load") {
           depthStencilAttachment.depthLoadOp = "clear";
           depthStencilAttachment.depthClearValue = deferredDepthClearValue;
         }
-        this.dJ = void 0;
+        this.kJ = void 0;
       }
     }
-    this.mK(renderPassDescriptor);
-    return this.FI.beginRenderPass(renderPassDescriptor);
+    this.tK(renderPassDescriptor);
+    return this.MI.beginRenderPass(renderPassDescriptor);
   }
   /** Lets the GPU timer measure the render pass while a frame is being measured. */
-  mK(renderPassDescriptor) {
+  tK(renderPassDescriptor) {
     var _a;
-    const gpuTimer = this.VI;
+    const gpuTimer = this.aJ;
     if (gpuTimer == null || renderPassDescriptor.timestampWrites != null) {
       return;
     }
@@ -1835,29 +1835,29 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
    * @internal Use Engine.gpuTimerEnabled and Engine.gpuTimeMilliseconds instead.
    */
   _getGpuTimer() {
-    if (this.VI == null) {
-      this.VI = new WebGpuGpuTimer(this.zI.gpuDevice);
+    if (this.aJ == null) {
+      this.aJ = new WebGpuGpuTimer(this.GI.gpuDevice);
     }
-    return this.VI;
+    return this.aJ;
   }
   /**
    * Encodes the pending clear (see clearFrameBuffer) as a render pass of its own.
    * Anything recorded in the open render pass happened before the clear, so it is ended first.
    */
-  IJ() {
+  PJ() {
     var _a;
-    const pendingClear = this.MI;
+    const pendingClear = this.TI;
     if (!pendingClear.active) {
       return;
     }
-    this.hJ();
-    this.oK(pendingClear.engine, pendingClear.renderPass, pendingClear.displayIdx, true, false);
-    this.JJ();
-    (_a = this.BI) == null ? void 0 : _a.end();
-    this.BI = void 0;
+    this.oJ();
+    this.vK(pendingClear.engine, pendingClear.renderPass, pendingClear.displayIdx, true, false);
+    this.QJ();
+    (_a = this.II) == null ? void 0 : _a.end();
+    this.II = void 0;
   }
-  JJ() {
-    const pendingClear = this.MI;
+  QJ() {
+    const pendingClear = this.TI;
     pendingClear.active = false;
     pendingClear.engine = void 0;
     pendingClear.renderPass = void 0;
@@ -1869,26 +1869,26 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
    * Ends the open render pass (if any) and encodes a pending clear, so that commands can be recorded
    * directly on the command encoder (copies, mipmap generation, external rendering, submission).
    */
-  SI() {
-    this.IJ();
-    this.hJ();
+  ZI() {
+    this.PJ();
+    this.oJ();
   }
   /**
    * Executes a render bundle in the open render pass. Bundles are batched and executed with a
    * single executeBundles() call when the pass is ended or handed out for direct drawing.
    */
-  iJ(renderBundle) {
-    this.bK.push(renderBundle);
+  pJ(renderBundle) {
+    this.iK.push(renderBundle);
   }
-  $I() {
-    const pendingRenderBundles = this.bK;
-    if (pendingRenderBundles.length === 0 || this.BI == null) {
+  gJ() {
+    const pendingRenderBundles = this.iK;
+    if (pendingRenderBundles.length === 0 || this.II == null) {
       return;
     }
-    this.BI.executeBundles(pendingRenderBundles);
+    this.II.executeBundles(pendingRenderBundles);
     pendingRenderBundles.length = 0;
   }
-  static HJ(a, b) {
+  static OJ(a, b) {
     if (a.length !== b.length) {
       return false;
     }
@@ -1906,38 +1906,38 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
    * same render pass. Otherwise it belongs to a render pass that is still being recorded (the open
    * encoder is just being kept for merging) and must stay pending.
    */
-  hJ() {
-    const renderPassEncoder = this.BI;
+  oJ() {
+    const renderPassEncoder = this.II;
     if (renderPassEncoder == null) {
       return;
     }
-    this.$I();
-    if (this.DI != null && this.BJ === this.WI && this.CJ === this.XI) {
-      renderPassEncoder.executeBundles([this.DI.finish()]);
-      this.TI();
+    this.gJ();
+    if (this.KI != null && this.IJ === this.bJ && this.JJ === this.cJ) {
+      renderPassEncoder.executeBundles([this.KI.finish()]);
+      this._I();
     }
     renderPassEncoder.end();
-    this.BI = void 0;
-    this.WI = void 0;
-    this.XI = -1;
-    this.zJ = RENDER_PASS_TARGET_KIND_NONE;
+    this.II = void 0;
+    this.bJ = void 0;
+    this.cJ = -1;
+    this.GJ = RENDER_PASS_TARGET_KIND_NONE;
   }
-  TI() {
+  _I() {
     var _a;
-    (_a = this.CI) == null ? void 0 : _a.abortRecording();
-    this.DI = void 0;
-    this.nK();
-    this.yJ = void 0;
-    this.BJ = void 0;
-    this.CJ = -1;
+    (_a = this.JI) == null ? void 0 : _a.abortRecording();
+    this.KI = void 0;
+    this.uK();
+    this.FJ = void 0;
+    this.IJ = void 0;
+    this.JJ = -1;
   }
   /**
    * Begins a new render pass encoder for the render pass. The caller must have ended any open encoder.
    */
-  oK(engine, renderPass, displayIdx, mergePendingClear, useOwnClears = true) {
+  vK(engine, renderPass, displayIdx, mergePendingClear, useOwnClears = true) {
     const framebuffer = renderPass.getFramebuffer();
     const resolveFramebuffer = renderPass.getResolveFramebuffer();
-    const pendingClear = mergePendingClear ? this.MI : void 0;
+    const pendingClear = mergePendingClear ? this.TI : void 0;
     let clearValue;
     if (useOwnClears && renderPass.toClearColorBuffer) {
       clearValue = {
@@ -1960,11 +1960,11 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
     const depthLoadOp = depthClearValue != null ? "clear" : "load";
     const webxrSystem = engine._webXRSystemIfEnabled;
     if (resolveFramebuffer != null && framebuffer != null) {
-      let depthTextureView = this.KI;
+      let depthTextureView = this.RI;
       if (framebuffer.depthAttachment != null) {
-        const depthTexture = this.AI.get(framebuffer.depthAttachment._textureResourceUid);
+        const depthTexture = this.HI.get(framebuffer.depthAttachment._textureResourceUid);
         if (depthTexture != null) {
-          depthTextureView = this.AI.get(
+          depthTextureView = this.HI.get(
             framebuffer.depthAttachment._textureViewResourceUid
           );
         }
@@ -1983,10 +1983,10 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
       for (let i = 0; i < resolveFramebuffer.colorAttachments.length; i++) {
         const colorAttachment = framebuffer.colorAttachments[i];
         const resolveColorAttachment = resolveFramebuffer.colorAttachments[i];
-        const textureView = this.AI.get(
+        const textureView = this.HI.get(
           colorAttachment._textureViewAsRenderTargetResourceUid
         );
-        let resolveTextureView = this.AI.get(
+        let resolveTextureView = this.HI.get(
           resolveColorAttachment._textureViewAsRenderTargetResourceUid
         );
         colorAttachments.push({
@@ -1998,13 +1998,13 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
         });
       }
       renderPassDescriptor.colorAttachments = colorAttachments;
-      this.BI = this._I(renderPassDescriptor);
+      this.II = this.fJ(renderPassDescriptor);
     } else if (framebuffer != null) {
       let depthTextureView;
       if (framebuffer.depthAttachment != null) {
-        const depthTexture = this.AI.get(framebuffer.depthAttachment._textureResourceUid);
+        const depthTexture = this.HI.get(framebuffer.depthAttachment._textureResourceUid);
         if (depthTexture != null) {
-          depthTextureView = this.AI.get(
+          depthTextureView = this.HI.get(
             framebuffer.depthAttachment._textureViewAsRenderTargetResourceUid
           );
         }
@@ -2025,7 +2025,7 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
       };
       const colorAttachments = [];
       for (let colorAttachment of framebuffer.colorAttachments) {
-        const textureView = this.AI.get(
+        const textureView = this.HI.get(
           colorAttachment._textureViewAsRenderTargetResourceUid
         );
         colorAttachments.push({
@@ -2036,7 +2036,7 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
         });
       }
       renderPassDescriptor.colorAttachments = colorAttachments;
-      this.BI = this._I(renderPassDescriptor);
+      this.II = this.fJ(renderPassDescriptor);
     } else if ((webxrSystem == null ? void 0 : webxrSystem.isWebXRMode) && renderPass.isOutputForVr) {
       const colorAttachments = [];
       const view = engine.engineState.xrPoseWebGPU.views[displayIdx];
@@ -2060,167 +2060,167 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
         colorAttachments,
         depthStencilAttachment
       };
-      this.BI = this._I(renderPassDescriptor);
+      this.II = this.fJ(renderPassDescriptor);
     } else {
       const renderPassDescriptor = {
         colorAttachments: [
           {
-            view: this.gJ(),
+            view: this.nJ(),
             clearValue,
             loadOp: colorLoadOp,
             storeOp: "store"
           }
         ],
         depthStencilAttachment: {
-          view: this.KI,
+          view: this.RI,
           depthClearValue,
           depthLoadOp,
           depthStoreOp: "store"
         },
         label: renderPass.uniqueName
       };
-      this.BI = this._I(renderPassDescriptor);
+      this.II = this.fJ(renderPassDescriptor);
     }
   }
   /**
    * Drops every cached render bundle. The GPU culling allocations of the dropped bundles are released after the
    * frame (a dropped bundle may already have been executed in it).
    */
-  EI() {
+  LI() {
     var _a;
-    this.bJ.clear();
-    (_a = this.CI) == null ? void 0 : _a.retireAllBundles();
+    this.iJ.clear();
+    (_a = this.JI) == null ? void 0 : _a.retireAllBundles();
   }
   /**
    * Caches a recorded render bundle, or drops the cache when caching is disabled.
    */
-  qK(engine, renderBundleKey, renderBundle) {
+  xK(engine, renderBundleKey, renderBundle) {
     var _a, _b;
     if (engine.config.cacheWebGpuRenderBundles) {
-      (_a = this.CI) == null ? void 0 : _a.finishRecording(renderBundleKey);
-      this.bJ.set(renderBundleKey, renderBundle);
+      (_a = this.JI) == null ? void 0 : _a.finishRecording(renderBundleKey);
+      this.iJ.set(renderBundleKey, renderBundle);
     } else {
-      (_b = this.CI) == null ? void 0 : _b.finishRecording(void 0);
-      this.EI();
+      (_b = this.JI) == null ? void 0 : _b.finishRecording(void 0);
+      this.LI();
     }
   }
-  rK(engine) {
-    if (this.wJ || engine.config.isGpuCullingEnabled !== this._J || engine.config.isComputeSkinningEnabled !== this.$J || MeshRendererComponent._isFrustumCullingEnabled !== this.aK) {
-      this.EI();
+  yK(engine) {
+    if (this.DJ || engine.config.isGpuCullingEnabled !== this.fK || engine.config.isComputeSkinningEnabled !== this.gK || MeshRendererComponent._isFrustumCullingEnabled !== this.hK) {
+      this.LI();
       engine.engineState.webgpuRenderBundleMode = false;
-      this.wJ = false;
-      this._J = engine.config.isGpuCullingEnabled;
-      this.$J = engine.config.isComputeSkinningEnabled;
-      this.aK = MeshRendererComponent._isFrustumCullingEnabled;
+      this.DJ = false;
+      this.fK = engine.config.isGpuCullingEnabled;
+      this.gK = engine.config.isComputeSkinningEnabled;
+      this.hK = MeshRendererComponent._isFrustumCullingEnabled;
     }
-    const storageBindGroupBuffers = this.kJ;
-    if (this.wI != null && (storageBindGroupBuffers[0] !== this.JI || storageBindGroupBuffers[1] !== this.PI || storageBindGroupBuffers[2] !== this.GI || storageBindGroupBuffers[3] !== this.HI || storageBindGroupBuffers[4] !== this.KJ())) {
-      this.EI();
+    const storageBindGroupBuffers = this.rJ;
+    if (this.DI != null && (storageBindGroupBuffers[0] !== this.QI || storageBindGroupBuffers[1] !== this.WI || storageBindGroupBuffers[2] !== this.NI || storageBindGroupBuffers[3] !== this.OI || storageBindGroupBuffers[4] !== this.RJ())) {
+      this.LI();
       engine.engineState.webgpuRenderBundleMode = false;
     }
-    if (engine.materialRepository.bindingStateVersion !== this.dK || CameraComponent.getCurrent(engine) !== this.eK || EntityRepository.updateCount !== this.fK || Primitive.variantUpdateCount !== this.gK || MeshRendererComponent.updateCount !== this.hK) {
-      this.EI();
+    if (engine.materialRepository.bindingStateVersion !== this.kK || CameraComponent.getCurrent(engine) !== this.lK || EntityRepository.updateCount !== this.mK || Primitive.variantUpdateCount !== this.nK || MeshRendererComponent.updateCount !== this.oK) {
+      this.LI();
       engine.engineState.webgpuRenderBundleMode = false;
-      this.eK = CameraComponent.getCurrent(engine);
-      this.dK = engine.materialRepository.bindingStateVersion;
-      this.fK = EntityRepository.updateCount;
-      this.gK = Primitive.variantUpdateCount;
-      this.hK = MeshRendererComponent.updateCount;
+      this.lK = CameraComponent.getCurrent(engine);
+      this.kK = engine.materialRepository.bindingStateVersion;
+      this.mK = EntityRepository.updateCount;
+      this.nK = Primitive.variantUpdateCount;
+      this.oK = MeshRendererComponent.updateCount;
     }
   }
   renderWithRenderBundle(engine, renderPass, displayIdx) {
-    this.rK(engine);
+    this.yK(engine);
     if (renderPass._isChangedSortRenderResult || !engine.config.cacheWebGpuRenderBundles) {
-      this.EI();
+      this.LI();
     }
     const renderBundleKey = `${renderPass.renderPassUID}-${displayIdx}`;
-    let renderBundle = this.bJ.get(renderBundleKey);
+    let renderBundle = this.iJ.get(renderBundleKey);
     if (renderBundle != null) {
       this.createRenderPassEncoder(engine, renderPass, displayIdx);
-      if (this.BI != null) {
-        this.iJ(renderBundle);
+      if (this.II != null) {
+        this.pJ(renderBundle);
         return true;
       }
     }
     return false;
   }
   renderWithRenderBundleAndKeepRenderPass(engine, renderPass, displayIdx) {
-    this.rK(engine);
+    this.yK(engine);
     if (renderPass._isChangedSortRenderResult || !engine.config.cacheWebGpuRenderBundles) {
-      this.EI();
+      this.LI();
     }
     const renderBundleKey = `${renderPass.renderPassUID}-${displayIdx}`;
-    const renderBundle = this.bJ.get(renderBundleKey);
+    const renderBundle = this.iJ.get(renderBundleKey);
     if (renderBundle != null) {
       this.createRenderPassEncoder(engine, renderPass, displayIdx);
-      if (this.BI != null) {
-        this.iJ(renderBundle);
-        this.$I();
-        this.TI();
-        return this.BI;
+      if (this.II != null) {
+        this.pJ(renderBundle);
+        this.gJ();
+        this._I();
+        return this.II;
       }
     }
     return void 0;
   }
   finishRenderBundleEncoder(engine, renderPass, displayIdx) {
     this.createRenderPassEncoder(engine, renderPass, displayIdx);
-    if (this.BI != null && this.DI != null) {
-      const renderBundle = this.DI.finish();
-      this.qK(engine, `${renderPass.renderPassUID}-${displayIdx}`, renderBundle);
-      this.iJ(renderBundle);
-      this.TI();
+    if (this.II != null && this.KI != null) {
+      const renderBundle = this.KI.finish();
+      this.xK(engine, `${renderPass.renderPassUID}-${displayIdx}`, renderBundle);
+      this.pJ(renderBundle);
+      this._I();
     } else {
       console.log("renderPassEncoder is null");
     }
   }
   finishRenderBundleEncoderAndKeepRenderPass(engine, renderPass, displayIdx) {
     this.createRenderPassEncoder(engine, renderPass, displayIdx);
-    if (this.BI != null && this.DI != null) {
-      const renderBundle = this.DI.finish();
-      this.qK(engine, `${renderPass.renderPassUID}-${displayIdx}`, renderBundle);
-      this.iJ(renderBundle);
-      this.TI();
+    if (this.II != null && this.KI != null) {
+      const renderBundle = this.KI.finish();
+      this.xK(engine, `${renderPass.renderPassUID}-${displayIdx}`, renderBundle);
+      this.pJ(renderBundle);
+      this._I();
     }
-    this.$I();
-    return this.BI;
+    this.gJ();
+    return this.II;
   }
   getOrCreateRenderPassEncoderForExternalRendering(engine, renderPass, displayIdx) {
     this.createRenderPassEncoder(engine, renderPass, displayIdx);
-    this.$I();
-    return this.BI;
+    this.gJ();
+    return this.II;
   }
   endRenderPassEncoderForExternalRendering() {
-    if (this.BI == null) {
+    if (this.II == null) {
       return;
     }
-    this.$I();
-    if (this.DI != null) {
-      this.BI.executeBundles([this.DI.finish()]);
-      this.TI();
+    this.gJ();
+    if (this.KI != null) {
+      this.II.executeBundles([this.KI.finish()]);
+      this._I();
     }
-    this.hJ();
+    this.oJ();
   }
-  DK() {
-    if (this.xJ == null) {
-      this.xJ = this.zI.gpuDevice.createShaderModule({
+  KK() {
+    if (this.EJ == null) {
+      this.EJ = this.GI.gpuDevice.createShaderModule({
         label: "DepthPrepass",
         code: "@fragment\nfn main() {}\n"
       });
     }
-    return this.xJ;
+    return this.EJ;
   }
   getOrCreateRenderPipeline(renderPipelineId, pipelineLayoutKey, pipelineLayout, primitive, material, renderPass, zWrite, options = {}) {
     var _a, _b;
     const depthOnly = (_a = options.depthOnly) != null ? _a : false;
     const allowEqualDepth = (_b = options.allowEqualDepth) != null ? _b : false;
     const pipelineKey = `${renderPipelineId}|${pipelineLayoutKey}|${depthOnly ? "depthOnly" : "color"}|${allowEqualDepth ? "equal" : "less"}`;
-    const cachedPipeline = this.lJ.get(pipelineKey);
-    if (cachedPipeline != null && this.mJ.get(pipelineKey) === material.pipelineStateVersion) {
+    const cachedPipeline = this.sJ.get(pipelineKey);
+    if (cachedPipeline != null && this.tJ.get(pipelineKey) === material.pipelineStateVersion) {
       return [cachedPipeline, false];
     }
-    const gpuDevice = this.zI.gpuDevice;
+    const gpuDevice = this.GI.gpuDevice;
     const presentationFormat = navigator.gpu.getPreferredCanvasFormat();
-    const modules = this.AI.get(material.getShaderProgramUid(primitive));
+    const modules = this.HI.get(material.getShaderProgramUid(primitive));
     if (modules != null) {
       new Error("Shader Modules is not found");
     }
@@ -2243,7 +2243,7 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
       const attribute = {
         shaderLocation: slotIdx,
         offset: 0,
-        format: _WebGpuResourceRepository.jK(accessor)
+        format: _WebGpuResourceRepository.qK(accessor)
       };
       gpuVertexBufferLayouts.push({
         stepMode: "vertex",
@@ -2286,7 +2286,7 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
     if (framebuffer != null) {
       targets = [];
       for (let colorAttachment of framebuffer.colorAttachments) {
-        const texture = this.AI.get(colorAttachment._textureResourceUid);
+        const texture = this.HI.get(colorAttachment._textureResourceUid);
         targets.push({
           format: texture.format,
           blend,
@@ -2294,7 +2294,7 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
         });
       }
       if (framebuffer.depthAttachment != null) {
-        const depthTexture = this.AI.get(framebuffer.depthAttachment._textureResourceUid);
+        const depthTexture = this.HI.get(framebuffer.depthAttachment._textureResourceUid);
         depthStencilFormat = depthTexture.format;
       } else {
         depthStencilFormat = void 0;
@@ -2308,7 +2308,7 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
         buffers: gpuVertexBufferLayouts
       },
       fragment: {
-        module: depthOnly ? this.DK() : modules.fsModule,
+        module: depthOnly ? this.KK() : modules.fsModule,
         entryPoint: "main",
         targets: depthOnly ? targets.map((target) => ({ format: target.format, writeMask: 0 })) : targets
       },
@@ -2327,8 +2327,8 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
         count: renderPass.getResolveFramebuffer() != null ? renderPass.getFramebuffer().colorAttachments[0].sampleCount : 1
       }
     });
-    this.lJ.set(pipelineKey, pipeline);
-    this.mJ.set(pipelineKey, material.pipelineStateVersion);
+    this.sJ.set(pipelineKey, pipeline);
+    this.tJ.set(pipelineKey, material.pipelineStateVersion);
     return [pipeline, true];
   }
   /**
@@ -2336,31 +2336,31 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
    * This method must be called to execute any recorded rendering commands.
    */
   flush() {
-    const gpuDevice = this.zI.gpuDevice;
-    const pendingClear = this.MI;
-    if (pendingClear.active && !pendingClear.isColorClear && pendingClear.targetKind === RENDER_PASS_TARGET_KIND_CANVAS && pendingClear.targetViews[pendingClear.targetViews.length - 1] === this.KI) {
-      this.dJ = pendingClear.clearDepth;
-      this.JJ();
+    const gpuDevice = this.GI.gpuDevice;
+    const pendingClear = this.TI;
+    if (pendingClear.active && !pendingClear.isColorClear && pendingClear.targetKind === RENDER_PASS_TARGET_KIND_CANVAS && pendingClear.targetViews[pendingClear.targetViews.length - 1] === this.RI) {
+      this.kJ = pendingClear.clearDepth;
+      this.QJ();
     }
-    this.SI();
-    const gpuTimer = this.VI;
-    const gpuCulling = this.CI;
-    const cullingCommands = gpuCulling == null ? void 0 : gpuCulling.encode(this.JI, gpuTimer, {
-      blendShapeData: this.PI,
-      morphOffsets: this.GI,
-      morphWeights: this.HI
+    this.ZI();
+    const gpuTimer = this.aJ;
+    const gpuCulling = this.JI;
+    const cullingCommands = gpuCulling == null ? void 0 : gpuCulling.encode(this.QI, gpuTimer, {
+      blendShapeData: this.WI,
+      morphOffsets: this.NI,
+      morphWeights: this.OI
     });
-    gpuTimer == null ? void 0 : gpuTimer.encodeResolve(this.FI);
-    const commands = this.FI.finish();
-    this.ZJ.submit(cullingCommands != null ? [cullingCommands, commands] : [commands]);
+    gpuTimer == null ? void 0 : gpuTimer.encodeResolve(this.MI);
+    const commands = this.MI.finish();
+    this.eK.submit(cullingCommands != null ? [cullingCommands, commands] : [commands]);
     gpuTimer == null ? void 0 : gpuTimer.afterSubmit();
-    this.FI = gpuDevice.createCommandEncoder();
+    this.MI = gpuDevice.createCommandEncoder();
     if (gpuCulling == null ? void 0 : gpuCulling.afterSubmit()) {
-      this.EI();
-      this.wJ = true;
+      this.LI();
+      this.DJ = true;
     }
-    if (this.fJ != null) {
-      this.fJ = void 0;
+    if (this.mJ != null) {
+      this.mJ = void 0;
     }
   }
   setColorWriteMask(material) {
@@ -2387,7 +2387,7 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
    */
   async createCubeTextureFromFiles(engine, baseUri, mipLevelCount, isNamePosNeg, hdriFormat) {
     if (hdriFormat === HdriFormat.RGB9_E5_PNG) {
-      return this.EK(engine, baseUri, mipLevelCount, isNamePosNeg);
+      return this.LK(engine, baseUri, mipLevelCount, isNamePosNeg);
     }
     const imageArgs = [];
     let width = 0;
@@ -2511,7 +2511,7 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
    * rgb9e5ufloat is 4 bytes per texel and filterable; the hardware converts the shared-exponent
    * values before filtering, so smooth prefiltered reflections do not band.
    */
-  async EK(engine, baseUri, mipLevelCount, isNamePosNeg) {
+  async LK(engine, baseUri, mipLevelCount, isNamePosNeg) {
     const faceNames = isNamePosNeg ? ["posx", "negx", "posy", "negy", "posz", "negz"] : ["right", "left", "top", "bottom", "front", "back"];
     const levels = [];
     let width = 0;
@@ -2533,7 +2533,7 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
       }
       levels.push(faces);
     }
-    const gpuDevice = this.zI.gpuDevice;
+    const gpuDevice = this.GI.gpuDevice;
     const cubemapTexture = gpuDevice.createTexture({
       dimension: "2d",
       size: [width, height, 6],
@@ -2553,7 +2553,7 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
         );
       }
     }
-    const handle = this.iE(cubemapTexture);
+    const handle = this.pE(cubemapTexture);
     const sampler = new Sampler(engine, {
       wrapS: TextureParameter.Repeat,
       wrapT: TextureParameter.Repeat,
@@ -2588,7 +2588,7 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
       }
       mipmaps.push(imageBitmaps);
     }
-    const gpuDevice = this.zI.gpuDevice;
+    const gpuDevice = this.GI.gpuDevice;
     const isHdrLinear = ((_a = mipmaps[0][0]) == null ? void 0 : _a.hdriFormat) === HdriFormat.HDR_LINEAR;
     const cubemapFormat = isHdrLinear ? gpuDevice.features.has("float32-filterable") ? "rgba32float" : "rgba16float" : "rgba8unorm";
     const cubemapTexture = gpuDevice.createTexture({
@@ -2645,7 +2645,7 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
         }
       }
     }
-    const handle = this.iE(cubemapTexture);
+    const handle = this.pE(cubemapTexture);
     const wrapS = TextureParameter.Repeat;
     const wrapT = TextureParameter.Repeat;
     const minFilter = mipLevelCount === 1 ? TextureParameter.Linear : TextureParameter.LinearMipmapLinear;
@@ -2666,7 +2666,7 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
    * @returns texture handle
    */
   createTextureArray(width, height, arrayLength, mipLevelCount, internalFormat, _format, _type, imageData) {
-    const gpuDevice = this.zI.gpuDevice;
+    const gpuDevice = this.GI.gpuDevice;
     const textureDescriptor = {
       size: [width, height, arrayLength],
       format: internalFormat.webgpu,
@@ -2701,7 +2701,7 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
         [width, height, 1]
       );
     }
-    const textureHandle = this.iE(gpuTexture);
+    const textureHandle = this.pE(gpuTexture);
     return textureHandle;
   }
   /**
@@ -2712,7 +2712,7 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
    * @returns Handle to the created storage buffer resource
    */
   createStorageBuffer(gpuInstanceDataBuffers) {
-    const gpuDevice = this.zI.gpuDevice;
+    const gpuDevice = this.GI.gpuDevice;
     const storageBuffer = gpuDevice.createBuffer({
       size: gpuInstanceDataBuffers.reduce((acc, buffer) => acc + buffer.byteLength, 0),
       usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC
@@ -2721,13 +2721,13 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
     for (let i = 0; i < gpuInstanceDataBuffers.length; i++) {
       const buffer = gpuInstanceDataBuffers[i];
       const inputArray = new Float32Array(buffer.getArrayBuffer());
-      _WebGpuResourceRepository.II(inputArray);
+      _WebGpuResourceRepository.PI(inputArray);
       const copySize = i === gpuInstanceDataBuffers.length - 1 ? buffer.takenSizeInByte : buffer.byteLength;
       gpuDevice.queue.writeBuffer(storageBuffer, offset, inputArray, 0, copySize / 4);
       offset += copySize;
     }
-    this.JI = storageBuffer;
-    const storageBufferHandle = this.iE(storageBuffer);
+    this.QI = storageBuffer;
+    const storageBufferHandle = this.pE(storageBuffer);
     return storageBufferHandle;
   }
   /**
@@ -2738,13 +2738,13 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
    * @param gpuInstanceDataBuffers - New data to write to the buffer
    */
   updateStorageBuffer(storageBufferHandle, gpuInstanceDataBuffers, excludedByteRanges = []) {
-    const gpuDevice = this.zI.gpuDevice;
-    const storageBuffer = this.AI.get(storageBufferHandle);
+    const gpuDevice = this.GI.gpuDevice;
+    const storageBuffer = this.HI.get(storageBufferHandle);
     let offset = 0;
     for (let i = 0; i < gpuInstanceDataBuffers.length; i++) {
       const buffer = gpuInstanceDataBuffers[i];
       const inputArray = new Float32Array(buffer.getArrayBuffer());
-      _WebGpuResourceRepository.II(inputArray);
+      _WebGpuResourceRepository.PI(inputArray);
       const copySize = i === gpuInstanceDataBuffers.length - 1 ? buffer.takenSizeInByte : buffer.byteLength;
       for (const [start, end] of subtractByteRanges(offset, offset + copySize, excludedByteRanges)) {
         gpuDevice.queue.writeBuffer(storageBuffer, start, inputArray, (start - offset) / 4, (end - start) / 4);
@@ -2760,8 +2760,8 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
    * @param byteRanges - The ranges `[start, end)` in the concatenated layers. A range must not span layers.
    */
   updateStorageBufferRanges(storageBufferHandle, gpuInstanceDataBuffers, byteRanges) {
-    const gpuDevice = this.zI.gpuDevice;
-    const storageBuffer = this.AI.get(storageBufferHandle);
+    const gpuDevice = this.GI.gpuDevice;
+    const storageBuffer = this.HI.get(storageBufferHandle);
     for (const [start, end] of byteRanges) {
       let layerStart = 0;
       for (const buffer of gpuInstanceDataBuffers) {
@@ -2781,15 +2781,15 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
    * @internal
    */
   _getStorageBuffer() {
-    return this.JI;
+    return this.QI;
   }
   destroyStorageBuffer(storageBufferHandle) {
-    const storageBuffer = this.AI.get(storageBufferHandle);
+    const storageBuffer = this.HI.get(storageBufferHandle);
     if (storageBuffer == null) {
       return;
     }
     storageBuffer.destroy();
-    this.AI.delete(storageBufferHandle);
+    this.HI.delete(storageBufferHandle);
   }
   /**
    * Updates a portion of a storage buffer with new data at a specific offset.
@@ -2802,9 +2802,9 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
    * @param updateComponentSize - Number of components to update
    */
   updateStorageBufferPartially(storageBufferHandle, inputArray, offsetOfStorageBufferInByte, offsetOfInputArrayInElement, updateComponentSize) {
-    const gpuDevice = this.zI.gpuDevice;
-    const storageBuffer = this.AI.get(storageBufferHandle);
-    _WebGpuResourceRepository.II(inputArray);
+    const gpuDevice = this.GI.gpuDevice;
+    const storageBuffer = this.HI.get(storageBufferHandle);
+    _WebGpuResourceRepository.PI(inputArray);
     gpuDevice.queue.writeBuffer(
       storageBuffer,
       offsetOfStorageBufferInByte,
@@ -2814,33 +2814,33 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
     );
   }
   createStorageBlendShapeBuffer(inputArray) {
-    const gpuDevice = this.zI.gpuDevice;
+    const gpuDevice = this.GI.gpuDevice;
     const storageBuffer = gpuDevice.createBuffer({
       size: inputArray.byteLength,
       usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.STORAGE
     });
-    _WebGpuResourceRepository.II(inputArray);
+    _WebGpuResourceRepository.PI(inputArray);
     gpuDevice.queue.writeBuffer(storageBuffer, 0, inputArray);
-    this.PI = storageBuffer;
-    const storageBufferHandle = this.iE(storageBuffer);
+    this.WI = storageBuffer;
+    const storageBufferHandle = this.pE(storageBuffer);
     return storageBufferHandle;
   }
   deleteStorageBlendShapeBuffer(storageBufferHandle) {
-    const storageBuffer = this.AI.get(storageBufferHandle);
+    const storageBuffer = this.HI.get(storageBufferHandle);
     if (storageBuffer == null) {
       return;
     }
     storageBuffer.destroy();
-    this.AI.delete(storageBufferHandle);
+    this.HI.delete(storageBufferHandle);
   }
   updateStorageBlendShapeBuffer(storageBufferHandle, inputArray, updateComponentSize) {
-    const gpuDevice = this.zI.gpuDevice;
-    const storageBuffer = this.AI.get(storageBufferHandle);
-    _WebGpuResourceRepository.II(inputArray);
+    const gpuDevice = this.GI.gpuDevice;
+    const storageBuffer = this.HI.get(storageBufferHandle);
+    _WebGpuResourceRepository.PI(inputArray);
     gpuDevice.queue.writeBuffer(storageBuffer, 0, inputArray, 0, updateComponentSize);
   }
   createBindGroupLayoutForDrawParameters() {
-    const gpuDevice = this.zI.gpuDevice;
+    const gpuDevice = this.GI.gpuDevice;
     {
       const bindGroupLayoutDesc = {
         entries: [
@@ -2854,7 +2854,7 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
         ]
       };
       const bindGroupLayout = gpuDevice.createBindGroupLayout(bindGroupLayoutDesc);
-      this.sJ = bindGroupLayout;
+      this.zJ = bindGroupLayout;
     }
   }
   /**
@@ -2871,31 +2871,31 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
    *   processGeometry), for a draw of the vertices deformed by the GPU culling's compute shader
    */
   setDrawParameters(materialSid, cameraSID, currentPrimitiveIdx, morphTargetNumber, deformedVertexOffset = 0) {
-    const lastDrawParameters = this.SJ;
+    const lastDrawParameters = this.ZJ;
     lastDrawParameters[0] = materialSid;
     lastDrawParameters[1] = cameraSID;
     lastDrawParameters[2] = currentPrimitiveIdx;
     lastDrawParameters[3] = morphTargetNumber;
     const key = `${materialSid},${cameraSID},${currentPrimitiveIdx},${morphTargetNumber},${deformedVertexOffset}`;
-    let bindGroup = this.RJ.get(key);
+    let bindGroup = this.YJ.get(key);
     if (bindGroup == null) {
-      const gpuDevice = this.zI.gpuDevice;
-      const entriesPerBuffer = _WebGpuResourceRepository.tK;
+      const gpuDevice = this.GI.gpuDevice;
+      const entriesPerBuffer = _WebGpuResourceRepository.AK;
       const stride = Math.max(
         gpuDevice.limits.minUniformBufferOffsetAlignment,
-        _WebGpuResourceRepository.rJ
+        _WebGpuResourceRepository.yJ
       );
-      let uniformBuffer = this.pJ[this.pJ.length - 1];
-      if (uniformBuffer == null || this.qJ >= entriesPerBuffer) {
+      let uniformBuffer = this.wJ[this.wJ.length - 1];
+      if (uniformBuffer == null || this.xJ >= entriesPerBuffer) {
         uniformBuffer = gpuDevice.createBuffer({
           size: stride * entriesPerBuffer,
           usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.UNIFORM
         });
-        this.pJ.push(uniformBuffer);
-        this.qJ = 0;
+        this.wJ.push(uniformBuffer);
+        this.xJ = 0;
       }
-      const offset = stride * this.qJ++;
-      const values = _WebGpuResourceRepository.uK;
+      const offset = stride * this.xJ++;
+      const values = _WebGpuResourceRepository.BK;
       values[0] = materialSid;
       values[1] = cameraSID;
       values[2] = currentPrimitiveIdx;
@@ -2903,83 +2903,83 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
       values[4] = deformedVertexOffset;
       gpuDevice.queue.writeBuffer(uniformBuffer, offset, values);
       bindGroup = gpuDevice.createBindGroup({
-        layout: this.sJ,
+        layout: this.zJ,
         entries: [
           {
             binding: 0,
             resource: {
               buffer: uniformBuffer,
               offset,
-              size: _WebGpuResourceRepository.rJ
+              size: _WebGpuResourceRepository.yJ
             }
           }
         ]
       });
-      this.RJ.set(key, bindGroup);
+      this.YJ.set(key, bindGroup);
     }
-    this.TJ = bindGroup;
+    this._J = bindGroup;
   }
   /**
    * Selects the draw parameters of the last setDrawParameters() call with another deformed vertex offset.
    */
-  AK(deformedVertexOffset) {
-    const p = this.SJ;
+  HK(deformedVertexOffset) {
+    const p = this.ZJ;
     this.setDrawParameters(p[0], p[1], p[2], p[3], deformedVertexOffset);
   }
   createUniformMorphOffsetsBuffer(sizeInByte) {
-    const gpuDevice = this.zI.gpuDevice;
+    const gpuDevice = this.GI.gpuDevice;
     const uniformBuffer = gpuDevice.createBuffer({
       size: sizeInByte,
       // STORAGE: also read by the vertex deformation compute shader (WebGpuVertexDeformer).
       usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.UNIFORM | GPUBufferUsage.STORAGE
     });
-    this.GI = uniformBuffer;
-    const uniformBufferHandle = this.iE(uniformBuffer);
+    this.NI = uniformBuffer;
+    const uniformBufferHandle = this.pE(uniformBuffer);
     return uniformBufferHandle;
   }
   updateUniformMorphOffsetsBuffer(inputArray, elementNum) {
-    const gpuDevice = this.zI.gpuDevice;
-    if (this.GI == null) {
+    const gpuDevice = this.GI.gpuDevice;
+    if (this.NI == null) {
       throw new Error("Not found uniform morph buffer.");
     }
-    _WebGpuResourceRepository.II(inputArray);
-    gpuDevice.queue.writeBuffer(this.GI, 0, inputArray, 0, elementNum);
+    _WebGpuResourceRepository.PI(inputArray);
+    gpuDevice.queue.writeBuffer(this.NI, 0, inputArray, 0, elementNum);
   }
   createUniformMorphWeightsBuffer(sizeInByte) {
-    const gpuDevice = this.zI.gpuDevice;
+    const gpuDevice = this.GI.gpuDevice;
     const uniformBuffer = gpuDevice.createBuffer({
       size: sizeInByte,
       // STORAGE: also read by the vertex deformation compute shader (WebGpuVertexDeformer).
       usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.UNIFORM | GPUBufferUsage.STORAGE
     });
-    this.HI = uniformBuffer;
-    const uniformBufferHandle = this.iE(uniformBuffer);
+    this.OI = uniformBuffer;
+    const uniformBufferHandle = this.pE(uniformBuffer);
     return uniformBufferHandle;
   }
   updateUniformMorphWeightsBuffer(inputArray, elementNum) {
-    const gpuDevice = this.zI.gpuDevice;
-    if (this.HI == null) {
+    const gpuDevice = this.GI.gpuDevice;
+    if (this.OI == null) {
       throw new Error("Not found uniform morph buffer.");
     }
-    _WebGpuResourceRepository.II(inputArray);
-    gpuDevice.queue.writeBuffer(this.HI, 0, inputArray, 0, elementNum);
+    _WebGpuResourceRepository.PI(inputArray);
+    gpuDevice.queue.writeBuffer(this.OI, 0, inputArray, 0, elementNum);
   }
   deleteUniformBuffer(uniformBufferHandle) {
-    const uniformBuffer = this.AI.get(uniformBufferHandle);
+    const uniformBuffer = this.HI.get(uniformBufferHandle);
     if (uniformBuffer == null) {
       return;
     }
     uniformBuffer.destroy();
-    this.AI.delete(uniformBufferHandle);
+    this.HI.delete(uniformBufferHandle);
   }
   /**
    * Returns a stable identifier of a GPU object for cache keys.
    */
-  sK(obj) {
-    let id = this.VJ.get(obj);
+  zK(obj) {
+    let id = this.aK.get(obj);
     if (id === void 0) {
-      id = ++this.vK;
-      this.VJ.set(obj, id);
+      id = ++this.CK;
+      this.aK.set(obj, id);
     }
     return id;
   }
@@ -2987,22 +2987,22 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
    * Returns the bind group layout for the given descriptor, shared by every bind group and pipeline
    * layout with the same descriptor.
    */
-  LJ(key, entries) {
-    let layout = this.aJ.get(key);
+  SJ(key, entries) {
+    let layout = this.hJ.get(key);
     if (layout == null) {
-      layout = this.zI.gpuDevice.createBindGroupLayout({ entries });
-      this.aJ.set(key, layout);
+      layout = this.GI.gpuDevice.createBindGroupLayout({ entries });
+      this.hJ.set(key, layout);
     }
     return layout;
   }
   /**
    * Returns the view of a dummy texture with the given dimension. The view is created once per texture.
    */
-  FK(gpuTexture, dimension) {
-    let views = this.UJ.get(gpuTexture);
+  MK(gpuTexture, dimension) {
+    let views = this.$J.get(gpuTexture);
     if (views == null) {
       views = /* @__PURE__ */ new Map();
-      this.UJ.set(gpuTexture, views);
+      this.$J.set(gpuTexture, views);
     }
     let view = views.get(dimension);
     if (view == null) {
@@ -3014,61 +3014,61 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
   /**
    * The buffer bound at group 0, binding 4: the vertices deformed by the GPU culling, or a dummy buffer without it.
    */
-  KJ() {
+  RJ() {
     var _a, _b, _c;
-    const deformedVerticesBuffer = (_a = this.CI) == null ? void 0 : _a.deformedVerticesBuffer;
+    const deformedVerticesBuffer = (_a = this.JI) == null ? void 0 : _a.deformedVerticesBuffer;
     if (deformedVerticesBuffer != null) {
       return deformedVerticesBuffer;
     }
-    (_c = this[_b = "PJ"]) != null ? _c : this[_b] = this.zI.gpuDevice.createBuffer({
+    (_c = this[_b = "WJ"]) != null ? _c : this[_b] = this.GI.gpuDevice.createBuffer({
       size: 32,
       usage: GPUBufferUsage.STORAGE
     });
-    return this.PJ;
+    return this.WJ;
   }
   /**
    * Returns the group 0 bind group (storage buffer, blend shape buffer, morph uniform buffers, deformed vertices).
    * It is recreated only when one of those buffers is replaced.
    */
-  GK() {
+  NK() {
     var _a, _b;
-    const buffers = this.kJ;
-    if (this.wI != null && buffers[0] === this.JI && buffers[1] === this.PI && buffers[2] === this.GI && buffers[3] === this.HI && buffers[4] === this.KJ()) {
-      return this.wI;
+    const buffers = this.rJ;
+    if (this.DI != null && buffers[0] === this.QI && buffers[1] === this.WI && buffers[2] === this.NI && buffers[3] === this.OI && buffers[4] === this.RJ()) {
+      return this.DI;
     }
-    buffers[0] = this.JI;
-    buffers[1] = this.PI;
-    buffers[2] = this.GI;
-    buffers[3] = this.HI;
-    buffers[4] = this.KJ();
-    const gpuDevice = this.zI.gpuDevice;
+    buffers[0] = this.QI;
+    buffers[1] = this.WI;
+    buffers[2] = this.NI;
+    buffers[3] = this.OI;
+    buffers[4] = this.RJ();
+    const gpuDevice = this.GI.gpuDevice;
     const visibility = GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT;
     const entries = [];
     const layoutEntries = [];
     let layoutKey = "";
-    if (this.JI != null) {
-      entries.push({ binding: 0, resource: { buffer: this.JI } });
+    if (this.QI != null) {
+      entries.push({ binding: 0, resource: { buffer: this.QI } });
       layoutEntries.push({ binding: 0, buffer: { type: "read-only-storage" }, visibility });
       layoutKey += "s";
     }
-    let blendShapeBuffer = this.PI;
+    let blendShapeBuffer = this.WI;
     if (blendShapeBuffer == null) {
-      (_b = this[_a = "OJ"]) != null ? _b : this[_a] = gpuDevice.createBuffer({
+      (_b = this[_a = "VJ"]) != null ? _b : this[_a] = gpuDevice.createBuffer({
         size: 16,
         usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.STORAGE
       });
-      blendShapeBuffer = this.OJ;
+      blendShapeBuffer = this.VJ;
     }
     entries.push({ binding: 1, resource: { buffer: blendShapeBuffer } });
     layoutEntries.push({ binding: 1, buffer: { type: "read-only-storage" }, visibility });
     layoutKey += "b";
-    if (this.GI != null) {
-      entries.push({ binding: 2, resource: { buffer: this.GI } });
+    if (this.NI != null) {
+      entries.push({ binding: 2, resource: { buffer: this.NI } });
       layoutEntries.push({ binding: 2, buffer: { type: "uniform" }, visibility });
       layoutKey += "o";
     }
-    if (this.HI != null) {
-      entries.push({ binding: 3, resource: { buffer: this.HI } });
+    if (this.OI != null) {
+      entries.push({ binding: 3, resource: { buffer: this.OI } });
       layoutEntries.push({ binding: 3, buffer: { type: "uniform" }, visibility });
       layoutKey += "w";
     }
@@ -3076,18 +3076,18 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
     layoutEntries.push({ binding: 4, buffer: { type: "read-only-storage" }, visibility: GPUShaderStage.VERTEX });
     layoutKey += "d";
     layoutKey = `storage:${layoutKey}`;
-    const layout = this.LJ(layoutKey, layoutEntries);
-    this.wI = gpuDevice.createBindGroup({ layout, entries });
-    this.MJ = layout;
-    this.NJ = layoutKey;
-    this.EI();
-    return this.wI;
+    const layout = this.SJ(layoutKey, layoutEntries);
+    this.DI = gpuDevice.createBindGroup({ layout, entries });
+    this.TJ = layout;
+    this.UJ = layoutKey;
+    this.LI();
+    return this.DI;
   }
   /**
    * Appends a texture binding and its sampler to `__textureSamplerBindings`.
    */
-  jJ(slot, dimension, visibility, view, sampler) {
-    const bindings = this.UI;
+  qJ(slot, dimension, visibility, view, sampler) {
+    const bindings = this.$I;
     const i = bindings.count++;
     bindings.slots[i] = slot;
     bindings.dimensions[i] = dimension;
@@ -3099,9 +3099,9 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
    * Collects the textures and samplers bound by a material into `__textureSamplerBindings`.
    * The IBL cube maps come from the mesh renderer component, not from the material.
    */
-  HK(engine, material, diffuseCubeMap, specularCubeMap, sheenCubeMap) {
-    this.UI.count = 0;
-    const resources = this.AI;
+  OK(engine, material, diffuseCubeMap, specularCubeMap, sheenCubeMap) {
+    this.$I.count = 0;
+    const resources = this.HI;
     const visibility = GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT;
     const dummyTextures = engine.dummyTextures;
     for (const value of material._autoTextureFieldVariablesOnly.values()) {
@@ -3125,13 +3125,13 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
       if (gpuTextureView == null) {
         const dummyTexture = dimension === "cube" ? dummyTextures.dummyBlackCubeTexture : dummyTextures.dummyWhiteTexture;
         const gpuTexture = resources.get(dummyTexture._textureResourceUid);
-        gpuTextureView = this.FK(gpuTexture, dimension);
+        gpuTextureView = this.MK(gpuTexture, dimension);
       }
       if (!sampler.created) {
         sampler.create();
       }
       const gpuSampler = resources.get(sampler._samplerResourceUid);
-      this.jJ(slot, dimension, visibility, gpuTextureView, gpuSampler);
+      this.qJ(slot, dimension, visibility, gpuTextureView, gpuSampler);
     }
     const dummyCubeTexture = dummyTextures.dummyBlackCubeTexture;
     const dummyCubeTextureView = () => resources.get(dummyCubeTexture._textureViewResourceUid);
@@ -3140,7 +3140,7 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
     if (Is.exist(diffuseEnvValue)) {
       const view = resources.get(Is.exist(diffuseCubeMap) ? diffuseCubeMap._textureViewResourceUid : -1);
       const sampler = resources.get(Is.exist(diffuseCubeMap) ? diffuseCubeMap._samplerResourceUid : -1);
-      this.jJ(
+      this.qJ(
         diffuseEnvValue[0],
         "cube",
         visibility,
@@ -3152,7 +3152,7 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
     if (Is.exist(specularEnvValue)) {
       const view = resources.get(Is.exist(specularCubeMap) ? specularCubeMap._textureViewResourceUid : -1);
       const sampler = resources.get(Is.exist(specularCubeMap) ? specularCubeMap._samplerResourceUid : -1);
-      this.jJ(
+      this.qJ(
         specularEnvValue[0],
         "cube",
         visibility,
@@ -3165,7 +3165,7 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
       const sheenSource = Is.exist(sheenCubeMap) ? sheenCubeMap : specularCubeMap;
       const view = Is.exist(sheenSource) ? resources.get(sheenSource._textureViewResourceUid) : void 0;
       const sampler = Is.exist(sheenSource) ? resources.get(sheenSource._samplerResourceUid) : void 0;
-      this.jJ(
+      this.qJ(
         sheenEnvValue[0],
         "cube",
         GPUShaderStage.FRAGMENT,
@@ -3181,10 +3181,10 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
    * so materials binding the same textures and samplers share them. They do not depend on the render
    * pipeline, so a pipeline can be recreated without recreating bind groups and vice versa.
    */
-  yK(engine, material, diffuseCubeMap, specularCubeMap, sheenCubeMap) {
-    const storage = this.GK();
-    this.HK(engine, material, diffuseCubeMap, specularCubeMap, sheenCubeMap);
-    const bindings = this.UI;
+  FK(engine, material, diffuseCubeMap, specularCubeMap, sheenCubeMap) {
+    const storage = this.NK();
+    this.OK(engine, material, diffuseCubeMap, specularCubeMap, sheenCubeMap);
+    const bindings = this.$I;
     let textureLayoutKey = "texture:";
     let samplerLayoutKey = "sampler:";
     let textureResourceKey = "";
@@ -3192,48 +3192,48 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
     for (let i = 0; i < bindings.count; i++) {
       textureLayoutKey += `${bindings.slots[i]}/${bindings.dimensions[i]}/${bindings.visibilities[i]},`;
       samplerLayoutKey += `${bindings.slots[i]}/${bindings.visibilities[i]},`;
-      textureResourceKey += `${this.sK(bindings.views[i])},`;
-      samplerResourceKey += `${this.sK(bindings.samplers[i])},`;
+      textureResourceKey += `${this.zK(bindings.views[i])},`;
+      samplerResourceKey += `${this.zK(bindings.samplers[i])},`;
     }
     const textureBindGroupKey = `${textureLayoutKey}|${textureResourceKey}`;
-    let texture = this.nJ.get(textureBindGroupKey);
-    const textureLayout = this.IK(textureLayoutKey);
+    let texture = this.uJ.get(textureBindGroupKey);
+    const textureLayout = this.PK(textureLayoutKey);
     if (texture == null) {
       const entries = [];
       for (let i = 0; i < bindings.count; i++) {
         entries.push({ binding: bindings.slots[i], resource: bindings.views[i] });
       }
-      texture = this.zI.gpuDevice.createBindGroup({ layout: textureLayout, entries });
-      this.nJ.set(textureBindGroupKey, texture);
+      texture = this.GI.gpuDevice.createBindGroup({ layout: textureLayout, entries });
+      this.uJ.set(textureBindGroupKey, texture);
     }
     const samplerBindGroupKey = `${samplerLayoutKey}|${samplerResourceKey}`;
-    let sampler = this.oJ.get(samplerBindGroupKey);
-    const samplerLayout = this.JK(samplerLayoutKey);
+    let sampler = this.vJ.get(samplerBindGroupKey);
+    const samplerLayout = this.QK(samplerLayoutKey);
     if (sampler == null) {
       const entries = [];
       for (let i = 0; i < bindings.count; i++) {
         entries.push({ binding: bindings.slots[i], resource: bindings.samplers[i] });
       }
-      sampler = this.zI.gpuDevice.createBindGroup({ layout: samplerLayout, entries });
-      this.oJ.set(samplerBindGroupKey, sampler);
+      sampler = this.GI.gpuDevice.createBindGroup({ layout: samplerLayout, entries });
+      this.vJ.set(samplerBindGroupKey, sampler);
     }
-    const pipelineLayoutKey = `${this.NJ}#${textureLayoutKey}#${samplerLayoutKey}`;
-    let pipelineLayout = this.QJ.get(pipelineLayoutKey);
+    const pipelineLayoutKey = `${this.UJ}#${textureLayoutKey}#${samplerLayoutKey}`;
+    let pipelineLayout = this.XJ.get(pipelineLayoutKey);
     if (pipelineLayout == null) {
-      pipelineLayout = this.zI.gpuDevice.createPipelineLayout({
+      pipelineLayout = this.GI.gpuDevice.createPipelineLayout({
         bindGroupLayouts: [
-          this.MJ,
+          this.TJ,
           textureLayout,
           samplerLayout,
-          this.sJ
+          this.zJ
         ]
       });
-      this.QJ.set(pipelineLayoutKey, pipelineLayout);
+      this.XJ.set(pipelineLayoutKey, pipelineLayout);
     }
-    let result = this.WJ;
+    let result = this.bK;
     if (result == null) {
       result = { storage, texture, sampler, pipelineLayout, pipelineLayoutKey };
-      this.WJ = result;
+      this.bK = result;
     } else {
       result.storage = storage;
       result.texture = texture;
@@ -3243,12 +3243,12 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
     }
     return result;
   }
-  IK(layoutKey) {
-    const cached = this.aJ.get(layoutKey);
+  PK(layoutKey) {
+    const cached = this.hJ.get(layoutKey);
     if (cached != null) {
       return cached;
     }
-    const bindings = this.UI;
+    const bindings = this.$I;
     const entries = [];
     for (let i = 0; i < bindings.count; i++) {
       entries.push({
@@ -3257,14 +3257,14 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
         visibility: bindings.visibilities[i]
       });
     }
-    return this.LJ(layoutKey, entries);
+    return this.SJ(layoutKey, entries);
   }
-  JK(layoutKey) {
-    const cached = this.aJ.get(layoutKey);
+  QK(layoutKey) {
+    const cached = this.hJ.get(layoutKey);
     if (cached != null) {
       return cached;
     }
-    const bindings = this.UI;
+    const bindings = this.$I;
     const entries = [];
     for (let i = 0; i < bindings.count; i++) {
       entries.push({
@@ -3273,7 +3273,7 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
         visibility: bindings.visibilities[i]
       });
     }
-    return this.LJ(layoutKey, entries);
+    return this.SJ(layoutKey, entries);
   }
   /**
    * create a Texture
@@ -3296,7 +3296,7 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
     }
     await imageData.decode();
     const imageBitmap = await createImageBitmap(imageData);
-    const textureHandle = await this.iK(width, height, internalFormat, generateMipmap, imageBitmap);
+    const textureHandle = await this.pK(width, height, internalFormat, generateMipmap, imageBitmap);
     return textureHandle;
   }
   /**
@@ -3310,8 +3310,8 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
     const mipmapDepth = basisFile.getNumLevels(0);
     const width = basisFile.getImageWidth(0, 0);
     const height = basisFile.getImageHeight(0, 0);
-    const gpuDevice = this.zI.gpuDevice;
-    const gpuAdapter = this.zI.gpuAdapter;
+    const gpuDevice = this.GI.gpuDevice;
+    const gpuAdapter = this.GI.gpuAdapter;
     const s3tc = gpuAdapter.features.has("texture-compression-bc");
     const etc2 = gpuAdapter.features.has("texture-compression-etc2");
     const astc = gpuAdapter.features.has("texture-compression-astc");
@@ -3373,7 +3373,7 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
       } else {
         compressedTextureData = textureSource;
       }
-      _WebGpuResourceRepository.II(compressedTextureData);
+      _WebGpuResourceRepository.PI(compressedTextureData);
       gpuDevice.queue.writeTexture(
         {
           texture: gpuTexture,
@@ -3391,7 +3391,7 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
         }
       );
     }
-    const textureHandle = this.iE(gpuTexture);
+    const textureHandle = this.pE(gpuTexture);
     return textureHandle;
   }
   /**
@@ -3416,7 +3416,7 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
    * @param compressionTextureType
    */
   async createCompressedTexture(textureDataArray, compressionTextureType) {
-    const gpuDevice = this.zI.gpuDevice;
+    const gpuDevice = this.GI.gpuDevice;
     const blockInfo = compressionTextureType.blockInfo || { byteSize: 4, width: 1, height: 1 };
     const textureDataLevel0 = textureDataArray[0];
     const textureDescriptor = {
@@ -3458,7 +3458,7 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
       } else {
         compressedTextureData = originalData;
       }
-      _WebGpuResourceRepository.II(compressedTextureData);
+      _WebGpuResourceRepository.PI(compressedTextureData);
       gpuDevice.queue.writeTexture(
         {
           texture,
@@ -3477,7 +3477,7 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
       );
     }
     await gpuDevice.queue.onSubmittedWorkDone();
-    const textureHandle = this.iE(texture);
+    const textureHandle = this.pE(texture);
     return textureHandle;
   }
   /**
@@ -3494,7 +3494,7 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
     height,
     mipLevelCount
   }) {
-    const gpuDevice = this.zI.gpuDevice;
+    const gpuDevice = this.GI.gpuDevice;
     const textureDescriptor = {
       size: [width, height, 1],
       mipLevelCount,
@@ -3502,7 +3502,7 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
       usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST | GPUTextureUsage.RENDER_ATTACHMENT
     };
     const gpuTexture = gpuDevice.createTexture(textureDescriptor);
-    const textureHandle = this.iE(gpuTexture);
+    const textureHandle = this.pE(gpuTexture);
     return textureHandle;
   }
   /**
@@ -3529,8 +3529,8 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
     rowSizeByPixel,
     data
   }) {
-    const gpuDevice = this.zI.gpuDevice;
-    const texture = this.AI.get(textureUid);
+    const gpuDevice = this.GI.gpuDevice;
+    const texture = this.HI.get(textureUid);
     const pixelFormat = TextureFormat.getPixelFormatFromTextureFormat(format);
     const compositionNum = PixelFormat.getCompositionNumFromPixelFormat(pixelFormat);
     const bytesPerRow = rowSizeByPixel * compositionNum * type.getSizeInBytes();
@@ -3575,8 +3575,8 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
       Logger.default.error(e);
     }
   }
-  async iK(width, height, internalFormat, generateMipmap, imageData) {
-    const gpuDevice = this.zI.gpuDevice;
+  async pK(width, height, internalFormat, generateMipmap, imageData) {
+    const gpuDevice = this.GI.gpuDevice;
     const textureDescriptor = {
       size: [width, height, 1],
       format: internalFormat.webgpu,
@@ -3591,7 +3591,7 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
       this.generateMipmaps(gpuTexture, textureDescriptor);
     }
     await gpuDevice.queue.onSubmittedWorkDone();
-    const textureHandle = this.iE(gpuTexture);
+    const textureHandle = this.pE(gpuTexture);
     return textureHandle;
   }
   /**
@@ -3611,7 +3611,7 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
     mipLevelCount,
     format
   }) {
-    const gpuDevice = this.zI.gpuDevice;
+    const gpuDevice = this.GI.gpuDevice;
     const textureDescriptor = {
       size: [width, height, 1],
       format: format.webgpu,
@@ -3619,7 +3619,7 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
       usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_SRC | GPUTextureUsage.COPY_DST | GPUTextureUsage.RENDER_ATTACHMENT
     };
     const gpuTexture = gpuDevice.createTexture(textureDescriptor);
-    const textureHandle = this.iE(gpuTexture);
+    const textureHandle = this.pE(gpuTexture);
     return textureHandle;
   }
   /**
@@ -3639,7 +3639,7 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
     internalFormat,
     arrayLength
   }) {
-    const gpuDevice = this.zI.gpuDevice;
+    const gpuDevice = this.GI.gpuDevice;
     const textureDescriptor = {
       dimension: "2d",
       size: [width, height, arrayLength],
@@ -3648,7 +3648,7 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
       usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_SRC | GPUTextureUsage.COPY_DST | GPUTextureUsage.RENDER_ATTACHMENT
     };
     const gpuTexture = gpuDevice.createTexture(textureDescriptor);
-    const textureHandle = this.iE(gpuTexture);
+    const textureHandle = this.pE(gpuTexture);
     return textureHandle;
   }
   /**
@@ -3668,7 +3668,7 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
     mipLevelCount,
     format
   }) {
-    const gpuDevice = this.zI.gpuDevice;
+    const gpuDevice = this.GI.gpuDevice;
     const textureDescriptor = {
       dimension: "2d",
       size: [width, height, 6],
@@ -3677,7 +3677,7 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
       usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_SRC | GPUTextureUsage.COPY_DST | GPUTextureUsage.RENDER_ATTACHMENT
     };
     const gpuTexture = gpuDevice.createTexture(textureDescriptor);
-    const textureHandle = this.iE(gpuTexture);
+    const textureHandle = this.pE(gpuTexture);
     return textureHandle;
   }
   /**
@@ -3692,7 +3692,7 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
    * @returns Handle to the created render buffer resource
    */
   createRenderBuffer(width, height, internalFormat, isMSAA, sampleCountMSAA) {
-    const gpuDevice = this.zI.gpuDevice;
+    const gpuDevice = this.GI.gpuDevice;
     const textureDescriptor = {
       size: [width, height, 1],
       format: internalFormat.webgpu,
@@ -3700,7 +3700,7 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
       usage: GPUTextureUsage.COPY_SRC | GPUTextureUsage.RENDER_ATTACHMENT
     };
     const gpuTexture = gpuDevice.createTexture(textureDescriptor);
-    const textureHandle = this.iE(gpuTexture);
+    const textureHandle = this.pE(gpuTexture);
     return textureHandle;
   }
   /**
@@ -3710,10 +3710,10 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
   deleteRenderBuffer(renderBufferUid) {
     this.flush();
     this.clearCache();
-    const texture = this.AI.get(renderBufferUid);
+    const texture = this.HI.get(renderBufferUid);
     if (texture != null) {
       texture.destroy();
-      this.AI.delete(renderBufferUid);
+      this.HI.delete(renderBufferUid);
     }
   }
   /**
@@ -3722,10 +3722,10 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
    * @param toTexture
    */
   copyTextureData(fromTexture, toTexture) {
-    const from = this.AI.get(fromTexture);
-    const to = this.AI.get(toTexture);
-    this.SI();
-    this.FI.copyTextureToTexture(
+    const from = this.HI.get(fromTexture);
+    const to = this.HI.get(toTexture);
+    this.ZI();
+    this.MI.copyTextureToTexture(
       {
         texture: from
       },
@@ -3736,15 +3736,15 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
     );
   }
   isMippmappedTexture(textureHandle) {
-    const texture = this.AI.get(textureHandle);
+    const texture = this.HI.get(textureHandle);
     if (texture.mipLevelCount > 1) {
       return true;
     }
     return false;
   }
   duplicateTextureAsMipmapped(fromTexture) {
-    const gpuDevice = this.zI.gpuDevice;
-    const texture = this.AI.get(fromTexture);
+    const gpuDevice = this.GI.gpuDevice;
+    const texture = this.HI.get(fromTexture);
     const textureDescriptor = {
       size: {
         width: texture.width,
@@ -3756,14 +3756,14 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
       usage: texture.usage
     };
     const newTexture = gpuDevice.createTexture(textureDescriptor);
-    this.SI();
-    this.FI.copyTextureToTexture(
+    this.ZI();
+    this.MI.copyTextureToTexture(
       { texture },
       { texture: newTexture },
       { width: texture.width, height: texture.height, depthOrArrayLayers: 1 }
     );
-    const textureHandle = this.iE(newTexture);
-    const textureViewHandle = this.iE(newTexture.createView());
+    const textureHandle = this.pE(newTexture);
+    const textureViewHandle = this.pE(newTexture.createView());
     return [textureHandle, textureViewHandle];
   }
   /**
@@ -3838,9 +3838,9 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
    * @returns Handle to the created texture view
    */
   createTextureView2d(textureHandle) {
-    const texture = this.AI.get(textureHandle);
+    const texture = this.HI.get(textureHandle);
     const textureView = texture.createView();
-    const textureViewHandle = this.iE(textureView);
+    const textureViewHandle = this.pE(textureView);
     return textureViewHandle;
   }
   /**
@@ -3851,13 +3851,13 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
    * @returns Handle to the created render target texture view
    */
   createTextureViewAsRenderTarget(textureHandle) {
-    const texture = this.AI.get(textureHandle);
+    const texture = this.HI.get(textureHandle);
     const textureView = texture.createView({
       baseMipLevel: 0,
       mipLevelCount: 1,
       arrayLayerCount: 1
     });
-    const textureViewHandle = this.iE(textureView);
+    const textureViewHandle = this.pE(textureView);
     return textureViewHandle;
   }
   /**
@@ -3868,23 +3868,23 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
    * @returns Handle to the created cube texture view
    */
   createTextureViewCube(textureHandle) {
-    const texture = this.AI.get(textureHandle);
+    const texture = this.HI.get(textureHandle);
     const textureView = texture.createView({ dimension: "cube" });
-    const textureViewHandle = this.iE(textureView);
+    const textureViewHandle = this.pE(textureView);
     return textureViewHandle;
   }
   createTextureView2dArray(textureHandle, arrayLayerCount) {
-    const texture = this.AI.get(textureHandle);
+    const texture = this.HI.get(textureHandle);
     const textureView = texture.createView({
       dimension: "2d-array",
       baseArrayLayer: 0,
       arrayLayerCount
     });
-    const textureViewHandle = this.iE(textureView);
+    const textureViewHandle = this.pE(textureView);
     return textureViewHandle;
   }
   createTextureView2dArrayAsRenderTarget(textureHandle, arrayIdx, mipLevel) {
-    const texture = this.AI.get(textureHandle);
+    const texture = this.HI.get(textureHandle);
     const textureView = texture.createView({
       dimension: "2d",
       arrayLayerCount: 1,
@@ -3893,11 +3893,11 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
       mipLevelCount: 1,
       aspect: "all"
     });
-    const textureViewHandle = this.iE(textureView);
+    const textureViewHandle = this.pE(textureView);
     return textureViewHandle;
   }
   createCubeTextureViewAsRenderTarget(textureHandle, faceIdx, mipLevel) {
-    const texture = this.AI.get(textureHandle);
+    const texture = this.HI.get(textureHandle);
     const textureView = texture.createView({
       dimension: "2d",
       arrayLayerCount: 1,
@@ -3906,43 +3906,43 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
       mipLevelCount: 1,
       aspect: "all"
     });
-    const textureViewHandle = this.iE(textureView);
+    const textureViewHandle = this.pE(textureView);
     return textureViewHandle;
   }
   deleteTexture(textureHandle) {
     this.flush();
     this.clearCache();
-    const texture = this.AI.get(textureHandle);
+    const texture = this.HI.get(textureHandle);
     if (texture == null) {
       return;
     }
-    this.ZI.delete(texture);
-    this.NI.delete(texture);
-    this.OI.delete(texture);
+    this.eJ.delete(texture);
+    this.UI.delete(texture);
+    this.VI.delete(texture);
     texture.destroy();
-    this.AI.delete(textureHandle);
+    this.HI.delete(textureHandle);
   }
   /**
    * Recreates the system depth texture with the current canvas dimensions.
    * This is called when the canvas is resized or initialized.
    */
   recreateSystemDepthTexture() {
-    const gpuDevice = this.zI.gpuDevice;
-    const canvas = this.zI.canvas;
-    if (this.RI != null) {
-      this.RI.destroy();
+    const gpuDevice = this.GI.gpuDevice;
+    const canvas = this.GI.canvas;
+    if (this.YI != null) {
+      this.YI.destroy();
     }
-    this.dJ = void 0;
+    this.kJ = void 0;
     if (canvas.width <= 0 || canvas.height <= 0) {
       Logger.default.warn("Skip recreating system depth texture because the canvas size is zero.");
       return;
     }
-    this.RI = gpuDevice.createTexture({
+    this.YI = gpuDevice.createTexture({
       size: [canvas.width, canvas.height],
       format: DEFAULT_DEPTH_FORMAT,
       usage: GPUTextureUsage.RENDER_ATTACHMENT
     });
-    this.KI = this.RI.createView();
+    this.RI = this.YI.createView();
   }
   /**
    * Resizes the canvas and recreates the system depth texture.
@@ -3956,7 +3956,7 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
       Logger.default.warn("Skip resizing WebGPU canvas because width or height is zero.");
       return;
     }
-    const canvas = this.zI.canvas;
+    const canvas = this.GI.canvas;
     canvas.width = width;
     canvas.height = height;
     this.recreateSystemDepthTexture();
@@ -3977,15 +3977,15 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
     return false;
   }
 };
-_WebGpuResourceRepository.tK = 1024;
+_WebGpuResourceRepository.AK = 1024;
 /** The byte size of UniformDrawParameters (prerequisites.wgsl). */
-_WebGpuResourceRepository.rJ = 32;
-_WebGpuResourceRepository.uK = new Uint32Array(_WebGpuResourceRepository.rJ / 4);
+_WebGpuResourceRepository.yJ = 32;
+_WebGpuResourceRepository.BK = new Uint32Array(_WebGpuResourceRepository.yJ / 4);
 /**
  * Vertex formats that normalize integer data to floats inside the GPU.
  * WebGPU only provides these formats for two or four components.
  */
-_WebGpuResourceRepository.wK = /* @__PURE__ */ new Set([
+_WebGpuResourceRepository.DK = /* @__PURE__ */ new Set([
   "unorm8x2",
   "unorm8x4",
   "snorm8x2",

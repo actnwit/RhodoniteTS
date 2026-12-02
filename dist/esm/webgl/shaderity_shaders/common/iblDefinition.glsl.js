@@ -318,5 +318,58 @@ vec3 IBLContribution(uint materialSID, uint cameraSID,
   return color;
 }
 
+// The contribution of the ambient lights (LightType.Ambient): the sum of their (color * intensity), written by
+// LightClusterSystem. An ambient light is a uniform diffuse-only light, like the ambient lights of other engines:
+// it has no specular term, so it does not light metals. The diffuse term is weighted in the same way as the
+// diffuse term of IBLContribution, with the irradiance replaced by the uniform ambient intensity. The scale matches
+// the punctual lights: a white Lambertian surface lit by an ambient light of intensity 1 is shaded 1.
+vec3 ambientLightContribution(float NdotV, vec3 baseColor, float perceptualRoughness, float metallic,
+  float specularWeight, vec3 dielectricF0,
+  ClearcoatProps clearcoatProps,
+  float transmission,
+  VolumeProps volumeProps,
+  SheenProps sheenProps,
+  IridescenceProps iridescenceProps,
+  DiffuseTransmissionProps diffuseTransmissionProps)
+{
+  vec3 ambient = get_ambientLightIntensity(0u, 0u);
+  if (all(equal(ambient, vec3(0.0)))) {
+    return vec3(0.0);
+  }
+  vec3 diffuse = ambient * baseColor;
+
+#ifdef RN_USE_DIFFUSE_TRANSMISSION
+  // The ambient light is uniform, so the back side receives the same irradiance.
+  vec3 diffuseTransmissionAmbient = ambient * diffuseTransmissionProps.diffuseTransmissionColor;
+#ifdef RN_USE_VOLUME
+  diffuseTransmissionAmbient = volumeAttenuation(volumeProps.attenuationColor, volumeProps.attenuationDistance, diffuseTransmissionAmbient, diffuseTransmissionProps.diffuseTransmissionThickness);
+#endif
+  diffuse = mix(diffuse, diffuseTransmissionAmbient, diffuseTransmissionProps.diffuseTransmission);
+#endif
+
+#ifdef RN_USE_TRANSMISSION
+  // The transmitted part is lit by the refraction of the scene behind the surface (IBLContribution), not here.
+  diffuse *= 1.0 - transmission;
+#endif
+
+  vec3 fresnelDielectric = getIBLFresnelGGX(perceptualRoughness, NdotV, dielectricF0, specularWeight);
+  vec3 dielectricContrib = diffuse * (vec3(1.0) - fresnelDielectric);
+
+#ifdef RN_USE_IRIDESCENCE
+  dielectricContrib = mix(dielectricContrib, rgb_mix(diffuse, vec3(0.0), iridescenceProps.fresnelDielectric), iridescenceProps.iridescence);
+#endif
+
+#ifdef RN_USE_SHEEN
+  float albedoSheenScaling = sheenProps.albedoSheenScalingNdotV;
+#else
+  float albedoSheenScaling = 1.0;
+#endif
+
+  // Metals have no diffuse term.
+  vec3 color = dielectricContrib * (1.0 - metallic) * albedoSheenScaling;
+  color *= 1.0 - clearcoatProps.clearcoat * clearcoatProps.clearcoatFresnel;
+  return color;
+}
+
 #endif // RN_USE_PBR
-`,i="fragment",a=!0,o={code:r,shaderStage:i,isFragmentShader:a};export{r as code,o as default,a as isFragmentShader,i as shaderStage};
+`,i="fragment",t=!0,o={code:r,shaderStage:i,isFragmentShader:t};export{r as code,o as default,t as isFragmentShader,i as shaderStage};

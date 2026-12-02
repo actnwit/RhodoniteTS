@@ -75,7 +75,10 @@ Light getLight(int lightIdx, vec3 v_position_inWorld) {
   light.outerConeCos = lightProperty.w;
   light.position = lightPosition;
 
-  if (lightType < -0.5) { // disabled light
+  // Ambient lights (type 3) are not evaluated per light: the light lists do not contain them, and their sum is
+  // added by the shading models (get_ambientLightIntensity). The legacy shaders that loop over all the light
+  // components treat them as disabled.
+  if (lightType < -0.5 || lightType > 2.5) { // disabled light or ambient light
     light.intensity = vec3(0.0);
     light.attenuatedIntensity = vec3(0.0);
     light.type = -1;

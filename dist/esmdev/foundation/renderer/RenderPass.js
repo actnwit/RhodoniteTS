@@ -14,11 +14,11 @@ var _RenderPass = class _RenderPass extends RnObject {
   constructor(engine) {
     super();
     this.aj = [];
+    this.ky = [];
+    this.fy = [];
     this.gy = [];
-    this.by = [];
-    this.cy = [];
-    this.dy = [];
-    this.hy = /* @__PURE__ */ new Map();
+    this.hy = [];
+    this.ly = /* @__PURE__ */ new Map();
     // Public RenderPass Settings
     /** Whether to clear the color buffer before rendering */
     this.toClearColorBuffer = false;
@@ -92,7 +92,7 @@ var _RenderPass = class _RenderPass extends RnObject {
     this.toRenderEffekseerEffects = false;
     this.c = engine;
     this._dummyPrimitiveForBufferLessRendering = new Primitive(engine);
-    this.ny = ++_RenderPass.ul;
+    this.ry = ++_RenderPass.vl;
   }
   /**
    * Sets whether to render opaque primitives in this render pass.
@@ -100,7 +100,7 @@ var _RenderPass = class _RenderPass extends RnObject {
    */
   setToRenderOpaquePrimitives(toRender) {
     this._toRenderOpaquePrimitives = toRender;
-    this.ky();
+    this.oy();
   }
   /**
    * Sets whether to render blend without Z-write primitives in this render pass.
@@ -108,7 +108,7 @@ var _RenderPass = class _RenderPass extends RnObject {
    */
   setToRenderBlendWithoutZWritePrimitives(toRender) {
     this._toRenderBlendWithoutZWritePrimitives = toRender;
-    this.ky();
+    this.oy();
   }
   /**
    * Sets whether to render blend with Z-write primitives in this render pass.
@@ -116,7 +116,7 @@ var _RenderPass = class _RenderPass extends RnObject {
    */
   setToRenderBlendWithZWritePrimitives(toRender) {
     this._toRenderBlendWithZWritePrimitives = toRender;
-    this.ky();
+    this.oy();
   }
   /**
    * Sets whether to render translucent primitives in this render pass.
@@ -124,7 +124,7 @@ var _RenderPass = class _RenderPass extends RnObject {
    */
   setToRenderTranslucentPrimitives(toRender) {
     this._toRenderTranslucentPrimitives = toRender;
-    this.ky();
+    this.oy();
   }
   /**
    * Checks if this render pass is in buffer-less rendering mode.
@@ -146,7 +146,7 @@ var _RenderPass = class _RenderPass extends RnObject {
   setBufferLessRendering(primitiveMode, drawVertexNumberWithoutEntities, material) {
     this._primitiveModeForBufferLessRendering = primitiveMode;
     this._drawVertexNumberForBufferLessRendering = drawVertexNumberWithoutEntities;
-    this.Tl = material;
+    this.Ul = material;
     this._renderedSomethingBefore = true;
   }
   /**
@@ -159,7 +159,7 @@ var _RenderPass = class _RenderPass extends RnObject {
   setBufferLessFullScreenRendering(material) {
     this._primitiveModeForBufferLessRendering = PrimitiveMode.Triangles;
     this._drawVertexNumberForBufferLessRendering = 3;
-    this.Tl = material;
+    this.Ul = material;
     this._renderedSomethingBefore = true;
   }
   /**
@@ -173,14 +173,14 @@ var _RenderPass = class _RenderPass extends RnObject {
     const renderPass = new _RenderPass(this.c);
     renderPass.tryToSetUniqueName(`${this.uniqueName}_cloned`, true);
     renderPass.aj = this.aj.concat();
+    renderPass.ky = this.ky.concat();
+    renderPass.fy = this.fy.concat();
     renderPass.gy = this.gy.concat();
-    renderPass.by = this.by.concat();
-    renderPass.cy = this.cy.concat();
-    renderPass.dy = this.dy.concat();
-    renderPass.$x = this.$x;
-    renderPass.fy = this.fy;
-    renderPass.ay = this.ay;
-    renderPass.ey = (_a = this.ey) == null ? void 0 : _a.clone();
+    renderPass.hy = this.hy.concat();
+    renderPass.dy = this.dy;
+    renderPass.jy = this.jy;
+    renderPass.ey = this.ey;
+    renderPass.iy = (_a = this.iy) == null ? void 0 : _a.clone();
     renderPass.toClearColorBuffer = this.toClearColorBuffer;
     renderPass.toClearDepthBuffer = this.toClearDepthBuffer;
     renderPass.toClearStencilBuffer = this.toClearStencilBuffer;
@@ -189,16 +189,16 @@ var _RenderPass = class _RenderPass extends RnObject {
     renderPass.clearDepth = this.clearDepth;
     renderPass.clearStencil = this.clearStencil;
     renderPass.cameraComponent = this.cameraComponent;
-    renderPass.Tl = this.Tl;
-    renderPass.hy = new Map(this.hy);
+    renderPass.Ul = this.Ul;
+    renderPass.ly = new Map(this.ly);
     renderPass.isVrRendering = this.isVrRendering;
     renderPass.isOutputForVr = this.isOutputForVr;
     renderPass._toRenderOpaquePrimitives = this._toRenderOpaquePrimitives;
     renderPass._toRenderTranslucentPrimitives = this._toRenderTranslucentPrimitives;
     renderPass._toRenderBlendWithoutZWritePrimitives = this._toRenderBlendWithoutZWritePrimitives;
-    renderPass.iy = this.iy;
-    renderPass.jy = this.jy;
-    renderPass.ly = (_b = this.ly) == null ? void 0 : _b.concat();
+    renderPass.my = this.my;
+    renderPass.ny = this.ny;
+    renderPass.py = (_b = this.py) == null ? void 0 : _b.concat();
     renderPass._lastOpaqueIndex = this._lastOpaqueIndex;
     renderPass._lastTranslucentIndex = this._lastTranslucentIndex;
     renderPass._lastBlendWithZWriteIndex = this._lastBlendWithZWriteIndex;
@@ -218,7 +218,7 @@ var _RenderPass = class _RenderPass extends RnObject {
    * @param func - The function to call before rendering
    */
   setPreRenderFunction(func) {
-    this.iy = func;
+    this.my = func;
   }
   /**
    * Sets a function to be called after each render operation.
@@ -227,7 +227,7 @@ var _RenderPass = class _RenderPass extends RnObject {
    * @param func - The function to call after rendering
    */
   setPostRenderFunction(func) {
-    this.jy = func;
+    this.ny = func;
   }
   /**
    * Executes the pre-render function if one has been set.
@@ -236,8 +236,8 @@ var _RenderPass = class _RenderPass extends RnObject {
    * @internal
    */
   doPreRender() {
-    if (this.iy != null) {
-      this.iy();
+    if (this.my != null) {
+      this.my();
     }
   }
   /**
@@ -247,8 +247,8 @@ var _RenderPass = class _RenderPass extends RnObject {
    * @internal
    */
   doPostRender() {
-    if (this.jy != null) {
-      this.jy();
+    if (this.ny != null) {
+      this.ny();
     }
   }
   /**
@@ -264,7 +264,7 @@ var _RenderPass = class _RenderPass extends RnObject {
         continue;
       }
       const sceneGraphComponent = entity.getSceneGraph();
-      this.gy.push(sceneGraphComponent);
+      this.ky.push(sceneGraphComponent);
       const collectedSgComponents = flattenHierarchy(sceneGraphComponent, false);
       const collectedEntities = collectedSgComponents.map((sg) => sg.entity).filter((e) => e != null);
       const map = this.aj.concat(collectedEntities).reduce((map2, entity2) => {
@@ -273,9 +273,9 @@ var _RenderPass = class _RenderPass extends RnObject {
       }, /* @__PURE__ */ new Map());
       this.aj = Array.from(map.values());
     }
-    this.ky();
-    this.by = [];
-    this.qy();
+    this.oy();
+    this.fy = [];
+    this.uy();
   }
   /**
    * Recalculates and updates the mesh components collections.
@@ -283,10 +283,10 @@ var _RenderPass = class _RenderPass extends RnObject {
    *
    * @private
    */
-  ky() {
-    this.cy = [];
-    this.dy = [];
-    this.ry();
+  oy() {
+    this.gy = [];
+    this.hy = [];
+    this.vy();
   }
   /**
    * Gets the list of all entities in this render pass.
@@ -307,10 +307,10 @@ var _RenderPass = class _RenderPass extends RnObject {
    * makes `sceneTopLevelGraphComponents` retain the roots of previously cleared entities.
    */
   clearEntities() {
-    this.cy = [];
-    this.dy = [];
-    this.by = [];
     this.gy = [];
+    this.hy = [];
+    this.fy = [];
+    this.ky = [];
     this.aj = [];
   }
   /**
@@ -319,18 +319,18 @@ var _RenderPass = class _RenderPass extends RnObject {
    *
    * @private
    */
-  qy() {
+  uy() {
     const goToTopLevel = (sg) => {
       if (sg.parent) {
         goToTopLevel(sg.parent);
       }
       return sg;
     };
-    this.by = this.gy.map((sg) => {
+    this.fy = this.ky.map((sg) => {
       return goToTopLevel(sg);
     });
-    const set = new Set(this.by);
-    this.by = Array.from(set);
+    const set = new Set(this.fy);
+    this.fy = Array.from(set);
   }
   /**
    * Collects mesh components from entities and creates optimized collections.
@@ -338,13 +338,13 @@ var _RenderPass = class _RenderPass extends RnObject {
    *
    * @private
    */
-  ry() {
-    this.cy = [];
-    this.dy = [];
+  vy() {
+    this.gy = [];
+    this.hy = [];
     for (const entity of this.aj) {
       const meshComponent = entity.getComponentByComponentTID(WellKnownComponentTIDs.MeshComponentTID);
       if (meshComponent != null && meshComponent.mesh != null) {
-        this.cy.push(meshComponent);
+        this.gy.push(meshComponent);
         if (!this._toRenderOpaquePrimitives && meshComponent.mesh.isExistOpaque()) {
           continue;
         }
@@ -357,7 +357,7 @@ var _RenderPass = class _RenderPass extends RnObject {
         if (!this._toRenderBlendWithoutZWritePrimitives && meshComponent.mesh.isExistBlendWithoutZWrite()) {
           continue;
         }
-        this.dy.push(meshComponent);
+        this.hy.push(meshComponent);
       }
     }
   }
@@ -368,7 +368,7 @@ var _RenderPass = class _RenderPass extends RnObject {
    * @returns An array of all mesh components
    */
   get meshComponents() {
-    return this.cy;
+    return this.gy;
   }
   /**
    * Gets the optimized mesh components collection for rendering.
@@ -378,7 +378,7 @@ var _RenderPass = class _RenderPass extends RnObject {
    * @internal
    */
   get _optimizedMeshComponents() {
-    return this.dy;
+    return this.hy;
   }
   /**
    * Gets all top-level scene graph components in this render pass.
@@ -387,7 +387,7 @@ var _RenderPass = class _RenderPass extends RnObject {
    * @returns An array of top-level scene graph components
    */
   get sceneTopLevelGraphComponents() {
-    return this.by;
+    return this.fy;
   }
   /**
    * Sets the target framebuffer for this render pass.
@@ -397,11 +397,11 @@ var _RenderPass = class _RenderPass extends RnObject {
    * @param framebuffer - The framebuffer to render to, or undefined to render to the default framebuffer
    */
   setFramebuffer(framebuffer) {
-    this.$x = framebuffer;
+    this.dy = framebuffer;
     if (framebuffer != null) {
       this.setViewport(Vector4.fromCopyArray([0, 0, framebuffer.width, framebuffer.height]));
     } else {
-      this.ey = void 0;
+      this.iy = void 0;
     }
   }
   /**
@@ -411,28 +411,28 @@ var _RenderPass = class _RenderPass extends RnObject {
    * @param indeces - Array of render buffer target enums, or undefined to use default targets
    */
   setRenderTargetColorAttachments(indeces) {
-    this.ly = indeces;
+    this.py = indeces;
   }
   /**
    * Gets the current render target color attachments.
    * @returns Array of render buffer target enums, or undefined if using defaults
    */
   getRenderTargetColorAttachments() {
-    return this.ly;
+    return this.py;
   }
   /**
    * Gets the current framebuffer assigned to this render pass.
    * @returns The framebuffer, or undefined if rendering to the default framebuffer
    */
   getFramebuffer() {
-    return this.$x;
+    return this.dy;
   }
   /**
    * Removes the current framebuffer assignment.
    * After calling this, the render pass will render to the default framebuffer.
    */
   removeFramebuffer() {
-    this.$x = void 0;
+    this.dy = void 0;
   }
   /**
    * Sets the viewport for this render pass.
@@ -441,10 +441,10 @@ var _RenderPass = class _RenderPass extends RnObject {
    * @param vec - A Vector4 containing (x, y, width, height) of the viewport
    */
   setViewport(vec) {
-    if (this.ey != null) {
-      this.ey.copyComponents(vec);
+    if (this.iy != null) {
+      this.iy.copyComponents(vec);
     } else {
-      this.ey = MutableVector4.fromCopyArray([vec.x, vec.y, vec.z, vec.w]);
+      this.iy = MutableVector4.fromCopyArray([vec.x, vec.y, vec.z, vec.w]);
     }
   }
   /**
@@ -452,9 +452,9 @@ var _RenderPass = class _RenderPass extends RnObject {
    * @returns A Vector4 containing (x, y, width, height) of the viewport, or undefined if not set
    */
   getViewport() {
-    let viewport = this.ey;
+    let viewport = this.iy;
     if (viewport != null) {
-      viewport = _RenderPass.py.copyComponents(viewport);
+      viewport = _RenderPass.ty.copyComponents(viewport);
     }
     return viewport;
   }
@@ -469,10 +469,10 @@ var _RenderPass = class _RenderPass extends RnObject {
    */
   setScissorRect(rect) {
     if (rect == null) {
-      this.my = void 0;
+      this.qy = void 0;
       return;
     }
-    this.my = {
+    this.qy = {
       x: Math.floor(rect.x),
       y: Math.floor(rect.y),
       width: Math.max(0, Math.floor(rect.width)),
@@ -484,7 +484,7 @@ var _RenderPass = class _RenderPass extends RnObject {
    * @returns The scissor rectangle, or undefined when the whole target is rendered
    */
   getScissorRect() {
-    return this.my;
+    return this.qy;
   }
   /**
    * Sets the resolve framebuffer for multisampling.
@@ -493,14 +493,14 @@ var _RenderPass = class _RenderPass extends RnObject {
    * @param framebuffer - The resolve framebuffer, or undefined to disable resolving
    */
   setResolveFramebuffer(framebuffer) {
-    this.fy = framebuffer;
+    this.jy = framebuffer;
   }
   /**
    * Gets the current resolve framebuffer.
    * @returns The resolve framebuffer, or undefined if not set
    */
   getResolveFramebuffer() {
-    return this.fy;
+    return this.jy;
   }
   /**
    * Sets the secondary resolve framebuffer.
@@ -509,14 +509,14 @@ var _RenderPass = class _RenderPass extends RnObject {
    * @param framebuffer - The secondary resolve framebuffer, or undefined to disable
    */
   setResolveFramebuffer2(framebuffer) {
-    this.ay = framebuffer;
+    this.ey = framebuffer;
   }
   /**
    * Gets the current secondary resolve framebuffer.
    * @returns The secondary resolve framebuffer, or undefined if not set
    */
   getResolveFramebuffer2() {
-    return this.ay;
+    return this.ey;
   }
   /**
    * Copies the main framebuffer content to both resolve framebuffers using WebGL.
@@ -525,8 +525,8 @@ var _RenderPass = class _RenderPass extends RnObject {
    * @internal
    */
   _copyFramebufferToResolveFramebuffersWebGL() {
-    this.oy(this.fy);
-    this.oy(this.ay);
+    this.sy(this.jy);
+    this.sy(this.ey);
   }
   /**
    * Internal helper method for copying framebuffer content to a resolve framebuffer.
@@ -534,12 +534,12 @@ var _RenderPass = class _RenderPass extends RnObject {
    * @param resolveFrameBuffer - The target resolve framebuffer
    * @private
    */
-  oy(resolveFrameBuffer) {
+  sy(resolveFrameBuffer) {
     if (resolveFrameBuffer == null) {
       return;
     }
     const repo = this.c.webglResourceRepository;
-    const webGLResourceFrameBuffer = repo.getWebGLResource(this.$x.cgApiResourceUid);
+    const webGLResourceFrameBuffer = repo.getWebGLResource(this.dy.cgApiResourceUid);
     const webGLResourceResolveFramebuffer = repo.getWebGLResource(
       resolveFrameBuffer.cgApiResourceUid
     );
@@ -553,8 +553,8 @@ var _RenderPass = class _RenderPass extends RnObject {
     gl.blitFramebuffer(
       0,
       0,
-      this.$x.width,
-      this.$x.height,
+      this.dy.width,
+      this.dy.height,
       0,
       0,
       resolveFrameBuffer.width,
@@ -573,19 +573,19 @@ var _RenderPass = class _RenderPass extends RnObject {
    */
   _copyResolve1ToResolve2WebGpu() {
     var _a, _b;
-    const source = (_a = this.fy) != null ? _a : this.$x;
-    if (source == null || this.ay == null) {
+    const source = (_a = this.jy) != null ? _a : this.dy;
+    if (source == null || this.ey == null) {
       return;
     }
     const webGpuResourceRepository = this.c.webGpuResourceRepository;
     for (let i = 0; i < source.colorAttachments.length; i++) {
-      if (source.colorAttachments[i] == null || this.ay.colorAttachments[i] == null || !(source.colorAttachments[i]._textureResourceUid >= 0) || // A multisampled attachment cannot be copied (it needs a resolve target).
-      ((_b = source.colorAttachments[i].sampleCount) != null ? _b : 1) > 1 || this.ay.colorAttachments[i]._textureResourceUid === -1) {
+      if (source.colorAttachments[i] == null || this.ey.colorAttachments[i] == null || !(source.colorAttachments[i]._textureResourceUid >= 0) || // A multisampled attachment cannot be copied (it needs a resolve target).
+      ((_b = source.colorAttachments[i].sampleCount) != null ? _b : 1) > 1 || this.ey.colorAttachments[i]._textureResourceUid === -1) {
         continue;
       }
       webGpuResourceRepository.copyTextureData(
         source.colorAttachments[i]._textureResourceUid,
-        this.ay.colorAttachments[i]._textureResourceUid
+        this.ey.colorAttachments[i]._textureResourceUid
       );
     }
   }
@@ -598,7 +598,7 @@ var _RenderPass = class _RenderPass extends RnObject {
    * @param primitive - The target primitive to override the material for
    */
   setMaterialForPrimitive(material, primitive) {
-    this.hy.set(primitive.objectUID, new WeakRef(material));
+    this.ly.set(primitive.objectUID, new WeakRef(material));
   }
   /**
    * Sets a default material for all primitives in this render pass.
@@ -608,14 +608,14 @@ var _RenderPass = class _RenderPass extends RnObject {
    * @param material - The default material to use for all primitives
    */
   setMaterial(material) {
-    this.Tl = material;
+    this.Ul = material;
   }
   /**
    * Gets the default material assigned to this render pass.
    * @returns The default material, or undefined if none is set
    */
   get material() {
-    return this.Tl;
+    return this.Ul;
   }
   /**
    * Gets the specific material assigned to a primitive, if any.
@@ -626,7 +626,7 @@ var _RenderPass = class _RenderPass extends RnObject {
    */
   _getMaterialOf(primitive) {
     var _a;
-    return (_a = this.hy.get(primitive.objectUID)) == null ? void 0 : _a.deref();
+    return (_a = this.ly.get(primitive.objectUID)) == null ? void 0 : _a.deref();
   }
   /**
    * Determines the appropriate material to use for rendering a primitive.
@@ -639,10 +639,10 @@ var _RenderPass = class _RenderPass extends RnObject {
    * @returns The material that should be used for rendering the primitive
    */
   getAppropriateMaterial(primitive) {
-    let material = this.hy.size !== 0 ? this._getMaterialOf(primitive) : void 0;
+    let material = this.ly.size !== 0 ? this._getMaterialOf(primitive) : void 0;
     if (material != null) {
-    } else if (this.Tl != null) {
-      material = this.Tl;
+    } else if (this.Ul != null) {
+      material = this.Ul;
     } else {
       material = primitive.material;
     }
@@ -653,13 +653,13 @@ var _RenderPass = class _RenderPass extends RnObject {
    * @returns The render pass UID
    */
   get renderPassUID() {
-    return this.ny;
+    return this.ry;
   }
 };
 /** @internal Temporary Vector4 for internal calculations */
-_RenderPass.py = MutableVector4.zero();
+_RenderPass.ty = MutableVector4.zero();
 /** @internal Static counter for generating unique mesh UIDs */
-_RenderPass.ul = -1;
+_RenderPass.vl = -1;
 var RenderPass = _RenderPass;
 export {
   RenderPass

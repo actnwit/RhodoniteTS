@@ -80,7 +80,7 @@ var Vrm0xImporter = class _Vrm0xImporter {
    * @param gltfModel - The loaded GLTF model data with VRM extensions
    * @param renderPasses - Array of render passes to add the VRM entities to
    */
-  static async xq(engine, gltfModel, renderPasses) {
+  static async yq(engine, gltfModel, renderPasses) {
     var _a, _b, _c, _d, _e, _f;
     const defaultMaterialHelperArgumentArray = (_b = (_a = gltfModel.asset.extras) == null ? void 0 : _a.rnLoaderOptions) == null ? void 0 : _b.defaultMaterialHelperArgumentArray;
     const textures = await this._createTextures(engine, gltfModel);
@@ -219,7 +219,7 @@ var Vrm0xImporter = class _Vrm0xImporter {
       for (const idxOfArray in boneGroup.bones) {
         const boneNodeIndex = boneGroup.bones[idxOfArray];
         const entity = gltfModel.asset.extras.rnEntities[boneNodeIndex];
-        this.xr(vrmSpringBoneGroup, entity, boneGroup, addedEntities);
+        this.Br(vrmSpringBoneGroup, entity, boneGroup, addedEntities);
       }
       if (boneGroup.center != null && boneGroup.center !== -1) {
         vrmSpringBoneGroup.center = gltfModel.asset.extras.rnEntities[boneGroup.center].getSceneGraph();
@@ -227,7 +227,7 @@ var Vrm0xImporter = class _Vrm0xImporter {
       boneGroups.push(vrmSpringBoneGroup);
     }
     for (const boneGroup of boneGroups) {
-      this.yr(boneGroup, boneGroup.rootBone);
+      this.Cr(boneGroup, boneGroup.rootBone);
     }
   }
   /**
@@ -240,7 +240,7 @@ var Vrm0xImporter = class _Vrm0xImporter {
    * @param boneGroup - The VRM bone group configuration data
    * @param addedEntities - Array to track already processed entities to avoid duplicates
    */
-  static xr(vrmSpring, entity, boneGroup, addedEntities) {
+  static Br(vrmSpring, entity, boneGroup, addedEntities) {
     const sg = entity.getSceneGraph();
     const children = sg.children;
     if (!addedEntities.includes(entity)) {
@@ -258,7 +258,7 @@ var Vrm0xImporter = class _Vrm0xImporter {
       addedEntities.push(entity);
     }
     for (const child of children) {
-      this.xr(vrmSpring, child.entity, boneGroup, addedEntities);
+      this.Br(vrmSpring, child.entity, boneGroup, addedEntities);
     }
   }
   /**
@@ -269,7 +269,7 @@ var Vrm0xImporter = class _Vrm0xImporter {
    * @param boneGroup - The VRM spring bone group containing physics parameters
    * @param sg - The scene graph component to attach physics to
    */
-  static yr(boneGroup, sg) {
+  static Cr(boneGroup, sg) {
     const entity = sg.entity;
     const newEntity = entity.engine.entityRepository.addComponentToEntity(PhysicsComponent, entity);
     const physicsComponent = newEntity.getPhysics();
@@ -361,7 +361,7 @@ var Vrm0xImporter = class _Vrm0xImporter {
     const materialProperties = gltfModel.extensions.VRM.materialProperties;
     for (const materialProperty of materialProperties) {
       if (materialProperty.shader === "VRM/MToon") {
-        this.zr(gltfModel, texturesLength);
+        this.Dr(gltfModel, texturesLength);
         break;
       }
     }
@@ -374,51 +374,51 @@ var Vrm0xImporter = class _Vrm0xImporter {
    * @param gltfModel - The GLTF model containing MToon materials
    * @param texturesLength - The total number of textures for dummy texture assignment
    */
-  static zr(gltfModel, texturesLength) {
+  static Dr(gltfModel, texturesLength) {
     const materialProperties = gltfModel.extensions.VRM.materialProperties;
     const dummyWhiteTextureNumber = texturesLength - 2;
     const dummyBlackTextureNumber = texturesLength - 1;
     for (let i = 0; i < materialProperties.length; i++) {
       const floatProperties = materialProperties[i].floatProperties;
-      this.wr(floatProperties, "_BlendMode", 0);
-      this.wr(floatProperties, "_BumpScale", 1);
-      this.wr(floatProperties, "_CullMode", 2);
-      this.wr(floatProperties, "_Cutoff", 0.5);
-      this.wr(floatProperties, "_DebugMode", 0);
-      this.wr(floatProperties, "_DstBlend", 0);
-      this.wr(floatProperties, "_IndirectLightIntensity", 0.1);
-      this.wr(floatProperties, "_LightColorAttenuation", 0);
-      this.wr(floatProperties, "_OutlineColorMode", 0);
-      this.wr(floatProperties, "_OutlineCullMode", 1);
-      this.wr(floatProperties, "_OutlineLightingMix", 1);
-      this.wr(floatProperties, "_OutlineScaledMaxDistance", 1);
-      this.wr(floatProperties, "_OutlineWidth", 0.5);
-      this.wr(floatProperties, "_OutlineWidthMode", 0);
-      this.wr(floatProperties, "_ReceiveShadowRate", 1);
-      this.wr(floatProperties, "_RimFresnelPower", 1);
-      this.wr(floatProperties, "_RimLift", 0);
-      this.wr(floatProperties, "_RimLightingMix", 0);
-      this.wr(floatProperties, "_ShadeShift", 0);
-      this.wr(floatProperties, "_ShadeToony", 0.9);
-      this.wr(floatProperties, "_ShadingGradeRate", 1);
-      this.wr(floatProperties, "_SrcBlend", 1);
-      this.wr(floatProperties, "_ZWrite", 1);
+      this.Ar(floatProperties, "_BlendMode", 0);
+      this.Ar(floatProperties, "_BumpScale", 1);
+      this.Ar(floatProperties, "_CullMode", 2);
+      this.Ar(floatProperties, "_Cutoff", 0.5);
+      this.Ar(floatProperties, "_DebugMode", 0);
+      this.Ar(floatProperties, "_DstBlend", 0);
+      this.Ar(floatProperties, "_IndirectLightIntensity", 0.1);
+      this.Ar(floatProperties, "_LightColorAttenuation", 0);
+      this.Ar(floatProperties, "_OutlineColorMode", 0);
+      this.Ar(floatProperties, "_OutlineCullMode", 1);
+      this.Ar(floatProperties, "_OutlineLightingMix", 1);
+      this.Ar(floatProperties, "_OutlineScaledMaxDistance", 1);
+      this.Ar(floatProperties, "_OutlineWidth", 0.5);
+      this.Ar(floatProperties, "_OutlineWidthMode", 0);
+      this.Ar(floatProperties, "_ReceiveShadowRate", 1);
+      this.Ar(floatProperties, "_RimFresnelPower", 1);
+      this.Ar(floatProperties, "_RimLift", 0);
+      this.Ar(floatProperties, "_RimLightingMix", 0);
+      this.Ar(floatProperties, "_ShadeShift", 0);
+      this.Ar(floatProperties, "_ShadeToony", 0.9);
+      this.Ar(floatProperties, "_ShadingGradeRate", 1);
+      this.Ar(floatProperties, "_SrcBlend", 1);
+      this.Ar(floatProperties, "_ZWrite", 1);
       const vectorProperties = materialProperties[i].vectorProperties;
-      this.wr(vectorProperties, "_Color", [1, 1, 1, 1]);
-      this.wr(vectorProperties, "_EmissionColor", [0, 0, 0]);
-      this.wr(vectorProperties, "_OutlineColor", [0, 0, 0, 1]);
-      this.wr(vectorProperties, "_ShadeColor", [0.97, 0.81, 0.86, 1]);
-      this.wr(vectorProperties, "_RimColor", [0, 0, 0]);
+      this.Ar(vectorProperties, "_Color", [1, 1, 1, 1]);
+      this.Ar(vectorProperties, "_EmissionColor", [0, 0, 0]);
+      this.Ar(vectorProperties, "_OutlineColor", [0, 0, 0, 1]);
+      this.Ar(vectorProperties, "_ShadeColor", [0.97, 0.81, 0.86, 1]);
+      this.Ar(vectorProperties, "_RimColor", [0, 0, 0]);
       const textureProperties = materialProperties[i].textureProperties;
-      this.wr(textureProperties, "_BumpMap", dummyWhiteTextureNumber);
-      this.wr(textureProperties, "_EmissionMap", dummyBlackTextureNumber);
-      this.wr(textureProperties, "_MainTex", dummyWhiteTextureNumber);
-      this.wr(textureProperties, "_OutlineWidthTexture", dummyWhiteTextureNumber);
-      this.wr(textureProperties, "_ReceiveShadowTexture", dummyWhiteTextureNumber);
-      this.wr(textureProperties, "_RimTexture", dummyBlackTextureNumber);
-      this.wr(textureProperties, "_ShadeTexture", dummyWhiteTextureNumber);
-      this.wr(textureProperties, "_ShadingGradeTexture", dummyWhiteTextureNumber);
-      this.wr(textureProperties, "_SphereAdd", dummyBlackTextureNumber);
+      this.Ar(textureProperties, "_BumpMap", dummyWhiteTextureNumber);
+      this.Ar(textureProperties, "_EmissionMap", dummyBlackTextureNumber);
+      this.Ar(textureProperties, "_MainTex", dummyWhiteTextureNumber);
+      this.Ar(textureProperties, "_OutlineWidthTexture", dummyWhiteTextureNumber);
+      this.Ar(textureProperties, "_ReceiveShadowTexture", dummyWhiteTextureNumber);
+      this.Ar(textureProperties, "_RimTexture", dummyBlackTextureNumber);
+      this.Ar(textureProperties, "_ShadeTexture", dummyWhiteTextureNumber);
+      this.Ar(textureProperties, "_ShadingGradeTexture", dummyWhiteTextureNumber);
+      this.Ar(textureProperties, "_SphereAdd", dummyBlackTextureNumber);
     }
     for (let i = 0; i < gltfModel.materials.length; i++) {
       const material = gltfModel.materials[i];
@@ -437,7 +437,7 @@ var Vrm0xImporter = class _Vrm0xImporter {
    * @param propertyName - The name of the property to check
    * @param initialValue - The default value to set if the property is undefined
    */
-  static wr(object, propertyName, initialValue) {
+  static Ar(object, propertyName, initialValue) {
     if (object[propertyName] == null) object[propertyName] = initialValue;
   }
   /**
@@ -458,7 +458,7 @@ var Vrm0xImporter = class _Vrm0xImporter {
           delete options.files[file];
         }
       }
-      options.nq = true;
+      options.oq = true;
       if (options.defaultMaterialHelperArgumentArray == null) {
         options.defaultMaterialHelperArgumentArray = [{}];
       }
@@ -483,7 +483,7 @@ var Vrm0xImporter = class _Vrm0xImporter {
             isTextureImageToLoadPreMultipliedAlpha: false
           }
         ],
-        nq: true,
+        oq: true,
         __importedType: "vrm0x"
       };
     }

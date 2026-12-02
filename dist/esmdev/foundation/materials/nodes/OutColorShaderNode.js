@@ -16,7 +16,7 @@ var OutColorShaderNode = class extends AbstractShaderNode {
       commonPart: EndShader.getInstance()
     });
     this.setShaderStage("Fragment");
-    this.es.push(new Socket("value", CompositionType.Vec4, ComponentType.Float, Vector4.fromCopy4(0, 0, 0, 1)));
+    this.is.push(new Socket("value", CompositionType.Vec4, ComponentType.Float, Vector4.fromCopy4(0, 0, 0, 1)));
   }
   /**
    * Gets the input socket for connecting color values to this output node.
@@ -25,7 +25,7 @@ var OutColorShaderNode = class extends AbstractShaderNode {
    * @returns The input socket that accepts Vec4 color values
    */
   getSocketInput() {
-    return this.es[0];
+    return this.is[0];
   }
 };
 export {

@@ -30,30 +30,30 @@ var _Primitive = class _Primitive extends RnObject {
    */
   constructor(engine) {
     super();
-    this.Sl = PrimitiveMode.Unknown;
-    this.Vl = /* @__PURE__ */ new Map();
-    this.hm = "";
-    this.Ol = /* @__PURE__ */ new Map();
-    this.Ql = new None();
-    this.Wl = -1;
+    this.Tl = PrimitiveMode.Unknown;
+    this.Wl = /* @__PURE__ */ new Map();
+    this.im = "";
+    this.Pl = /* @__PURE__ */ new Map();
+    this.Rl = new None();
+    this.Xl = -1;
     // start ID from zero
-    this.Yl = new AABB();
-    this._l = [];
-    this.Zl = -1;
+    this.Zl = new AABB();
+    this.$l = [];
+    this._l = -1;
     this._sortkey = 0;
     this._viewDepth = 0;
-    this.em = 0;
     this.fm = 0;
+    this.gm = 0;
     this.ae = "";
     this.c = engine;
-    if (_Primitive.Xl == null) {
-      _Primitive.Xl = createClassicUberMaterial(this.c, {
+    if (_Primitive.Yl == null) {
+      _Primitive.Yl = createClassicUberMaterial(this.c, {
         isSkinning: true,
         isLighting: true
       });
     }
-    this.Tl = _Primitive.Xl;
-    this._prevMaterial = new WeakRef(_Primitive.Xl);
+    this.Ul = _Primitive.Yl;
+    this._prevMaterial = new WeakRef(_Primitive.Yl);
   }
   /**
    * Calculates a unique fingerprint string for the primitive based on its properties.
@@ -62,13 +62,13 @@ var _Primitive = class _Primitive extends RnObject {
    */
   calcFingerPrint() {
     let str = "";
-    str += this.Sl.index;
-    if (this.Ql.has()) {
+    str += this.Tl.index;
+    if (this.Rl.has()) {
       str += this.getRenderIndexBitSize();
     }
     str += this.targets.length;
-    str += _Primitive.getPrimitiveIdxHasMorph(this.Wl);
-    for (const [semantic, accessor] of this.Ol) {
+    str += _Primitive.getPrimitiveIdxHasMorph(this.Xl);
+    for (const [semantic, accessor] of this.Pl) {
       str += semantic;
       str += accessor.componentType.webgpu + accessor.compositionType.webgpu;
       str += accessor.actualByteStride;
@@ -87,10 +87,10 @@ var _Primitive = class _Primitive extends RnObject {
    * group use the shared uint32 index buffer regardless of their source accessor type.
    */
   getRenderIndexBitSize() {
-    if (!this.Ql.has()) {
+    if (!this.Rl.has()) {
       return "uint16";
     }
-    if (this.Rl != null) {
+    if (this.Sl != null) {
       return "uint32";
     }
     return this.getIndexBitSize();
@@ -101,14 +101,14 @@ var _Primitive = class _Primitive extends RnObject {
   }
   /** The multi-draw group this primitive belongs to, if any. */
   get _multiDrawGroup() {
-    return this.Rl;
+    return this.Sl;
   }
   /** The entry of this primitive inside its multi-draw group. */
   get _multiDrawEntry() {
-    if (this.Rl == null || this.Zl < 0) {
+    if (this.Sl == null || this._l < 0) {
       return void 0;
     }
-    return this.Rl.entries[this.Zl];
+    return this.Sl.entries[this._l];
   }
   /**
    * Associates this primitive with a multi-draw group entry and shares the group's
@@ -116,9 +116,9 @@ var _Primitive = class _Primitive extends RnObject {
    * @internal
    */
   _setMultiDrawGroup(group, entryIndex) {
-    this.Rl = group;
-    this.Zl = entryIndex;
-    this.Pl = group.vertexHandles;
+    this.Sl = group;
+    this._l = entryIndex;
+    this.Ql = group.vertexHandles;
     this.calcFingerPrint();
   }
   /**
@@ -126,9 +126,9 @@ var _Primitive = class _Primitive extends RnObject {
    * @internal
    */
   _clearMultiDrawGroup() {
-    this.Rl = void 0;
-    this.Zl = -1;
-    this.Pl = void 0;
+    this.Sl = void 0;
+    this._l = -1;
+    this.Ql = void 0;
     this.calcFingerPrint();
   }
   /**
@@ -137,7 +137,7 @@ var _Primitive = class _Primitive extends RnObject {
    * @returns The index if the primitive has morph targets, otherwise undefined
    */
   static getPrimitiveIdxHasMorph(primitiveUid) {
-    return this.cm.get(primitiveUid);
+    return this.dm.get(primitiveUid);
   }
   /**
    * Gets a primitive with morph targets by its index.
@@ -145,7 +145,7 @@ var _Primitive = class _Primitive extends RnObject {
    * @returns The primitive if found and still exists, otherwise undefined
    */
   static getPrimitiveHasMorph(primitiveIdx) {
-    return this.dm.get(primitiveIdx);
+    return this.em.get(primitiveIdx);
   }
   /**
    * Determines the bit size required for indices based on the index accessor type.
@@ -153,7 +153,7 @@ var _Primitive = class _Primitive extends RnObject {
    * @throws Error if no index accessor exists or the component type is unsupported
    */
   getIndexBitSize() {
-    const indexAccessor = this.Ql.unwrapOrUndefined();
+    const indexAccessor = this.Rl.unwrapOrUndefined();
     if (indexAccessor == null) {
       throw new Error("indexAccessor is null");
     }
@@ -173,7 +173,7 @@ var _Primitive = class _Primitive extends RnObject {
    * @returns The vertex handles if they exist, otherwise undefined
    */
   get _vertexHandles() {
-    return this.Pl;
+    return this.Ql;
   }
   /**
    * Gets the current count of material variant updates across all primitives.
@@ -181,7 +181,7 @@ var _Primitive = class _Primitive extends RnObject {
    * @returns The number of material variant updates since application start
    */
   static get variantUpdateCount() {
-    return this.am;
+    return this.bm;
   }
   /**
    * Registers a material variant for this primitive with a specific name.
@@ -190,8 +190,8 @@ var _Primitive = class _Primitive extends RnObject {
    * @param material - The material to associate with the variant name
    */
   setMaterialVariant(variantName, material) {
-    this.Vl.set(variantName, material);
-    _Primitive.am++;
+    this.Wl.set(variantName, material);
+    _Primitive.bm++;
   }
   /**
    * Applies a previously registered material variant by its name.
@@ -199,11 +199,11 @@ var _Primitive = class _Primitive extends RnObject {
    * @param variantName - The name of the variant to apply
    */
   applyMaterialVariant(variantName) {
-    const variant = this.Vl.get(variantName);
+    const variant = this.Wl.get(variantName);
     if (variant) {
       this.material = variant;
-      this.hm = variantName;
-      _Primitive.am++;
+      this.im = variantName;
+      _Primitive.bm++;
     }
   }
   /**
@@ -211,8 +211,8 @@ var _Primitive = class _Primitive extends RnObject {
    * @returns The name of the active variant, or an empty string if no variant is active
    */
   getCurrentVariantName() {
-    for (const [name, material] of this.Vl) {
-      if (material === this.Tl) {
+    for (const [name, material] of this.Wl) {
+      if (material === this.Ul) {
         return name;
       }
     }
@@ -223,7 +223,7 @@ var _Primitive = class _Primitive extends RnObject {
    * @returns An array containing all variant names
    */
   getVariantNames() {
-    return Array.from(this.Vl.keys());
+    return Array.from(this.Wl.keys());
   }
   /**
    * Gets the material associated with a specific variant name.
@@ -231,7 +231,7 @@ var _Primitive = class _Primitive extends RnObject {
    * @returns The material for the variant, or undefined if the variant doesn't exist
    */
   getVariantMaterial(variantName) {
-    return this.Vl.get(variantName);
+    return this.Wl.get(variantName);
   }
   /**
    * Sets the material for this primitive and updates rendering sort keys.
@@ -239,7 +239,7 @@ var _Primitive = class _Primitive extends RnObject {
    * @param mat - The material to assign to this primitive
    */
   set material(mat) {
-    this.Tl = mat;
+    this.Ul = mat;
     this.setSortKey(PrimitiveSortKey_BitOffset_Material, PrimitiveSortKey_BitLength_Material, mat.materialUID);
     let translucencyType = 0;
     if (mat.isTranslucentOpaque()) {
@@ -257,14 +257,14 @@ var _Primitive = class _Primitive extends RnObject {
       translucencyType
     );
     mat._addBelongPrimitive(this);
-    this.Ul();
+    this.Vl();
   }
   /**
    * Gets the current material assigned to this primitive.
    * @returns The material currently in use
    */
   get material() {
-    return this.Tl;
+    return this.Ul;
   }
   /**
    * Updates the sort key by setting a specific bit range with a value.
@@ -313,7 +313,7 @@ var _Primitive = class _Primitive extends RnObject {
    * @internal
    */
   _backupMaterial() {
-    this._prevMaterial = new WeakRef(this.Tl);
+    this._prevMaterial = new WeakRef(this.Ul);
   }
   /**
    * Restores the previously backed-up material if it still exists.
@@ -323,7 +323,7 @@ var _Primitive = class _Primitive extends RnObject {
   _restoreMaterial() {
     const material = this._prevMaterial.deref();
     if (material != null) {
-      this.Tl = material;
+      this.Ul = material;
     }
   }
   /**
@@ -333,7 +333,7 @@ var _Primitive = class _Primitive extends RnObject {
    */
   static getPrimitive(primitiveUid) {
     var _a;
-    return (_a = this.Mk[primitiveUid]) == null ? void 0 : _a.deref();
+    return (_a = this.Nk[primitiveUid]) == null ? void 0 : _a.deref();
   }
   /**
    * Iterates over all live primitives created in this application.
@@ -341,8 +341,8 @@ var _Primitive = class _Primitive extends RnObject {
    */
   static forEachPrimitive(callback) {
     var _a;
-    for (let i = 0; i < this.Mk.length; i++) {
-      const primitive = (_a = this.Mk[i]) == null ? void 0 : _a.deref();
+    for (let i = 0; i < this.Nk.length; i++) {
+      const primitive = (_a = this.Nk[i]) == null ? void 0 : _a.deref();
       if (primitive != null) {
         callback(primitive);
       }
@@ -353,7 +353,7 @@ var _Primitive = class _Primitive extends RnObject {
    * @returns The total count of primitives
    */
   static getPrimitiveCount() {
-    return this.bm;
+    return this.cm;
   }
   /**
    * Notifies the primitive that its position accessor has been updated.
@@ -361,7 +361,7 @@ var _Primitive = class _Primitive extends RnObject {
    * @param accessorVersion - The new version number of the updated accessor
    */
   onAccessorUpdated(accessorVersion) {
-    this.fm = accessorVersion;
+    this.gm = accessorVersion;
     if (this.Sd != null) {
       this.Sd._onPrimitivePositionUpdated();
     }
@@ -376,12 +376,12 @@ var _Primitive = class _Primitive extends RnObject {
    */
   setData(attributes, mode, material, indicesAccessor) {
     if (indicesAccessor != null) {
-      this.Ql = new Some(indicesAccessor);
+      this.Rl = new Some(indicesAccessor);
     } else {
-      this.Ql = new None();
+      this.Rl = new None();
     }
-    this.Ol = attributes;
-    const positionAccessor = this.Ol.get(VertexAttribute.Position.XYZ);
+    this.Pl = attributes;
+    const positionAccessor = this.Pl.get(VertexAttribute.Position.XYZ);
     positionAccessor._primitive = new WeakRef(this);
     if (material != null) {
       this.material = material;
@@ -391,12 +391,12 @@ var _Primitive = class _Primitive extends RnObject {
         isLighting: true
       });
     }
-    this.Sl = mode;
+    this.Tl = mode;
     this.setSortKey(PrimitiveSortKey_BitOffset_PrimitiveType, PrimitiveSortKey_BitLength_PrimitiveType, mode.index);
-    this.Wl = _Primitive.bm++;
-    _Primitive.Mk[this.Wl] = new WeakRef(this);
+    this.Xl = _Primitive.cm++;
+    _Primitive.Nk[this.Xl] = new WeakRef(this);
     this.calcFingerPrint();
-    this.Ul();
+    this.Vl();
   }
   /**
    * Copies vertex data from a descriptor into this primitive.
@@ -478,7 +478,7 @@ var _Primitive = class _Primitive extends RnObject {
    * @returns The index accessor if indices are used, otherwise undefined
    */
   get indicesAccessor() {
-    return this.Ql.unwrapOrUndefined();
+    return this.Rl.unwrapOrUndefined();
   }
   /**
    * Gets the vertex count for indexed primitives.
@@ -496,7 +496,7 @@ var _Primitive = class _Primitive extends RnObject {
    * @returns The number of vertices in the vertex buffers
    */
   getVertexCountAsVerticesBased() {
-    for (const accessor of this.Ol.values()) {
+    for (const accessor of this.Pl.values()) {
       return accessor.elementCount;
     }
     return 0;
@@ -508,7 +508,7 @@ var _Primitive = class _Primitive extends RnObject {
    */
   getTriangleCountAsIndicesBased() {
     if (this.indicesAccessor) {
-      switch (this.Sl) {
+      switch (this.Tl) {
         case PrimitiveMode.Triangles:
           return this.indicesAccessor.elementCount / 3;
         case PrimitiveMode.TriangleStrip:
@@ -527,8 +527,8 @@ var _Primitive = class _Primitive extends RnObject {
    * @returns The number of triangles that will be rendered from vertices
    */
   getTriangleCountAsVerticesBased() {
-    for (const accessor of this.Ol.values()) {
-      switch (this.Sl) {
+    for (const accessor of this.Pl.values()) {
+      switch (this.Tl) {
         case PrimitiveMode.Triangles:
           return accessor.elementCount / 3;
         case PrimitiveMode.TriangleStrip:
@@ -546,7 +546,7 @@ var _Primitive = class _Primitive extends RnObject {
    * @returns True if the primitive has an index buffer, false otherwise
    */
   hasIndices() {
-    return this.Ql.has();
+    return this.Rl.has();
   }
   /**
    * Gets all vertex attribute accessors for this primitive.
@@ -554,7 +554,7 @@ var _Primitive = class _Primitive extends RnObject {
    */
   get attributeAccessors() {
     const accessors = [];
-    this.Ol.forEach((accessor) => {
+    this.Pl.forEach((accessor) => {
       accessors.push(accessor);
     });
     return accessors;
@@ -565,7 +565,7 @@ var _Primitive = class _Primitive extends RnObject {
    * @returns The accessor for the attribute, or undefined if not found
    */
   getAttribute(semantic) {
-    return this.Ol.get(semantic);
+    return this.Pl.get(semantic);
   }
   /**
    * Gets all vertex attribute semantic identifiers.
@@ -573,7 +573,7 @@ var _Primitive = class _Primitive extends RnObject {
    */
   get attributeSemantics() {
     const semantics = [];
-    this.Ol.forEach((_accessor, semantic) => {
+    this.Pl.forEach((_accessor, semantic) => {
       semantics.push(semantic);
     });
     return semantics;
@@ -583,7 +583,7 @@ var _Primitive = class _Primitive extends RnObject {
    * @returns An iterator over attribute map entries
    */
   get attributeEntries() {
-    return this.Ol.entries();
+    return this.Pl.entries();
   }
   /**
    * Gets the composition types of all vertex attributes.
@@ -591,7 +591,7 @@ var _Primitive = class _Primitive extends RnObject {
    */
   get attributeCompositionTypes() {
     const types = [];
-    this.Ol.forEach((accessor) => {
+    this.Pl.forEach((accessor) => {
       types.push(accessor.compositionType);
     });
     return types;
@@ -602,7 +602,7 @@ var _Primitive = class _Primitive extends RnObject {
    */
   get attributeComponentTypes() {
     const types = [];
-    this.Ol.forEach((accessor) => {
+    this.Pl.forEach((accessor) => {
       types.push(accessor.componentType);
     });
     return types;
@@ -612,14 +612,14 @@ var _Primitive = class _Primitive extends RnObject {
    * @returns The primitive mode enum (Triangles, TriangleStrip, etc.)
    */
   get primitiveMode() {
-    return this.Sl;
+    return this.Tl;
   }
   /**
    * Gets the unique identifier for this primitive.
    * @returns The primitive's UID
    */
   get primitiveUid() {
-    return this.Wl;
+    return this.Xl;
   }
   /**
    * Gets the version number of the position accessor.
@@ -627,7 +627,7 @@ var _Primitive = class _Primitive extends RnObject {
    * @returns The current position accessor version
    */
   get positionAccessorVersion() {
-    return this.fm;
+    return this.gm;
   }
   /**
    * Gets the axis-aligned bounding box for this primitive.
@@ -635,48 +635,48 @@ var _Primitive = class _Primitive extends RnObject {
    * @returns The bounding box containing all vertices
    */
   get AABB() {
-    if (this.Yl.isVanilla() || this.positionAccessorVersion !== this.em) {
-      const positionAccessor = this.Ol.get(VertexAttribute.Position.XYZ);
+    if (this.Zl.isVanilla() || this.positionAccessorVersion !== this.fm) {
+      const positionAccessor = this.Pl.get(VertexAttribute.Position.XYZ);
       const min = positionAccessor.min;
-      this.Yl.minPoint = _Primitive.ta.setComponents(min[0], min[1], min[2]);
+      this.Zl.minPoint = _Primitive.ta.setComponents(min[0], min[1], min[2]);
       const max = positionAccessor.max;
-      this.Yl.maxPoint = _Primitive.ta.setComponents(max[0], max[1], max[2]);
-      this.em = positionAccessor.version;
+      this.Zl.maxPoint = _Primitive.ta.setComponents(max[0], max[1], max[2]);
+      this.fm = positionAccessor.version;
     }
-    return this.Yl;
+    return this.Zl;
   }
   /**
    * Sets or updates a vertex attribute for this primitive.
    * @param accessor - The accessor containing the attribute data
    * @param vertexSemantic - The semantic meaning of the attribute
    */
-  Ul() {
+  Vl() {
     const mesh = this.Sd;
     if (mesh != null) {
       mesh._invalidateMultiDrawStructure();
     }
   }
   setVertexAttribute(accessor, vertexSemantic) {
-    this.Ol.set(vertexSemantic, accessor);
+    this.Pl.set(vertexSemantic, accessor);
     this.calcFingerPrint();
-    this.Ul();
+    this.Vl();
   }
   /**
    * Removes the index buffer from this primitive, converting it to non-indexed rendering.
    */
   removeIndices() {
-    this.Ql = new None();
+    this.Rl = new None();
     this.calcFingerPrint();
-    this.Ul();
+    this.Vl();
   }
   /**
    * Sets the index buffer for this primitive, enabling indexed rendering.
    * @param accessor - The accessor containing index data
    */
   setIndices(accessor) {
-    this.Ql = new Some(accessor);
+    this.Rl = new Some(accessor);
     this.calcFingerPrint();
-    this.Ul();
+    this.Vl();
   }
   /**
    * Sets blend shape (morph) targets for this primitive.
@@ -684,11 +684,11 @@ var _Primitive = class _Primitive extends RnObject {
    * @param targets - Array of attribute maps representing morph targets
    */
   setBlendShapeTargets(targets) {
-    _Primitive.dm.set(_Primitive.$l, this);
-    _Primitive.cm.set(this.Wl, _Primitive.$l++);
-    this._l = targets;
+    _Primitive.em.set(_Primitive.am, this);
+    _Primitive.dm.set(this.Xl, _Primitive.am++);
+    this.$l = targets;
     this.calcFingerPrint();
-    this.Ul();
+    this.Vl();
   }
   static getMorphUniformDataTargetNumbers() {
     const targetNumbers = [];
@@ -710,21 +710,21 @@ var _Primitive = class _Primitive extends RnObject {
     return offsets;
   }
   static getPrimitiveCountHasMorph() {
-    return this.$l;
+    return this.am;
   }
   /**
    * Gets a copy of the blend shape targets for this primitive.
    * @returns A copy of the morph target array
    */
   getBlendShapeTargets() {
-    return this._l.concat();
+    return this.$l.concat();
   }
   /**
    * Gets the blend shape targets array.
    * @returns The array of morph target attributes
    */
   get targets() {
-    return this._l;
+    return this.$l;
   }
   /**
    * Checks if this primitive uses blending (transparency) for rendering.
@@ -749,14 +749,14 @@ var _Primitive = class _Primitive extends RnObject {
    * @returns True if buffers were created, false if they already exist
    */
   create3DAPIVertexData() {
-    if (this.Rl != null) {
+    if (this.Sl != null) {
       return false;
     }
-    if (this.Pl != null) {
+    if (this.Ql != null) {
       return false;
     }
     const cgApiResourceRepository = this.c.cgApiResourceRepository;
-    this.Pl = cgApiResourceRepository.createVertexBufferAndIndexBuffer(this);
+    this.Ql = cgApiResourceRepository.createVertexBufferAndIndexBuffer(this);
     return true;
   }
   /**
@@ -765,11 +765,11 @@ var _Primitive = class _Primitive extends RnObject {
    * @returns True if buffers were updated, false if no buffers exist
    */
   update3DAPIVertexData() {
-    if (this.Rl != null) {
+    if (this.Sl != null) {
       return true;
     }
-    const vertexHandles = this.Pl;
-    if (Is.not.exist(this.Pl)) {
+    const vertexHandles = this.Ql;
+    if (Is.not.exist(this.Ql)) {
       return false;
     }
     const attributeCountChanged = vertexHandles.vboHandles.length !== this.attributeAccessors.length;
@@ -788,15 +788,15 @@ var _Primitive = class _Primitive extends RnObject {
    * @returns True if buffers were deleted, false if no buffers exist
    */
   delete3DAPIVertexData() {
-    if (this.Rl != null) {
+    if (this.Sl != null) {
       return false;
     }
-    if (this.Pl == null) {
+    if (this.Ql == null) {
       return false;
     }
     const cgApiResourceRepository = this.c.cgApiResourceRepository;
-    cgApiResourceRepository.deleteVertexDataResources(this.Pl);
-    this.Pl = void 0;
+    cgApiResourceRepository.deleteVertexDataResources(this.Ql);
+    this.Ql = void 0;
     return true;
   }
   /**
@@ -804,7 +804,7 @@ var _Primitive = class _Primitive extends RnObject {
    * @returns The vertex handles for GPU resources, or undefined if not created
    */
   get vertexHandles() {
-    return this.Pl;
+    return this.Ql;
   }
   /**
    * Converts this indexed primitive to non-indexed geometry.
@@ -843,7 +843,7 @@ var _Primitive = class _Primitive extends RnObject {
       byteLengthToNeed: bufferSize,
       byteStride: 0
     }).unwrapForce();
-    for (const [semantic, accessorOld] of this.Ol) {
+    for (const [semantic, accessorOld] of this.Pl) {
       const compositionType = accessorOld.compositionType;
       const accessorNew = bufferView.takeAccessor({
         compositionType,
@@ -884,9 +884,9 @@ var _Primitive = class _Primitive extends RnObject {
   castRay(origVec3, dirVec3, isFrontFacePickable, isBackFacePickable, dotThreshold, hasFaceNormal) {
     let currentShortestT = Number.MAX_VALUE;
     let incrementNum = 3;
-    if (this.Sl === PrimitiveMode.TriangleStrip) {
+    if (this.Tl === PrimitiveMode.TriangleStrip) {
       incrementNum = 1;
-    } else if (this.Sl === PrimitiveMode.Points) {
+    } else if (this.Tl === PrimitiveMode.Points) {
       return {
         result: false
       };
@@ -897,7 +897,7 @@ var _Primitive = class _Primitive extends RnObject {
     let u = 0;
     let v = 0;
     if (this.hasIndices()) {
-      const indices = this.Ql.unwrapForce();
+      const indices = this.Rl.unwrapForce();
       for (let i = 0; i < indices.elementCount - 2; i++) {
         const j = i * incrementNum;
         if (j + 2 > indices.elementCount - 1) {
@@ -906,7 +906,7 @@ var _Primitive = class _Primitive extends RnObject {
         const pos0IndexBase = indices.getScalar(j, {});
         const pos1IndexBase = indices.getScalar(j + 1, {});
         const pos2IndexBase = indices.getScalar(j + 2, {});
-        const result = this.gm(
+        const result = this.hm(
           origVec3,
           dirVec3,
           i,
@@ -932,7 +932,7 @@ var _Primitive = class _Primitive extends RnObject {
       }
     } else {
       let elementCount = 0;
-      for (const accessor of this.Ol.values()) {
+      for (const accessor of this.Pl.values()) {
         elementCount = accessor.elementCount;
         break;
       }
@@ -940,7 +940,7 @@ var _Primitive = class _Primitive extends RnObject {
         const pos0IndexBase = i;
         const pos1IndexBase = i + 1;
         const pos2IndexBase = i + 2;
-        const result = this.gm(
+        const result = this.hm(
           origVec3,
           dirVec3,
           i,
@@ -1000,9 +1000,9 @@ var _Primitive = class _Primitive extends RnObject {
    * @returns Intersection result with barycentric coordinates
    * @private
    */
-  gm(origVec3, dirVec3, i, pos0IndexBase, pos1IndexBase, pos2IndexBase, isFrontFacePickable, isBackFacePickable, dotThreshold, hasFaceNormal) {
+  hm(origVec3, dirVec3, i, pos0IndexBase, pos1IndexBase, pos2IndexBase, isFrontFacePickable, isBackFacePickable, dotThreshold, hasFaceNormal) {
     if (hasFaceNormal) {
-      const normalAccessor = this.Ol.get(VertexAttribute.Normal.XYZ);
+      const normalAccessor = this.Pl.get(VertexAttribute.Normal.XYZ);
       if (normalAccessor) {
         const normal = normalAccessor.getVec3(i, {});
         if (normal.dot(dirVec3) < dotThreshold && !isFrontFacePickable) {
@@ -1017,7 +1017,7 @@ var _Primitive = class _Primitive extends RnObject {
         }
       }
     }
-    const positionAccessor = this.Ol.get(VertexAttribute.Position.XYZ);
+    const positionAccessor = this.Pl.get(VertexAttribute.Position.XYZ);
     const pos0Vec3 = positionAccessor.getVec3(pos0IndexBase, {});
     const pos1Vec3 = positionAccessor.getVec3(pos1IndexBase, {});
     const pos2Vec3 = positionAccessor.getVec3(pos2IndexBase, {});
@@ -1090,9 +1090,9 @@ var _Primitive = class _Primitive extends RnObject {
    * @param v V coordinate
    * @returns The calculated normal vector
    */
-  im(pos0IndexBase, pos1IndexBase, pos2IndexBase, u, v) {
+  jm(pos0IndexBase, pos1IndexBase, pos2IndexBase, u, v) {
     const fDat = 1 - u - v;
-    const positionAccessor = this.Ol.get(VertexAttribute.Position.XYZ);
+    const positionAccessor = this.Pl.get(VertexAttribute.Position.XYZ);
     const pos0Vec3 = positionAccessor.getVec3(pos0IndexBase, {});
     const pos1Vec3 = positionAccessor.getVec3(pos1IndexBase, {});
     const pos2Vec3 = positionAccessor.getVec3(pos2IndexBase, {});
@@ -1103,13 +1103,13 @@ var _Primitive = class _Primitive extends RnObject {
     return intersectedPosVec3;
   }
 };
-_Primitive.bm = 0;
-_Primitive.Mk = [];
-_Primitive.cm = /* @__PURE__ */ new Map();
+_Primitive.cm = 0;
+_Primitive.Nk = [];
 _Primitive.dm = /* @__PURE__ */ new Map();
-_Primitive.$l = 0;
-_Primitive.ta = MutableVector3.zero();
+_Primitive.em = /* @__PURE__ */ new Map();
 _Primitive.am = 0;
+_Primitive.ta = MutableVector3.zero();
+_Primitive.bm = 0;
 var Primitive = _Primitive;
 export {
   Primitive

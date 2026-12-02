@@ -19,7 +19,7 @@ var AttributePositionShaderNode = class extends AbstractShaderNode {
       codeWGSL: AttributePositionShaderityObjectWGSL.code
     });
     this.setShaderStage("Vertex");
-    this.hs.push(new Socket("outValue", CompositionType.Vec4, ComponentType.Float));
+    this.ls.push(new Socket("outValue", CompositionType.Vec4, ComponentType.Float));
   }
   /**
    * Gets the output socket of this attribute position node.
@@ -28,7 +28,7 @@ var AttributePositionShaderNode = class extends AbstractShaderNode {
    * @returns The output socket containing the position attribute data
    */
   getSocketOutput() {
-    return this.hs[0];
+    return this.ls[0];
   }
 };
 export {

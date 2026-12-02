@@ -84,10 +84,19 @@ var i=`void classicShader(in vec4 vertexColor, in vec4 diffuseColorFactor, in ve
 
       shadingColor.rgb += diffuse + specular;
     }
+
+    // Ambient lights: a uniform diffuse term with the same scale as the diffuse term of the lights above.
+    #ifdef RN_IS_LIGHTING
+      vec3 ambientAlbedo = diffuseColor.rgb / 2.0;
+      if (shadingModel == 1u) { // LAMBERT
+        ambientAlbedo *= 2.0; // for energy conservation, as above
+      }
+      shadingColor.rgb += ambientAlbedo * get_ambientLightIntensity(0u, 0u);
+    #endif
   } else {
     shadingColor.rgb = diffuseColor.rgb;
   }
 
   outColor = shadingColor;
 }
-`,t="fragment",e=!0,a={code:i,shaderStage:t,isFragmentShader:e};export{i as code,a as default,e as isFragmentShader,t as shaderStage};
+`,e="fragment",t=!0,a={code:i,shaderStage:e,isFragmentShader:t};export{i as code,a as default,t as isFragmentShader,e as shaderStage};

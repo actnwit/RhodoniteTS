@@ -19,9 +19,9 @@ var SdRepeatShaderNode = class extends AbstractShaderNode {
       codeWGSL: SdRepeatShaderityObjectWGSL.code
     });
     this.setShaderStage("Fragment");
-    this.es.push(new Socket("position", CompositionType.Vec3, ComponentType.Float));
-    this.es.push(new Socket("interval", CompositionType.Scalar, ComponentType.Float, Scalar.fromCopyNumber(1)));
-    this.hs.push(new Socket("outPosition", CompositionType.Vec3, ComponentType.Float));
+    this.is.push(new Socket("position", CompositionType.Vec3, ComponentType.Float));
+    this.is.push(new Socket("interval", CompositionType.Scalar, ComponentType.Float, Scalar.fromCopyNumber(1)));
+    this.ls.push(new Socket("outPosition", CompositionType.Vec3, ComponentType.Float));
   }
   /**
    * Gets the output socket that contains the result of the repeat operation.
@@ -29,7 +29,7 @@ var SdRepeatShaderNode = class extends AbstractShaderNode {
    * @returns The output socket containing the repeat result
    */
   getSocketOutput() {
-    return this.hs[0];
+    return this.ls[0];
   }
 };
 export {

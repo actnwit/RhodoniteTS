@@ -13,13 +13,13 @@ var OutUnionShaderNode = class extends AbstractShaderNode {
    */
   constructor() {
     super("outUnion", {});
-    this.Ht = [];
-    this.It = [];
-    this.gs += `_${this.ks}`;
-    this.fs = new OutUnionShader(this.gs);
+    this.Lt = [];
+    this.Mt = [];
+    this.ks += `_${this.os}`;
+    this.js = new OutUnionShader(this.ks);
     this.setShaderStage("Fragment");
-    this.es.push(new Socket("value", CompositionType.Scalar, ComponentType.Float, Scalar.fromCopyNumber(0)));
-    this.es.push(new Socket("objectId", CompositionType.Scalar, ComponentType.Float, Scalar.fromCopyNumber(0)));
+    this.is.push(new Socket("value", CompositionType.Scalar, ComponentType.Float, Scalar.fromCopyNumber(0)));
+    this.is.push(new Socket("objectId", CompositionType.Scalar, ComponentType.Float, Scalar.fromCopyNumber(0)));
   }
   /**
    * Sets the per-component world matrix uniforms used to convert the local-space
@@ -27,8 +27,8 @@ var OutUnionShaderNode = class extends AbstractShaderNode {
    * @param uniformNames - Uniform names of the component's world matrices
    */
   setDistanceCorrectionUniformNames(uniformNames) {
-    this.Ht = [...uniformNames];
-    this.Jt();
+    this.Lt = [...uniformNames];
+    this.Nt();
   }
   /**
    * Sets the per-`SdApplyTransform` scale globals of the transform nodes in this
@@ -36,14 +36,14 @@ var OutUnionShaderNode = class extends AbstractShaderNode {
    * @param globalNames - Global names written by the reachable transform nodes
    */
   setDistanceScaleGlobalNames(globalNames) {
-    this.It = [...globalNames];
-    this.Jt();
+    this.Mt = [...globalNames];
+    this.Nt();
   }
-  Jt() {
-    this.fs = new OutUnionShader(
-      this.gs,
-      this.Ht,
-      this.It
+  Nt() {
+    this.js = new OutUnionShader(
+      this.ks,
+      this.Lt,
+      this.Mt
     );
   }
   /**
@@ -53,7 +53,7 @@ var OutUnionShaderNode = class extends AbstractShaderNode {
    * @returns The input socket that accepts Vec4 color values
    */
   getSocketInput() {
-    return this.es[0];
+    return this.is[0];
   }
 };
 export {

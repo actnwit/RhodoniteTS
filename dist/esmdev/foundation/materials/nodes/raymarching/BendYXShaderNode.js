@@ -15,12 +15,12 @@ var BendYXShaderNode = class extends AbstractShaderNode {
       codeWGSL: BendYXShaderityObjectWGSL.code
     });
     this.setShaderStage("Fragment");
-    this.es.push(new Socket("position", CompositionType.Vec3, ComponentType.Float));
-    this.es.push(new Socket("strength", CompositionType.Scalar, ComponentType.Float, Scalar.fromCopyNumber(0.5)));
-    this.hs.push(new Socket("outPosition", CompositionType.Vec3, ComponentType.Float));
+    this.is.push(new Socket("position", CompositionType.Vec3, ComponentType.Float));
+    this.is.push(new Socket("strength", CompositionType.Scalar, ComponentType.Float, Scalar.fromCopyNumber(0.5)));
+    this.ls.push(new Socket("outPosition", CompositionType.Vec3, ComponentType.Float));
   }
   getSocketOutput() {
-    return this.hs[0];
+    return this.ls[0];
   }
 };
 export {

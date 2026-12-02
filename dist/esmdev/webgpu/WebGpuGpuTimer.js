@@ -3,36 +3,36 @@ var MAX_TIMESTAMPS = 512;
 var MAX_READBACK_BUFFERS = 8;
 var WebGpuGpuTimer = class {
   constructor(device) {
-    this.jI = [];
-    this.nI = 0;
+    this.qI = [];
+    this.uI = 0;
     /** Timestamps written by passes recorded into the current command encoder. */
-    this.hI = 0;
+    this.oI = 0;
     /** The labels of the passes recorded into the current command encoder, one per pass. */
-    this.lI = [];
-    this.oI = [];
-    this.eH = device;
+    this.sI = [];
+    this.vI = [];
+    this.lH = device;
   }
   /** Whether the device supports timestamp queries. */
   get isSupported() {
-    return this.eH.features.has("timestamp-query");
+    return this.lH.features.has("timestamp-query");
   }
   /** The GPU time of the latest measured frame in milliseconds, or undefined if none is available yet. */
   get lastGpuTimeMilliseconds() {
-    return this.fE;
+    return this.mE;
   }
   /**
    * The GPU time of each pass of the latest measured frame in milliseconds, keyed by the pass label.
    * Undefined until a complete frame is available.
    */
   get lastPassGpuTimesMilliseconds() {
-    return this.mI;
+    return this.tI;
   }
   /** Starts measuring the render and compute passes begun from now on. */
   beginFrame() {
     if (!this.isSupported) {
       return;
     }
-    this.kI = {
+    this.rI = {
       sumNanoseconds: 0,
       passNanoseconds: /* @__PURE__ */ new Map(),
       pendingReadbacks: 0,
@@ -42,13 +42,13 @@ var WebGpuGpuTimer = class {
   }
   /** Stops measuring. The frame's time is published once all of its timestamps have been read back. */
   endFrame() {
-    const frame = this.kI;
+    const frame = this.rI;
     if (frame == null) {
       return;
     }
     frame.ended = true;
-    this.kI = void 0;
-    this.pI(frame);
+    this.rI = void 0;
+    this.wI(frame);
   }
   /**
    * Returns the timestamp writes to set on a render or compute pass descriptor, or undefined when the
@@ -58,31 +58,31 @@ var WebGpuGpuTimer = class {
    *   {@link WebGpuGpuTimer.lastPassGpuTimesMilliseconds}. Passes with the same label are summed.
    */
   getTimestampWrites(label) {
-    const frame = this.kI;
+    const frame = this.rI;
     if (frame == null) {
       return void 0;
     }
-    if (this.iI != null && this.iI !== frame) {
+    if (this.pI != null && this.pI !== frame) {
       frame.isComplete = false;
       return void 0;
     }
-    if (this.hI + 2 > MAX_TIMESTAMPS) {
+    if (this.oI + 2 > MAX_TIMESTAMPS) {
       frame.isComplete = false;
       return void 0;
     }
-    if (this.fI == null) {
-      this.fI = this.eH.createQuerySet({ type: "timestamp", count: MAX_TIMESTAMPS });
-      this.gI = this.eH.createBuffer({
+    if (this.mI == null) {
+      this.mI = this.lH.createQuerySet({ type: "timestamp", count: MAX_TIMESTAMPS });
+      this.nI = this.lH.createBuffer({
         size: MAX_TIMESTAMPS * 8,
         usage: GPUBufferUsage.QUERY_RESOLVE | GPUBufferUsage.COPY_SRC
       });
     }
-    const index = this.hI;
-    this.hI += 2;
-    this.lI.push(label);
-    this.iI = frame;
+    const index = this.oI;
+    this.oI += 2;
+    this.sI.push(label);
+    this.pI = frame;
     return {
-      querySet: this.fI,
+      querySet: this.mI,
       beginningOfPassWriteIndex: index,
       endOfPassWriteIndex: index + 1
     };
@@ -92,41 +92,41 @@ var WebGpuGpuTimer = class {
    * Call this before finishing the encoder, and call afterSubmit() after submitting it.
    */
   encodeResolve(encoder) {
-    const timestampCount = this.hI;
-    const labels = this.lI;
-    const frame = this.iI;
-    this.hI = 0;
-    this.lI = [];
-    this.iI = void 0;
+    const timestampCount = this.oI;
+    const labels = this.sI;
+    const frame = this.pI;
+    this.oI = 0;
+    this.sI = [];
+    this.pI = void 0;
     if (timestampCount === 0 || frame == null) {
       return;
     }
-    let buffer = this.jI.pop();
+    let buffer = this.qI.pop();
     if (buffer == null) {
-      if (this.nI >= MAX_READBACK_BUFFERS) {
+      if (this.uI >= MAX_READBACK_BUFFERS) {
         frame.isComplete = false;
         return;
       }
-      buffer = this.eH.createBuffer({
+      buffer = this.lH.createBuffer({
         size: MAX_TIMESTAMPS * 8,
         usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ
       });
-      this.nI++;
+      this.uI++;
     }
-    encoder.resolveQuerySet(this.fI, 0, timestampCount, this.gI, 0);
-    encoder.copyBufferToBuffer(this.gI, 0, buffer, 0, timestampCount * 8);
+    encoder.resolveQuerySet(this.mI, 0, timestampCount, this.nI, 0);
+    encoder.copyBufferToBuffer(this.nI, 0, buffer, 0, timestampCount * 8);
     frame.pendingReadbacks++;
-    this.oI.push({ buffer, timestampCount, labels, frame });
+    this.vI.push({ buffer, timestampCount, labels, frame });
   }
   /** Starts reading back the timestamps resolved by the encoder that has just been submitted. */
   afterSubmit() {
-    const readbacks = this.oI;
+    const readbacks = this.vI;
     for (let i = 0; i < readbacks.length; i++) {
-      this.qI(readbacks[i]);
+      this.xI(readbacks[i]);
     }
     readbacks.length = 0;
   }
-  qI(readback) {
+  xI(readback) {
     const { buffer, timestampCount, labels, frame } = readback;
     const byteLength = timestampCount * 8;
     buffer.mapAsync(GPUMapMode.READ, 0, byteLength).then(() => {
@@ -143,36 +143,36 @@ var WebGpuGpuTimer = class {
         }
       }
       buffer.unmap();
-      this.jI.push(buffer);
+      this.qI.push(buffer);
     }).catch(() => {
       frame.isComplete = false;
     }).finally(() => {
       frame.pendingReadbacks--;
-      this.pI(frame);
+      this.wI(frame);
     });
   }
-  pI(frame) {
+  wI(frame) {
     if (frame.ended && frame.pendingReadbacks === 0 && frame.isComplete) {
-      this.fE = frame.sumNanoseconds / 1e6;
+      this.mE = frame.sumNanoseconds / 1e6;
       const passTimes = /* @__PURE__ */ new Map();
       for (const [label, nanoseconds] of frame.passNanoseconds) {
         passTimes.set(label, nanoseconds / 1e6);
       }
-      this.mI = passTimes;
+      this.tI = passTimes;
     }
   }
   /** Destroys the GPU resources. The timer must not be used afterwards. */
   destroy() {
     var _a, _b;
-    (_a = this.fI) == null ? void 0 : _a.destroy();
-    (_b = this.gI) == null ? void 0 : _b.destroy();
-    for (const buffer of this.jI) {
+    (_a = this.mI) == null ? void 0 : _a.destroy();
+    (_b = this.nI) == null ? void 0 : _b.destroy();
+    for (const buffer of this.qI) {
       buffer.destroy();
     }
-    this.jI.length = 0;
-    this.fI = void 0;
-    this.gI = void 0;
+    this.qI.length = 0;
     this.mI = void 0;
+    this.nI = void 0;
+    this.tI = void 0;
   }
 };
 export {

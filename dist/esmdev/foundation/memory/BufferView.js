@@ -19,15 +19,15 @@ var BufferView = class {
     byteLength,
     raw
   }) {
-    this._u = 0;
-    this.Yu = 0;
     this.cv = 0;
+    this.av = 0;
+    this.gv = 0;
     this.Qi = [];
-    this.Zu = buffer;
-    this.$u = byteOffsetInBuffer;
-    this.Du = buffer.byteOffsetInRawArrayBuffer + byteOffsetInBuffer;
-    this.Ru = byteLength;
-    this._u = defaultByteStride;
+    this.bv = buffer;
+    this.dv = byteOffsetInBuffer;
+    this.Hu = buffer.byteOffsetInRawArrayBuffer + byteOffsetInBuffer;
+    this.Vu = byteLength;
+    this.cv = defaultByteStride;
     this.Pj = raw;
   }
   /**
@@ -37,7 +37,7 @@ var BufferView = class {
    * @returns The default byte stride in bytes
    */
   get defaultByteStride() {
-    return this._u;
+    return this.cv;
   }
   /**
    * Gets the total byte length of this BufferView.
@@ -45,7 +45,7 @@ var BufferView = class {
    * @returns The byte length of this BufferView
    */
   get byteLength() {
-    return this.Ru;
+    return this.Vu;
   }
   /**
    * Gets the byte offset of this BufferView within its parent Buffer.
@@ -54,7 +54,7 @@ var BufferView = class {
    * @returns The byte offset within the parent Buffer
    */
   get byteOffsetInBuffer() {
-    return this.Du - this.Zu.byteOffsetInRawArrayBuffer;
+    return this.Hu - this.bv.byteOffsetInRawArrayBuffer;
   }
   /**
    * Gets the absolute byte offset in the raw ArrayBuffer.
@@ -63,7 +63,7 @@ var BufferView = class {
    * @returns The absolute byte offset in the raw ArrayBuffer
    */
   get byteOffsetInRawArrayBufferOfBuffer() {
-    return this.Du;
+    return this.Hu;
   }
   /**
    * Gets the parent Buffer that this BufferView references.
@@ -71,7 +71,7 @@ var BufferView = class {
    * @returns The parent Buffer instance
    */
   get buffer() {
-    return this.Zu;
+    return this.bv;
   }
   /**
    * Checks if this BufferView uses Structure of Arrays (SoA) layout.
@@ -103,7 +103,7 @@ var BufferView = class {
    * @returns A Uint8Array representing the BufferView's memory area
    */
   getUint8Array() {
-    return new Uint8Array(this.Pj, this.Du, this.Ru);
+    return new Uint8Array(this.Pj, this.Hu, this.Vu);
   }
   /**
    * Creates and allocates a new Accessor within this BufferView.
@@ -130,7 +130,7 @@ var BufferView = class {
     arrayLength = 1,
     normalized = false
   }) {
-    const accessor = this.av({
+    const accessor = this.ev({
       compositionType,
       componentType,
       count,
@@ -167,7 +167,7 @@ var BufferView = class {
     min,
     normalized = false
   }) {
-    const accessor = this.bv({
+    const accessor = this.fv({
       compositionType,
       componentType,
       count,
@@ -187,7 +187,7 @@ var BufferView = class {
    * @returns A Result containing the created Accessor on success, or an error on failure
    * @private
    */
-  av({
+  ev({
     compositionType,
     componentType,
     count,
@@ -197,15 +197,15 @@ var BufferView = class {
     arrayLength,
     normalized
   }) {
-    const byteOffsetInBufferView = this.Yu;
+    const byteOffsetInBufferView = this.av;
     let actualByteStride = byteStride;
     if (actualByteStride === 0) {
       actualByteStride = compositionType.getNumberOfComponents() * componentType.getSizeInBytes() * arrayLength;
     }
-    if (this.Yu + actualByteStride * (count - 1) + componentType.getSizeInBytes() * compositionType.getNumberOfComponents() > this.byteLength) {
+    if (this.av + actualByteStride * (count - 1) + componentType.getSizeInBytes() * compositionType.getNumberOfComponents() > this.byteLength) {
       const message = `The size of the Accessor you are trying to take exceeds the byte length left in the BufferView.
-BufferView.byteLength: ${this.byteLength}, BufferView.takenSizeInByte: ${this.Yu}, Accessor.byteStride: ${byteStride}, Accessor.count: ${count};
-byteSizeToTake: ${actualByteStride * count}, the byte length left in the Buffer: ${this.byteLength - this.Yu}`;
+BufferView.byteLength: ${this.byteLength}, BufferView.takenSizeInByte: ${this.av}, Accessor.byteStride: ${byteStride}, Accessor.count: ${count};
+byteSizeToTake: ${actualByteStride * count}, the byte length left in the Buffer: ${this.byteLength - this.av}`;
       return new Err({
         message,
         error: void 0
@@ -225,7 +225,7 @@ byteSizeToTake: ${actualByteStride * count}, the byte length left in the Buffer:
       normalized
     });
     this.Qi.push(accessor);
-    this.Yu += actualByteStride * count;
+    this.av += actualByteStride * count;
     return new Ok(accessor);
   }
   /**
@@ -236,7 +236,7 @@ byteSizeToTake: ${actualByteStride * count}, the byte length left in the Buffer:
    * @returns A Result containing the created Accessor on success, or an error on failure
    * @private
    */
-  bv({
+  fv({
     compositionType,
     componentType,
     count,
@@ -246,10 +246,10 @@ byteSizeToTake: ${actualByteStride * count}, the byte length left in the Buffer:
     min,
     normalized
   }) {
-    if (this.Yu + byteStride * (count - 1) + componentType.getSizeInBytes() * compositionType.getNumberOfComponents() > this.byteLength) {
+    if (this.av + byteStride * (count - 1) + componentType.getSizeInBytes() * compositionType.getNumberOfComponents() > this.byteLength) {
       const message = `The size of the Accessor you are trying to take exceeds the byte length left in the BufferView.
-BufferView.byteLength: ${this.byteLength}, BufferView.takenSizeInByte: ${this.Yu}, Accessor.byteStride: ${byteStride}, Accessor.count: ${count};
-byteSizeToTake: ${byteStride * count}, the byte length left in the Buffer: ${this.byteLength - this.Yu}`;
+BufferView.byteLength: ${this.byteLength}, BufferView.takenSizeInByte: ${this.av}, Accessor.byteStride: ${byteStride}, Accessor.count: ${count};
+byteSizeToTake: ${byteStride * count}, the byte length left in the Buffer: ${this.byteLength - this.av}`;
       return new Err({
         message,
         error: void 0

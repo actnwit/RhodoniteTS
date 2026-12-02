@@ -21,8 +21,8 @@ var CosShaderNode = class extends AbstractShaderNode {
       codeGLSL: CosShaderityObjectGLSL.code,
       codeWGSL: CosShaderityObjectWGSL.code
     });
-    this.es.push(new Socket("value", compositionType, componentType));
-    this.hs.push(new Socket("outValue", compositionType, componentType));
+    this.is.push(new Socket("value", compositionType, componentType));
+    this.ls.push(new Socket("outValue", compositionType, componentType));
   }
   /**
    * Gets the input socket for the value to compute the cosine of.
@@ -31,7 +31,7 @@ var CosShaderNode = class extends AbstractShaderNode {
    * @returns The input socket that accepts the value for cosine computation
    */
   getSocketInputValue() {
-    return this.es[0];
+    return this.is[0];
   }
   /**
    * Gets the output socket that provides the computed cosine value.
@@ -40,7 +40,7 @@ var CosShaderNode = class extends AbstractShaderNode {
    * @returns The output socket containing the cosine computation result
    */
   getSocketOutput() {
-    return this.hs[0];
+    return this.ls[0];
   }
   /**
    * Gets the appropriate shader function name based on the current rendering approach and input type.
@@ -56,21 +56,21 @@ var CosShaderNode = class extends AbstractShaderNode {
    */
   getShaderFunctionNameDerivative(engine) {
     if (engine.engineState.currentProcessApproach === ProcessApproach.WebGPU) {
-      if (this.es[0].compositionType === CompositionType.Scalar) {
-        return `${this.gs}F32`;
+      if (this.is[0].compositionType === CompositionType.Scalar) {
+        return `${this.ks}F32`;
       }
-      if (this.es[0].compositionType === CompositionType.Vec2) {
-        return `${this.gs}Vec2f`;
+      if (this.is[0].compositionType === CompositionType.Vec2) {
+        return `${this.ks}Vec2f`;
       }
-      if (this.es[0].compositionType === CompositionType.Vec3) {
-        return `${this.gs}Vec3f`;
+      if (this.is[0].compositionType === CompositionType.Vec3) {
+        return `${this.ks}Vec3f`;
       }
-      if (this.es[0].compositionType === CompositionType.Vec4) {
-        return `${this.gs}Vec4f`;
+      if (this.is[0].compositionType === CompositionType.Vec4) {
+        return `${this.ks}Vec4f`;
       }
       throw new Error("Not implemented");
     }
-    return this.gs;
+    return this.ks;
   }
 };
 export {

@@ -28,6 +28,8 @@ export type LightClusterGpuBuildParams = {
  *
  * - Every enabled light is written to the all-light list of the `clusteredLightData` global property
  *   (lights that can not be culled first, then the local lights, each sorted by the component SID).
+ *   Ambient lights are the exception: their (color * intensity) is summed into the `ambientLightIntensity`
+ *   global property, which the shaders add once per fragment.
  * - For each camera used by the render passes of the frame (up to `Config.clusteredForwardMaxViewNumber`),
  *   a view region with the cluster grid is built when there are local lights, and the camera's
  *   `lightClusterViewInfo` points to it. Other cameras use the all-light list.
@@ -54,6 +56,10 @@ export declare class LightClusterSystem {
     private __dataVersion;
     private __globalData?;
     private __globalDataVec4Base;
+    /** The `ambientLightIntensity` global property: the sum of (color * intensity) of the enabled ambient lights. */
+    private __ambientData?;
+    /** The ambient sum of the current frame, collected by __collectLights(). */
+    private __ambientSum;
     private __capacity;
     private __layout?;
     private __scratch?;
@@ -153,6 +159,12 @@ export declare class LightClusterSystem {
      * @returns true if the lists changed since the previous frame
      */
     private __collectLights;
+    /**
+     * Writes the sum of the ambient lights (collected by __collectLights) into the `ambientLightIntensity` global
+     * property.
+     * @returns true if the value changed
+     */
+    private __writeAmbientData;
     /**
      * Writes the all-light list into the `clusteredLightData` global property.
      *

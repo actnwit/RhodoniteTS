@@ -120,6 +120,12 @@ export declare class Gltf2Exporter {
      */
     static __createNodes(json: Gltf2Ex, entities: ISceneGraphEntity[], topLevelEntities: ISceneGraphEntity[]): void;
     private static __exportLight;
+    /**
+     * Exports an ambient light. KHR_lights_punctual has no ambient light type, so the light is stored in the
+     * Rhodonite extras of the node (`node.extras.rhodonite.ambientLight`), which ModelConverter restores. Other
+     * viewers see the node as an empty node.
+     */
+    private static __exportAmbientLight;
     private static __ensureLightsExtension;
     /**
      * Exports the graph of a RaymarchingComponent as a Rhodonite node extension.

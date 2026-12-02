@@ -17,7 +17,7 @@ var AABBGizmo = class _AABBGizmo extends Gizmo {
    * @returns True if the gizmo is set up and ready to render, false otherwise
    */
   get isSetup() {
-    if (this.um != null) {
+    if (this.vm != null) {
       return true;
     }
     return false;
@@ -34,14 +34,14 @@ var AABBGizmo = class _AABBGizmo extends Gizmo {
    * @internal
    */
   _setup() {
-    if (this.wm()) {
+    if (this.xm()) {
       return;
     }
-    this.um = createMeshEntity(this.c);
-    this.um.tryToSetUniqueName(`AABBGizmo_of_${this.vm.uniqueName}`, true);
-    this.um.getSceneGraph().toMakeWorldMatrixTheSameAsLocalMatrix = true;
-    this.vm.getSceneGraph()._addGizmoChild(this.um.getSceneGraph());
-    const meshComponent = this.um.tryToGetMesh();
+    this.vm = createMeshEntity(this.c);
+    this.vm.tryToSetUniqueName(`AABBGizmo_of_${this.wm.uniqueName}`, true);
+    this.vm.getSceneGraph().toMakeWorldMatrixTheSameAsLocalMatrix = true;
+    this.wm.getSceneGraph()._addGizmoChild(this.vm.getSceneGraph());
+    const meshComponent = this.vm.tryToGetMesh();
     _AABBGizmo.Sd = new Mesh(this.c);
     _AABBGizmo.Sd.addPrimitive(_AABBGizmo.generatePrimitive(this.c));
     meshComponent.setMesh(_AABBGizmo.Sd);
@@ -164,14 +164,14 @@ var AABBGizmo = class _AABBGizmo extends Gizmo {
    * @internal
    */
   _update() {
-    if (this.um == null) {
+    if (this.vm == null) {
       return;
     }
-    const sg = this.vm.getSceneGraph();
+    const sg = this.wm.getSceneGraph();
     const aabb = sg.worldMergedAABBWithSkeletal;
-    this.um.getTransform().localPosition = aabb.centerPoint;
+    this.vm.getTransform().localPosition = aabb.centerPoint;
     const minHalfExtent = 1e-4;
-    this.um.getTransform().localScale = Vector3.fromCopyArray([
+    this.vm.getTransform().localScale = Vector3.fromCopyArray([
       Math.max(aabb.sizeX / 2, minHalfExtent),
       Math.max(aabb.sizeY / 2, minHalfExtent),
       Math.max(aabb.sizeZ / 2, minHalfExtent)
@@ -183,7 +183,7 @@ var AABBGizmo = class _AABBGizmo extends Gizmo {
    * @internal
    */
   _destroy() {
-    this.xm();
+    this.ym();
   }
   /**
    * Cleans up all static resources for a specific Engine.

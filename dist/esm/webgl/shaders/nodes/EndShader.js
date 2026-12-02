@@ -1,4 +1,4 @@
-import{ProcessApproach as i}from"../../../foundation/definitions/ProcessApproach.js";import{ShaderNode as r}from"../../../foundation/definitions/ShaderNode.js";import{StandardShaderPart as n}from"../StandardShaderPart.js";var t=class t extends n{constructor(){super()}static getInstance(){return this.rc||(this.rc=new t),this.rc}getVertexShaderDefinitions(e){return e.engineState.currentProcessApproach===i.WebGPU?`
+import{ProcessApproach as i}from"../../../foundation/definitions/ProcessApproach.js";import{ShaderNode as r}from"../../../foundation/definitions/ShaderNode.js";import{StandardShaderPart as n}from"../StandardShaderPart.js";var t=class t extends n{constructor(){super()}static getInstance(){return this.rm||(this.rm=new t),this.rm}getVertexShaderDefinitions(e){return e.engineState.currentProcessApproach===i.WebGPU?`
       fn outPosition(inPosition: vec4<f32>) {
         output.position = inPosition;
       }
