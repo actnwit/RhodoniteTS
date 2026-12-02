@@ -1,5 +1,6 @@
 {
   "test_e2e": [
+    "AmbientLight/?mode=webgl2",
     "AnimationBlending",
     "ClusteredForward/?mode=webgl2",
     "ColorGradingUsingLUTs",
