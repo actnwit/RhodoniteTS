@@ -4,6 +4,7 @@ import {
   type GltfLoadOption,
   type KHR_lights_punctual_Light,
   type KHR_node_visibility,
+  type RhodoniteAmbientLightExtras,
   TagGltf2NodeIndex,
   TagKhrNodeVisibilityEnabled,
   TagKhrNodeVisibilityVisible,
@@ -1431,6 +1432,15 @@ export class ModelConverter {
           this.__configureLightComponent(lightEntity.getLight(), node.extensions.KHR_lights_punctual.light);
           lightEntity.getCamera().isSyncToLight = true;
           entityWithOptionalLight = lightEntity as unknown as ISceneGraphEntity;
+        } else if (this.__getAmbientLightExtras(node) != null) {
+          // An editor-created light that was switched to an ambient light keeps its camera.
+          const lightEntity = engine.entityRepository.addComponentToEntity(
+            LightComponent,
+            cameraEntity
+          ) as unknown as ICameraEntity & ILightEntity;
+          this.__configureAmbientLightComponent(lightEntity.getLight(), this.__getAmbientLightExtras(node)!);
+          lightEntity.getCamera().isSyncToLight = true;
+          entityWithOptionalLight = lightEntity as unknown as ISceneGraphEntity;
         }
         if (node.name) {
           entityWithOptionalLight.tryToSetUniqueName(node.name, true);
@@ -1438,6 +1448,12 @@ export class ModelConverter {
         entity = entityWithOptionalLight;
       } else if (node.extensions?.KHR_lights_punctual) {
         const lightEntity = this.__setupLight(engine, node.extensions.KHR_lights_punctual.light, gltfModel);
+        entity = lightEntity;
+      } else if (this.__getAmbientLightExtras(node) != null) {
+        const lightEntity = this.__setupAmbientLight(engine, this.__getAmbientLightExtras(node)!, gltfModel);
+        if (node.name) {
+          lightEntity.tryToSetUniqueName(node.name, true);
+        }
         entity = lightEntity;
       } else {
         const group = this.__generateGroupEntity(engine, gltfModel);
@@ -1559,6 +1575,55 @@ export class ModelConverter {
       attachLightShadowCamera(engine, lightEntity as ILightEntity);
     }
     return lightEntity as ILightEntity;
+  }
+
+  /**
+   * Returns the ambient light stored in the Rhodonite extras of a node by Gltf2Exporter, if any.
+   * KHR_lights_punctual has no ambient light type, so ambient lights are stored there.
+   * @param node - The glTF node
+   */
+  private static __getAmbientLightExtras(node: RnM2Node): RhodoniteAmbientLightExtras | undefined {
+    const rhodoniteExtras = (node.extras as { rhodonite?: { ambientLight?: unknown } } | undefined)?.rhodonite;
+    const ambientLight = rhodoniteExtras?.ambientLight;
+    if (ambientLight == null || typeof ambientLight !== 'object') {
+      return undefined;
+    }
+    return ambientLight as RhodoniteAmbientLightExtras;
+  }
+
+  /**
+   * Creates an ambient light entity from the Rhodonite extras of a node.
+   * @param engine - The engine instance
+   * @param ambientLight - The ambient light data stored by Gltf2Exporter
+   * @param gltfModel - The glTF model
+   */
+  private static __setupAmbientLight(
+    engine: Engine,
+    ambientLight: RhodoniteAmbientLightExtras,
+    gltfModel: RnM2
+  ): ILightEntity {
+    const lightEntity = this.__generateLightEntity(engine, gltfModel);
+    const lightComponent = lightEntity.getComponent(LightComponent)! as LightComponent;
+    this.__configureAmbientLightComponent(lightComponent, ambientLight);
+    return lightEntity;
+  }
+
+  /**
+   * Applies the ambient light data stored by Gltf2Exporter to a LightComponent.
+   * @param lightComponent - The component to configure
+   * @param ambientLight - The ambient light data
+   */
+  private static __configureAmbientLightComponent(
+    lightComponent: LightComponent,
+    ambientLight: RhodoniteAmbientLightExtras
+  ) {
+    lightComponent.type = LightType.Ambient;
+    const color = ambientLight.color;
+    lightComponent.color =
+      Array.isArray(color) && color.length >= 3 && color.every(c => Number.isFinite(c))
+        ? Vector3.fromCopyArray3([color[0], color[1], color[2]])
+        : Vector3.fromCopyArray3([1, 1, 1]);
+    lightComponent.intensity = Number.isFinite(ambientLight.intensity) ? ambientLight.intensity! : 1;
   }
 
   /**

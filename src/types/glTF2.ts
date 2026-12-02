@@ -360,6 +360,16 @@ export type KHR_lights_punctual = {
   lights: KHR_lights_punctual_Light[];
 };
 
+/**
+ * An ambient light stored in the Rhodonite extras of a node (`node.extras.rhodonite.ambientLight`).
+ * KHR_lights_punctual has no ambient light type, so Gltf2Exporter writes ambient lights here and
+ * ModelConverter restores them.
+ */
+export type RhodoniteAmbientLightExtras = {
+  color?: Array3<number>;
+  intensity?: number;
+};
+
 export type KHR_node_visibility = {
   visible?: boolean;
 };
