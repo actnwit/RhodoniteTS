@@ -48,6 +48,7 @@ export class FurnaceTestMaterialContent extends AbstractMaterialContent {
         initialValue: Scalar.fromCopyNumber(0),
         min: 0,
         max: 1,
+        valueStep: 1,
       },
       {
         semantic: 'disable_fresnel',
@@ -57,6 +58,7 @@ export class FurnaceTestMaterialContent extends AbstractMaterialContent {
         initialValue: Scalar.fromCopyNumber(0),
         min: 0,
         max: 1,
+        valueStep: 1,
       },
       {
         semantic: 'f0',
@@ -66,6 +68,7 @@ export class FurnaceTestMaterialContent extends AbstractMaterialContent {
         initialValue: Scalar.fromCopyNumber(1),
         min: 0,
         max: 1,
+        valueStep: 0.001,
       },
       {
         semantic: 'g_type',
@@ -75,6 +78,7 @@ export class FurnaceTestMaterialContent extends AbstractMaterialContent {
         initialValue: Scalar.fromCopyNumber(0),
         min: 0,
         max: 3,
+        valueStep: 1,
       },
       {
         semantic: 'mode',
@@ -84,15 +88,18 @@ export class FurnaceTestMaterialContent extends AbstractMaterialContent {
         initialValue: Scalar.fromCopyNumber(0),
         min: 0,
         max: 1,
+        valueStep: 1,
       },
       {
         semantic: 'screenInfo',
         componentType: ComponentType.Float,
         compositionType: CompositionType.Vec2,
         stage: ShaderType.PixelShader,
+        isHiddenInEditor: true,
         initialValue: Vector2.fromCopyArray2([0, 0]),
         min: 0,
         max: Number.MAX_SAFE_INTEGER,
+        valueStep: 0.001,
       },
       {
         semantic: 'metallicRoughnessFactor',
@@ -102,6 +109,7 @@ export class FurnaceTestMaterialContent extends AbstractMaterialContent {
         initialValue: Vector2.fromCopyArray2([1, 1]),
         min: 0,
         max: 2,
+        valueStep: 0.001,
       },
       {
         semantic: 'metallicRoughnessTexture',

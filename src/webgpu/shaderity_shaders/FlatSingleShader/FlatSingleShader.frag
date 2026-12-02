@@ -5,10 +5,10 @@
 /* shaderity: @{getters} */
 /* shaderity: @{matricesGetters} */
 
-// #param diffuseColorFactor: vec4<f32>; // initialValue=(1,1,1,1)
-// #param diffuseColorTextureTransformScale: vec2<f32>; // initialValue=(1,1)
-// #param diffuseColorTextureTransformOffset: vec2<f32>; // initialValue=(0,0)
-// #param diffuseColorTextureRotation: f32; // initialValue=0
+// #param diffuseColorFactor: vec4<f32>; // initialValue=(1,1,1,1), min=0, max=1, valueStep=0.001
+// #param diffuseColorTextureTransformScale: vec2<f32>; // initialValue=(1,1), min=0, max=10, valueStep=0.001
+// #param diffuseColorTextureTransformOffset: vec2<f32>; // initialValue=(0,0), min=-10, max=10, valueStep=0.001
+// #param diffuseColorTextureRotation: f32; // initialValue=0, min=-6.2832, max=6.2832, valueStep=0.001
 
 #pragma shaderity: require(../nodes/FlatShader.wgsl)
 

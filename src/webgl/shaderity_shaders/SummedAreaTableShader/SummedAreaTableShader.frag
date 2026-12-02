@@ -9,8 +9,8 @@
 /* shaderity: @{vertexIn} */
 
 uniform sampler2DRect u_baseColorTexture; // initialValue=(1,white)
-uniform float u_count; // initialValue=0.0
-uniform float u_direction; // initialValue=0.0
+uniform float u_count; // initialValue=0.0, min=0, max=4096, valueStep=1, isHiddenInEditor=true
+uniform float u_direction; // initialValue=0.0, min=0, max=1, valueStep=1, isHiddenInEditor=true
 /* shaderity: @{renderTargetBegin} */
 
 /* shaderity: @{getters} */

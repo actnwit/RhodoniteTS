@@ -71,7 +71,8 @@ export class MatCapMaterialContent extends AbstractMaterialContent {
       stage: ShaderType.PixelShader,
       initialValue: Vector3.fromCopyArray([0, 0, 1]),
       min: 0,
-      max: 10,
+      max: 1,
+      valueStep: 0.001,
     });
 
     // point cloud
@@ -85,6 +86,7 @@ export class MatCapMaterialContent extends AbstractMaterialContent {
         initialValue: Scalar.fromCopyNumber(30.0),
         min: 0,
         max: 100,
+        valueStep: 0.1,
       },
       {
         semantic: 'pointDistanceAttenuation',
@@ -95,6 +97,7 @@ export class MatCapMaterialContent extends AbstractMaterialContent {
         initialValue: Vector3.fromCopyArray([0.0, 0.1, 0.01]),
         min: 0,
         max: 1,
+        valueStep: 0.001,
       }
     );
 

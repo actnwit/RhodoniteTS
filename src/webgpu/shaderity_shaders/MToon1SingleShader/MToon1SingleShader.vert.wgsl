@@ -8,8 +8,8 @@
 
 // This shader is based on https://github.com/Santarh/MToon
 
-// #param outlineWidthMode: i32; // initialValue=0
-// #param outlineWidthFactor: f32; // initialValue=0.0008
+// #param outlineWidthMode: i32; // initialValue=0, min=0, max=2, valueStep=1
+// #param outlineWidthFactor: f32; // initialValue=0.0008, min=0, max=0.1, valueStep=0.0001
 @group(1) @binding(1) var outlineWidthMultiplyTexture: texture_2d<f32>; // initialValue=white
 @group(2) @binding(1) var outlineWidthMultiplySampler: sampler;
 

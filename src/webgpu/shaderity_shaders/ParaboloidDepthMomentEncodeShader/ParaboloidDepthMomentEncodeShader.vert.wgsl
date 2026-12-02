@@ -6,9 +6,9 @@
 /* shaderity: @{matricesGetters} */
 /* shaderity: @{processGeometry} */
 
-// #param frontHemisphere: bool; // initialValue=true
-// #param lightIndex: u32; // initialValue=0
-// #param farPlane: f32; // initialValue=1000.0
+// #param frontHemisphere: bool; // initialValue=true, min=0, max=1, valueStep=1, isHiddenInEditor=true
+// #param lightIndex: u32; // initialValue=0, min=0, max=1023, valueStep=1, isHiddenInEditor=true
+// #param farPlane: f32; // initialValue=1000.0, min=0, max=10000, valueStep=1, isHiddenInEditor=true
 
 @vertex
 fn main(

@@ -140,9 +140,11 @@ export class ShadowMapDecodeClassicMaterialContent extends AbstractMaterialConte
         compositionType: CompositionType.Mat4,
         componentType: ComponentType.Float,
         stage: ShaderType.VertexShader,
+        isHiddenInEditor: true,
         initialValue: MutableMatrix44.zero(),
         min: -Number.MAX_VALUE,
         max: Number.MAX_VALUE,
+        valueStep: 0.001,
       },
       {
         semantic: 'shadingModel',
@@ -152,6 +154,7 @@ export class ShadowMapDecodeClassicMaterialContent extends AbstractMaterialConte
         initialValue: Scalar.fromCopyNumber(ShadingModel.Constant.index),
         min: 0,
         max: 3,
+        valueStep: 1,
       },
       {
         semantic: 'shininess',
@@ -160,7 +163,8 @@ export class ShadowMapDecodeClassicMaterialContent extends AbstractMaterialConte
         stage: ShaderType.PixelShader,
         initialValue: Scalar.fromCopyNumber(5),
         min: 0,
-        max: Number.MAX_VALUE,
+        max: 100,
+        valueStep: 0.1,
       },
       {
         semantic: 'allowableDepthError',
@@ -170,6 +174,7 @@ export class ShadowMapDecodeClassicMaterialContent extends AbstractMaterialConte
         initialValue: Scalar.fromCopyNumber(0.0001),
         min: 0,
         max: 1,
+        valueStep: 0.001,
       },
       {
         semantic: 'shadowColorFactor',
@@ -179,6 +184,7 @@ export class ShadowMapDecodeClassicMaterialContent extends AbstractMaterialConte
         initialValue: Vector4.fromCopyArray([0.5, 0.5, 0.5, 1]),
         min: 0,
         max: 1,
+        valueStep: 0.001,
       },
       {
         semantic: 'diffuseColorFactor',
@@ -187,7 +193,8 @@ export class ShadowMapDecodeClassicMaterialContent extends AbstractMaterialConte
         stage: ShaderType.PixelShader,
         initialValue: Vector4.fromCopyArray([1, 1, 1, 1]),
         min: 0,
-        max: 2,
+        max: 1,
+        valueStep: 0.001,
       },
       {
         semantic: 'isPointLight',
@@ -197,6 +204,7 @@ export class ShadowMapDecodeClassicMaterialContent extends AbstractMaterialConte
         initialValue: Scalar.fromCopyNumber(1),
         min: 0,
         max: 1,
+        valueStep: 1,
       },
       {
         semantic: 'wireframe',
@@ -205,7 +213,8 @@ export class ShadowMapDecodeClassicMaterialContent extends AbstractMaterialConte
         stage: ShaderType.PixelShader,
         initialValue: Vector3.fromCopyArray([0, 0, 1]),
         min: 0,
-        max: 10,
+        max: 1,
+        valueStep: 0.001,
       },
       {
         semantic: 'normalTexture',
@@ -242,7 +251,8 @@ export class ShadowMapDecodeClassicMaterialContent extends AbstractMaterialConte
         isInternalSetting: true,
         initialValue: Scalar.fromCopyNumber(0.1),
         min: 0.0001,
-        max: Number.MAX_SAFE_INTEGER,
+        max: 10000,
+        valueStep: 0.001,
       },
       {
         semantic: 'zFarInner',
@@ -252,7 +262,8 @@ export class ShadowMapDecodeClassicMaterialContent extends AbstractMaterialConte
         isInternalSetting: true,
         initialValue: Scalar.fromCopyNumber(10000.0),
         min: 0.0001,
-        max: Number.MAX_SAFE_INTEGER,
+        max: 10000,
+        valueStep: 0.001,
       },
     ];
 
@@ -266,6 +277,7 @@ export class ShadowMapDecodeClassicMaterialContent extends AbstractMaterialConte
         initialValue: Scalar.fromCopyNumber(30.0),
         min: 0,
         max: 100,
+        valueStep: 0.1,
       },
       {
         semantic: 'pointDistanceAttenuation',
@@ -276,6 +288,7 @@ export class ShadowMapDecodeClassicMaterialContent extends AbstractMaterialConte
         initialValue: Vector3.fromCopyArray([0.0, 0.1, 0.01]),
         min: 0,
         max: 1,
+        valueStep: 0.001,
       }
     );
 
@@ -287,7 +300,8 @@ export class ShadowMapDecodeClassicMaterialContent extends AbstractMaterialConte
         stage: ShaderType.PixelShader,
         initialValue: Vector4.fromCopyArray([1, 0, 0, 1]),
         min: 0,
-        max: 2,
+        max: 1,
+        valueStep: 0.001,
       });
     }
 

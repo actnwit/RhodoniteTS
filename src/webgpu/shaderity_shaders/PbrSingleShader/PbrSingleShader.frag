@@ -7,167 +7,167 @@
 
 /* shaderity: @{opticalDefinition} */
 
-// #param wireframe: vec3<f32>; // initialValue=(0,0,1)
+// #param wireframe: vec3<f32>; // initialValue=(0,0,1), min=0, max=1, valueStep=0.001
 
-// #param makeOutputSrgb: bool; // initialValue=1
+// #param makeOutputSrgb: bool; // initialValue=1, min=0, max=1, valueStep=1
 
 // Color
-// #param baseColorFactor: vec4<f32>; // initialValue=(1,1,1,1)
+// #param baseColorFactor: vec4<f32>; // initialValue=(1,1,1,1), min=0, max=1, valueStep=0.001
 @group(1) @binding(1) var baseColorTexture: texture_2d<f32>; // initialValue=white
 @group(2) @binding(1) var baseColorSampler: sampler;
-// #param baseColorTextureTransformScale: vec2<f32>; // initialValue=(1,1)
-// #param baseColorTextureTransformOffset: vec2<f32>; // initialValue=(0,0)
-// #param baseColorTextureTransformRotation: f32; // initialValue=0
-// #param baseColorTexcoordIndex: f32; // initialValue=0
+// #param baseColorTextureTransformScale: vec2<f32>; // initialValue=(1,1), min=0, max=10, valueStep=0.001
+// #param baseColorTextureTransformOffset: vec2<f32>; // initialValue=(0,0), min=-10, max=10, valueStep=0.001
+// #param baseColorTextureTransformRotation: f32; // initialValue=0, min=-6.2832, max=6.2832, valueStep=0.001
+// #param baseColorTexcoordIndex: f32; // initialValue=0, min=0, max=7, valueStep=1
 
-// #param ior: f32; // initialValue=1.5
+// #param ior: f32; // initialValue=1.5, min=1, max=2.5, valueStep=0.001
 
-// #param metallicFactor: f32; // initialValue=1
-// #param roughnessFactor: f32; // initialValue=1
+// #param metallicFactor: f32; // initialValue=1, min=0, max=1, valueStep=0.001
+// #param roughnessFactor: f32; // initialValue=1, min=0, max=1, valueStep=0.001
 @group(1) @binding(2) var metallicRoughnessTexture: texture_2d<f32>; // initialValue=white
 @group(2) @binding(2) var metallicRoughnessSampler: sampler;
-// #param metallicRoughnessTextureTransformScale: vec2<f32>; // initialValue=(1,1)
-// #param metallicRoughnessTextureTransformOffset: vec2<f32>; // initialValue=(0,0)
-// #param metallicRoughnessTextureTransformRotation: f32; // initialValue=0
-// #param metallicRoughnessTexcoordIndex: f32; // initialValue=0
+// #param metallicRoughnessTextureTransformScale: vec2<f32>; // initialValue=(1,1), min=0, max=10, valueStep=0.001
+// #param metallicRoughnessTextureTransformOffset: vec2<f32>; // initialValue=(0,0), min=-10, max=10, valueStep=0.001
+// #param metallicRoughnessTextureTransformRotation: f32; // initialValue=0, min=-6.2832, max=6.2832, valueStep=0.001
+// #param metallicRoughnessTexcoordIndex: f32; // initialValue=0, min=0, max=7, valueStep=1
 
 #ifdef RN_USE_NORMAL_TEXTURE
   @group(1) @binding(3) var normalTexture: texture_2d<f32>; // initialValue=black
   @group(2) @binding(3) var normalSampler: sampler;
-  // #param normalScale: f32; // initialValue=(1)
+  // #param normalScale: f32; // initialValue=(1), min=0, max=2, valueStep=0.01
 #endif
-  // #param normalTextureTransformScale: vec2<f32>; // initialValue=(1,1)
-  // #param normalTextureTransformOffset: vec2<f32>; // initialValue=(0,0)
-  // #param normalTextureTransformRotation: f32; // initialValue=0
-  // #param normalTexcoordIndex: f32; // initialValue=(0)
+  // #param normalTextureTransformScale: vec2<f32>; // initialValue=(1,1), min=0, max=10, valueStep=0.001
+  // #param normalTextureTransformOffset: vec2<f32>; // initialValue=(0,0), min=-10, max=10, valueStep=0.001
+  // #param normalTextureTransformRotation: f32; // initialValue=0, min=-6.2832, max=6.2832, valueStep=0.001
+  // #param normalTexcoordIndex: f32; // initialValue=(0), min=0, max=7, valueStep=1
 
 #ifdef RN_USE_OCCLUSION_TEXTURE
   @group(1) @binding(4) var occlusionTexture: texture_2d<f32>; // initialValue=white
   @group(2) @binding(4) var occlusionSampler: sampler;
-  // #param occlusionTextureTransformScale: vec2<f32>; // initialValue=(1,1)
-  // #param occlusionTextureTransformOffset: vec2<f32>; // initialValue=(0,0)
-  // #param occlusionTextureTransformRotation: f32; // initialValue=0
-  // #param occlusionTexcoordIndex: u32; // initialValue=0
-  // #param occlusionStrength: f32; // initialValue=1
+  // #param occlusionTextureTransformScale: vec2<f32>; // initialValue=(1,1), min=0, max=10, valueStep=0.001
+  // #param occlusionTextureTransformOffset: vec2<f32>; // initialValue=(0,0), min=-10, max=10, valueStep=0.001
+  // #param occlusionTextureTransformRotation: f32; // initialValue=0, min=-6.2832, max=6.2832, valueStep=0.001
+  // #param occlusionTexcoordIndex: u32; // initialValue=0, min=0, max=7, valueStep=1
+  // #param occlusionStrength: f32; // initialValue=1, min=0, max=1, valueStep=0.001
 #endif
 
 #ifdef RN_USE_EMISSIVE_TEXTURE
-  // #param emissiveTextureTransformScale: vec2<f32>; // initialValue=(1,1)
-  // #param emissiveTextureTransformOffset: vec2<f32>; // initialValue=(0,0)
-  // #param emissiveTextureTransformRotation: f32; // initialValue=0
-  // #param emissiveTexcoordIndex: u32; // initialValue=0
+  // #param emissiveTextureTransformScale: vec2<f32>; // initialValue=(1,1), min=0, max=10, valueStep=0.001
+  // #param emissiveTextureTransformOffset: vec2<f32>; // initialValue=(0,0), min=-10, max=10, valueStep=0.001
+  // #param emissiveTextureTransformRotation: f32; // initialValue=0, min=-6.2832, max=6.2832, valueStep=0.001
+  // #param emissiveTexcoordIndex: u32; // initialValue=0, min=0, max=7, valueStep=1
   @group(1) @binding(5) var emissiveTexture: texture_2d<f32>; // initialValue=white
   @group(2) @binding(5) var emissiveSampler: sampler;
 #endif
-  // #param emissiveFactor: vec3<f32>; // initialValue=(0,0,0)
+  // #param emissiveFactor: vec3<f32>; // initialValue=(0,0,0), min=0, max=1, valueStep=0.001
 #ifdef RN_USE_EMISSIVE_STRENGTH
-  // #param emissiveStrength: f32; // initialValue=1
+  // #param emissiveStrength: f32; // initialValue=1, min=0, max=100, valueStep=0.01
 #endif
 
 #ifdef RN_USE_CLEARCOAT
-// #param clearcoatFactor: f32; // initialValue=0
-// #param clearcoatRoughnessFactor: f32; // initialValue=0
-// #param clearcoatTextureTransformScale: vec2<f32>; // initialValue=(1,1)
-// #param clearcoatTextureTransformOffset: vec2<f32>; // initialValue=(0,0)
-// #param clearcoatTextureTransformRotation: f32; // initialValue=0
-// #param clearcoatRoughnessTextureTransformScale: vec2<f32>; // initialValue=(1,1)
-// #param clearcoatRoughnessTextureTransformOffset: vec2<f32>; // initialValue=(0,0)
-// #param clearcoatRoughnessTextureTransformRotation: f32; // initialValue=0
-// #param clearcoatNormalTextureTransformScale: vec2<f32>; // initialValue=(1,1)
-// #param clearcoatNormalTextureTransformOffset: vec2<f32>; // initialValue=(0,0)
-// #param clearcoatNormalTextureTransformRotation: f32; // initialValue=0
-// #param clearcoatTexcoordIndex: u32; // initialValue=(0)
-// #param clearcoatRoughnessTexcoordIndex: u32; // initialValue=(0)
-// #param clearcoatNormalTexcoordIndex: u32; // initialValue=(0)
+// #param clearcoatFactor: f32; // initialValue=0, min=0, max=1, valueStep=0.001
+// #param clearcoatRoughnessFactor: f32; // initialValue=0, min=0, max=1, valueStep=0.001
+// #param clearcoatTextureTransformScale: vec2<f32>; // initialValue=(1,1), min=0, max=10, valueStep=0.001
+// #param clearcoatTextureTransformOffset: vec2<f32>; // initialValue=(0,0), min=-10, max=10, valueStep=0.001
+// #param clearcoatTextureTransformRotation: f32; // initialValue=0, min=-6.2832, max=6.2832, valueStep=0.001
+// #param clearcoatRoughnessTextureTransformScale: vec2<f32>; // initialValue=(1,1), min=0, max=10, valueStep=0.001
+// #param clearcoatRoughnessTextureTransformOffset: vec2<f32>; // initialValue=(0,0), min=-10, max=10, valueStep=0.001
+// #param clearcoatRoughnessTextureTransformRotation: f32; // initialValue=0, min=-6.2832, max=6.2832, valueStep=0.001
+// #param clearcoatNormalTextureTransformScale: vec2<f32>; // initialValue=(1,1), min=0, max=10, valueStep=0.001
+// #param clearcoatNormalTextureTransformOffset: vec2<f32>; // initialValue=(0,0), min=-10, max=10, valueStep=0.001
+// #param clearcoatNormalTextureTransformRotation: f32; // initialValue=0, min=-6.2832, max=6.2832, valueStep=0.001
+// #param clearcoatTexcoordIndex: u32; // initialValue=(0), min=0, max=7, valueStep=1
+// #param clearcoatRoughnessTexcoordIndex: u32; // initialValue=(0), min=0, max=7, valueStep=1
+// #param clearcoatNormalTexcoordIndex: u32; // initialValue=(0), min=0, max=7, valueStep=1
 #endif // RN_USE_CLEARCOAT
 
 
 #ifdef RN_USE_TRANSMISSION
-// #param transmissionFactor: f32; // initialValue=(0)
-// #param transmissionTextureTransformScale: vec2<f32>; // initialValue=(1,1)
-// #param transmissionTextureTransformOffset: vec2<f32>; // initialValue=(0,0)
-// #param transmissionTextureTransformRotation: f32; // initialValue=0
-// #param transmissionTexcoordIndex: u32; // initialValue=0
+// #param transmissionFactor: f32; // initialValue=(0), min=0, max=1, valueStep=0.001
+// #param transmissionTextureTransformScale: vec2<f32>; // initialValue=(1,1), min=0, max=10, valueStep=0.001
+// #param transmissionTextureTransformOffset: vec2<f32>; // initialValue=(0,0), min=-10, max=10, valueStep=0.001
+// #param transmissionTextureTransformRotation: f32; // initialValue=0, min=-6.2832, max=6.2832, valueStep=0.001
+// #param transmissionTexcoordIndex: u32; // initialValue=0, min=0, max=7, valueStep=1
 #endif // RN_USE_TRANSMISSION
 
 #if defined(RN_USE_VOLUME) || defined(RN_USE_TRANSMISSION)
-// #param thicknessFactor: f32; // initialValue=(0)
-// #param attenuationDistance: f32; // initialValue=(0.000001)
-// #param attenuationColor: vec3<f32>; // initialValue=(1,1,1)
-// #param thicknessTextureTransformScale: vec2<f32>; // initialValue=(1,1)
-// #param thicknessTextureTransformOffset: vec2<f32>; // initialValue=(0,0)
-// #param thicknessTextureTransformRotation: f32; // initialValue=0
-// #param thicknessTexcoordIndex: u32; // initialValue=0
+// #param thicknessFactor: f32; // initialValue=(0), min=0, max=10, valueStep=0.001
+// #param attenuationDistance: f32; // initialValue=(0.000001), min=0, max=100, valueStep=0.000001
+// #param attenuationColor: vec3<f32>; // initialValue=(1,1,1), min=0, max=1, valueStep=0.001
+// #param thicknessTextureTransformScale: vec2<f32>; // initialValue=(1,1), min=0, max=10, valueStep=0.001
+// #param thicknessTextureTransformOffset: vec2<f32>; // initialValue=(0,0), min=-10, max=10, valueStep=0.001
+// #param thicknessTextureTransformRotation: f32; // initialValue=0, min=-6.2832, max=6.2832, valueStep=0.001
+// #param thicknessTexcoordIndex: u32; // initialValue=0, min=0, max=7, valueStep=1
 #endif
 
 #ifdef RN_USE_SHEEN
-// #param sheenColorFactor: vec3<f32>; // initialValue=(0,0,0)
-// #param sheenRoughnessFactor: f32; // initialValue=(0)
-// #param sheenColorTextureTransformScale: vec2<f32>; // initialValue=(1,1)
-// #param sheenColorTextureTransformOffset: vec2<f32>; // initialValue=(0,0)
-// #param sheenColorTextureTransformRotation: f32; // initialValue=0
-// #param sheenColorTexcoordIndex: u32; // initialValue=0
-// #param sheenRoughnessTextureTransformScale: vec2<f32>; // initialValue=(1,1)
-// #param sheenRoughnessTextureTransformOffset: vec2<f32>; // initialValue=(0,0)
-// #param sheenRoughnessTextureTransformRotation: f32; // initialValue=0
-// #param sheenRoughnessTexcoordIndex: u32; // initialValue=0
+// #param sheenColorFactor: vec3<f32>; // initialValue=(0,0,0), min=0, max=1, valueStep=0.001
+// #param sheenRoughnessFactor: f32; // initialValue=(0), min=0, max=1, valueStep=0.001
+// #param sheenColorTextureTransformScale: vec2<f32>; // initialValue=(1,1), min=0, max=10, valueStep=0.001
+// #param sheenColorTextureTransformOffset: vec2<f32>; // initialValue=(0,0), min=-10, max=10, valueStep=0.001
+// #param sheenColorTextureTransformRotation: f32; // initialValue=0, min=-6.2832, max=6.2832, valueStep=0.001
+// #param sheenColorTexcoordIndex: u32; // initialValue=0, min=0, max=7, valueStep=1
+// #param sheenRoughnessTextureTransformScale: vec2<f32>; // initialValue=(1,1), min=0, max=10, valueStep=0.001
+// #param sheenRoughnessTextureTransformOffset: vec2<f32>; // initialValue=(0,0), min=-10, max=10, valueStep=0.001
+// #param sheenRoughnessTextureTransformRotation: f32; // initialValue=0, min=-6.2832, max=6.2832, valueStep=0.001
+// #param sheenRoughnessTexcoordIndex: u32; // initialValue=0, min=0, max=7, valueStep=1
 #endif
 
 #ifdef RN_USE_SPECULAR
-// #param specularFactor: f32; // initialValue=1.0
-// #param specularColorFactor: vec3<f32>; // initialValue=(1,1,1)
-// #param specularTextureTransformScale: vec2<f32>; // initialValue=(1,1)
-// #param specularTextureTransformOffset: vec2<f32>; // initialValue=(0,0)
-// #param specularTextureTransformRotation: f32; // initialValue=0
-// #param specularTexcoordIndex: u32; // initialValue=0
-// #param specularColorTextureTransformScale: vec2<f32>; // initialValue=(1,1)
-// #param specularColorTextureTransformOffset: vec2<f32>; // initialValue=(0,0)
-// #param specularColorTextureTransformRotation: f32; // initialValue=0
-// #param specularColorTexcoordIndex: u32; // initialValue=0
+// #param specularFactor: f32; // initialValue=1.0, min=0, max=1, valueStep=0.001
+// #param specularColorFactor: vec3<f32>; // initialValue=(1,1,1), min=0, max=2, valueStep=0.001
+// #param specularTextureTransformScale: vec2<f32>; // initialValue=(1,1), min=0, max=10, valueStep=0.001
+// #param specularTextureTransformOffset: vec2<f32>; // initialValue=(0,0), min=-10, max=10, valueStep=0.001
+// #param specularTextureTransformRotation: f32; // initialValue=0, min=-6.2832, max=6.2832, valueStep=0.001
+// #param specularTexcoordIndex: u32; // initialValue=0, min=0, max=7, valueStep=1
+// #param specularColorTextureTransformScale: vec2<f32>; // initialValue=(1,1), min=0, max=10, valueStep=0.001
+// #param specularColorTextureTransformOffset: vec2<f32>; // initialValue=(0,0), min=-10, max=10, valueStep=0.001
+// #param specularColorTextureTransformRotation: f32; // initialValue=0, min=-6.2832, max=6.2832, valueStep=0.001
+// #param specularColorTexcoordIndex: u32; // initialValue=0, min=0, max=7, valueStep=1
 #endif
 
 #ifdef RN_USE_IRIDESCENCE
-// #param iridescenceFactor: f32; // initialValue=0
-// #param iridescenceIor: f32; // initialValue=1.3
-// #param iridescenceThicknessMinimum: f32; // initialValue=100
-// #param iridescenceThicknessMaximum: f32; // initialValue=400
-// #param iridescenceTextureTransformScale: vec2<f32>; // initialValue=(1,1)
-// #param iridescenceTextureTransformOffset: vec2<f32>; // initialValue=(0,0)
-// #param iridescenceTextureTransformRotation: f32; // initialValue=0
-// #param iridescenceTexcoordIndex: u32; // initialValue=0
-// #param iridescenceThicknessTextureTransformScale: vec2<f32>; // initialValue=(1,1)
-// #param iridescenceThicknessTextureTransformOffset: vec2<f32>; // initialValue=(0,0)
-// #param iridescenceThicknessTextureTransformRotation: f32; // initialValue=0
-// #param iridescenceThicknessTexcoordIndex: u32; // initialValue=0
+// #param iridescenceFactor: f32; // initialValue=0, min=0, max=1, valueStep=0.001
+// #param iridescenceIor: f32; // initialValue=1.3, min=1, max=2.5, valueStep=0.001
+// #param iridescenceThicknessMinimum: f32; // initialValue=100, min=0, max=1000, valueStep=1
+// #param iridescenceThicknessMaximum: f32; // initialValue=400, min=0, max=1000, valueStep=1
+// #param iridescenceTextureTransformScale: vec2<f32>; // initialValue=(1,1), min=0, max=10, valueStep=0.001
+// #param iridescenceTextureTransformOffset: vec2<f32>; // initialValue=(0,0), min=-10, max=10, valueStep=0.001
+// #param iridescenceTextureTransformRotation: f32; // initialValue=0, min=-6.2832, max=6.2832, valueStep=0.001
+// #param iridescenceTexcoordIndex: u32; // initialValue=0, min=0, max=7, valueStep=1
+// #param iridescenceThicknessTextureTransformScale: vec2<f32>; // initialValue=(1,1), min=0, max=10, valueStep=0.001
+// #param iridescenceThicknessTextureTransformOffset: vec2<f32>; // initialValue=(0,0), min=-10, max=10, valueStep=0.001
+// #param iridescenceThicknessTextureTransformRotation: f32; // initialValue=0, min=-6.2832, max=6.2832, valueStep=0.001
+// #param iridescenceThicknessTexcoordIndex: u32; // initialValue=0, min=0, max=7, valueStep=1
 #endif
 
 #ifdef RN_USE_ANISOTROPY
-// #param anisotropyStrength: f32; // initialValue=0
-// #param anisotropyRotation: vec2<f32>; // initialValue=(1,0)
-// #param anisotropyTextureTransformScale: vec2<f32>; // initialValue=(1,1)
-// #param anisotropyTextureTransformOffset: vec2<f32>; // initialValue=(0,0)
-// #param anisotropyTextureTransformRotation: f32; // initialValue=0
-// #param anisotropyTexcoordIndex: u32; // initialValue=0
+// #param anisotropyStrength: f32; // initialValue=0, min=0, max=1, valueStep=0.001
+// #param anisotropyRotation: vec2<f32>; // initialValue=(1,0), min=-1, max=1, valueStep=0.001
+// #param anisotropyTextureTransformScale: vec2<f32>; // initialValue=(1,1), min=0, max=10, valueStep=0.001
+// #param anisotropyTextureTransformOffset: vec2<f32>; // initialValue=(0,0), min=-10, max=10, valueStep=0.001
+// #param anisotropyTextureTransformRotation: f32; // initialValue=0, min=-6.2832, max=6.2832, valueStep=0.001
+// #param anisotropyTexcoordIndex: u32; // initialValue=0, min=0, max=7, valueStep=1
 #endif
 
 #ifdef RN_USE_DIFFUSE_TRANSMISSION
-// #param diffuseTransmissionFactor: f32; // initialValue=0
-// #param diffuseTransmissionColorFactor: vec3<f32>; // initialValue=(1,1,1)
-// #param diffuseTransmissionTextureTransformScale: vec2<f32>; // initialValue=(1,1)
-// #param diffuseTransmissionTextureTransformOffset: vec2<f32>; // initialValue=(0,0)
-// #param diffuseTransmissionTextureTransformRotation: f32; // initialValue=0
-// #param diffuseTransmissionTexcoordIndex: u32; // initialValue=0
-// #param diffuseTransmissionColorTextureTransformScale: vec2<f32>; // initialValue=(1,1)
-// #param diffuseTransmissionColorTextureTransformOffset: vec2<f32>; // initialValue=(0,0)
-// #param diffuseTransmissionColorTextureTransformRotation: f32; // initialValue=0
-// #param diffuseTransmissionColorTexcoordIndex: u32; // initialValue=0
+// #param diffuseTransmissionFactor: f32; // initialValue=0, min=0, max=1, valueStep=0.001
+// #param diffuseTransmissionColorFactor: vec3<f32>; // initialValue=(1,1,1), min=0, max=1, valueStep=0.001
+// #param diffuseTransmissionTextureTransformScale: vec2<f32>; // initialValue=(1,1), min=0, max=10, valueStep=0.001
+// #param diffuseTransmissionTextureTransformOffset: vec2<f32>; // initialValue=(0,0), min=-10, max=10, valueStep=0.001
+// #param diffuseTransmissionTextureTransformRotation: f32; // initialValue=0, min=-6.2832, max=6.2832, valueStep=0.001
+// #param diffuseTransmissionTexcoordIndex: u32; // initialValue=0, min=0, max=7, valueStep=1
+// #param diffuseTransmissionColorTextureTransformScale: vec2<f32>; // initialValue=(1,1), min=0, max=10, valueStep=0.001
+// #param diffuseTransmissionColorTextureTransformOffset: vec2<f32>; // initialValue=(0,0), min=-10, max=10, valueStep=0.001
+// #param diffuseTransmissionColorTextureTransformRotation: f32; // initialValue=0, min=-6.2832, max=6.2832, valueStep=0.001
+// #param diffuseTransmissionColorTexcoordIndex: u32; // initialValue=0, min=0, max=7, valueStep=1
 #endif
 
 #ifdef RN_USE_DISPERSION
-// #param dispersion: f32; // initialValue=0
+// #param dispersion: f32; // initialValue=0, min=0, max=10, valueStep=0.01
 #endif
 
-// #param alphaCutoff: f32; // initialValue=0.01
+// #param alphaCutoff: f32; // initialValue=0.01, min=0, max=1, valueStep=0.001
 
 @group(1) @binding(17) var diffuseEnvTexture: texture_cube<f32>; // initialValue=black, isInternalSetting=true
 @group(2) @binding(17) var diffuseEnvSampler: sampler;
@@ -175,10 +175,10 @@
 @group(2) @binding(18) var specularEnvSampler: sampler;
 
 
-// #param iblParameter: vec4<f32>; // initialValue=(1,1,1,1), isInternalSetting=true
-// #param iblMipLevelSkip: f32; // initialValue=0, isInternalSetting=true
-// #param hdriFormat: vec2<i32>; // initialValue=(0,0), isInternalSetting=true
-// #param inverseEnvironment: bool; // initialValue=false
+// #param iblParameter: vec4<f32>; // initialValue=(1,1,1,1), isInternalSetting=true, min=0, max=10, valueStep=0.001
+// #param iblMipLevelSkip: f32; // initialValue=0, isInternalSetting=true, min=0, max=10, valueStep=0.1
+// #param hdriFormat: vec2<i32>; // initialValue=(0,0), isInternalSetting=true, min=0, max=5, valueStep=1
+// #param inverseEnvironment: bool; // initialValue=false, min=0, max=1, valueStep=1
 
 /* shaderity: @{shadowDefinition} */
 /* shaderity: @{pbrDefinition} */

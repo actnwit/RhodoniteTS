@@ -204,9 +204,9 @@ export class ShaderityUtilityWebGPU {
       stage,
     };
 
-    const initialValue = info.match(/initialValue[\t ]*=[\t ]*(.+)[,\t ]*/);
+    const initialValue = info.match(/initialValue[\t ]*=[\t ]*(\([^)]*\)|[^,]+)/);
     if (initialValue) {
-      const initialValueText = initialValue[1];
+      const initialValueText = initialValue[1].trim();
       shaderSemanticsInfo.initialValue = this.__getInitialValueFromTextForTexture(
         engine,
         shaderSemanticsInfo,
@@ -283,15 +283,21 @@ export class ShaderityUtilityWebGPU {
     }
     shaderSemanticsInfo.isInternalSetting = isInternalSettingFlg;
 
-    const initialValue = info.match(/initialValue[\t ]*=[\t ]*(.+)[,\t ]*/);
+    const isHiddenInEditor = info.match(/isHiddenInEditor[\t ]*=[\t ]*(\w+)/);
+    shaderSemanticsInfo.isHiddenInEditor = isHiddenInEditor?.[1] === 'true';
+
+    // Capture either a parenthesized tuple (which may contain commas) or a single
+    // token up to the next comma, so metadata that follows initialValue
+    // (min, max, valueStep, ...) cannot leak into the value text.
+    const initialValue = info.match(/initialValue[\t ]*=[\t ]*(\([^)]*\)|[^,]+)/);
     if (initialValue) {
-      const initialValueText = initialValue[1];
+      const initialValueText = initialValue[1].trim();
       shaderSemanticsInfo.initialValue = this.__getInitialValueFromText(shaderSemanticsInfo, initialValueText);
     } else {
       shaderSemanticsInfo.initialValue = this.__getDefaultInitialValue(engine, shaderSemanticsInfo);
     }
 
-    const needUniformInDataTextureMode = info.match(/needUniformInDataTextureMode[\t ]*=[\t ]*(.+)[,\t ]*/);
+    const needUniformInDataTextureMode = info.match(/needUniformInDataTextureMode[\t ]*=[\t ]*(\w+)/);
     if (needUniformInDataTextureMode) {
       let needUniformInDataTextureModeFlg = false;
       if (needUniformInDataTextureMode?.[1] === 'true') {
@@ -300,14 +306,19 @@ export class ShaderityUtilityWebGPU {
       shaderSemanticsInfo.needUniformInDataTextureMode = needUniformInDataTextureModeFlg;
     }
 
-    const matchMax = info.match(/max[\t ]*=[\t ]*(.+)[,\t ]*/);
+    const matchMax = info.match(/max[\t ]*=[\t ]*(-?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?)/);
     if (matchMax) {
       shaderSemanticsInfo.max = Number.parseFloat(matchMax[1]);
     }
 
-    const matchMin = info.match(/min[\t ]*=[\t ]*(.+)[,\t ]*/);
+    const matchMin = info.match(/min[\t ]*=[\t ]*(-?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?)/);
     if (matchMin) {
       shaderSemanticsInfo.min = Number.parseFloat(matchMin[1]);
+    }
+
+    const matchValueStep = info.match(/valueStep[\t ]*=[\t ]*(-?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?)/);
+    if (matchValueStep) {
+      shaderSemanticsInfo.valueStep = Number.parseFloat(matchValueStep[1]);
     }
   }
 

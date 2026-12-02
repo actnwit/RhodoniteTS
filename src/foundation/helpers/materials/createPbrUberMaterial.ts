@@ -313,9 +313,11 @@ export function createPbrUberMaterial(
       compositionType: CompositionType.ScalarArray,
       arrayLength: engine.config.maxLightNumber,
       stage: ShaderType.PixelShader,
+      isHiddenInEditor: true,
       initialValue: new VectorN(new Int32Array(engine.config.maxLightNumber)),
       min: 0,
       max: Number.MAX_VALUE,
+      valueStep: 1,
     });
     // BiasMatrix * LightProjectionMatrix * LightViewMatrix, See: http://www.opengl-tutorial.org/intermediate-tutorials/tutorial-16-shadow-mapping/#basic-shader
     additionalShaderSemanticInfo.push({
@@ -324,9 +326,11 @@ export function createPbrUberMaterial(
       compositionType: CompositionType.Mat4Array,
       arrayLength: engine.config.maxLightNumber,
       stage: ShaderType.PixelShader,
+      isHiddenInEditor: true,
       initialValue: new VectorN(new Float32Array(engine.config.maxLightNumber * 16)),
       min: 0,
       max: Number.MAX_VALUE,
+      valueStep: 0.001,
     });
     // The paraboloid shadow map stores depth divided by a far plane. It is an array because
     // each point light with a shadow slot can use a different far plane (its effective range).
@@ -336,18 +340,22 @@ export function createPbrUberMaterial(
       compositionType: CompositionType.ScalarArray,
       arrayLength: engine.config.maxLightNumber,
       stage: ShaderType.PixelShader,
+      isHiddenInEditor: true,
       initialValue: new VectorN(new Float32Array(engine.config.maxLightNumber).fill(1000.0)),
       min: 0,
-      max: Number.MAX_VALUE,
+      max: 10000,
+      valueStep: 1,
     });
     additionalShaderSemanticInfo.push({
       semantic: 'pointLightShadowMapUvScale',
       componentType: ComponentType.Float,
       compositionType: CompositionType.Scalar,
       stage: ShaderType.PixelShader,
+      isHiddenInEditor: true,
       initialValue: Scalar.fromCopyNumber(0.93),
       min: 0,
-      max: Number.MAX_VALUE,
+      max: 1,
+      valueStep: 0.001,
     });
   }
 

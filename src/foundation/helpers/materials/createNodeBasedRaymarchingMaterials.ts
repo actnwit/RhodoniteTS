@@ -43,7 +43,8 @@ export function addRaymarchingPbrSemanticInfo(additionalShaderSemanticInfo: Shad
     stage: ShaderType.PixelShader,
     initialValue: Vector4.fromCopy4(0.8, 0.8, 0.8, 1.0),
     min: 0,
-    max: Number.MAX_VALUE,
+    max: 1,
+    valueStep: 0.001,
   });
   additionalShaderSemanticInfo.push({
     semantic: 'raymarchingMetallic',
@@ -53,6 +54,7 @@ export function addRaymarchingPbrSemanticInfo(additionalShaderSemanticInfo: Shad
     initialValue: Scalar.fromCopyNumber(0.0),
     min: 0,
     max: 1,
+    valueStep: 0.001,
   });
   additionalShaderSemanticInfo.push({
     semantic: 'raymarchingRoughness',
@@ -62,6 +64,7 @@ export function addRaymarchingPbrSemanticInfo(additionalShaderSemanticInfo: Shad
     initialValue: Scalar.fromCopyNumber(0.5),
     min: 0,
     max: 1,
+    valueStep: 0.001,
   });
   additionalShaderSemanticInfo.push({
     semantic: 'raymarchingEmissive',
@@ -70,7 +73,8 @@ export function addRaymarchingPbrSemanticInfo(additionalShaderSemanticInfo: Shad
     stage: ShaderType.PixelShader,
     initialValue: Vector3.fromCopy3(0.0, 0.0, 0.0),
     min: 0,
-    max: Number.MAX_VALUE,
+    max: 1,
+    valueStep: 0.001,
   });
   additionalShaderSemanticInfo.push({
     semantic: 'raymarchingEmissiveStrength',
@@ -79,7 +83,8 @@ export function addRaymarchingPbrSemanticInfo(additionalShaderSemanticInfo: Shad
     stage: ShaderType.PixelShader,
     initialValue: Scalar.fromCopyNumber(1.0),
     min: 0,
-    max: Number.MAX_VALUE,
+    max: 100,
+    valueStep: 0.01,
   });
   additionalShaderSemanticInfo.push({
     semantic: 'raymarchingIor',
@@ -87,8 +92,9 @@ export function addRaymarchingPbrSemanticInfo(additionalShaderSemanticInfo: Shad
     compositionType: CompositionType.Scalar,
     stage: ShaderType.PixelShader,
     initialValue: Scalar.fromCopyNumber(1.5),
-    min: 0,
-    max: Number.MAX_VALUE,
+    min: 1,
+    max: 2.5,
+    valueStep: 0.001,
   });
   additionalShaderSemanticInfo.push({
     semantic: 'raymarchingSpecularWeight',
@@ -97,7 +103,8 @@ export function addRaymarchingPbrSemanticInfo(additionalShaderSemanticInfo: Shad
     stage: ShaderType.PixelShader,
     initialValue: Scalar.fromCopyNumber(1.0),
     min: 0,
-    max: Number.MAX_VALUE,
+    max: 1,
+    valueStep: 0.001,
   });
   additionalShaderSemanticInfo.push({
     semantic: 'raymarchingSpecularColor',
@@ -106,7 +113,8 @@ export function addRaymarchingPbrSemanticInfo(additionalShaderSemanticInfo: Shad
     stage: ShaderType.PixelShader,
     initialValue: Vector3.fromCopy3(1.0, 1.0, 1.0),
     min: 0,
-    max: Number.MAX_VALUE,
+    max: 1,
+    valueStep: 0.001,
   });
 }
 
@@ -156,7 +164,8 @@ export function addRaymarchingPbrIblSemanticInfo(engine: Engine, additionalShade
     stage,
     initialValue: Scalar.fromCopyNumber(0),
     min: 0,
-    max: Number.MAX_VALUE,
+    max: 1,
+    valueStep: 1,
   });
   // y and z are the diffuse/specular contributions. Zero by default so that the
   // IBL work is skipped until the pipeline supplies an environment.
@@ -165,9 +174,11 @@ export function addRaymarchingPbrIblSemanticInfo(engine: Engine, additionalShade
     componentType: ComponentType.Float,
     compositionType: CompositionType.Vec4,
     stage,
+    isHiddenInEditor: true,
     initialValue: Vector4.fromCopy4(1, 0, 0, 0),
     min: 0,
-    max: Number.MAX_VALUE,
+    max: 10,
+    valueStep: 0.001,
   });
 
   additionalShaderSemanticInfo.push({
@@ -175,9 +186,11 @@ export function addRaymarchingPbrIblSemanticInfo(engine: Engine, additionalShade
     componentType: ComponentType.Float,
     compositionType: CompositionType.Scalar,
     stage,
+    isHiddenInEditor: true,
     initialValue: Scalar.fromCopyNumber(0),
     min: 0,
-    max: Number.MAX_VALUE,
+    max: 10,
+    valueStep: 0.1,
   });
 
   additionalShaderSemanticInfo.push({
@@ -185,9 +198,11 @@ export function addRaymarchingPbrIblSemanticInfo(engine: Engine, additionalShade
     componentType: ComponentType.Int,
     compositionType: CompositionType.Vec2,
     stage,
+    isHiddenInEditor: true,
     initialValue: Vector2.fromCopy2(0, 0),
     min: 0,
-    max: Number.MAX_VALUE,
+    max: 5,
+    valueStep: 1,
   });
 }
 
@@ -309,18 +324,22 @@ export function addRaymarchingAabbSemanticInfo(additionalShaderSemanticInfo: Sha
     componentType: ComponentType.Float,
     compositionType: CompositionType.Vec3,
     stage: ShaderType.PixelShader,
+    isHiddenInEditor: true,
     initialValue: Vector3.fromCopy3(-unbounded, -unbounded, -unbounded),
     min: -Number.MAX_VALUE,
     max: Number.MAX_VALUE,
+    valueStep: 0.001,
   });
   additionalShaderSemanticInfo.push({
     semantic: 'raymarchAabbMax',
     componentType: ComponentType.Float,
     compositionType: CompositionType.Vec3,
     stage: ShaderType.PixelShader,
+    isHiddenInEditor: true,
     initialValue: Vector3.fromCopy3(unbounded, unbounded, unbounded),
     min: -Number.MAX_VALUE,
     max: Number.MAX_VALUE,
+    valueStep: 0.001,
   });
 }
 
@@ -568,18 +587,22 @@ export function createNodeBasedRaymarchingShadowMaterial(
       componentType: ComponentType.Int,
       compositionType: CompositionType.Scalar,
       stage: ShaderType.PixelShader,
+      isHiddenInEditor: true,
       initialValue: Scalar.fromCopyNumber(0),
       min: 0,
-      max: Number.MAX_VALUE,
+      max: 1023,
+      valueStep: 1,
     });
     additionalShaderSemanticInfo.push({
       semantic: 'shadowFarPlane',
       componentType: ComponentType.Float,
       compositionType: CompositionType.Scalar,
       stage: ShaderType.PixelShader,
+      isHiddenInEditor: true,
       initialValue: Scalar.fromCopyNumber(1000),
       min: 0,
-      max: Number.MAX_VALUE,
+      max: 10000,
+      valueStep: 1,
     });
   }
 

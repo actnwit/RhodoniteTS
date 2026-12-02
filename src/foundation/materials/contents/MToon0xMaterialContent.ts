@@ -264,6 +264,7 @@ export class MToon0xMaterialContent extends AbstractMaterialContent {
         initialValue: Scalar.fromCopyNumber(this.__floatProperties._Cutoff),
         min: 0,
         max: 1,
+        valueStep: 0.001,
       },
       {
         semantic: 'litColor',
@@ -273,6 +274,7 @@ export class MToon0xMaterialContent extends AbstractMaterialContent {
         initialValue: Vector4.fromCopyArray(this.__vectorProperties._Color as Array4<number>),
         min: 0,
         max: 1,
+        valueStep: 0.001,
       },
       {
         semantic: 'shadeColor',
@@ -282,6 +284,7 @@ export class MToon0xMaterialContent extends AbstractMaterialContent {
         initialValue: Vector3.fromCopyArray(this.__vectorProperties._ShadeColor),
         min: 0,
         max: 1,
+        valueStep: 0.001,
       },
       {
         semantic: 'bumpScale',
@@ -291,6 +294,7 @@ export class MToon0xMaterialContent extends AbstractMaterialContent {
         initialValue: Scalar.fromCopyNumber(this.__floatProperties._BumpScale),
         min: 0,
         max: 1,
+        valueStep: 0.001,
       },
       {
         semantic: 'receiveShadowRate',
@@ -300,6 +304,7 @@ export class MToon0xMaterialContent extends AbstractMaterialContent {
         initialValue: Scalar.fromCopyNumber(this.__floatProperties._ReceiveShadowRate),
         min: 0,
         max: 1,
+        valueStep: 0.001,
       },
       {
         semantic: 'shadingGradeRate',
@@ -309,6 +314,7 @@ export class MToon0xMaterialContent extends AbstractMaterialContent {
         initialValue: Scalar.fromCopyNumber(this.__floatProperties._ShadingGradeRate),
         min: 0,
         max: 1,
+        valueStep: 0.001,
       },
       {
         semantic: 'shadeShift',
@@ -316,8 +322,9 @@ export class MToon0xMaterialContent extends AbstractMaterialContent {
         compositionType: CompositionType.Scalar,
         stage: ShaderType.PixelShader,
         initialValue: Scalar.fromCopyNumber(this.__floatProperties._ShadeShift),
-        min: 0,
+        min: -1,
         max: 1,
+        valueStep: 0.001,
       },
       {
         semantic: 'shadeToony',
@@ -327,6 +334,7 @@ export class MToon0xMaterialContent extends AbstractMaterialContent {
         initialValue: Scalar.fromCopyNumber(this.__floatProperties._ShadeToony),
         min: 0,
         max: 1,
+        valueStep: 0.001,
       },
       {
         semantic: 'lightColorAttenuation',
@@ -336,6 +344,7 @@ export class MToon0xMaterialContent extends AbstractMaterialContent {
         initialValue: Scalar.fromCopyNumber(this.__floatProperties._LightColorAttenuation),
         min: 0,
         max: 1,
+        valueStep: 0.001,
       },
       {
         semantic: 'indirectLightIntensity',
@@ -345,6 +354,7 @@ export class MToon0xMaterialContent extends AbstractMaterialContent {
         initialValue: Scalar.fromCopyNumber(this.__floatProperties._IndirectLightIntensity),
         min: 0,
         max: 1,
+        valueStep: 0.001,
       },
       {
         semantic: 'rimColor',
@@ -354,6 +364,7 @@ export class MToon0xMaterialContent extends AbstractMaterialContent {
         initialValue: Vector3.fromCopyArray(this.__vectorProperties._RimColor as Array3<number>),
         min: 0,
         max: 1,
+        valueStep: 0.001,
       },
       {
         semantic: 'rimLightingMix',
@@ -363,6 +374,7 @@ export class MToon0xMaterialContent extends AbstractMaterialContent {
         initialValue: Scalar.fromCopyNumber(this.__floatProperties._RimLightingMix),
         min: 0,
         max: 1,
+        valueStep: 0.001,
       },
       {
         semantic: 'rimFresnelPower',
@@ -371,7 +383,8 @@ export class MToon0xMaterialContent extends AbstractMaterialContent {
         stage: ShaderType.PixelShader,
         initialValue: Scalar.fromCopyNumber(this.__floatProperties._RimFresnelPower),
         min: 0,
-        max: 1,
+        max: 100,
+        valueStep: 0.01,
       },
       {
         semantic: 'rimLift',
@@ -381,16 +394,19 @@ export class MToon0xMaterialContent extends AbstractMaterialContent {
         initialValue: Scalar.fromCopyNumber(this.__floatProperties._RimLift),
         min: 0,
         max: 1,
+        valueStep: 0.001,
       },
       {
         semantic: 'cameraUp',
         componentType: ComponentType.Float,
         compositionType: CompositionType.Vec3,
         stage: ShaderType.PixelShader,
+        isHiddenInEditor: true,
         soloDatum: true,
         initialValue: Vector3.fromCopyArray([0, 1, 0]),
-        min: 0,
+        min: -1,
         max: 1,
+        valueStep: 0.001,
       },
       {
         semantic: 'emissionColor',
@@ -400,6 +416,7 @@ export class MToon0xMaterialContent extends AbstractMaterialContent {
         initialValue: Vector3.fromCopyArray(this.__vectorProperties._EmissionColor as Array3<number>),
         min: 0,
         max: 1,
+        valueStep: 0.001,
       },
       {
         semantic: 'uvAnimationScrollXSpeedFactor',
@@ -408,8 +425,9 @@ export class MToon0xMaterialContent extends AbstractMaterialContent {
         stage: ShaderType.PixelShader,
         isInternalSetting: false,
         initialValue: Scalar.fromCopyNumber(this.__floatProperties._UvAnimScrollX ?? 0.0),
-        min: 0,
-        max: 1,
+        min: -10,
+        max: 10,
+        valueStep: 0.001,
       },
       {
         semantic: 'uvAnimationScrollYSpeedFactor',
@@ -418,8 +436,9 @@ export class MToon0xMaterialContent extends AbstractMaterialContent {
         stage: ShaderType.PixelShader,
         isInternalSetting: false,
         initialValue: Scalar.fromCopyNumber(this.__floatProperties._UvAnimScrollY ?? 0.0),
-        min: 0,
-        max: 1,
+        min: -10,
+        max: 10,
+        valueStep: 0.001,
       },
       {
         semantic: 'uvAnimationRotationSpeedFactor',
@@ -428,8 +447,9 @@ export class MToon0xMaterialContent extends AbstractMaterialContent {
         stage: ShaderType.PixelShader,
         isInternalSetting: false,
         initialValue: Scalar.fromCopyNumber(this.__floatProperties._UvAnimRotation ?? 0.0),
-        min: 0,
-        max: 1,
+        min: -10,
+        max: 10,
+        valueStep: 0.001,
       },
 
       {
@@ -439,7 +459,8 @@ export class MToon0xMaterialContent extends AbstractMaterialContent {
         stage: ShaderType.PixelShader,
         initialValue: Vector3.fromCopyArray([0, 0, 1]),
         min: 0,
-        max: 10,
+        max: 1,
+        valueStep: 0.001,
       },
       {
         semantic: 'makeOutputSrgb',
@@ -448,6 +469,7 @@ export class MToon0xMaterialContent extends AbstractMaterialContent {
         stage: ShaderType.PixelShader,
         min: 0,
         max: 1,
+        valueStep: 1,
         initialValue: Scalar.fromCopyNumber(makeOutputSrgb ? 1 : 0),
       }
     );
@@ -498,6 +520,7 @@ export class MToon0xMaterialContent extends AbstractMaterialContent {
           initialValue: Scalar.fromCopyNumber(this.__floatProperties._OutlineWidth),
           min: 0,
           max: 1,
+          valueStep: 0.001,
         },
         {
           semantic: 'outlineScaledMaxDistance',
@@ -506,7 +529,8 @@ export class MToon0xMaterialContent extends AbstractMaterialContent {
           stage: ShaderType.VertexShader,
           initialValue: Scalar.fromCopyNumber(this.__floatProperties._OutlineScaledMaxDistance),
           min: 0,
-          max: 1,
+          max: 10,
+          valueStep: 0.001,
         },
         {
           semantic: 'outlineColor',
@@ -516,6 +540,7 @@ export class MToon0xMaterialContent extends AbstractMaterialContent {
           initialValue: Vector4.fromCopyArray(this.__vectorProperties._OutlineColor as Array4<number>),
           min: 0,
           max: 1,
+          valueStep: 0.001,
         },
         {
           semantic: 'outlineLightingMix',
@@ -525,6 +550,7 @@ export class MToon0xMaterialContent extends AbstractMaterialContent {
           initialValue: Scalar.fromCopyNumber(this.__floatProperties._OutlineLightingMix),
           min: 0,
           max: 1,
+          valueStep: 0.001,
         },
         {
           semantic: 'aspect',
@@ -534,8 +560,9 @@ export class MToon0xMaterialContent extends AbstractMaterialContent {
           isInternalSetting: true,
           soloDatum: true,
           initialValue: Scalar.fromCopyNumber(1.0),
-          min: 0,
-          max: 1,
+          min: 0.1,
+          max: 10,
+          valueStep: 0.001,
         }
       );
     }

@@ -90,9 +90,11 @@ export function reuseOrRecreateCustomMaterial(
         compositionType: CompositionType.ScalarArray,
         arrayLength: engine.config.maxLightNumber,
         stage: ShaderType.VertexAndPixelShader,
+        isHiddenInEditor: true,
         initialValue: new VectorN(new Int32Array(engine.config.maxLightNumber)),
         min: 0,
         max: Number.MAX_VALUE,
+        valueStep: 1,
       });
       // BiasMatrix * LightProjectionMatrix * LightViewMatrix, See: http://www.opengl-tutorial.org/intermediate-tutorials/tutorial-16-shadow-mapping/#basic-shader
       additionalShaderSemanticInfo.push({
@@ -101,9 +103,11 @@ export function reuseOrRecreateCustomMaterial(
         compositionType: CompositionType.Mat4Array,
         arrayLength: engine.config.maxLightNumber,
         stage: ShaderType.VertexAndPixelShader,
+        isHiddenInEditor: true,
         initialValue: new VectorN(new Float32Array(engine.config.maxLightNumber * 16)),
         min: 0,
         max: Number.MAX_VALUE,
+        valueStep: 0.001,
       });
       additionalShaderSemanticInfo.push({
         semantic: 'pointLightFarPlane',
@@ -111,18 +115,22 @@ export function reuseOrRecreateCustomMaterial(
         compositionType: CompositionType.ScalarArray,
         arrayLength: engine.config.maxLightNumber,
         stage: ShaderType.VertexAndPixelShader,
+        isHiddenInEditor: true,
         initialValue: new VectorN(new Float32Array(engine.config.maxLightNumber).fill(1000.0)),
         min: 0,
-        max: Number.MAX_VALUE,
+        max: 10000,
+        valueStep: 1,
       });
       additionalShaderSemanticInfo.push({
         semantic: 'pointLightShadowMapUvScale',
         componentType: ComponentType.Float,
         compositionType: CompositionType.Scalar,
         stage: ShaderType.VertexAndPixelShader,
+        isHiddenInEditor: true,
         initialValue: Scalar.fromCopyNumber(0.93),
         min: 0,
-        max: Number.MAX_VALUE,
+        max: 1,
+        valueStep: 0.001,
       });
     } else {
       definitions.delete('RN_USE_SHADOW_MAPPING');
@@ -366,7 +374,8 @@ export function addPbrIblSemanticInfo(engine: Engine, additionalShaderSemanticIn
     stage: shaderStage,
     initialValue: Scalar.fromCopyNumber(0),
     min: 0,
-    max: Number.MAX_VALUE,
+    max: 1,
+    valueStep: 1,
   });
 
   additionalShaderSemanticInfo.push({
@@ -376,8 +385,9 @@ export function addPbrIblSemanticInfo(engine: Engine, additionalShaderSemanticIn
     stage: shaderStage,
     initialValue: Vector4.fromCopy4(1, 1, 1, 1),
     min: 0,
-    max: Number.MAX_VALUE,
-    isInternalSetting: true,
+    max: 10,
+    valueStep: 0.001,
+    isHiddenInEditor: true,
   });
 
   additionalShaderSemanticInfo.push({
@@ -387,8 +397,9 @@ export function addPbrIblSemanticInfo(engine: Engine, additionalShaderSemanticIn
     stage: shaderStage,
     initialValue: Scalar.fromCopyNumber(0),
     min: 0,
-    max: Number.MAX_VALUE,
-    isInternalSetting: true,
+    max: 10,
+    valueStep: 0.1,
+    isHiddenInEditor: true,
   });
 
   additionalShaderSemanticInfo.push({
@@ -398,8 +409,9 @@ export function addPbrIblSemanticInfo(engine: Engine, additionalShaderSemanticIn
     stage: shaderStage,
     initialValue: Vector2.fromCopy2(0, 0),
     min: 0,
-    max: Number.MAX_VALUE,
-    isInternalSetting: true,
+    max: 5,
+    valueStep: 1,
+    isHiddenInEditor: true,
   });
   addBackBufferTextureSemanticInfo(engine, additionalShaderSemanticInfo, shaderStage);
 }
