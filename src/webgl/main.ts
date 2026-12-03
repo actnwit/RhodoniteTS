@@ -2,6 +2,7 @@ import getRenderingStrategy from './getRenderingStrategy';
 import { glslCommonChunks } from './shaders/glslCommonChunks';
 import { StandardShaderPart } from './shaders/StandardShaderPart';
 import { WebGLContextWrapper } from './WebGLContextWrapper';
+import { WebGLFrameRenderer } from './WebGLFrameRenderer';
 import { type VertexHandles as vertexHandles, WebGLResourceRepository } from './WebGLResourceRepository';
 import type { WebGLStrategy as webGLStrategy } from './WebGLStrategy';
 import { WebGLStrategyWebGL2 } from './WebGLStrategyWebGL2';
@@ -11,6 +12,7 @@ const WebGL = Object.freeze({
   getRenderingStrategy,
   StandardShaderPart,
   WebGLContextWrapper,
+  WebGLFrameRenderer,
   WebGLResourceRepository,
   WebGLStrategyWebGL2,
 });
