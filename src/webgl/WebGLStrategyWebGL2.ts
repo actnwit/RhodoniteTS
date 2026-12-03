@@ -50,6 +50,11 @@ import {
 import { getGlslGlobalPropertyAccessor, getGlslMaterialPropertyAccessor } from './ShaderPropertyAccessorGLSL';
 import type { RenderingArgWebGL } from './types/CommonTypes';
 import type { WebGLContextWrapper } from './WebGLContextWrapper';
+import {
+  _setMaterialParametersToGpuWebGL,
+  _setMaterialParametersToGpuWebGLWithoutInternalSetting,
+  _setupMaterialUniformLocations,
+} from './WebGLMaterialParameters';
 import { _createWebGLShaderProgram, _createWebGLShaderProgramFromSources } from './WebGLShaderProgramBuilder';
 import type { ShaderSources, WebGLStrategy } from './WebGLStrategy';
 import WebGLStrategyCommonMethod, { setupShaderProgram } from './WebGLStrategyCommonMethod';
@@ -421,14 +426,7 @@ export class WebGLStrategyWebGL2 implements CGAPIStrategy, WebGLStrategy {
     material._registerShaderProgram(primitive, programUid);
 
     if (newOne) {
-      material._setupBasicUniformsLocations(primitive);
-
-      material._setUniformLocationsOfMaterialNodes(primitive);
-
-      material._setupAdditionalUniformLocations(
-        WebGLStrategyCommonMethod.getPointSpriteShaderSemanticsInfoArray(),
-        primitive
-      );
+      _setupMaterialUniformLocations(this.__engine, material, programUid);
 
       this.__engine.globalDataRepository._setUniformLocationsForWebGL2ModeOnly(material.getShaderProgramUid(primitive));
 
@@ -477,14 +475,7 @@ export class WebGLStrategyWebGL2 implements CGAPIStrategy, WebGLStrategy {
     }
 
     if (newOne) {
-      material._setupBasicUniformsLocations(primitive);
-
-      material._setUniformLocationsOfMaterialNodes(primitive);
-
-      material._setupAdditionalUniformLocations(
-        WebGLStrategyCommonMethod.getPointSpriteShaderSemanticsInfoArray(),
-        primitive
-      );
+      _setupMaterialUniformLocations(this.__engine, material, programUid);
     }
 
     this.__engine.globalDataRepository._setUniformLocationsForWebGL2ModeOnly(material.getShaderProgramUid(primitive));
@@ -1553,10 +1544,7 @@ export class WebGLStrategyWebGL2 implements CGAPIStrategy, WebGLStrategy {
 
     WebGLStrategyCommonMethod.setWebGLParameters(this.__engine, material, gl);
 
-    material._setParametersToGpuWebGLWithOutInternalSetting({
-      shaderProgram,
-      firstTime: true,
-    });
+    _setMaterialParametersToGpuWebGLWithoutInternalSetting(this.__engine, material, shaderProgram, true);
 
     if (renderPass.depthWriteMask) {
       gl.depthMask(true);
@@ -1996,7 +1984,7 @@ export class WebGLStrategyWebGL2 implements CGAPIStrategy, WebGLStrategy {
     };
 
     if (firstTimeForShaderProgram) {
-      material._setParametersToGpuWebGLPerShaderProgram({
+      material._materialContent._setInternalSettingParametersToGpuWebGLPerShaderProgram({
         engine: this.__engine,
         material,
         shaderProgram: this.__shaderProgram!,
@@ -2010,7 +1998,7 @@ export class WebGLStrategyWebGL2 implements CGAPIStrategy, WebGLStrategy {
 
       WebGLStrategyCommonMethod.setWebGLParameters(this.__engine, material, gl);
 
-      material._setParametersToGpuWebGL({
+      _setMaterialParametersToGpuWebGL({
         engine: this.__engine,
         material: material,
         shaderProgram: this.__shaderProgram!,
@@ -2018,7 +2006,7 @@ export class WebGLStrategyWebGL2 implements CGAPIStrategy, WebGLStrategy {
         args: renderingArg,
       });
     }
-    material._setParametersToGpuWebGLPerPrimitive({
+    material._materialContent._setInternalSettingParametersToGpuWebGLPerPrimitive({
       material: material,
       shaderProgram: this.__shaderProgram!,
       firstTime: firstTimeForMaterial,
