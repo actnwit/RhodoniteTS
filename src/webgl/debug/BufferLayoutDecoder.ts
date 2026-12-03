@@ -1,5 +1,10 @@
 import { CompositionType, type CompositionTypeEnum } from '../../foundation/definitions/CompositionType';
 import type { ShaderSemanticsInfo } from '../../foundation/definitions/ShaderSemanticsInfo';
+import {
+  computeShaderPropertyIndices,
+  getShaderPropertyFetch,
+  getShaderPropertyStrides,
+} from '../../foundation/renderer/ShaderPropertyLayout';
 import type { Count, IndexOf16Bytes } from '../../types/CommonTypes';
 import type { BufferLocation, BufferLocationInfo, RawVec4 } from './types';
 
@@ -21,56 +26,47 @@ type FetchPlan = {
 };
 
 /**
- * Mirrors the `fetch*` helpers in `prerequisites.glsl` for each composition type.
+ * Number of texels (vec4 fetches) or scalars that each `fetch*` helper reads.
+ */
+const FETCH_READ_COUNTS: Readonly<Record<string, number>> = {
+  fetchElement: 1,
+  fetchScalarNo16BytesAligned: 1,
+  fetchVec2No16BytesAligned: 2,
+  fetchVec3No16BytesAligned: 3,
+  fetchMat2: 1,
+  fetchMat2No16BytesAligned: 1,
+  fetchMat3: 3,
+  fetchMat3No16BytesAligned: 9,
+  fetchMat4: 4,
+  fetchMat4x3: 3,
+};
+
+/**
+ * Returns how the shaders fetch a material or global property of the given composition type
+ * (see {@link getShaderPropertyFetch}).
  */
 export function getFetchPlan(compositionType: CompositionTypeEnum): FetchPlan {
-  switch (compositionType) {
-    case CompositionType.Vec4:
-    case CompositionType.Vec4Array:
-      return { fetchFunction: 'fetchElement', unit: 'vec4', count: 1 };
-    case CompositionType.Vec3:
-      return { fetchFunction: 'fetchElement', unit: 'vec4', count: 1 };
-    case CompositionType.Vec3Array:
-      return { fetchFunction: 'fetchVec3No16BytesAligned', unit: 'scalar', count: 3 };
-    case CompositionType.Vec2:
-      return { fetchFunction: 'fetchElement', unit: 'vec4', count: 1 };
-    case CompositionType.Vec2Array:
-      return { fetchFunction: 'fetchVec2No16BytesAligned', unit: 'scalar', count: 2 };
-    case CompositionType.Scalar:
-      return { fetchFunction: 'fetchElement', unit: 'vec4', count: 1 };
-    case CompositionType.ScalarArray:
-      return { fetchFunction: 'fetchScalarNo16BytesAligned', unit: 'scalar', count: 1 };
-    case CompositionType.Mat4:
-    case CompositionType.Mat4Array:
-      return { fetchFunction: 'fetchMat4', unit: 'vec4', count: 4 };
-    case CompositionType.Mat3:
-      return { fetchFunction: 'fetchMat3', unit: 'vec4', count: 3 };
-    case CompositionType.Mat3Array:
-      return { fetchFunction: 'fetchMat3No16BytesAligned', unit: 'scalar', count: 9 };
-    case CompositionType.Mat2:
-      return {
-        fetchFunction: 'fetchMat2',
-        unit: 'vec4',
-        count: 1,
-        warning: 'MAT2 declares vec4SizeOfProperty=2 but fetchMat2 reads one texel.',
-      };
-    case CompositionType.Mat2Array:
-      return {
-        fetchFunction: 'fetchMat2No16BytesAligned',
-        unit: 'scalar-weird',
-        count: 1,
-        warning: 'fetchMat2No16BytesAligned computes vec4_idx from scalar_idx * 4; the decoder mirrors the shader.',
-      };
-    case CompositionType.Mat4x3Array:
-      return { fetchFunction: 'fetchMat4x3', unit: 'vec4', count: 3 };
-    default:
-      return {
-        fetchFunction: 'unknown',
-        unit: 'vec4',
-        count: 1,
-        warning: `Unsupported composition type "${compositionType.str}".`,
-      };
+  const fetch = getShaderPropertyFetch(compositionType);
+  if (fetch == null) {
+    return {
+      fetchFunction: 'unknown',
+      unit: 'vec4',
+      count: 1,
+      warning: `Unsupported composition type "${compositionType.str}".`,
+    };
   }
+  const plan: FetchPlan = {
+    fetchFunction: fetch.functionName,
+    unit: fetch.index === 'scalar_idx' ? 'scalar' : 'vec4',
+    count: FETCH_READ_COUNTS[fetch.functionName] ?? 1,
+  };
+  if (compositionType === CompositionType.Mat2) {
+    plan.warning = 'MAT2 declares vec4SizeOfProperty=2 but fetchMat2 reads one texel.';
+  } else if (compositionType === CompositionType.Mat2Array) {
+    plan.unit = 'scalar-weird';
+    plan.warning = 'fetchMat2No16BytesAligned computes vec4_idx from scalar_idx * 4; the decoder mirrors the shader.';
+  }
+  return plan;
 }
 
 /**
@@ -154,9 +150,8 @@ function getArrayLengthForShader(info: ShaderSemanticsInfo): number {
 }
 
 /**
- * Decodes the location(s) of a material semantic for a given material SID.
- *
- * Mirrors `WebGLStrategyWebGL2.__getShaderPropertyOfMaterial`:
+ * Decodes the location(s) of a material semantic for a given material SID, with the layout
+ * that the generated material accessors read (see {@link computeShaderPropertyIndices}):
  * - `bufferViewIndex = floor(materialSID / materialCountPerBufferView)`
  * - `indexInBufferView = materialSID % materialCountPerBufferView`
  * - non-array: `vec4Index = offsets[bv] + vec4Size * indexInBufferView`
@@ -174,9 +169,7 @@ export function decodeMaterialProperty(args: {
   const maxArrayElements = args.maxArrayElements ?? 4;
   const fetchPlan = getFetchPlan(info.compositionType);
   const arrayLengthForShader = getArrayLengthForShader(info);
-  const vec4Size = info.compositionType.getVec4SizeOfProperty();
-  const scalarSize = info.compositionType.getNumberOfComponents();
-  const paddedAsVec4 = Math.ceil(scalarSize / 4) * 4;
+  const strides = getShaderPropertyStrides(info);
 
   let bufferViewIndex = materialCountPerBufferView > 0 ? Math.floor(materialSID / materialCountPerBufferView) : 0;
   const indexInBufferView = materialCountPerBufferView > 0 ? materialSID % materialCountPerBufferView : 0;
@@ -205,17 +198,20 @@ export function decodeMaterialProperty(args: {
     }
     const elementCount = Math.min(arrayLengthForShader, maxArrayElements);
     for (let elementIndex = 0; elementIndex < elementCount; elementIndex++) {
-      const vec4Index = baseOffset + vec4Size * arrayLengthForShader * indexInBufferView + vec4Size * elementIndex;
-      const scalarIndex =
-        baseOffset * 4 + paddedAsVec4 * arrayLengthForShader * indexInBufferView + scalarSize * elementIndex;
+      const { vec4Index, scalarIndex } = computeShaderPropertyIndices(
+        strides,
+        baseOffset,
+        indexInBufferView,
+        elementIndex
+      );
       locations.push(buildLocation(fetchPlan, bufferViewIndex, vec4Index, scalarIndex, elementIndex, layout));
     }
     if (arrayLengthForShader > elementCount) {
       warnings.push(`Only the first ${elementCount} of ${arrayLengthForShader} array elements are decoded.`);
     }
   } else {
-    const vec4Index = baseOffset + vec4Size * indexInBufferView;
-    locations.push(buildLocation(fetchPlan, bufferViewIndex, vec4Index, vec4Index * 4, undefined, layout));
+    const { vec4Index, scalarIndex } = computeShaderPropertyIndices(strides, baseOffset, indexInBufferView, 0);
+    locations.push(buildLocation(fetchPlan, bufferViewIndex, vec4Index, scalarIndex, undefined, layout));
   }
 
   if (warnings.length > 0 && locations.length > 0) {
@@ -245,19 +241,19 @@ export function decodeGlobalProperty(args: {
   const maxArrayElements = args.maxArrayElements ?? 4;
   const fetchPlan = getFetchPlan(info.compositionType);
   const arrayLengthForShader = getArrayLengthForShader(info);
-  const vec4Size = info.compositionType.getVec4SizeOfProperty();
-  const scalarSize = info.compositionType.getNumberOfComponents();
+  const strides = getShaderPropertyStrides(info);
   const locations: BufferLocation[] = [];
 
+  // Global properties are read as instance 0.
   if (CompositionType.isArray(info.compositionType)) {
     const elementCount = Math.min(arrayLengthForShader, maxArrayElements);
     for (let elementIndex = 0; elementIndex < elementCount; elementIndex++) {
-      const vec4Index = offset + vec4Size * elementIndex;
-      const scalarIndex = offset * 4 + scalarSize * elementIndex;
+      const { vec4Index, scalarIndex } = computeShaderPropertyIndices(strides, offset, 0, elementIndex);
       locations.push(buildLocation(fetchPlan, 0, vec4Index, scalarIndex, elementIndex, layout));
     }
   } else {
-    locations.push(buildLocation(fetchPlan, 0, offset, offset * 4, undefined, layout));
+    const { vec4Index, scalarIndex } = computeShaderPropertyIndices(strides, offset, 0, 0);
+    locations.push(buildLocation(fetchPlan, 0, vec4Index, scalarIndex, undefined, layout));
   }
 
   return {

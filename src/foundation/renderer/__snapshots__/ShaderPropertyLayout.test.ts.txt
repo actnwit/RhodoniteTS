@@ -1,0 +1,3334 @@
+==== GLSL material: SCALAR<FLOAT> arrayLength=- needUniform=false
+
+
+const int rnOffsets_test_SCALAR_FLOAT[3] = int[3](3, 40, 77);
+float get_test_SCALAR_FLOAT(highp uint _instanceId, const uint idxOfArray) {
+  uint instanceId = _instanceId;
+  uint instanceIdOfBufferViews = instanceId / 17u;
+  uint instanceIdInBufferView = instanceId % 17u;
+  int vec4_idx = rnOffsets_test_SCALAR_FLOAT[instanceIdOfBufferViews] + 1 * int(instanceIdInBufferView);
+
+          vec4 col0 = fetchElement(vec4_idx);
+       float val = col0.x;
+  return val;
+}
+
+==== GLSL global: SCALAR<FLOAT> arrayLength=- needUniform=false
+
+
+float get_test_SCALAR_FLOAT(highp uint _instanceId, const uint idxOfArray) {
+  int instanceId = int(_instanceId);
+  int vec4_idx = 5 + 1 * instanceId;
+
+          vec4 col0 = fetchElement(vec4_idx);
+       float val = col0.x;
+  return val;
+}
+
+==== WGSL material: SCALAR<FLOAT> arrayLength=- needUniform=false
+
+const rnOffsets_test_SCALAR_FLOAT: array<u32, 3> = array<u32, 3>(3u, 40u, 77u);
+fn get_test_SCALAR_FLOAT(instanceId: u32, idxOfArray: u32) -> f32 {
+  let instanceIdOfBufferViews = instanceId / 17;
+  let instanceIdInBufferView = instanceId % 17;
+  let vec4_idx: u32 = rnOffsets_test_SCALAR_FLOAT[instanceIdOfBufferViews] + 1u * instanceIdInBufferView;
+
+  let col0 = fetchElement(vec4_idx);
+  let val = col0.x;
+  return val;
+}
+
+==== WGSL global: SCALAR<FLOAT> arrayLength=- needUniform=false
+
+fn get_test_SCALAR_FLOAT(instanceId: u32, idxOfArray: u32) -> f32 {
+  let vec4_idx: u32 = 5u + 1u * instanceId;
+
+  let col0 = fetchElement(vec4_idx);
+  let val = col0.x;
+  return val;
+}
+
+==== GLSL material: SCALAR<FLOAT> arrayLength=- needUniform=true
+  uniform float u_test_SCALAR_FLOAT;
+
+float get_test_SCALAR_FLOAT(highp uint _instanceId, const uint idxOfArray) {
+  return u_test_SCALAR_FLOAT;
+}
+
+==== GLSL global: SCALAR<FLOAT> arrayLength=- needUniform=true
+  uniform float u_test_SCALAR_FLOAT;
+
+float get_test_SCALAR_FLOAT(highp uint _instanceId, const uint idxOfArray) {
+  return u_test_SCALAR_FLOAT;
+}
+
+==== WGSL material: SCALAR<FLOAT> arrayLength=- needUniform=true
+
+const rnOffsets_test_SCALAR_FLOAT: array<u32, 3> = array<u32, 3>(3u, 40u, 77u);
+fn get_test_SCALAR_FLOAT(instanceId: u32, idxOfArray: u32) -> f32 {
+  let instanceIdOfBufferViews = instanceId / 17;
+  let instanceIdInBufferView = instanceId % 17;
+  let vec4_idx: u32 = rnOffsets_test_SCALAR_FLOAT[instanceIdOfBufferViews] + 1u * instanceIdInBufferView;
+
+  let col0 = fetchElement(vec4_idx);
+  let val = col0.x;
+  return val;
+}
+
+==== WGSL global: SCALAR<FLOAT> arrayLength=- needUniform=true
+
+fn get_test_SCALAR_FLOAT(instanceId: u32, idxOfArray: u32) -> f32 {
+  let vec4_idx: u32 = 5u + 1u * instanceId;
+
+  let col0 = fetchElement(vec4_idx);
+  let val = col0.x;
+  return val;
+}
+
+==== GLSL material: SCALAR<INT> arrayLength=- needUniform=false
+
+
+const int rnOffsets_test_SCALAR_INT[3] = int[3](3, 40, 77);
+int get_test_SCALAR_INT(highp uint _instanceId, const uint idxOfArray) {
+  uint instanceId = _instanceId;
+  uint instanceIdOfBufferViews = instanceId / 17u;
+  uint instanceIdInBufferView = instanceId % 17u;
+  int vec4_idx = rnOffsets_test_SCALAR_INT[instanceIdOfBufferViews] + 1 * int(instanceIdInBufferView);
+
+          vec4 col0 = fetchElement(vec4_idx);
+        int val = int(col0.x);
+  return val;
+}
+
+==== GLSL global: SCALAR<INT> arrayLength=- needUniform=false
+
+
+int get_test_SCALAR_INT(highp uint _instanceId, const uint idxOfArray) {
+  int instanceId = int(_instanceId);
+  int vec4_idx = 5 + 1 * instanceId;
+
+          vec4 col0 = fetchElement(vec4_idx);
+        int val = int(col0.x);
+  return val;
+}
+
+==== WGSL material: SCALAR<INT> arrayLength=- needUniform=false
+
+const rnOffsets_test_SCALAR_INT: array<u32, 3> = array<u32, 3>(3u, 40u, 77u);
+fn get_test_SCALAR_INT(instanceId: u32, idxOfArray: u32) -> i32 {
+  let instanceIdOfBufferViews = instanceId / 17;
+  let instanceIdInBufferView = instanceId % 17;
+  let vec4_idx: u32 = rnOffsets_test_SCALAR_INT[instanceIdOfBufferViews] + 1u * instanceIdInBufferView;
+
+  let col0 = fetchElement(vec4_idx);
+  let val = i32(col0.x);
+  return val;
+}
+
+==== WGSL global: SCALAR<INT> arrayLength=- needUniform=false
+
+fn get_test_SCALAR_INT(instanceId: u32, idxOfArray: u32) -> i32 {
+  let vec4_idx: u32 = 5u + 1u * instanceId;
+
+  let col0 = fetchElement(vec4_idx);
+  let val = i32(col0.x);
+  return val;
+}
+
+==== GLSL material: SCALAR<INT> arrayLength=- needUniform=true
+  uniform int u_test_SCALAR_INT;
+
+int get_test_SCALAR_INT(highp uint _instanceId, const uint idxOfArray) {
+  return u_test_SCALAR_INT;
+}
+
+==== GLSL global: SCALAR<INT> arrayLength=- needUniform=true
+  uniform int u_test_SCALAR_INT;
+
+int get_test_SCALAR_INT(highp uint _instanceId, const uint idxOfArray) {
+  return u_test_SCALAR_INT;
+}
+
+==== WGSL material: SCALAR<INT> arrayLength=- needUniform=true
+
+const rnOffsets_test_SCALAR_INT: array<u32, 3> = array<u32, 3>(3u, 40u, 77u);
+fn get_test_SCALAR_INT(instanceId: u32, idxOfArray: u32) -> i32 {
+  let instanceIdOfBufferViews = instanceId / 17;
+  let instanceIdInBufferView = instanceId % 17;
+  let vec4_idx: u32 = rnOffsets_test_SCALAR_INT[instanceIdOfBufferViews] + 1u * instanceIdInBufferView;
+
+  let col0 = fetchElement(vec4_idx);
+  let val = i32(col0.x);
+  return val;
+}
+
+==== WGSL global: SCALAR<INT> arrayLength=- needUniform=true
+
+fn get_test_SCALAR_INT(instanceId: u32, idxOfArray: u32) -> i32 {
+  let vec4_idx: u32 = 5u + 1u * instanceId;
+
+  let col0 = fetchElement(vec4_idx);
+  let val = i32(col0.x);
+  return val;
+}
+
+==== GLSL material: SCALAR<UNSIGNED_INT> arrayLength=- needUniform=false
+
+
+const int rnOffsets_test_SCALAR_UNSIGNED_INT[3] = int[3](3, 40, 77);
+uint get_test_SCALAR_UNSIGNED_INT(highp uint _instanceId, const uint idxOfArray) {
+  uint instanceId = _instanceId;
+  uint instanceIdOfBufferViews = instanceId / 17u;
+  uint instanceIdInBufferView = instanceId % 17u;
+  int vec4_idx = rnOffsets_test_SCALAR_UNSIGNED_INT[instanceIdOfBufferViews] + 1 * int(instanceIdInBufferView);
+
+          vec4 col0 = fetchElement(vec4_idx);
+       float val = col0.x;
+  return val;
+}
+
+==== GLSL global: SCALAR<UNSIGNED_INT> arrayLength=- needUniform=false
+
+
+uint get_test_SCALAR_UNSIGNED_INT(highp uint _instanceId, const uint idxOfArray) {
+  int instanceId = int(_instanceId);
+  int vec4_idx = 5 + 1 * instanceId;
+
+          vec4 col0 = fetchElement(vec4_idx);
+       float val = col0.x;
+  return val;
+}
+
+==== WGSL material: SCALAR<UNSIGNED_INT> arrayLength=- needUniform=false
+
+const rnOffsets_test_SCALAR_UNSIGNED_INT: array<u32, 3> = array<u32, 3>(3u, 40u, 77u);
+fn get_test_SCALAR_UNSIGNED_INT(instanceId: u32, idxOfArray: u32) -> u32 {
+  let instanceIdOfBufferViews = instanceId / 17;
+  let instanceIdInBufferView = instanceId % 17;
+  let vec4_idx: u32 = rnOffsets_test_SCALAR_UNSIGNED_INT[instanceIdOfBufferViews] + 1u * instanceIdInBufferView;
+
+  let col0 = fetchElement(vec4_idx);
+  let val = u32(col0.x);
+  return val;
+}
+
+==== WGSL global: SCALAR<UNSIGNED_INT> arrayLength=- needUniform=false
+
+fn get_test_SCALAR_UNSIGNED_INT(instanceId: u32, idxOfArray: u32) -> u32 {
+  let vec4_idx: u32 = 5u + 1u * instanceId;
+
+  let col0 = fetchElement(vec4_idx);
+  let val = u32(col0.x);
+  return val;
+}
+
+==== GLSL material: SCALAR<UNSIGNED_INT> arrayLength=- needUniform=true
+  uniform uint u_test_SCALAR_UNSIGNED_INT;
+
+uint get_test_SCALAR_UNSIGNED_INT(highp uint _instanceId, const uint idxOfArray) {
+  return u_test_SCALAR_UNSIGNED_INT;
+}
+
+==== GLSL global: SCALAR<UNSIGNED_INT> arrayLength=- needUniform=true
+  uniform uint u_test_SCALAR_UNSIGNED_INT;
+
+uint get_test_SCALAR_UNSIGNED_INT(highp uint _instanceId, const uint idxOfArray) {
+  return u_test_SCALAR_UNSIGNED_INT;
+}
+
+==== WGSL material: SCALAR<UNSIGNED_INT> arrayLength=- needUniform=true
+
+const rnOffsets_test_SCALAR_UNSIGNED_INT: array<u32, 3> = array<u32, 3>(3u, 40u, 77u);
+fn get_test_SCALAR_UNSIGNED_INT(instanceId: u32, idxOfArray: u32) -> u32 {
+  let instanceIdOfBufferViews = instanceId / 17;
+  let instanceIdInBufferView = instanceId % 17;
+  let vec4_idx: u32 = rnOffsets_test_SCALAR_UNSIGNED_INT[instanceIdOfBufferViews] + 1u * instanceIdInBufferView;
+
+  let col0 = fetchElement(vec4_idx);
+  let val = u32(col0.x);
+  return val;
+}
+
+==== WGSL global: SCALAR<UNSIGNED_INT> arrayLength=- needUniform=true
+
+fn get_test_SCALAR_UNSIGNED_INT(instanceId: u32, idxOfArray: u32) -> u32 {
+  let vec4_idx: u32 = 5u + 1u * instanceId;
+
+  let col0 = fetchElement(vec4_idx);
+  let val = u32(col0.x);
+  return val;
+}
+
+==== GLSL material: SCALAR<BOOL> arrayLength=- needUniform=false
+
+
+const int rnOffsets_test_SCALAR_BOOL[3] = int[3](3, 40, 77);
+bool get_test_SCALAR_BOOL(highp uint _instanceId, const uint idxOfArray) {
+  uint instanceId = _instanceId;
+  uint instanceIdOfBufferViews = instanceId / 17u;
+  uint instanceIdInBufferView = instanceId % 17u;
+  int vec4_idx = rnOffsets_test_SCALAR_BOOL[instanceIdOfBufferViews] + 1 * int(instanceIdInBufferView);
+
+          vec4 col0 = fetchElement(vec4_idx);
+        bool val = bool(col0.x);
+  return val;
+}
+
+==== GLSL global: SCALAR<BOOL> arrayLength=- needUniform=false
+
+
+bool get_test_SCALAR_BOOL(highp uint _instanceId, const uint idxOfArray) {
+  int instanceId = int(_instanceId);
+  int vec4_idx = 5 + 1 * instanceId;
+
+          vec4 col0 = fetchElement(vec4_idx);
+        bool val = bool(col0.x);
+  return val;
+}
+
+==== WGSL material: SCALAR<BOOL> arrayLength=- needUniform=false
+
+const rnOffsets_test_SCALAR_BOOL: array<u32, 3> = array<u32, 3>(3u, 40u, 77u);
+fn get_test_SCALAR_BOOL(instanceId: u32, idxOfArray: u32) -> bool {
+  let instanceIdOfBufferViews = instanceId / 17;
+  let instanceIdInBufferView = instanceId % 17;
+  let vec4_idx: u32 = rnOffsets_test_SCALAR_BOOL[instanceIdOfBufferViews] + 1u * instanceIdInBufferView;
+
+  let col0 = fetchElement(vec4_idx);
+  let val = col0.x >= 0.5;
+  return val;
+}
+
+==== WGSL global: SCALAR<BOOL> arrayLength=- needUniform=false
+
+fn get_test_SCALAR_BOOL(instanceId: u32, idxOfArray: u32) -> bool {
+  let vec4_idx: u32 = 5u + 1u * instanceId;
+
+  let col0 = fetchElement(vec4_idx);
+  let val = col0.x >= 0.5;
+  return val;
+}
+
+==== GLSL material: SCALAR<BOOL> arrayLength=- needUniform=true
+  uniform bool u_test_SCALAR_BOOL;
+
+bool get_test_SCALAR_BOOL(highp uint _instanceId, const uint idxOfArray) {
+  return u_test_SCALAR_BOOL;
+}
+
+==== GLSL global: SCALAR<BOOL> arrayLength=- needUniform=true
+  uniform bool u_test_SCALAR_BOOL;
+
+bool get_test_SCALAR_BOOL(highp uint _instanceId, const uint idxOfArray) {
+  return u_test_SCALAR_BOOL;
+}
+
+==== WGSL material: SCALAR<BOOL> arrayLength=- needUniform=true
+
+const rnOffsets_test_SCALAR_BOOL: array<u32, 3> = array<u32, 3>(3u, 40u, 77u);
+fn get_test_SCALAR_BOOL(instanceId: u32, idxOfArray: u32) -> bool {
+  let instanceIdOfBufferViews = instanceId / 17;
+  let instanceIdInBufferView = instanceId % 17;
+  let vec4_idx: u32 = rnOffsets_test_SCALAR_BOOL[instanceIdOfBufferViews] + 1u * instanceIdInBufferView;
+
+  let col0 = fetchElement(vec4_idx);
+  let val = col0.x >= 0.5;
+  return val;
+}
+
+==== WGSL global: SCALAR<BOOL> arrayLength=- needUniform=true
+
+fn get_test_SCALAR_BOOL(instanceId: u32, idxOfArray: u32) -> bool {
+  let vec4_idx: u32 = 5u + 1u * instanceId;
+
+  let col0 = fetchElement(vec4_idx);
+  let val = col0.x >= 0.5;
+  return val;
+}
+
+==== GLSL material: VEC2<FLOAT> arrayLength=- needUniform=false
+
+
+const int rnOffsets_test_VEC2_FLOAT[3] = int[3](3, 40, 77);
+vec2 get_test_VEC2_FLOAT(highp uint _instanceId, const uint idxOfArray) {
+  uint instanceId = _instanceId;
+  uint instanceIdOfBufferViews = instanceId / 17u;
+  uint instanceIdInBufferView = instanceId % 17u;
+  int vec4_idx = rnOffsets_test_VEC2_FLOAT[instanceIdOfBufferViews] + 1 * int(instanceIdInBufferView);
+
+          highp vec4 col0 = fetchElement(vec4_idx);
+        highp vec2 val = vec2(col0.xy);
+  return val;
+}
+
+==== GLSL global: VEC2<FLOAT> arrayLength=- needUniform=false
+
+
+vec2 get_test_VEC2_FLOAT(highp uint _instanceId, const uint idxOfArray) {
+  int instanceId = int(_instanceId);
+  int vec4_idx = 5 + 1 * instanceId;
+
+          highp vec4 col0 = fetchElement(vec4_idx);
+        highp vec2 val = vec2(col0.xy);
+  return val;
+}
+
+==== WGSL material: VEC2<FLOAT> arrayLength=- needUniform=false
+
+const rnOffsets_test_VEC2_FLOAT: array<u32, 3> = array<u32, 3>(3u, 40u, 77u);
+fn get_test_VEC2_FLOAT(instanceId: u32, idxOfArray: u32) -> vec2<f32> {
+  let instanceIdOfBufferViews = instanceId / 17;
+  let instanceIdInBufferView = instanceId % 17;
+  let vec4_idx: u32 = rnOffsets_test_VEC2_FLOAT[instanceIdOfBufferViews] + 1u * instanceIdInBufferView;
+
+  let col0 = fetchElement(vec4_idx);
+  let val = vec2<f32>(col0.xy);
+  return val;
+}
+
+==== WGSL global: VEC2<FLOAT> arrayLength=- needUniform=false
+
+fn get_test_VEC2_FLOAT(instanceId: u32, idxOfArray: u32) -> vec2<f32> {
+  let vec4_idx: u32 = 5u + 1u * instanceId;
+
+  let col0 = fetchElement(vec4_idx);
+  let val = vec2<f32>(col0.xy);
+  return val;
+}
+
+==== GLSL material: VEC2<FLOAT> arrayLength=- needUniform=true
+  uniform vec2 u_test_VEC2_FLOAT;
+
+vec2 get_test_VEC2_FLOAT(highp uint _instanceId, const uint idxOfArray) {
+  return u_test_VEC2_FLOAT;
+}
+
+==== GLSL global: VEC2<FLOAT> arrayLength=- needUniform=true
+  uniform vec2 u_test_VEC2_FLOAT;
+
+vec2 get_test_VEC2_FLOAT(highp uint _instanceId, const uint idxOfArray) {
+  return u_test_VEC2_FLOAT;
+}
+
+==== WGSL material: VEC2<FLOAT> arrayLength=- needUniform=true
+
+const rnOffsets_test_VEC2_FLOAT: array<u32, 3> = array<u32, 3>(3u, 40u, 77u);
+fn get_test_VEC2_FLOAT(instanceId: u32, idxOfArray: u32) -> vec2<f32> {
+  let instanceIdOfBufferViews = instanceId / 17;
+  let instanceIdInBufferView = instanceId % 17;
+  let vec4_idx: u32 = rnOffsets_test_VEC2_FLOAT[instanceIdOfBufferViews] + 1u * instanceIdInBufferView;
+
+  let col0 = fetchElement(vec4_idx);
+  let val = vec2<f32>(col0.xy);
+  return val;
+}
+
+==== WGSL global: VEC2<FLOAT> arrayLength=- needUniform=true
+
+fn get_test_VEC2_FLOAT(instanceId: u32, idxOfArray: u32) -> vec2<f32> {
+  let vec4_idx: u32 = 5u + 1u * instanceId;
+
+  let col0 = fetchElement(vec4_idx);
+  let val = vec2<f32>(col0.xy);
+  return val;
+}
+
+==== GLSL material: VEC2<INT> arrayLength=- needUniform=false
+
+
+const int rnOffsets_test_VEC2_INT[3] = int[3](3, 40, 77);
+ivec2 get_test_VEC2_INT(highp uint _instanceId, const uint idxOfArray) {
+  uint instanceId = _instanceId;
+  uint instanceIdOfBufferViews = instanceId / 17u;
+  uint instanceIdInBufferView = instanceId % 17u;
+  int vec4_idx = rnOffsets_test_VEC2_INT[instanceIdOfBufferViews] + 1 * int(instanceIdInBufferView);
+
+          highp vec4 col0 = fetchElement(vec4_idx);
+        highp ivec2 val = ivec2(col0.xy);
+  return val;
+}
+
+==== GLSL global: VEC2<INT> arrayLength=- needUniform=false
+
+
+ivec2 get_test_VEC2_INT(highp uint _instanceId, const uint idxOfArray) {
+  int instanceId = int(_instanceId);
+  int vec4_idx = 5 + 1 * instanceId;
+
+          highp vec4 col0 = fetchElement(vec4_idx);
+        highp ivec2 val = ivec2(col0.xy);
+  return val;
+}
+
+==== WGSL material: VEC2<INT> arrayLength=- needUniform=false
+
+const rnOffsets_test_VEC2_INT: array<u32, 3> = array<u32, 3>(3u, 40u, 77u);
+fn get_test_VEC2_INT(instanceId: u32, idxOfArray: u32) -> vec2<i32> {
+  let instanceIdOfBufferViews = instanceId / 17;
+  let instanceIdInBufferView = instanceId % 17;
+  let vec4_idx: u32 = rnOffsets_test_VEC2_INT[instanceIdOfBufferViews] + 1u * instanceIdInBufferView;
+
+  let col0 = fetchElement(vec4_idx);
+  let val = vec2<i32>(col0.xy);
+  return val;
+}
+
+==== WGSL global: VEC2<INT> arrayLength=- needUniform=false
+
+fn get_test_VEC2_INT(instanceId: u32, idxOfArray: u32) -> vec2<i32> {
+  let vec4_idx: u32 = 5u + 1u * instanceId;
+
+  let col0 = fetchElement(vec4_idx);
+  let val = vec2<i32>(col0.xy);
+  return val;
+}
+
+==== GLSL material: VEC2<INT> arrayLength=- needUniform=true
+  uniform ivec2 u_test_VEC2_INT;
+
+ivec2 get_test_VEC2_INT(highp uint _instanceId, const uint idxOfArray) {
+  return u_test_VEC2_INT;
+}
+
+==== GLSL global: VEC2<INT> arrayLength=- needUniform=true
+  uniform ivec2 u_test_VEC2_INT;
+
+ivec2 get_test_VEC2_INT(highp uint _instanceId, const uint idxOfArray) {
+  return u_test_VEC2_INT;
+}
+
+==== WGSL material: VEC2<INT> arrayLength=- needUniform=true
+
+const rnOffsets_test_VEC2_INT: array<u32, 3> = array<u32, 3>(3u, 40u, 77u);
+fn get_test_VEC2_INT(instanceId: u32, idxOfArray: u32) -> vec2<i32> {
+  let instanceIdOfBufferViews = instanceId / 17;
+  let instanceIdInBufferView = instanceId % 17;
+  let vec4_idx: u32 = rnOffsets_test_VEC2_INT[instanceIdOfBufferViews] + 1u * instanceIdInBufferView;
+
+  let col0 = fetchElement(vec4_idx);
+  let val = vec2<i32>(col0.xy);
+  return val;
+}
+
+==== WGSL global: VEC2<INT> arrayLength=- needUniform=true
+
+fn get_test_VEC2_INT(instanceId: u32, idxOfArray: u32) -> vec2<i32> {
+  let vec4_idx: u32 = 5u + 1u * instanceId;
+
+  let col0 = fetchElement(vec4_idx);
+  let val = vec2<i32>(col0.xy);
+  return val;
+}
+
+==== GLSL material: VEC2<UNSIGNED_INT> arrayLength=- needUniform=false
+
+
+const int rnOffsets_test_VEC2_UNSIGNED_INT[3] = int[3](3, 40, 77);
+uvec2 get_test_VEC2_UNSIGNED_INT(highp uint _instanceId, const uint idxOfArray) {
+  uint instanceId = _instanceId;
+  uint instanceIdOfBufferViews = instanceId / 17u;
+  uint instanceIdInBufferView = instanceId % 17u;
+  int vec4_idx = rnOffsets_test_VEC2_UNSIGNED_INT[instanceIdOfBufferViews] + 1 * int(instanceIdInBufferView);
+
+          highp vec4 col0 = fetchElement(vec4_idx);
+        highp vec2 val = vec2(col0.xy);
+  return val;
+}
+
+==== GLSL global: VEC2<UNSIGNED_INT> arrayLength=- needUniform=false
+
+
+uvec2 get_test_VEC2_UNSIGNED_INT(highp uint _instanceId, const uint idxOfArray) {
+  int instanceId = int(_instanceId);
+  int vec4_idx = 5 + 1 * instanceId;
+
+          highp vec4 col0 = fetchElement(vec4_idx);
+        highp vec2 val = vec2(col0.xy);
+  return val;
+}
+
+==== WGSL material: VEC2<UNSIGNED_INT> arrayLength=- needUniform=false
+
+const rnOffsets_test_VEC2_UNSIGNED_INT: array<u32, 3> = array<u32, 3>(3u, 40u, 77u);
+fn get_test_VEC2_UNSIGNED_INT(instanceId: u32, idxOfArray: u32) -> vec2<u32> {
+  let instanceIdOfBufferViews = instanceId / 17;
+  let instanceIdInBufferView = instanceId % 17;
+  let vec4_idx: u32 = rnOffsets_test_VEC2_UNSIGNED_INT[instanceIdOfBufferViews] + 1u * instanceIdInBufferView;
+
+  let col0 = fetchElement(vec4_idx);
+  let val = vec2<u32>(col0.xy);
+  return val;
+}
+
+==== WGSL global: VEC2<UNSIGNED_INT> arrayLength=- needUniform=false
+
+fn get_test_VEC2_UNSIGNED_INT(instanceId: u32, idxOfArray: u32) -> vec2<u32> {
+  let vec4_idx: u32 = 5u + 1u * instanceId;
+
+  let col0 = fetchElement(vec4_idx);
+  let val = vec2<u32>(col0.xy);
+  return val;
+}
+
+==== GLSL material: VEC2<UNSIGNED_INT> arrayLength=- needUniform=true
+  uniform uvec2 u_test_VEC2_UNSIGNED_INT;
+
+uvec2 get_test_VEC2_UNSIGNED_INT(highp uint _instanceId, const uint idxOfArray) {
+  return u_test_VEC2_UNSIGNED_INT;
+}
+
+==== GLSL global: VEC2<UNSIGNED_INT> arrayLength=- needUniform=true
+  uniform uvec2 u_test_VEC2_UNSIGNED_INT;
+
+uvec2 get_test_VEC2_UNSIGNED_INT(highp uint _instanceId, const uint idxOfArray) {
+  return u_test_VEC2_UNSIGNED_INT;
+}
+
+==== WGSL material: VEC2<UNSIGNED_INT> arrayLength=- needUniform=true
+
+const rnOffsets_test_VEC2_UNSIGNED_INT: array<u32, 3> = array<u32, 3>(3u, 40u, 77u);
+fn get_test_VEC2_UNSIGNED_INT(instanceId: u32, idxOfArray: u32) -> vec2<u32> {
+  let instanceIdOfBufferViews = instanceId / 17;
+  let instanceIdInBufferView = instanceId % 17;
+  let vec4_idx: u32 = rnOffsets_test_VEC2_UNSIGNED_INT[instanceIdOfBufferViews] + 1u * instanceIdInBufferView;
+
+  let col0 = fetchElement(vec4_idx);
+  let val = vec2<u32>(col0.xy);
+  return val;
+}
+
+==== WGSL global: VEC2<UNSIGNED_INT> arrayLength=- needUniform=true
+
+fn get_test_VEC2_UNSIGNED_INT(instanceId: u32, idxOfArray: u32) -> vec2<u32> {
+  let vec4_idx: u32 = 5u + 1u * instanceId;
+
+  let col0 = fetchElement(vec4_idx);
+  let val = vec2<u32>(col0.xy);
+  return val;
+}
+
+==== GLSL material: VEC2<BOOL> arrayLength=- needUniform=false
+
+
+const int rnOffsets_test_VEC2_BOOL[3] = int[3](3, 40, 77);
+bool get_test_VEC2_BOOL(highp uint _instanceId, const uint idxOfArray) {
+  uint instanceId = _instanceId;
+  uint instanceIdOfBufferViews = instanceId / 17u;
+  uint instanceIdInBufferView = instanceId % 17u;
+  int vec4_idx = rnOffsets_test_VEC2_BOOL[instanceIdOfBufferViews] + 1 * int(instanceIdInBufferView);
+
+          highp vec4 col0 = fetchElement(vec4_idx);
+        highp vec2 val = vec2(col0.xy);
+  return val;
+}
+
+==== GLSL global: VEC2<BOOL> arrayLength=- needUniform=false
+
+
+bool get_test_VEC2_BOOL(highp uint _instanceId, const uint idxOfArray) {
+  int instanceId = int(_instanceId);
+  int vec4_idx = 5 + 1 * instanceId;
+
+          highp vec4 col0 = fetchElement(vec4_idx);
+        highp vec2 val = vec2(col0.xy);
+  return val;
+}
+
+==== WGSL material: VEC2<BOOL> arrayLength=- needUniform=false
+
+const rnOffsets_test_VEC2_BOOL: array<u32, 3> = array<u32, 3>(3u, 40u, 77u);
+fn get_test_VEC2_BOOL(instanceId: u32, idxOfArray: u32) -> vec2<bool> {
+  let instanceIdOfBufferViews = instanceId / 17;
+  let instanceIdInBufferView = instanceId % 17;
+  let vec4_idx: u32 = rnOffsets_test_VEC2_BOOL[instanceIdOfBufferViews] + 1u * instanceIdInBufferView;
+
+  let col0 = fetchElement(vec4_idx);
+  let val = vec2<bool>(col0.xy);
+  return val;
+}
+
+==== WGSL global: VEC2<BOOL> arrayLength=- needUniform=false
+
+fn get_test_VEC2_BOOL(instanceId: u32, idxOfArray: u32) -> vec2<bool> {
+  let vec4_idx: u32 = 5u + 1u * instanceId;
+
+  let col0 = fetchElement(vec4_idx);
+  let val = vec2<bool>(col0.xy);
+  return val;
+}
+
+==== GLSL material: VEC2<BOOL> arrayLength=- needUniform=true
+  uniform bool u_test_VEC2_BOOL;
+
+bool get_test_VEC2_BOOL(highp uint _instanceId, const uint idxOfArray) {
+  return u_test_VEC2_BOOL;
+}
+
+==== GLSL global: VEC2<BOOL> arrayLength=- needUniform=true
+  uniform bool u_test_VEC2_BOOL;
+
+bool get_test_VEC2_BOOL(highp uint _instanceId, const uint idxOfArray) {
+  return u_test_VEC2_BOOL;
+}
+
+==== WGSL material: VEC2<BOOL> arrayLength=- needUniform=true
+
+const rnOffsets_test_VEC2_BOOL: array<u32, 3> = array<u32, 3>(3u, 40u, 77u);
+fn get_test_VEC2_BOOL(instanceId: u32, idxOfArray: u32) -> vec2<bool> {
+  let instanceIdOfBufferViews = instanceId / 17;
+  let instanceIdInBufferView = instanceId % 17;
+  let vec4_idx: u32 = rnOffsets_test_VEC2_BOOL[instanceIdOfBufferViews] + 1u * instanceIdInBufferView;
+
+  let col0 = fetchElement(vec4_idx);
+  let val = vec2<bool>(col0.xy);
+  return val;
+}
+
+==== WGSL global: VEC2<BOOL> arrayLength=- needUniform=true
+
+fn get_test_VEC2_BOOL(instanceId: u32, idxOfArray: u32) -> vec2<bool> {
+  let vec4_idx: u32 = 5u + 1u * instanceId;
+
+  let col0 = fetchElement(vec4_idx);
+  let val = vec2<bool>(col0.xy);
+  return val;
+}
+
+==== GLSL material: VEC3<FLOAT> arrayLength=- needUniform=false
+
+
+const int rnOffsets_test_VEC3_FLOAT[3] = int[3](3, 40, 77);
+vec3 get_test_VEC3_FLOAT(highp uint _instanceId, const uint idxOfArray) {
+  uint instanceId = _instanceId;
+  uint instanceIdOfBufferViews = instanceId / 17u;
+  uint instanceIdInBufferView = instanceId % 17u;
+  int vec4_idx = rnOffsets_test_VEC3_FLOAT[instanceIdOfBufferViews] + 1 * int(instanceIdInBufferView);
+
+          vec4 col0 = fetchElement(vec4_idx);
+        highp vec3 val = vec3(col0.xyz);
+  return val;
+}
+
+==== GLSL global: VEC3<FLOAT> arrayLength=- needUniform=false
+
+
+vec3 get_test_VEC3_FLOAT(highp uint _instanceId, const uint idxOfArray) {
+  int instanceId = int(_instanceId);
+  int vec4_idx = 5 + 1 * instanceId;
+
+          vec4 col0 = fetchElement(vec4_idx);
+        highp vec3 val = vec3(col0.xyz);
+  return val;
+}
+
+==== WGSL material: VEC3<FLOAT> arrayLength=- needUniform=false
+
+const rnOffsets_test_VEC3_FLOAT: array<u32, 3> = array<u32, 3>(3u, 40u, 77u);
+fn get_test_VEC3_FLOAT(instanceId: u32, idxOfArray: u32) -> vec3<f32> {
+  let instanceIdOfBufferViews = instanceId / 17;
+  let instanceIdInBufferView = instanceId % 17;
+  let vec4_idx: u32 = rnOffsets_test_VEC3_FLOAT[instanceIdOfBufferViews] + 1u * instanceIdInBufferView;
+
+  let col0 = fetchElement(vec4_idx);
+  let val = vec3<f32>(col0.xyz);
+  return val;
+}
+
+==== WGSL global: VEC3<FLOAT> arrayLength=- needUniform=false
+
+fn get_test_VEC3_FLOAT(instanceId: u32, idxOfArray: u32) -> vec3<f32> {
+  let vec4_idx: u32 = 5u + 1u * instanceId;
+
+  let col0 = fetchElement(vec4_idx);
+  let val = vec3<f32>(col0.xyz);
+  return val;
+}
+
+==== GLSL material: VEC3<FLOAT> arrayLength=- needUniform=true
+  uniform vec3 u_test_VEC3_FLOAT;
+
+vec3 get_test_VEC3_FLOAT(highp uint _instanceId, const uint idxOfArray) {
+  return u_test_VEC3_FLOAT;
+}
+
+==== GLSL global: VEC3<FLOAT> arrayLength=- needUniform=true
+  uniform vec3 u_test_VEC3_FLOAT;
+
+vec3 get_test_VEC3_FLOAT(highp uint _instanceId, const uint idxOfArray) {
+  return u_test_VEC3_FLOAT;
+}
+
+==== WGSL material: VEC3<FLOAT> arrayLength=- needUniform=true
+
+const rnOffsets_test_VEC3_FLOAT: array<u32, 3> = array<u32, 3>(3u, 40u, 77u);
+fn get_test_VEC3_FLOAT(instanceId: u32, idxOfArray: u32) -> vec3<f32> {
+  let instanceIdOfBufferViews = instanceId / 17;
+  let instanceIdInBufferView = instanceId % 17;
+  let vec4_idx: u32 = rnOffsets_test_VEC3_FLOAT[instanceIdOfBufferViews] + 1u * instanceIdInBufferView;
+
+  let col0 = fetchElement(vec4_idx);
+  let val = vec3<f32>(col0.xyz);
+  return val;
+}
+
+==== WGSL global: VEC3<FLOAT> arrayLength=- needUniform=true
+
+fn get_test_VEC3_FLOAT(instanceId: u32, idxOfArray: u32) -> vec3<f32> {
+  let vec4_idx: u32 = 5u + 1u * instanceId;
+
+  let col0 = fetchElement(vec4_idx);
+  let val = vec3<f32>(col0.xyz);
+  return val;
+}
+
+==== GLSL material: VEC3<INT> arrayLength=- needUniform=false
+
+
+const int rnOffsets_test_VEC3_INT[3] = int[3](3, 40, 77);
+ivec3 get_test_VEC3_INT(highp uint _instanceId, const uint idxOfArray) {
+  uint instanceId = _instanceId;
+  uint instanceIdOfBufferViews = instanceId / 17u;
+  uint instanceIdInBufferView = instanceId % 17u;
+  int vec4_idx = rnOffsets_test_VEC3_INT[instanceIdOfBufferViews] + 1 * int(instanceIdInBufferView);
+
+          vec4 col0 = fetchElement(vec4_idx);
+        highp ivec3 val = ivec3(col0.xyz);
+  return val;
+}
+
+==== GLSL global: VEC3<INT> arrayLength=- needUniform=false
+
+
+ivec3 get_test_VEC3_INT(highp uint _instanceId, const uint idxOfArray) {
+  int instanceId = int(_instanceId);
+  int vec4_idx = 5 + 1 * instanceId;
+
+          vec4 col0 = fetchElement(vec4_idx);
+        highp ivec3 val = ivec3(col0.xyz);
+  return val;
+}
+
+==== WGSL material: VEC3<INT> arrayLength=- needUniform=false
+
+const rnOffsets_test_VEC3_INT: array<u32, 3> = array<u32, 3>(3u, 40u, 77u);
+fn get_test_VEC3_INT(instanceId: u32, idxOfArray: u32) -> vec3<i32> {
+  let instanceIdOfBufferViews = instanceId / 17;
+  let instanceIdInBufferView = instanceId % 17;
+  let vec4_idx: u32 = rnOffsets_test_VEC3_INT[instanceIdOfBufferViews] + 1u * instanceIdInBufferView;
+
+  let col0 = fetchElement(vec4_idx);
+  let val = vec3<i32>(col0.xyz);
+  return val;
+}
+
+==== WGSL global: VEC3<INT> arrayLength=- needUniform=false
+
+fn get_test_VEC3_INT(instanceId: u32, idxOfArray: u32) -> vec3<i32> {
+  let vec4_idx: u32 = 5u + 1u * instanceId;
+
+  let col0 = fetchElement(vec4_idx);
+  let val = vec3<i32>(col0.xyz);
+  return val;
+}
+
+==== GLSL material: VEC3<INT> arrayLength=- needUniform=true
+  uniform ivec3 u_test_VEC3_INT;
+
+ivec3 get_test_VEC3_INT(highp uint _instanceId, const uint idxOfArray) {
+  return u_test_VEC3_INT;
+}
+
+==== GLSL global: VEC3<INT> arrayLength=- needUniform=true
+  uniform ivec3 u_test_VEC3_INT;
+
+ivec3 get_test_VEC3_INT(highp uint _instanceId, const uint idxOfArray) {
+  return u_test_VEC3_INT;
+}
+
+==== WGSL material: VEC3<INT> arrayLength=- needUniform=true
+
+const rnOffsets_test_VEC3_INT: array<u32, 3> = array<u32, 3>(3u, 40u, 77u);
+fn get_test_VEC3_INT(instanceId: u32, idxOfArray: u32) -> vec3<i32> {
+  let instanceIdOfBufferViews = instanceId / 17;
+  let instanceIdInBufferView = instanceId % 17;
+  let vec4_idx: u32 = rnOffsets_test_VEC3_INT[instanceIdOfBufferViews] + 1u * instanceIdInBufferView;
+
+  let col0 = fetchElement(vec4_idx);
+  let val = vec3<i32>(col0.xyz);
+  return val;
+}
+
+==== WGSL global: VEC3<INT> arrayLength=- needUniform=true
+
+fn get_test_VEC3_INT(instanceId: u32, idxOfArray: u32) -> vec3<i32> {
+  let vec4_idx: u32 = 5u + 1u * instanceId;
+
+  let col0 = fetchElement(vec4_idx);
+  let val = vec3<i32>(col0.xyz);
+  return val;
+}
+
+==== GLSL material: VEC3<UNSIGNED_INT> arrayLength=- needUniform=false
+
+
+const int rnOffsets_test_VEC3_UNSIGNED_INT[3] = int[3](3, 40, 77);
+uvec3 get_test_VEC3_UNSIGNED_INT(highp uint _instanceId, const uint idxOfArray) {
+  uint instanceId = _instanceId;
+  uint instanceIdOfBufferViews = instanceId / 17u;
+  uint instanceIdInBufferView = instanceId % 17u;
+  int vec4_idx = rnOffsets_test_VEC3_UNSIGNED_INT[instanceIdOfBufferViews] + 1 * int(instanceIdInBufferView);
+
+          vec4 col0 = fetchElement(vec4_idx);
+        highp vec3 val = vec3(col0.xyz);
+  return val;
+}
+
+==== GLSL global: VEC3<UNSIGNED_INT> arrayLength=- needUniform=false
+
+
+uvec3 get_test_VEC3_UNSIGNED_INT(highp uint _instanceId, const uint idxOfArray) {
+  int instanceId = int(_instanceId);
+  int vec4_idx = 5 + 1 * instanceId;
+
+          vec4 col0 = fetchElement(vec4_idx);
+        highp vec3 val = vec3(col0.xyz);
+  return val;
+}
+
+==== WGSL material: VEC3<UNSIGNED_INT> arrayLength=- needUniform=false
+
+const rnOffsets_test_VEC3_UNSIGNED_INT: array<u32, 3> = array<u32, 3>(3u, 40u, 77u);
+fn get_test_VEC3_UNSIGNED_INT(instanceId: u32, idxOfArray: u32) -> vec3<u32> {
+  let instanceIdOfBufferViews = instanceId / 17;
+  let instanceIdInBufferView = instanceId % 17;
+  let vec4_idx: u32 = rnOffsets_test_VEC3_UNSIGNED_INT[instanceIdOfBufferViews] + 1u * instanceIdInBufferView;
+
+  let col0 = fetchElement(vec4_idx);
+  let val = vec3<u32>(col0.xyz);
+  return val;
+}
+
+==== WGSL global: VEC3<UNSIGNED_INT> arrayLength=- needUniform=false
+
+fn get_test_VEC3_UNSIGNED_INT(instanceId: u32, idxOfArray: u32) -> vec3<u32> {
+  let vec4_idx: u32 = 5u + 1u * instanceId;
+
+  let col0 = fetchElement(vec4_idx);
+  let val = vec3<u32>(col0.xyz);
+  return val;
+}
+
+==== GLSL material: VEC3<UNSIGNED_INT> arrayLength=- needUniform=true
+  uniform uvec3 u_test_VEC3_UNSIGNED_INT;
+
+uvec3 get_test_VEC3_UNSIGNED_INT(highp uint _instanceId, const uint idxOfArray) {
+  return u_test_VEC3_UNSIGNED_INT;
+}
+
+==== GLSL global: VEC3<UNSIGNED_INT> arrayLength=- needUniform=true
+  uniform uvec3 u_test_VEC3_UNSIGNED_INT;
+
+uvec3 get_test_VEC3_UNSIGNED_INT(highp uint _instanceId, const uint idxOfArray) {
+  return u_test_VEC3_UNSIGNED_INT;
+}
+
+==== WGSL material: VEC3<UNSIGNED_INT> arrayLength=- needUniform=true
+
+const rnOffsets_test_VEC3_UNSIGNED_INT: array<u32, 3> = array<u32, 3>(3u, 40u, 77u);
+fn get_test_VEC3_UNSIGNED_INT(instanceId: u32, idxOfArray: u32) -> vec3<u32> {
+  let instanceIdOfBufferViews = instanceId / 17;
+  let instanceIdInBufferView = instanceId % 17;
+  let vec4_idx: u32 = rnOffsets_test_VEC3_UNSIGNED_INT[instanceIdOfBufferViews] + 1u * instanceIdInBufferView;
+
+  let col0 = fetchElement(vec4_idx);
+  let val = vec3<u32>(col0.xyz);
+  return val;
+}
+
+==== WGSL global: VEC3<UNSIGNED_INT> arrayLength=- needUniform=true
+
+fn get_test_VEC3_UNSIGNED_INT(instanceId: u32, idxOfArray: u32) -> vec3<u32> {
+  let vec4_idx: u32 = 5u + 1u * instanceId;
+
+  let col0 = fetchElement(vec4_idx);
+  let val = vec3<u32>(col0.xyz);
+  return val;
+}
+
+==== GLSL material: VEC3<BOOL> arrayLength=- needUniform=false
+
+
+const int rnOffsets_test_VEC3_BOOL[3] = int[3](3, 40, 77);
+bool get_test_VEC3_BOOL(highp uint _instanceId, const uint idxOfArray) {
+  uint instanceId = _instanceId;
+  uint instanceIdOfBufferViews = instanceId / 17u;
+  uint instanceIdInBufferView = instanceId % 17u;
+  int vec4_idx = rnOffsets_test_VEC3_BOOL[instanceIdOfBufferViews] + 1 * int(instanceIdInBufferView);
+
+          vec4 col0 = fetchElement(vec4_idx);
+        highp vec3 val = vec3(col0.xyz);
+  return val;
+}
+
+==== GLSL global: VEC3<BOOL> arrayLength=- needUniform=false
+
+
+bool get_test_VEC3_BOOL(highp uint _instanceId, const uint idxOfArray) {
+  int instanceId = int(_instanceId);
+  int vec4_idx = 5 + 1 * instanceId;
+
+          vec4 col0 = fetchElement(vec4_idx);
+        highp vec3 val = vec3(col0.xyz);
+  return val;
+}
+
+==== WGSL material: VEC3<BOOL> arrayLength=- needUniform=false
+
+const rnOffsets_test_VEC3_BOOL: array<u32, 3> = array<u32, 3>(3u, 40u, 77u);
+fn get_test_VEC3_BOOL(instanceId: u32, idxOfArray: u32) -> vec3<bool> {
+  let instanceIdOfBufferViews = instanceId / 17;
+  let instanceIdInBufferView = instanceId % 17;
+  let vec4_idx: u32 = rnOffsets_test_VEC3_BOOL[instanceIdOfBufferViews] + 1u * instanceIdInBufferView;
+
+  let col0 = fetchElement(vec4_idx);
+  let val = vec3<bool>(col0.xyz);
+  return val;
+}
+
+==== WGSL global: VEC3<BOOL> arrayLength=- needUniform=false
+
+fn get_test_VEC3_BOOL(instanceId: u32, idxOfArray: u32) -> vec3<bool> {
+  let vec4_idx: u32 = 5u + 1u * instanceId;
+
+  let col0 = fetchElement(vec4_idx);
+  let val = vec3<bool>(col0.xyz);
+  return val;
+}
+
+==== GLSL material: VEC3<BOOL> arrayLength=- needUniform=true
+  uniform bool u_test_VEC3_BOOL;
+
+bool get_test_VEC3_BOOL(highp uint _instanceId, const uint idxOfArray) {
+  return u_test_VEC3_BOOL;
+}
+
+==== GLSL global: VEC3<BOOL> arrayLength=- needUniform=true
+  uniform bool u_test_VEC3_BOOL;
+
+bool get_test_VEC3_BOOL(highp uint _instanceId, const uint idxOfArray) {
+  return u_test_VEC3_BOOL;
+}
+
+==== WGSL material: VEC3<BOOL> arrayLength=- needUniform=true
+
+const rnOffsets_test_VEC3_BOOL: array<u32, 3> = array<u32, 3>(3u, 40u, 77u);
+fn get_test_VEC3_BOOL(instanceId: u32, idxOfArray: u32) -> vec3<bool> {
+  let instanceIdOfBufferViews = instanceId / 17;
+  let instanceIdInBufferView = instanceId % 17;
+  let vec4_idx: u32 = rnOffsets_test_VEC3_BOOL[instanceIdOfBufferViews] + 1u * instanceIdInBufferView;
+
+  let col0 = fetchElement(vec4_idx);
+  let val = vec3<bool>(col0.xyz);
+  return val;
+}
+
+==== WGSL global: VEC3<BOOL> arrayLength=- needUniform=true
+
+fn get_test_VEC3_BOOL(instanceId: u32, idxOfArray: u32) -> vec3<bool> {
+  let vec4_idx: u32 = 5u + 1u * instanceId;
+
+  let col0 = fetchElement(vec4_idx);
+  let val = vec3<bool>(col0.xyz);
+  return val;
+}
+
+==== GLSL material: VEC4<FLOAT> arrayLength=- needUniform=false
+
+
+const int rnOffsets_test_VEC4_FLOAT[3] = int[3](3, 40, 77);
+vec4 get_test_VEC4_FLOAT(highp uint _instanceId, const uint idxOfArray) {
+  uint instanceId = _instanceId;
+  uint instanceIdOfBufferViews = instanceId / 17u;
+  uint instanceIdInBufferView = instanceId % 17u;
+  int vec4_idx = rnOffsets_test_VEC4_FLOAT[instanceIdOfBufferViews] + 1 * int(instanceIdInBufferView);
+
+          highp vec4 val = fetchElement(vec4_idx);
+
+  return val;
+}
+
+==== GLSL global: VEC4<FLOAT> arrayLength=- needUniform=false
+
+
+vec4 get_test_VEC4_FLOAT(highp uint _instanceId, const uint idxOfArray) {
+  int instanceId = int(_instanceId);
+  int vec4_idx = 5 + 1 * instanceId;
+
+          highp vec4 val = fetchElement(vec4_idx);
+
+  return val;
+}
+
+==== WGSL material: VEC4<FLOAT> arrayLength=- needUniform=false
+
+const rnOffsets_test_VEC4_FLOAT: array<u32, 3> = array<u32, 3>(3u, 40u, 77u);
+fn get_test_VEC4_FLOAT(instanceId: u32, idxOfArray: u32) -> vec4<f32> {
+  let instanceIdOfBufferViews = instanceId / 17;
+  let instanceIdInBufferView = instanceId % 17;
+  let vec4_idx: u32 = rnOffsets_test_VEC4_FLOAT[instanceIdOfBufferViews] + 1u * instanceIdInBufferView;
+
+  let val = fetchElement(vec4_idx);
+
+  return val;
+}
+
+==== WGSL global: VEC4<FLOAT> arrayLength=- needUniform=false
+
+fn get_test_VEC4_FLOAT(instanceId: u32, idxOfArray: u32) -> vec4<f32> {
+  let vec4_idx: u32 = 5u + 1u * instanceId;
+
+  let val = fetchElement(vec4_idx);
+
+  return val;
+}
+
+==== GLSL material: VEC4<FLOAT> arrayLength=- needUniform=true
+  uniform vec4 u_test_VEC4_FLOAT;
+
+vec4 get_test_VEC4_FLOAT(highp uint _instanceId, const uint idxOfArray) {
+  return u_test_VEC4_FLOAT;
+}
+
+==== GLSL global: VEC4<FLOAT> arrayLength=- needUniform=true
+  uniform vec4 u_test_VEC4_FLOAT;
+
+vec4 get_test_VEC4_FLOAT(highp uint _instanceId, const uint idxOfArray) {
+  return u_test_VEC4_FLOAT;
+}
+
+==== WGSL material: VEC4<FLOAT> arrayLength=- needUniform=true
+
+const rnOffsets_test_VEC4_FLOAT: array<u32, 3> = array<u32, 3>(3u, 40u, 77u);
+fn get_test_VEC4_FLOAT(instanceId: u32, idxOfArray: u32) -> vec4<f32> {
+  let instanceIdOfBufferViews = instanceId / 17;
+  let instanceIdInBufferView = instanceId % 17;
+  let vec4_idx: u32 = rnOffsets_test_VEC4_FLOAT[instanceIdOfBufferViews] + 1u * instanceIdInBufferView;
+
+  let val = fetchElement(vec4_idx);
+
+  return val;
+}
+
+==== WGSL global: VEC4<FLOAT> arrayLength=- needUniform=true
+
+fn get_test_VEC4_FLOAT(instanceId: u32, idxOfArray: u32) -> vec4<f32> {
+  let vec4_idx: u32 = 5u + 1u * instanceId;
+
+  let val = fetchElement(vec4_idx);
+
+  return val;
+}
+
+==== GLSL material: VEC4<INT> arrayLength=- needUniform=false
+
+
+const int rnOffsets_test_VEC4_INT[3] = int[3](3, 40, 77);
+ivec4 get_test_VEC4_INT(highp uint _instanceId, const uint idxOfArray) {
+  uint instanceId = _instanceId;
+  uint instanceIdOfBufferViews = instanceId / 17u;
+  uint instanceIdInBufferView = instanceId % 17u;
+  int vec4_idx = rnOffsets_test_VEC4_INT[instanceIdOfBufferViews] + 1 * int(instanceIdInBufferView);
+
+          highp vec4 val = fetchElement(vec4_idx);
+
+  return val;
+}
+
+==== GLSL global: VEC4<INT> arrayLength=- needUniform=false
+
+
+ivec4 get_test_VEC4_INT(highp uint _instanceId, const uint idxOfArray) {
+  int instanceId = int(_instanceId);
+  int vec4_idx = 5 + 1 * instanceId;
+
+          highp vec4 val = fetchElement(vec4_idx);
+
+  return val;
+}
+
+==== WGSL material: VEC4<INT> arrayLength=- needUniform=false
+
+const rnOffsets_test_VEC4_INT: array<u32, 3> = array<u32, 3>(3u, 40u, 77u);
+fn get_test_VEC4_INT(instanceId: u32, idxOfArray: u32) -> vec4<i32> {
+  let instanceIdOfBufferViews = instanceId / 17;
+  let instanceIdInBufferView = instanceId % 17;
+  let vec4_idx: u32 = rnOffsets_test_VEC4_INT[instanceIdOfBufferViews] + 1u * instanceIdInBufferView;
+
+  let val = fetchElement(vec4_idx);
+
+  return val;
+}
+
+==== WGSL global: VEC4<INT> arrayLength=- needUniform=false
+
+fn get_test_VEC4_INT(instanceId: u32, idxOfArray: u32) -> vec4<i32> {
+  let vec4_idx: u32 = 5u + 1u * instanceId;
+
+  let val = fetchElement(vec4_idx);
+
+  return val;
+}
+
+==== GLSL material: VEC4<INT> arrayLength=- needUniform=true
+  uniform ivec4 u_test_VEC4_INT;
+
+ivec4 get_test_VEC4_INT(highp uint _instanceId, const uint idxOfArray) {
+  return u_test_VEC4_INT;
+}
+
+==== GLSL global: VEC4<INT> arrayLength=- needUniform=true
+  uniform ivec4 u_test_VEC4_INT;
+
+ivec4 get_test_VEC4_INT(highp uint _instanceId, const uint idxOfArray) {
+  return u_test_VEC4_INT;
+}
+
+==== WGSL material: VEC4<INT> arrayLength=- needUniform=true
+
+const rnOffsets_test_VEC4_INT: array<u32, 3> = array<u32, 3>(3u, 40u, 77u);
+fn get_test_VEC4_INT(instanceId: u32, idxOfArray: u32) -> vec4<i32> {
+  let instanceIdOfBufferViews = instanceId / 17;
+  let instanceIdInBufferView = instanceId % 17;
+  let vec4_idx: u32 = rnOffsets_test_VEC4_INT[instanceIdOfBufferViews] + 1u * instanceIdInBufferView;
+
+  let val = fetchElement(vec4_idx);
+
+  return val;
+}
+
+==== WGSL global: VEC4<INT> arrayLength=- needUniform=true
+
+fn get_test_VEC4_INT(instanceId: u32, idxOfArray: u32) -> vec4<i32> {
+  let vec4_idx: u32 = 5u + 1u * instanceId;
+
+  let val = fetchElement(vec4_idx);
+
+  return val;
+}
+
+==== GLSL material: VEC4<UNSIGNED_INT> arrayLength=- needUniform=false
+
+
+const int rnOffsets_test_VEC4_UNSIGNED_INT[3] = int[3](3, 40, 77);
+uvec4 get_test_VEC4_UNSIGNED_INT(highp uint _instanceId, const uint idxOfArray) {
+  uint instanceId = _instanceId;
+  uint instanceIdOfBufferViews = instanceId / 17u;
+  uint instanceIdInBufferView = instanceId % 17u;
+  int vec4_idx = rnOffsets_test_VEC4_UNSIGNED_INT[instanceIdOfBufferViews] + 1 * int(instanceIdInBufferView);
+
+          highp vec4 val = fetchElement(vec4_idx);
+
+  return val;
+}
+
+==== GLSL global: VEC4<UNSIGNED_INT> arrayLength=- needUniform=false
+
+
+uvec4 get_test_VEC4_UNSIGNED_INT(highp uint _instanceId, const uint idxOfArray) {
+  int instanceId = int(_instanceId);
+  int vec4_idx = 5 + 1 * instanceId;
+
+          highp vec4 val = fetchElement(vec4_idx);
+
+  return val;
+}
+
+==== WGSL material: VEC4<UNSIGNED_INT> arrayLength=- needUniform=false
+
+const rnOffsets_test_VEC4_UNSIGNED_INT: array<u32, 3> = array<u32, 3>(3u, 40u, 77u);
+fn get_test_VEC4_UNSIGNED_INT(instanceId: u32, idxOfArray: u32) -> vec4<u32> {
+  let instanceIdOfBufferViews = instanceId / 17;
+  let instanceIdInBufferView = instanceId % 17;
+  let vec4_idx: u32 = rnOffsets_test_VEC4_UNSIGNED_INT[instanceIdOfBufferViews] + 1u * instanceIdInBufferView;
+
+  let val = fetchElement(vec4_idx);
+
+  return val;
+}
+
+==== WGSL global: VEC4<UNSIGNED_INT> arrayLength=- needUniform=false
+
+fn get_test_VEC4_UNSIGNED_INT(instanceId: u32, idxOfArray: u32) -> vec4<u32> {
+  let vec4_idx: u32 = 5u + 1u * instanceId;
+
+  let val = fetchElement(vec4_idx);
+
+  return val;
+}
+
+==== GLSL material: VEC4<UNSIGNED_INT> arrayLength=- needUniform=true
+  uniform uvec4 u_test_VEC4_UNSIGNED_INT;
+
+uvec4 get_test_VEC4_UNSIGNED_INT(highp uint _instanceId, const uint idxOfArray) {
+  return u_test_VEC4_UNSIGNED_INT;
+}
+
+==== GLSL global: VEC4<UNSIGNED_INT> arrayLength=- needUniform=true
+  uniform uvec4 u_test_VEC4_UNSIGNED_INT;
+
+uvec4 get_test_VEC4_UNSIGNED_INT(highp uint _instanceId, const uint idxOfArray) {
+  return u_test_VEC4_UNSIGNED_INT;
+}
+
+==== WGSL material: VEC4<UNSIGNED_INT> arrayLength=- needUniform=true
+
+const rnOffsets_test_VEC4_UNSIGNED_INT: array<u32, 3> = array<u32, 3>(3u, 40u, 77u);
+fn get_test_VEC4_UNSIGNED_INT(instanceId: u32, idxOfArray: u32) -> vec4<u32> {
+  let instanceIdOfBufferViews = instanceId / 17;
+  let instanceIdInBufferView = instanceId % 17;
+  let vec4_idx: u32 = rnOffsets_test_VEC4_UNSIGNED_INT[instanceIdOfBufferViews] + 1u * instanceIdInBufferView;
+
+  let val = fetchElement(vec4_idx);
+
+  return val;
+}
+
+==== WGSL global: VEC4<UNSIGNED_INT> arrayLength=- needUniform=true
+
+fn get_test_VEC4_UNSIGNED_INT(instanceId: u32, idxOfArray: u32) -> vec4<u32> {
+  let vec4_idx: u32 = 5u + 1u * instanceId;
+
+  let val = fetchElement(vec4_idx);
+
+  return val;
+}
+
+==== GLSL material: VEC4<BOOL> arrayLength=- needUniform=false
+
+
+const int rnOffsets_test_VEC4_BOOL[3] = int[3](3, 40, 77);
+bool get_test_VEC4_BOOL(highp uint _instanceId, const uint idxOfArray) {
+  uint instanceId = _instanceId;
+  uint instanceIdOfBufferViews = instanceId / 17u;
+  uint instanceIdInBufferView = instanceId % 17u;
+  int vec4_idx = rnOffsets_test_VEC4_BOOL[instanceIdOfBufferViews] + 1 * int(instanceIdInBufferView);
+
+          highp vec4 val = fetchElement(vec4_idx);
+
+  return val;
+}
+
+==== GLSL global: VEC4<BOOL> arrayLength=- needUniform=false
+
+
+bool get_test_VEC4_BOOL(highp uint _instanceId, const uint idxOfArray) {
+  int instanceId = int(_instanceId);
+  int vec4_idx = 5 + 1 * instanceId;
+
+          highp vec4 val = fetchElement(vec4_idx);
+
+  return val;
+}
+
+==== WGSL material: VEC4<BOOL> arrayLength=- needUniform=false
+
+const rnOffsets_test_VEC4_BOOL: array<u32, 3> = array<u32, 3>(3u, 40u, 77u);
+fn get_test_VEC4_BOOL(instanceId: u32, idxOfArray: u32) -> vec4<bool> {
+  let instanceIdOfBufferViews = instanceId / 17;
+  let instanceIdInBufferView = instanceId % 17;
+  let vec4_idx: u32 = rnOffsets_test_VEC4_BOOL[instanceIdOfBufferViews] + 1u * instanceIdInBufferView;
+
+  let val = fetchElement(vec4_idx);
+
+  return val;
+}
+
+==== WGSL global: VEC4<BOOL> arrayLength=- needUniform=false
+
+fn get_test_VEC4_BOOL(instanceId: u32, idxOfArray: u32) -> vec4<bool> {
+  let vec4_idx: u32 = 5u + 1u * instanceId;
+
+  let val = fetchElement(vec4_idx);
+
+  return val;
+}
+
+==== GLSL material: VEC4<BOOL> arrayLength=- needUniform=true
+  uniform bool u_test_VEC4_BOOL;
+
+bool get_test_VEC4_BOOL(highp uint _instanceId, const uint idxOfArray) {
+  return u_test_VEC4_BOOL;
+}
+
+==== GLSL global: VEC4<BOOL> arrayLength=- needUniform=true
+  uniform bool u_test_VEC4_BOOL;
+
+bool get_test_VEC4_BOOL(highp uint _instanceId, const uint idxOfArray) {
+  return u_test_VEC4_BOOL;
+}
+
+==== WGSL material: VEC4<BOOL> arrayLength=- needUniform=true
+
+const rnOffsets_test_VEC4_BOOL: array<u32, 3> = array<u32, 3>(3u, 40u, 77u);
+fn get_test_VEC4_BOOL(instanceId: u32, idxOfArray: u32) -> vec4<bool> {
+  let instanceIdOfBufferViews = instanceId / 17;
+  let instanceIdInBufferView = instanceId % 17;
+  let vec4_idx: u32 = rnOffsets_test_VEC4_BOOL[instanceIdOfBufferViews] + 1u * instanceIdInBufferView;
+
+  let val = fetchElement(vec4_idx);
+
+  return val;
+}
+
+==== WGSL global: VEC4<BOOL> arrayLength=- needUniform=true
+
+fn get_test_VEC4_BOOL(instanceId: u32, idxOfArray: u32) -> vec4<bool> {
+  let vec4_idx: u32 = 5u + 1u * instanceId;
+
+  let val = fetchElement(vec4_idx);
+
+  return val;
+}
+
+==== GLSL material: MAT2<FLOAT> arrayLength=- needUniform=false
+
+
+const int rnOffsets_test_MAT2_FLOAT[3] = int[3](3, 40, 77);
+mat2 get_test_MAT2_FLOAT(highp uint _instanceId, const uint idxOfArray) {
+  uint instanceId = _instanceId;
+  uint instanceIdOfBufferViews = instanceId / 17u;
+  uint instanceIdInBufferView = instanceId % 17u;
+  int vec4_idx = rnOffsets_test_MAT2_FLOAT[instanceIdOfBufferViews] + 2 * int(instanceIdInBufferView);
+
+          mat2 val = fetchMat2(vec4_idx);
+
+  return val;
+}
+
+==== GLSL global: MAT2<FLOAT> arrayLength=- needUniform=false
+
+
+mat2 get_test_MAT2_FLOAT(highp uint _instanceId, const uint idxOfArray) {
+  int instanceId = int(_instanceId);
+  int vec4_idx = 5 + 2 * instanceId;
+
+          mat2 val = fetchMat2(vec4_idx);
+
+  return val;
+}
+
+==== WGSL material: MAT2<FLOAT> arrayLength=- needUniform=false
+
+const rnOffsets_test_MAT2_FLOAT: array<u32, 3> = array<u32, 3>(3u, 40u, 77u);
+fn get_test_MAT2_FLOAT(instanceId: u32, idxOfArray: u32) -> mat2x2<f32> {
+  let instanceIdOfBufferViews = instanceId / 17;
+  let instanceIdInBufferView = instanceId % 17;
+  let vec4_idx: u32 = rnOffsets_test_MAT2_FLOAT[instanceIdOfBufferViews] + 2u * instanceIdInBufferView;
+
+  let val = fetchMat2(vec4_idx);
+
+  return val;
+}
+
+==== WGSL global: MAT2<FLOAT> arrayLength=- needUniform=false
+
+fn get_test_MAT2_FLOAT(instanceId: u32, idxOfArray: u32) -> mat2x2<f32> {
+  let vec4_idx: u32 = 5u + 2u * instanceId;
+
+  let val = fetchMat2(vec4_idx);
+
+  return val;
+}
+
+==== GLSL material: MAT2<FLOAT> arrayLength=- needUniform=true
+  uniform mat2 u_test_MAT2_FLOAT;
+
+mat2 get_test_MAT2_FLOAT(highp uint _instanceId, const uint idxOfArray) {
+  return u_test_MAT2_FLOAT;
+}
+
+==== GLSL global: MAT2<FLOAT> arrayLength=- needUniform=true
+  uniform mat2 u_test_MAT2_FLOAT;
+
+mat2 get_test_MAT2_FLOAT(highp uint _instanceId, const uint idxOfArray) {
+  return u_test_MAT2_FLOAT;
+}
+
+==== WGSL material: MAT2<FLOAT> arrayLength=- needUniform=true
+
+const rnOffsets_test_MAT2_FLOAT: array<u32, 3> = array<u32, 3>(3u, 40u, 77u);
+fn get_test_MAT2_FLOAT(instanceId: u32, idxOfArray: u32) -> mat2x2<f32> {
+  let instanceIdOfBufferViews = instanceId / 17;
+  let instanceIdInBufferView = instanceId % 17;
+  let vec4_idx: u32 = rnOffsets_test_MAT2_FLOAT[instanceIdOfBufferViews] + 2u * instanceIdInBufferView;
+
+  let val = fetchMat2(vec4_idx);
+
+  return val;
+}
+
+==== WGSL global: MAT2<FLOAT> arrayLength=- needUniform=true
+
+fn get_test_MAT2_FLOAT(instanceId: u32, idxOfArray: u32) -> mat2x2<f32> {
+  let vec4_idx: u32 = 5u + 2u * instanceId;
+
+  let val = fetchMat2(vec4_idx);
+
+  return val;
+}
+
+==== GLSL material: MAT3<FLOAT> arrayLength=- needUniform=false
+
+
+const int rnOffsets_test_MAT3_FLOAT[3] = int[3](3, 40, 77);
+mat3 get_test_MAT3_FLOAT(highp uint _instanceId, const uint idxOfArray) {
+  uint instanceId = _instanceId;
+  uint instanceIdOfBufferViews = instanceId / 17u;
+  uint instanceIdInBufferView = instanceId % 17u;
+  int vec4_idx = rnOffsets_test_MAT3_FLOAT[instanceIdOfBufferViews] + 3 * int(instanceIdInBufferView);
+
+          mat3 val = fetchMat3(vec4_idx);
+
+  return val;
+}
+
+==== GLSL global: MAT3<FLOAT> arrayLength=- needUniform=false
+
+
+mat3 get_test_MAT3_FLOAT(highp uint _instanceId, const uint idxOfArray) {
+  int instanceId = int(_instanceId);
+  int vec4_idx = 5 + 3 * instanceId;
+
+          mat3 val = fetchMat3(vec4_idx);
+
+  return val;
+}
+
+==== WGSL material: MAT3<FLOAT> arrayLength=- needUniform=false
+
+const rnOffsets_test_MAT3_FLOAT: array<u32, 3> = array<u32, 3>(3u, 40u, 77u);
+fn get_test_MAT3_FLOAT(instanceId: u32, idxOfArray: u32) -> mat3x3<f32> {
+  let instanceIdOfBufferViews = instanceId / 17;
+  let instanceIdInBufferView = instanceId % 17;
+  let vec4_idx: u32 = rnOffsets_test_MAT3_FLOAT[instanceIdOfBufferViews] + 3u * instanceIdInBufferView;
+
+  let val = fetchMat3(vec4_idx);
+
+  return val;
+}
+
+==== WGSL global: MAT3<FLOAT> arrayLength=- needUniform=false
+
+fn get_test_MAT3_FLOAT(instanceId: u32, idxOfArray: u32) -> mat3x3<f32> {
+  let vec4_idx: u32 = 5u + 3u * instanceId;
+
+  let val = fetchMat3(vec4_idx);
+
+  return val;
+}
+
+==== GLSL material: MAT3<FLOAT> arrayLength=- needUniform=true
+  uniform mat3 u_test_MAT3_FLOAT;
+
+mat3 get_test_MAT3_FLOAT(highp uint _instanceId, const uint idxOfArray) {
+  return u_test_MAT3_FLOAT;
+}
+
+==== GLSL global: MAT3<FLOAT> arrayLength=- needUniform=true
+  uniform mat3 u_test_MAT3_FLOAT;
+
+mat3 get_test_MAT3_FLOAT(highp uint _instanceId, const uint idxOfArray) {
+  return u_test_MAT3_FLOAT;
+}
+
+==== WGSL material: MAT3<FLOAT> arrayLength=- needUniform=true
+
+const rnOffsets_test_MAT3_FLOAT: array<u32, 3> = array<u32, 3>(3u, 40u, 77u);
+fn get_test_MAT3_FLOAT(instanceId: u32, idxOfArray: u32) -> mat3x3<f32> {
+  let instanceIdOfBufferViews = instanceId / 17;
+  let instanceIdInBufferView = instanceId % 17;
+  let vec4_idx: u32 = rnOffsets_test_MAT3_FLOAT[instanceIdOfBufferViews] + 3u * instanceIdInBufferView;
+
+  let val = fetchMat3(vec4_idx);
+
+  return val;
+}
+
+==== WGSL global: MAT3<FLOAT> arrayLength=- needUniform=true
+
+fn get_test_MAT3_FLOAT(instanceId: u32, idxOfArray: u32) -> mat3x3<f32> {
+  let vec4_idx: u32 = 5u + 3u * instanceId;
+
+  let val = fetchMat3(vec4_idx);
+
+  return val;
+}
+
+==== GLSL material: MAT4<FLOAT> arrayLength=- needUniform=false
+
+
+const int rnOffsets_test_MAT4_FLOAT[3] = int[3](3, 40, 77);
+mat4 get_test_MAT4_FLOAT(highp uint _instanceId, const uint idxOfArray) {
+  uint instanceId = _instanceId;
+  uint instanceIdOfBufferViews = instanceId / 17u;
+  uint instanceIdInBufferView = instanceId % 17u;
+  int vec4_idx = rnOffsets_test_MAT4_FLOAT[instanceIdOfBufferViews] + 4 * int(instanceIdInBufferView);
+
+          mat4 val = fetchMat4(vec4_idx);
+
+  return val;
+}
+
+==== GLSL global: MAT4<FLOAT> arrayLength=- needUniform=false
+
+
+mat4 get_test_MAT4_FLOAT(highp uint _instanceId, const uint idxOfArray) {
+  int instanceId = int(_instanceId);
+  int vec4_idx = 5 + 4 * instanceId;
+
+          mat4 val = fetchMat4(vec4_idx);
+
+  return val;
+}
+
+==== WGSL material: MAT4<FLOAT> arrayLength=- needUniform=false
+
+const rnOffsets_test_MAT4_FLOAT: array<u32, 3> = array<u32, 3>(3u, 40u, 77u);
+fn get_test_MAT4_FLOAT(instanceId: u32, idxOfArray: u32) -> mat4x4<f32> {
+  let instanceIdOfBufferViews = instanceId / 17;
+  let instanceIdInBufferView = instanceId % 17;
+  let vec4_idx: u32 = rnOffsets_test_MAT4_FLOAT[instanceIdOfBufferViews] + 4u * instanceIdInBufferView;
+
+  let val = fetchMat4(vec4_idx);
+
+  return val;
+}
+
+==== WGSL global: MAT4<FLOAT> arrayLength=- needUniform=false
+
+fn get_test_MAT4_FLOAT(instanceId: u32, idxOfArray: u32) -> mat4x4<f32> {
+  let vec4_idx: u32 = 5u + 4u * instanceId;
+
+  let val = fetchMat4(vec4_idx);
+
+  return val;
+}
+
+==== GLSL material: MAT4<FLOAT> arrayLength=- needUniform=true
+  uniform mat4 u_test_MAT4_FLOAT;
+
+mat4 get_test_MAT4_FLOAT(highp uint _instanceId, const uint idxOfArray) {
+  return u_test_MAT4_FLOAT;
+}
+
+==== GLSL global: MAT4<FLOAT> arrayLength=- needUniform=true
+  uniform mat4 u_test_MAT4_FLOAT;
+
+mat4 get_test_MAT4_FLOAT(highp uint _instanceId, const uint idxOfArray) {
+  return u_test_MAT4_FLOAT;
+}
+
+==== WGSL material: MAT4<FLOAT> arrayLength=- needUniform=true
+
+const rnOffsets_test_MAT4_FLOAT: array<u32, 3> = array<u32, 3>(3u, 40u, 77u);
+fn get_test_MAT4_FLOAT(instanceId: u32, idxOfArray: u32) -> mat4x4<f32> {
+  let instanceIdOfBufferViews = instanceId / 17;
+  let instanceIdInBufferView = instanceId % 17;
+  let vec4_idx: u32 = rnOffsets_test_MAT4_FLOAT[instanceIdOfBufferViews] + 4u * instanceIdInBufferView;
+
+  let val = fetchMat4(vec4_idx);
+
+  return val;
+}
+
+==== WGSL global: MAT4<FLOAT> arrayLength=- needUniform=true
+
+fn get_test_MAT4_FLOAT(instanceId: u32, idxOfArray: u32) -> mat4x4<f32> {
+  let vec4_idx: u32 = 5u + 4u * instanceId;
+
+  let val = fetchMat4(vec4_idx);
+
+  return val;
+}
+
+==== GLSL material: SCALAR_ARRAY<FLOAT> arrayLength=3 needUniform=false
+
+
+const int rnOffsets_test_SCALAR_ARRAY_FLOAT[3] = int[3](3, 40, 77);
+float get_test_SCALAR_ARRAY_FLOAT(highp uint _instanceId, const uint idxOfArray) {
+  uint instanceId = _instanceId;
+  uint instanceIdOfBufferViews = instanceId / 17u;
+  uint instanceIdInBufferView = instanceId % 17u;
+  int vec4_idx = rnOffsets_test_SCALAR_ARRAY_FLOAT[instanceIdOfBufferViews] + 3 * int(instanceIdInBufferView) + 1 * int(idxOfArray);
+int scalar_idx = rnOffsets_test_SCALAR_ARRAY_FLOAT[instanceIdOfBufferViews] * 4 + 12 * int(instanceIdInBufferView) + 1 * int(idxOfArray);
+
+          float col0 = fetchScalarNo16BytesAligned(scalar_idx);
+       float val = col0;
+  return val;
+}
+
+==== GLSL global: SCALAR_ARRAY<FLOAT> arrayLength=3 needUniform=false
+
+
+float get_test_SCALAR_ARRAY_FLOAT(highp uint _instanceId, const uint idxOfArray) {
+  int instanceId = int(_instanceId);
+  int vec4_idx = 5 + 3 * instanceId + 1 * int(idxOfArray);
+int scalar_idx = 20 + 12 * instanceId + 1 * int(idxOfArray);
+
+          float col0 = fetchScalarNo16BytesAligned(scalar_idx);
+       float val = col0;
+  return val;
+}
+
+==== WGSL material: SCALAR_ARRAY<FLOAT> arrayLength=3 needUniform=false
+
+const rnOffsets_test_SCALAR_ARRAY_FLOAT: array<u32, 3> = array<u32, 3>(3u, 40u, 77u);
+fn get_test_SCALAR_ARRAY_FLOAT(instanceId: u32, idxOfArray: u32) -> f32 {
+  let instanceIdOfBufferViews = instanceId / 17;
+  let instanceIdInBufferView = instanceId % 17;
+  let vec4_idx: u32 = rnOffsets_test_SCALAR_ARRAY_FLOAT[instanceIdOfBufferViews] + 3 * instanceIdInBufferView + 1u * idxOfArray;
+  let scalar_idx: u32 = rnOffsets_test_SCALAR_ARRAY_FLOAT[instanceIdOfBufferViews] * 4 + 12 * instanceIdInBufferView + 1u * idxOfArray;
+
+  let col0 = fetchScalarNo16BytesAligned(scalar_idx);
+  let val = col0;
+  return val;
+}
+
+==== WGSL global: SCALAR_ARRAY<FLOAT> arrayLength=3 needUniform=false
+
+fn get_test_SCALAR_ARRAY_FLOAT(instanceId: u32, idxOfArray: u32) -> f32 {
+  let vec4_idx: u32 = 5u + 3 * instanceId + 1u * idxOfArray;
+  let scalar_idx: u32 = 20 + 12 * instanceId + 1u * idxOfArray;
+
+  let col0 = fetchScalarNo16BytesAligned(scalar_idx);
+  let val = col0;
+  return val;
+}
+
+==== GLSL material: SCALAR_ARRAY<FLOAT> arrayLength=- needUniform=false
+
+
+const int rnOffsets_test_SCALAR_ARRAY_FLOAT[3] = int[3](3, 40, 77);
+float get_test_SCALAR_ARRAY_FLOAT(highp uint _instanceId, const uint idxOfArray) {
+  uint instanceId = _instanceId;
+  uint instanceIdOfBufferViews = instanceId / 17u;
+  uint instanceIdInBufferView = instanceId % 17u;
+  int vec4_idx = rnOffsets_test_SCALAR_ARRAY_FLOAT[instanceIdOfBufferViews] + 1 * int(instanceIdInBufferView) + 1 * int(idxOfArray);
+int scalar_idx = rnOffsets_test_SCALAR_ARRAY_FLOAT[instanceIdOfBufferViews] * 4 + 4 * int(instanceIdInBufferView) + 1 * int(idxOfArray);
+
+          float col0 = fetchScalarNo16BytesAligned(scalar_idx);
+       float val = col0;
+  return val;
+}
+
+==== GLSL global: SCALAR_ARRAY<FLOAT> arrayLength=- needUniform=false
+
+
+float get_test_SCALAR_ARRAY_FLOAT(highp uint _instanceId, const uint idxOfArray) {
+  int instanceId = int(_instanceId);
+  int vec4_idx = 5 + 1 * instanceId + 1 * int(idxOfArray);
+int scalar_idx = 20 + 4 * instanceId + 1 * int(idxOfArray);
+
+          float col0 = fetchScalarNo16BytesAligned(scalar_idx);
+       float val = col0;
+  return val;
+}
+
+==== WGSL material: SCALAR_ARRAY<FLOAT> arrayLength=- needUniform=false
+
+const rnOffsets_test_SCALAR_ARRAY_FLOAT: array<u32, 3> = array<u32, 3>(3u, 40u, 77u);
+fn get_test_SCALAR_ARRAY_FLOAT(instanceId: u32, idxOfArray: u32) -> f32 {
+  let instanceIdOfBufferViews = instanceId / 17;
+  let instanceIdInBufferView = instanceId % 17;
+  let vec4_idx: u32 = rnOffsets_test_SCALAR_ARRAY_FLOAT[instanceIdOfBufferViews] + 1 * instanceIdInBufferView + 1u * idxOfArray;
+  let scalar_idx: u32 = rnOffsets_test_SCALAR_ARRAY_FLOAT[instanceIdOfBufferViews] * 4 + 4 * instanceIdInBufferView + 1u * idxOfArray;
+
+  let col0 = fetchScalarNo16BytesAligned(scalar_idx);
+  let val = col0;
+  return val;
+}
+
+==== WGSL global: SCALAR_ARRAY<FLOAT> arrayLength=- needUniform=false
+
+fn get_test_SCALAR_ARRAY_FLOAT(instanceId: u32, idxOfArray: u32) -> f32 {
+  let vec4_idx: u32 = 5u + 1 * instanceId + 1u * idxOfArray;
+  let scalar_idx: u32 = 20 + 4 * instanceId + 1u * idxOfArray;
+
+  let col0 = fetchScalarNo16BytesAligned(scalar_idx);
+  let val = col0;
+  return val;
+}
+
+==== GLSL material: SCALAR_ARRAY<FLOAT> arrayLength=3 needUniform=true
+  uniform float u_test_SCALAR_ARRAY_FLOAT[3];
+
+float get_test_SCALAR_ARRAY_FLOAT(highp uint _instanceId, const uint idxOfArray) {
+  return u_test_SCALAR_ARRAY_FLOAT[idxOfArray];
+}
+
+==== GLSL global: SCALAR_ARRAY<FLOAT> arrayLength=3 needUniform=true
+  uniform float u_test_SCALAR_ARRAY_FLOAT[3];
+
+float get_test_SCALAR_ARRAY_FLOAT(highp uint _instanceId, const uint idxOfArray) {
+  return u_test_SCALAR_ARRAY_FLOAT[idxOfArray];
+}
+
+==== WGSL material: SCALAR_ARRAY<FLOAT> arrayLength=3 needUniform=true
+
+const rnOffsets_test_SCALAR_ARRAY_FLOAT: array<u32, 3> = array<u32, 3>(3u, 40u, 77u);
+fn get_test_SCALAR_ARRAY_FLOAT(instanceId: u32, idxOfArray: u32) -> f32 {
+  let instanceIdOfBufferViews = instanceId / 17;
+  let instanceIdInBufferView = instanceId % 17;
+  let vec4_idx: u32 = rnOffsets_test_SCALAR_ARRAY_FLOAT[instanceIdOfBufferViews] + 3 * instanceIdInBufferView + 1u * idxOfArray;
+  let scalar_idx: u32 = rnOffsets_test_SCALAR_ARRAY_FLOAT[instanceIdOfBufferViews] * 4 + 12 * instanceIdInBufferView + 1u * idxOfArray;
+
+  let col0 = fetchScalarNo16BytesAligned(scalar_idx);
+  let val = col0;
+  return val;
+}
+
+==== WGSL global: SCALAR_ARRAY<FLOAT> arrayLength=3 needUniform=true
+
+fn get_test_SCALAR_ARRAY_FLOAT(instanceId: u32, idxOfArray: u32) -> f32 {
+  let vec4_idx: u32 = 5u + 3 * instanceId + 1u * idxOfArray;
+  let scalar_idx: u32 = 20 + 12 * instanceId + 1u * idxOfArray;
+
+  let col0 = fetchScalarNo16BytesAligned(scalar_idx);
+  let val = col0;
+  return val;
+}
+
+==== GLSL material: SCALAR_ARRAY<INT> arrayLength=3 needUniform=false
+
+
+const int rnOffsets_test_SCALAR_ARRAY_INT[3] = int[3](3, 40, 77);
+int get_test_SCALAR_ARRAY_INT(highp uint _instanceId, const uint idxOfArray) {
+  uint instanceId = _instanceId;
+  uint instanceIdOfBufferViews = instanceId / 17u;
+  uint instanceIdInBufferView = instanceId % 17u;
+  int vec4_idx = rnOffsets_test_SCALAR_ARRAY_INT[instanceIdOfBufferViews] + 3 * int(instanceIdInBufferView) + 1 * int(idxOfArray);
+int scalar_idx = rnOffsets_test_SCALAR_ARRAY_INT[instanceIdOfBufferViews] * 4 + 12 * int(instanceIdInBufferView) + 1 * int(idxOfArray);
+
+          float col0 = fetchScalarNo16BytesAligned(scalar_idx);
+        int val = int(col0);
+  return val;
+}
+
+==== GLSL global: SCALAR_ARRAY<INT> arrayLength=3 needUniform=false
+
+
+int get_test_SCALAR_ARRAY_INT(highp uint _instanceId, const uint idxOfArray) {
+  int instanceId = int(_instanceId);
+  int vec4_idx = 5 + 3 * instanceId + 1 * int(idxOfArray);
+int scalar_idx = 20 + 12 * instanceId + 1 * int(idxOfArray);
+
+          float col0 = fetchScalarNo16BytesAligned(scalar_idx);
+        int val = int(col0);
+  return val;
+}
+
+==== WGSL material: SCALAR_ARRAY<INT> arrayLength=3 needUniform=false
+
+const rnOffsets_test_SCALAR_ARRAY_INT: array<u32, 3> = array<u32, 3>(3u, 40u, 77u);
+fn get_test_SCALAR_ARRAY_INT(instanceId: u32, idxOfArray: u32) -> i32 {
+  let instanceIdOfBufferViews = instanceId / 17;
+  let instanceIdInBufferView = instanceId % 17;
+  let vec4_idx: u32 = rnOffsets_test_SCALAR_ARRAY_INT[instanceIdOfBufferViews] + 3 * instanceIdInBufferView + 1u * idxOfArray;
+  let scalar_idx: u32 = rnOffsets_test_SCALAR_ARRAY_INT[instanceIdOfBufferViews] * 4 + 12 * instanceIdInBufferView + 1u * idxOfArray;
+
+  let col0 = fetchScalarNo16BytesAligned(scalar_idx);
+  let val = i32(col0);
+  return val;
+}
+
+==== WGSL global: SCALAR_ARRAY<INT> arrayLength=3 needUniform=false
+
+fn get_test_SCALAR_ARRAY_INT(instanceId: u32, idxOfArray: u32) -> i32 {
+  let vec4_idx: u32 = 5u + 3 * instanceId + 1u * idxOfArray;
+  let scalar_idx: u32 = 20 + 12 * instanceId + 1u * idxOfArray;
+
+  let col0 = fetchScalarNo16BytesAligned(scalar_idx);
+  let val = i32(col0);
+  return val;
+}
+
+==== GLSL material: SCALAR_ARRAY<INT> arrayLength=- needUniform=false
+
+
+const int rnOffsets_test_SCALAR_ARRAY_INT[3] = int[3](3, 40, 77);
+int get_test_SCALAR_ARRAY_INT(highp uint _instanceId, const uint idxOfArray) {
+  uint instanceId = _instanceId;
+  uint instanceIdOfBufferViews = instanceId / 17u;
+  uint instanceIdInBufferView = instanceId % 17u;
+  int vec4_idx = rnOffsets_test_SCALAR_ARRAY_INT[instanceIdOfBufferViews] + 1 * int(instanceIdInBufferView) + 1 * int(idxOfArray);
+int scalar_idx = rnOffsets_test_SCALAR_ARRAY_INT[instanceIdOfBufferViews] * 4 + 4 * int(instanceIdInBufferView) + 1 * int(idxOfArray);
+
+          float col0 = fetchScalarNo16BytesAligned(scalar_idx);
+        int val = int(col0);
+  return val;
+}
+
+==== GLSL global: SCALAR_ARRAY<INT> arrayLength=- needUniform=false
+
+
+int get_test_SCALAR_ARRAY_INT(highp uint _instanceId, const uint idxOfArray) {
+  int instanceId = int(_instanceId);
+  int vec4_idx = 5 + 1 * instanceId + 1 * int(idxOfArray);
+int scalar_idx = 20 + 4 * instanceId + 1 * int(idxOfArray);
+
+          float col0 = fetchScalarNo16BytesAligned(scalar_idx);
+        int val = int(col0);
+  return val;
+}
+
+==== WGSL material: SCALAR_ARRAY<INT> arrayLength=- needUniform=false
+
+const rnOffsets_test_SCALAR_ARRAY_INT: array<u32, 3> = array<u32, 3>(3u, 40u, 77u);
+fn get_test_SCALAR_ARRAY_INT(instanceId: u32, idxOfArray: u32) -> i32 {
+  let instanceIdOfBufferViews = instanceId / 17;
+  let instanceIdInBufferView = instanceId % 17;
+  let vec4_idx: u32 = rnOffsets_test_SCALAR_ARRAY_INT[instanceIdOfBufferViews] + 1 * instanceIdInBufferView + 1u * idxOfArray;
+  let scalar_idx: u32 = rnOffsets_test_SCALAR_ARRAY_INT[instanceIdOfBufferViews] * 4 + 4 * instanceIdInBufferView + 1u * idxOfArray;
+
+  let col0 = fetchScalarNo16BytesAligned(scalar_idx);
+  let val = i32(col0);
+  return val;
+}
+
+==== WGSL global: SCALAR_ARRAY<INT> arrayLength=- needUniform=false
+
+fn get_test_SCALAR_ARRAY_INT(instanceId: u32, idxOfArray: u32) -> i32 {
+  let vec4_idx: u32 = 5u + 1 * instanceId + 1u * idxOfArray;
+  let scalar_idx: u32 = 20 + 4 * instanceId + 1u * idxOfArray;
+
+  let col0 = fetchScalarNo16BytesAligned(scalar_idx);
+  let val = i32(col0);
+  return val;
+}
+
+==== GLSL material: SCALAR_ARRAY<INT> arrayLength=3 needUniform=true
+  uniform int u_test_SCALAR_ARRAY_INT[3];
+
+int get_test_SCALAR_ARRAY_INT(highp uint _instanceId, const uint idxOfArray) {
+  return u_test_SCALAR_ARRAY_INT[idxOfArray];
+}
+
+==== GLSL global: SCALAR_ARRAY<INT> arrayLength=3 needUniform=true
+  uniform int u_test_SCALAR_ARRAY_INT[3];
+
+int get_test_SCALAR_ARRAY_INT(highp uint _instanceId, const uint idxOfArray) {
+  return u_test_SCALAR_ARRAY_INT[idxOfArray];
+}
+
+==== WGSL material: SCALAR_ARRAY<INT> arrayLength=3 needUniform=true
+
+const rnOffsets_test_SCALAR_ARRAY_INT: array<u32, 3> = array<u32, 3>(3u, 40u, 77u);
+fn get_test_SCALAR_ARRAY_INT(instanceId: u32, idxOfArray: u32) -> i32 {
+  let instanceIdOfBufferViews = instanceId / 17;
+  let instanceIdInBufferView = instanceId % 17;
+  let vec4_idx: u32 = rnOffsets_test_SCALAR_ARRAY_INT[instanceIdOfBufferViews] + 3 * instanceIdInBufferView + 1u * idxOfArray;
+  let scalar_idx: u32 = rnOffsets_test_SCALAR_ARRAY_INT[instanceIdOfBufferViews] * 4 + 12 * instanceIdInBufferView + 1u * idxOfArray;
+
+  let col0 = fetchScalarNo16BytesAligned(scalar_idx);
+  let val = i32(col0);
+  return val;
+}
+
+==== WGSL global: SCALAR_ARRAY<INT> arrayLength=3 needUniform=true
+
+fn get_test_SCALAR_ARRAY_INT(instanceId: u32, idxOfArray: u32) -> i32 {
+  let vec4_idx: u32 = 5u + 3 * instanceId + 1u * idxOfArray;
+  let scalar_idx: u32 = 20 + 12 * instanceId + 1u * idxOfArray;
+
+  let col0 = fetchScalarNo16BytesAligned(scalar_idx);
+  let val = i32(col0);
+  return val;
+}
+
+==== GLSL material: SCALAR_ARRAY<UNSIGNED_INT> arrayLength=3 needUniform=false
+
+
+const int rnOffsets_test_SCALAR_ARRAY_UNSIGNED_INT[3] = int[3](3, 40, 77);
+uint get_test_SCALAR_ARRAY_UNSIGNED_INT(highp uint _instanceId, const uint idxOfArray) {
+  uint instanceId = _instanceId;
+  uint instanceIdOfBufferViews = instanceId / 17u;
+  uint instanceIdInBufferView = instanceId % 17u;
+  int vec4_idx = rnOffsets_test_SCALAR_ARRAY_UNSIGNED_INT[instanceIdOfBufferViews] + 3 * int(instanceIdInBufferView) + 1 * int(idxOfArray);
+int scalar_idx = rnOffsets_test_SCALAR_ARRAY_UNSIGNED_INT[instanceIdOfBufferViews] * 4 + 12 * int(instanceIdInBufferView) + 1 * int(idxOfArray);
+
+          float col0 = fetchScalarNo16BytesAligned(scalar_idx);
+       float val = col0;
+  return val;
+}
+
+==== GLSL global: SCALAR_ARRAY<UNSIGNED_INT> arrayLength=3 needUniform=false
+
+
+uint get_test_SCALAR_ARRAY_UNSIGNED_INT(highp uint _instanceId, const uint idxOfArray) {
+  int instanceId = int(_instanceId);
+  int vec4_idx = 5 + 3 * instanceId + 1 * int(idxOfArray);
+int scalar_idx = 20 + 12 * instanceId + 1 * int(idxOfArray);
+
+          float col0 = fetchScalarNo16BytesAligned(scalar_idx);
+       float val = col0;
+  return val;
+}
+
+==== WGSL material: SCALAR_ARRAY<UNSIGNED_INT> arrayLength=3 needUniform=false
+
+const rnOffsets_test_SCALAR_ARRAY_UNSIGNED_INT: array<u32, 3> = array<u32, 3>(3u, 40u, 77u);
+fn get_test_SCALAR_ARRAY_UNSIGNED_INT(instanceId: u32, idxOfArray: u32) -> u32 {
+  let instanceIdOfBufferViews = instanceId / 17;
+  let instanceIdInBufferView = instanceId % 17;
+  let vec4_idx: u32 = rnOffsets_test_SCALAR_ARRAY_UNSIGNED_INT[instanceIdOfBufferViews] + 3 * instanceIdInBufferView + 1u * idxOfArray;
+  let scalar_idx: u32 = rnOffsets_test_SCALAR_ARRAY_UNSIGNED_INT[instanceIdOfBufferViews] * 4 + 12 * instanceIdInBufferView + 1u * idxOfArray;
+
+  let col0 = fetchScalarNo16BytesAligned(scalar_idx);
+  let val = u32(col0);
+  return val;
+}
+
+==== WGSL global: SCALAR_ARRAY<UNSIGNED_INT> arrayLength=3 needUniform=false
+
+fn get_test_SCALAR_ARRAY_UNSIGNED_INT(instanceId: u32, idxOfArray: u32) -> u32 {
+  let vec4_idx: u32 = 5u + 3 * instanceId + 1u * idxOfArray;
+  let scalar_idx: u32 = 20 + 12 * instanceId + 1u * idxOfArray;
+
+  let col0 = fetchScalarNo16BytesAligned(scalar_idx);
+  let val = u32(col0);
+  return val;
+}
+
+==== GLSL material: SCALAR_ARRAY<UNSIGNED_INT> arrayLength=- needUniform=false
+
+
+const int rnOffsets_test_SCALAR_ARRAY_UNSIGNED_INT[3] = int[3](3, 40, 77);
+uint get_test_SCALAR_ARRAY_UNSIGNED_INT(highp uint _instanceId, const uint idxOfArray) {
+  uint instanceId = _instanceId;
+  uint instanceIdOfBufferViews = instanceId / 17u;
+  uint instanceIdInBufferView = instanceId % 17u;
+  int vec4_idx = rnOffsets_test_SCALAR_ARRAY_UNSIGNED_INT[instanceIdOfBufferViews] + 1 * int(instanceIdInBufferView) + 1 * int(idxOfArray);
+int scalar_idx = rnOffsets_test_SCALAR_ARRAY_UNSIGNED_INT[instanceIdOfBufferViews] * 4 + 4 * int(instanceIdInBufferView) + 1 * int(idxOfArray);
+
+          float col0 = fetchScalarNo16BytesAligned(scalar_idx);
+       float val = col0;
+  return val;
+}
+
+==== GLSL global: SCALAR_ARRAY<UNSIGNED_INT> arrayLength=- needUniform=false
+
+
+uint get_test_SCALAR_ARRAY_UNSIGNED_INT(highp uint _instanceId, const uint idxOfArray) {
+  int instanceId = int(_instanceId);
+  int vec4_idx = 5 + 1 * instanceId + 1 * int(idxOfArray);
+int scalar_idx = 20 + 4 * instanceId + 1 * int(idxOfArray);
+
+          float col0 = fetchScalarNo16BytesAligned(scalar_idx);
+       float val = col0;
+  return val;
+}
+
+==== WGSL material: SCALAR_ARRAY<UNSIGNED_INT> arrayLength=- needUniform=false
+
+const rnOffsets_test_SCALAR_ARRAY_UNSIGNED_INT: array<u32, 3> = array<u32, 3>(3u, 40u, 77u);
+fn get_test_SCALAR_ARRAY_UNSIGNED_INT(instanceId: u32, idxOfArray: u32) -> u32 {
+  let instanceIdOfBufferViews = instanceId / 17;
+  let instanceIdInBufferView = instanceId % 17;
+  let vec4_idx: u32 = rnOffsets_test_SCALAR_ARRAY_UNSIGNED_INT[instanceIdOfBufferViews] + 1 * instanceIdInBufferView + 1u * idxOfArray;
+  let scalar_idx: u32 = rnOffsets_test_SCALAR_ARRAY_UNSIGNED_INT[instanceIdOfBufferViews] * 4 + 4 * instanceIdInBufferView + 1u * idxOfArray;
+
+  let col0 = fetchScalarNo16BytesAligned(scalar_idx);
+  let val = u32(col0);
+  return val;
+}
+
+==== WGSL global: SCALAR_ARRAY<UNSIGNED_INT> arrayLength=- needUniform=false
+
+fn get_test_SCALAR_ARRAY_UNSIGNED_INT(instanceId: u32, idxOfArray: u32) -> u32 {
+  let vec4_idx: u32 = 5u + 1 * instanceId + 1u * idxOfArray;
+  let scalar_idx: u32 = 20 + 4 * instanceId + 1u * idxOfArray;
+
+  let col0 = fetchScalarNo16BytesAligned(scalar_idx);
+  let val = u32(col0);
+  return val;
+}
+
+==== GLSL material: SCALAR_ARRAY<UNSIGNED_INT> arrayLength=3 needUniform=true
+  uniform uint u_test_SCALAR_ARRAY_UNSIGNED_INT[3];
+
+uint get_test_SCALAR_ARRAY_UNSIGNED_INT(highp uint _instanceId, const uint idxOfArray) {
+  return u_test_SCALAR_ARRAY_UNSIGNED_INT[idxOfArray];
+}
+
+==== GLSL global: SCALAR_ARRAY<UNSIGNED_INT> arrayLength=3 needUniform=true
+  uniform uint u_test_SCALAR_ARRAY_UNSIGNED_INT[3];
+
+uint get_test_SCALAR_ARRAY_UNSIGNED_INT(highp uint _instanceId, const uint idxOfArray) {
+  return u_test_SCALAR_ARRAY_UNSIGNED_INT[idxOfArray];
+}
+
+==== WGSL material: SCALAR_ARRAY<UNSIGNED_INT> arrayLength=3 needUniform=true
+
+const rnOffsets_test_SCALAR_ARRAY_UNSIGNED_INT: array<u32, 3> = array<u32, 3>(3u, 40u, 77u);
+fn get_test_SCALAR_ARRAY_UNSIGNED_INT(instanceId: u32, idxOfArray: u32) -> u32 {
+  let instanceIdOfBufferViews = instanceId / 17;
+  let instanceIdInBufferView = instanceId % 17;
+  let vec4_idx: u32 = rnOffsets_test_SCALAR_ARRAY_UNSIGNED_INT[instanceIdOfBufferViews] + 3 * instanceIdInBufferView + 1u * idxOfArray;
+  let scalar_idx: u32 = rnOffsets_test_SCALAR_ARRAY_UNSIGNED_INT[instanceIdOfBufferViews] * 4 + 12 * instanceIdInBufferView + 1u * idxOfArray;
+
+  let col0 = fetchScalarNo16BytesAligned(scalar_idx);
+  let val = u32(col0);
+  return val;
+}
+
+==== WGSL global: SCALAR_ARRAY<UNSIGNED_INT> arrayLength=3 needUniform=true
+
+fn get_test_SCALAR_ARRAY_UNSIGNED_INT(instanceId: u32, idxOfArray: u32) -> u32 {
+  let vec4_idx: u32 = 5u + 3 * instanceId + 1u * idxOfArray;
+  let scalar_idx: u32 = 20 + 12 * instanceId + 1u * idxOfArray;
+
+  let col0 = fetchScalarNo16BytesAligned(scalar_idx);
+  let val = u32(col0);
+  return val;
+}
+
+==== GLSL material: SCALAR_ARRAY<BOOL> arrayLength=3 needUniform=false
+
+
+const int rnOffsets_test_SCALAR_ARRAY_BOOL[3] = int[3](3, 40, 77);
+bool get_test_SCALAR_ARRAY_BOOL(highp uint _instanceId, const uint idxOfArray) {
+  uint instanceId = _instanceId;
+  uint instanceIdOfBufferViews = instanceId / 17u;
+  uint instanceIdInBufferView = instanceId % 17u;
+  int vec4_idx = rnOffsets_test_SCALAR_ARRAY_BOOL[instanceIdOfBufferViews] + 3 * int(instanceIdInBufferView) + 1 * int(idxOfArray);
+int scalar_idx = rnOffsets_test_SCALAR_ARRAY_BOOL[instanceIdOfBufferViews] * 4 + 12 * int(instanceIdInBufferView) + 1 * int(idxOfArray);
+
+          float col0 = fetchScalarNo16BytesAligned(scalar_idx);
+        bool val = bool(col0);
+  return val;
+}
+
+==== GLSL global: SCALAR_ARRAY<BOOL> arrayLength=3 needUniform=false
+
+
+bool get_test_SCALAR_ARRAY_BOOL(highp uint _instanceId, const uint idxOfArray) {
+  int instanceId = int(_instanceId);
+  int vec4_idx = 5 + 3 * instanceId + 1 * int(idxOfArray);
+int scalar_idx = 20 + 12 * instanceId + 1 * int(idxOfArray);
+
+          float col0 = fetchScalarNo16BytesAligned(scalar_idx);
+        bool val = bool(col0);
+  return val;
+}
+
+==== WGSL material: SCALAR_ARRAY<BOOL> arrayLength=3 needUniform=false
+
+const rnOffsets_test_SCALAR_ARRAY_BOOL: array<u32, 3> = array<u32, 3>(3u, 40u, 77u);
+fn get_test_SCALAR_ARRAY_BOOL(instanceId: u32, idxOfArray: u32) -> bool {
+  let instanceIdOfBufferViews = instanceId / 17;
+  let instanceIdInBufferView = instanceId % 17;
+  let vec4_idx: u32 = rnOffsets_test_SCALAR_ARRAY_BOOL[instanceIdOfBufferViews] + 3 * instanceIdInBufferView + 1u * idxOfArray;
+  let scalar_idx: u32 = rnOffsets_test_SCALAR_ARRAY_BOOL[instanceIdOfBufferViews] * 4 + 12 * instanceIdInBufferView + 1u * idxOfArray;
+
+  let col0 = fetchScalarNo16BytesAligned(scalar_idx);
+  let val = col0 >= 0.5;
+  return val;
+}
+
+==== WGSL global: SCALAR_ARRAY<BOOL> arrayLength=3 needUniform=false
+
+fn get_test_SCALAR_ARRAY_BOOL(instanceId: u32, idxOfArray: u32) -> bool {
+  let vec4_idx: u32 = 5u + 3 * instanceId + 1u * idxOfArray;
+  let scalar_idx: u32 = 20 + 12 * instanceId + 1u * idxOfArray;
+
+  let col0 = fetchScalarNo16BytesAligned(scalar_idx);
+  let val = col0 >= 0.5;
+  return val;
+}
+
+==== GLSL material: SCALAR_ARRAY<BOOL> arrayLength=- needUniform=false
+
+
+const int rnOffsets_test_SCALAR_ARRAY_BOOL[3] = int[3](3, 40, 77);
+bool get_test_SCALAR_ARRAY_BOOL(highp uint _instanceId, const uint idxOfArray) {
+  uint instanceId = _instanceId;
+  uint instanceIdOfBufferViews = instanceId / 17u;
+  uint instanceIdInBufferView = instanceId % 17u;
+  int vec4_idx = rnOffsets_test_SCALAR_ARRAY_BOOL[instanceIdOfBufferViews] + 1 * int(instanceIdInBufferView) + 1 * int(idxOfArray);
+int scalar_idx = rnOffsets_test_SCALAR_ARRAY_BOOL[instanceIdOfBufferViews] * 4 + 4 * int(instanceIdInBufferView) + 1 * int(idxOfArray);
+
+          float col0 = fetchScalarNo16BytesAligned(scalar_idx);
+        bool val = bool(col0);
+  return val;
+}
+
+==== GLSL global: SCALAR_ARRAY<BOOL> arrayLength=- needUniform=false
+
+
+bool get_test_SCALAR_ARRAY_BOOL(highp uint _instanceId, const uint idxOfArray) {
+  int instanceId = int(_instanceId);
+  int vec4_idx = 5 + 1 * instanceId + 1 * int(idxOfArray);
+int scalar_idx = 20 + 4 * instanceId + 1 * int(idxOfArray);
+
+          float col0 = fetchScalarNo16BytesAligned(scalar_idx);
+        bool val = bool(col0);
+  return val;
+}
+
+==== WGSL material: SCALAR_ARRAY<BOOL> arrayLength=- needUniform=false
+
+const rnOffsets_test_SCALAR_ARRAY_BOOL: array<u32, 3> = array<u32, 3>(3u, 40u, 77u);
+fn get_test_SCALAR_ARRAY_BOOL(instanceId: u32, idxOfArray: u32) -> bool {
+  let instanceIdOfBufferViews = instanceId / 17;
+  let instanceIdInBufferView = instanceId % 17;
+  let vec4_idx: u32 = rnOffsets_test_SCALAR_ARRAY_BOOL[instanceIdOfBufferViews] + 1 * instanceIdInBufferView + 1u * idxOfArray;
+  let scalar_idx: u32 = rnOffsets_test_SCALAR_ARRAY_BOOL[instanceIdOfBufferViews] * 4 + 4 * instanceIdInBufferView + 1u * idxOfArray;
+
+  let col0 = fetchScalarNo16BytesAligned(scalar_idx);
+  let val = col0 >= 0.5;
+  return val;
+}
+
+==== WGSL global: SCALAR_ARRAY<BOOL> arrayLength=- needUniform=false
+
+fn get_test_SCALAR_ARRAY_BOOL(instanceId: u32, idxOfArray: u32) -> bool {
+  let vec4_idx: u32 = 5u + 1 * instanceId + 1u * idxOfArray;
+  let scalar_idx: u32 = 20 + 4 * instanceId + 1u * idxOfArray;
+
+  let col0 = fetchScalarNo16BytesAligned(scalar_idx);
+  let val = col0 >= 0.5;
+  return val;
+}
+
+==== GLSL material: SCALAR_ARRAY<BOOL> arrayLength=3 needUniform=true
+  uniform bool u_test_SCALAR_ARRAY_BOOL[3];
+
+bool get_test_SCALAR_ARRAY_BOOL(highp uint _instanceId, const uint idxOfArray) {
+  return u_test_SCALAR_ARRAY_BOOL[idxOfArray];
+}
+
+==== GLSL global: SCALAR_ARRAY<BOOL> arrayLength=3 needUniform=true
+  uniform bool u_test_SCALAR_ARRAY_BOOL[3];
+
+bool get_test_SCALAR_ARRAY_BOOL(highp uint _instanceId, const uint idxOfArray) {
+  return u_test_SCALAR_ARRAY_BOOL[idxOfArray];
+}
+
+==== WGSL material: SCALAR_ARRAY<BOOL> arrayLength=3 needUniform=true
+
+const rnOffsets_test_SCALAR_ARRAY_BOOL: array<u32, 3> = array<u32, 3>(3u, 40u, 77u);
+fn get_test_SCALAR_ARRAY_BOOL(instanceId: u32, idxOfArray: u32) -> bool {
+  let instanceIdOfBufferViews = instanceId / 17;
+  let instanceIdInBufferView = instanceId % 17;
+  let vec4_idx: u32 = rnOffsets_test_SCALAR_ARRAY_BOOL[instanceIdOfBufferViews] + 3 * instanceIdInBufferView + 1u * idxOfArray;
+  let scalar_idx: u32 = rnOffsets_test_SCALAR_ARRAY_BOOL[instanceIdOfBufferViews] * 4 + 12 * instanceIdInBufferView + 1u * idxOfArray;
+
+  let col0 = fetchScalarNo16BytesAligned(scalar_idx);
+  let val = col0 >= 0.5;
+  return val;
+}
+
+==== WGSL global: SCALAR_ARRAY<BOOL> arrayLength=3 needUniform=true
+
+fn get_test_SCALAR_ARRAY_BOOL(instanceId: u32, idxOfArray: u32) -> bool {
+  let vec4_idx: u32 = 5u + 3 * instanceId + 1u * idxOfArray;
+  let scalar_idx: u32 = 20 + 12 * instanceId + 1u * idxOfArray;
+
+  let col0 = fetchScalarNo16BytesAligned(scalar_idx);
+  let val = col0 >= 0.5;
+  return val;
+}
+
+==== GLSL material: VEC2_ARRAY<FLOAT> arrayLength=3 needUniform=false
+
+
+const int rnOffsets_test_VEC2_ARRAY_FLOAT[3] = int[3](3, 40, 77);
+vec2 get_test_VEC2_ARRAY_FLOAT(highp uint _instanceId, const uint idxOfArray) {
+  uint instanceId = _instanceId;
+  uint instanceIdOfBufferViews = instanceId / 17u;
+  uint instanceIdInBufferView = instanceId % 17u;
+  int vec4_idx = rnOffsets_test_VEC2_ARRAY_FLOAT[instanceIdOfBufferViews] + 3 * int(instanceIdInBufferView) + 1 * int(idxOfArray);
+int scalar_idx = rnOffsets_test_VEC2_ARRAY_FLOAT[instanceIdOfBufferViews] * 4 + 12 * int(instanceIdInBufferView) + 2 * int(idxOfArray);
+
+          highp vec2 val = fetchVec2No16BytesAligned(scalar_idx);
+
+  return val;
+}
+
+==== GLSL global: VEC2_ARRAY<FLOAT> arrayLength=3 needUniform=false
+
+
+vec2 get_test_VEC2_ARRAY_FLOAT(highp uint _instanceId, const uint idxOfArray) {
+  int instanceId = int(_instanceId);
+  int vec4_idx = 5 + 3 * instanceId + 1 * int(idxOfArray);
+int scalar_idx = 20 + 12 * instanceId + 2 * int(idxOfArray);
+
+          highp vec2 val = fetchVec2No16BytesAligned(scalar_idx);
+
+  return val;
+}
+
+==== WGSL material: VEC2_ARRAY<FLOAT> arrayLength=3 needUniform=false
+
+const rnOffsets_test_VEC2_ARRAY_FLOAT: array<u32, 3> = array<u32, 3>(3u, 40u, 77u);
+fn get_test_VEC2_ARRAY_FLOAT(instanceId: u32, idxOfArray: u32) -> vec2<f32> {
+  let instanceIdOfBufferViews = instanceId / 17;
+  let instanceIdInBufferView = instanceId % 17;
+  let vec4_idx: u32 = rnOffsets_test_VEC2_ARRAY_FLOAT[instanceIdOfBufferViews] + 3 * instanceIdInBufferView + 1u * idxOfArray;
+  let scalar_idx: u32 = rnOffsets_test_VEC2_ARRAY_FLOAT[instanceIdOfBufferViews] * 4 + 12 * instanceIdInBufferView + 2u * idxOfArray;
+
+  let val = fetchVec2No16BytesAligned(scalar_idx);
+
+  return val;
+}
+
+==== WGSL global: VEC2_ARRAY<FLOAT> arrayLength=3 needUniform=false
+
+fn get_test_VEC2_ARRAY_FLOAT(instanceId: u32, idxOfArray: u32) -> vec2<f32> {
+  let vec4_idx: u32 = 5u + 3 * instanceId + 1u * idxOfArray;
+  let scalar_idx: u32 = 20 + 12 * instanceId + 2u * idxOfArray;
+
+  let val = fetchVec2No16BytesAligned(scalar_idx);
+
+  return val;
+}
+
+==== GLSL material: VEC2_ARRAY<FLOAT> arrayLength=- needUniform=false
+
+
+const int rnOffsets_test_VEC2_ARRAY_FLOAT[3] = int[3](3, 40, 77);
+vec2 get_test_VEC2_ARRAY_FLOAT(highp uint _instanceId, const uint idxOfArray) {
+  uint instanceId = _instanceId;
+  uint instanceIdOfBufferViews = instanceId / 17u;
+  uint instanceIdInBufferView = instanceId % 17u;
+  int vec4_idx = rnOffsets_test_VEC2_ARRAY_FLOAT[instanceIdOfBufferViews] + 1 * int(instanceIdInBufferView) + 1 * int(idxOfArray);
+int scalar_idx = rnOffsets_test_VEC2_ARRAY_FLOAT[instanceIdOfBufferViews] * 4 + 4 * int(instanceIdInBufferView) + 2 * int(idxOfArray);
+
+          highp vec2 val = fetchVec2No16BytesAligned(scalar_idx);
+
+  return val;
+}
+
+==== GLSL global: VEC2_ARRAY<FLOAT> arrayLength=- needUniform=false
+
+
+vec2 get_test_VEC2_ARRAY_FLOAT(highp uint _instanceId, const uint idxOfArray) {
+  int instanceId = int(_instanceId);
+  int vec4_idx = 5 + 1 * instanceId + 1 * int(idxOfArray);
+int scalar_idx = 20 + 4 * instanceId + 2 * int(idxOfArray);
+
+          highp vec2 val = fetchVec2No16BytesAligned(scalar_idx);
+
+  return val;
+}
+
+==== WGSL material: VEC2_ARRAY<FLOAT> arrayLength=- needUniform=false
+
+const rnOffsets_test_VEC2_ARRAY_FLOAT: array<u32, 3> = array<u32, 3>(3u, 40u, 77u);
+fn get_test_VEC2_ARRAY_FLOAT(instanceId: u32, idxOfArray: u32) -> vec2<f32> {
+  let instanceIdOfBufferViews = instanceId / 17;
+  let instanceIdInBufferView = instanceId % 17;
+  let vec4_idx: u32 = rnOffsets_test_VEC2_ARRAY_FLOAT[instanceIdOfBufferViews] + 1 * instanceIdInBufferView + 1u * idxOfArray;
+  let scalar_idx: u32 = rnOffsets_test_VEC2_ARRAY_FLOAT[instanceIdOfBufferViews] * 4 + 4 * instanceIdInBufferView + 2u * idxOfArray;
+
+  let val = fetchVec2No16BytesAligned(scalar_idx);
+
+  return val;
+}
+
+==== WGSL global: VEC2_ARRAY<FLOAT> arrayLength=- needUniform=false
+
+fn get_test_VEC2_ARRAY_FLOAT(instanceId: u32, idxOfArray: u32) -> vec2<f32> {
+  let vec4_idx: u32 = 5u + 1 * instanceId + 1u * idxOfArray;
+  let scalar_idx: u32 = 20 + 4 * instanceId + 2u * idxOfArray;
+
+  let val = fetchVec2No16BytesAligned(scalar_idx);
+
+  return val;
+}
+
+==== GLSL material: VEC2_ARRAY<FLOAT> arrayLength=3 needUniform=true
+  uniform vec2 u_test_VEC2_ARRAY_FLOAT[3];
+
+vec2 get_test_VEC2_ARRAY_FLOAT(highp uint _instanceId, const uint idxOfArray) {
+  return u_test_VEC2_ARRAY_FLOAT[idxOfArray];
+}
+
+==== GLSL global: VEC2_ARRAY<FLOAT> arrayLength=3 needUniform=true
+  uniform vec2 u_test_VEC2_ARRAY_FLOAT[3];
+
+vec2 get_test_VEC2_ARRAY_FLOAT(highp uint _instanceId, const uint idxOfArray) {
+  return u_test_VEC2_ARRAY_FLOAT[idxOfArray];
+}
+
+==== WGSL material: VEC2_ARRAY<FLOAT> arrayLength=3 needUniform=true
+
+const rnOffsets_test_VEC2_ARRAY_FLOAT: array<u32, 3> = array<u32, 3>(3u, 40u, 77u);
+fn get_test_VEC2_ARRAY_FLOAT(instanceId: u32, idxOfArray: u32) -> vec2<f32> {
+  let instanceIdOfBufferViews = instanceId / 17;
+  let instanceIdInBufferView = instanceId % 17;
+  let vec4_idx: u32 = rnOffsets_test_VEC2_ARRAY_FLOAT[instanceIdOfBufferViews] + 3 * instanceIdInBufferView + 1u * idxOfArray;
+  let scalar_idx: u32 = rnOffsets_test_VEC2_ARRAY_FLOAT[instanceIdOfBufferViews] * 4 + 12 * instanceIdInBufferView + 2u * idxOfArray;
+
+  let val = fetchVec2No16BytesAligned(scalar_idx);
+
+  return val;
+}
+
+==== WGSL global: VEC2_ARRAY<FLOAT> arrayLength=3 needUniform=true
+
+fn get_test_VEC2_ARRAY_FLOAT(instanceId: u32, idxOfArray: u32) -> vec2<f32> {
+  let vec4_idx: u32 = 5u + 3 * instanceId + 1u * idxOfArray;
+  let scalar_idx: u32 = 20 + 12 * instanceId + 2u * idxOfArray;
+
+  let val = fetchVec2No16BytesAligned(scalar_idx);
+
+  return val;
+}
+
+==== GLSL material: VEC3_ARRAY<FLOAT> arrayLength=3 needUniform=false
+
+
+const int rnOffsets_test_VEC3_ARRAY_FLOAT[3] = int[3](3, 40, 77);
+vec3 get_test_VEC3_ARRAY_FLOAT(highp uint _instanceId, const uint idxOfArray) {
+  uint instanceId = _instanceId;
+  uint instanceIdOfBufferViews = instanceId / 17u;
+  uint instanceIdInBufferView = instanceId % 17u;
+  int vec4_idx = rnOffsets_test_VEC3_ARRAY_FLOAT[instanceIdOfBufferViews] + 3 * int(instanceIdInBufferView) + 1 * int(idxOfArray);
+int scalar_idx = rnOffsets_test_VEC3_ARRAY_FLOAT[instanceIdOfBufferViews] * 4 + 12 * int(instanceIdInBufferView) + 3 * int(idxOfArray);
+
+          vec3 val = fetchVec3No16BytesAligned(scalar_idx);
+
+  return val;
+}
+
+==== GLSL global: VEC3_ARRAY<FLOAT> arrayLength=3 needUniform=false
+
+
+vec3 get_test_VEC3_ARRAY_FLOAT(highp uint _instanceId, const uint idxOfArray) {
+  int instanceId = int(_instanceId);
+  int vec4_idx = 5 + 3 * instanceId + 1 * int(idxOfArray);
+int scalar_idx = 20 + 12 * instanceId + 3 * int(idxOfArray);
+
+          vec3 val = fetchVec3No16BytesAligned(scalar_idx);
+
+  return val;
+}
+
+==== WGSL material: VEC3_ARRAY<FLOAT> arrayLength=3 needUniform=false
+
+const rnOffsets_test_VEC3_ARRAY_FLOAT: array<u32, 3> = array<u32, 3>(3u, 40u, 77u);
+fn get_test_VEC3_ARRAY_FLOAT(instanceId: u32, idxOfArray: u32) -> vec3<f32> {
+  let instanceIdOfBufferViews = instanceId / 17;
+  let instanceIdInBufferView = instanceId % 17;
+  let vec4_idx: u32 = rnOffsets_test_VEC3_ARRAY_FLOAT[instanceIdOfBufferViews] + 3 * instanceIdInBufferView + 1u * idxOfArray;
+  let scalar_idx: u32 = rnOffsets_test_VEC3_ARRAY_FLOAT[instanceIdOfBufferViews] * 4 + 12 * instanceIdInBufferView + 3u * idxOfArray;
+
+  let val = fetchVec3No16BytesAligned(scalar_idx);
+
+  return val;
+}
+
+==== WGSL global: VEC3_ARRAY<FLOAT> arrayLength=3 needUniform=false
+
+fn get_test_VEC3_ARRAY_FLOAT(instanceId: u32, idxOfArray: u32) -> vec3<f32> {
+  let vec4_idx: u32 = 5u + 3 * instanceId + 1u * idxOfArray;
+  let scalar_idx: u32 = 20 + 12 * instanceId + 3u * idxOfArray;
+
+  let val = fetchVec3No16BytesAligned(scalar_idx);
+
+  return val;
+}
+
+==== GLSL material: VEC3_ARRAY<FLOAT> arrayLength=- needUniform=false
+
+
+const int rnOffsets_test_VEC3_ARRAY_FLOAT[3] = int[3](3, 40, 77);
+vec3 get_test_VEC3_ARRAY_FLOAT(highp uint _instanceId, const uint idxOfArray) {
+  uint instanceId = _instanceId;
+  uint instanceIdOfBufferViews = instanceId / 17u;
+  uint instanceIdInBufferView = instanceId % 17u;
+  int vec4_idx = rnOffsets_test_VEC3_ARRAY_FLOAT[instanceIdOfBufferViews] + 1 * int(instanceIdInBufferView) + 1 * int(idxOfArray);
+int scalar_idx = rnOffsets_test_VEC3_ARRAY_FLOAT[instanceIdOfBufferViews] * 4 + 4 * int(instanceIdInBufferView) + 3 * int(idxOfArray);
+
+          vec3 val = fetchVec3No16BytesAligned(scalar_idx);
+
+  return val;
+}
+
+==== GLSL global: VEC3_ARRAY<FLOAT> arrayLength=- needUniform=false
+
+
+vec3 get_test_VEC3_ARRAY_FLOAT(highp uint _instanceId, const uint idxOfArray) {
+  int instanceId = int(_instanceId);
+  int vec4_idx = 5 + 1 * instanceId + 1 * int(idxOfArray);
+int scalar_idx = 20 + 4 * instanceId + 3 * int(idxOfArray);
+
+          vec3 val = fetchVec3No16BytesAligned(scalar_idx);
+
+  return val;
+}
+
+==== WGSL material: VEC3_ARRAY<FLOAT> arrayLength=- needUniform=false
+
+const rnOffsets_test_VEC3_ARRAY_FLOAT: array<u32, 3> = array<u32, 3>(3u, 40u, 77u);
+fn get_test_VEC3_ARRAY_FLOAT(instanceId: u32, idxOfArray: u32) -> vec3<f32> {
+  let instanceIdOfBufferViews = instanceId / 17;
+  let instanceIdInBufferView = instanceId % 17;
+  let vec4_idx: u32 = rnOffsets_test_VEC3_ARRAY_FLOAT[instanceIdOfBufferViews] + 1 * instanceIdInBufferView + 1u * idxOfArray;
+  let scalar_idx: u32 = rnOffsets_test_VEC3_ARRAY_FLOAT[instanceIdOfBufferViews] * 4 + 4 * instanceIdInBufferView + 3u * idxOfArray;
+
+  let val = fetchVec3No16BytesAligned(scalar_idx);
+
+  return val;
+}
+
+==== WGSL global: VEC3_ARRAY<FLOAT> arrayLength=- needUniform=false
+
+fn get_test_VEC3_ARRAY_FLOAT(instanceId: u32, idxOfArray: u32) -> vec3<f32> {
+  let vec4_idx: u32 = 5u + 1 * instanceId + 1u * idxOfArray;
+  let scalar_idx: u32 = 20 + 4 * instanceId + 3u * idxOfArray;
+
+  let val = fetchVec3No16BytesAligned(scalar_idx);
+
+  return val;
+}
+
+==== GLSL material: VEC3_ARRAY<FLOAT> arrayLength=3 needUniform=true
+  uniform vec3 u_test_VEC3_ARRAY_FLOAT[3];
+
+vec3 get_test_VEC3_ARRAY_FLOAT(highp uint _instanceId, const uint idxOfArray) {
+  return u_test_VEC3_ARRAY_FLOAT[idxOfArray];
+}
+
+==== GLSL global: VEC3_ARRAY<FLOAT> arrayLength=3 needUniform=true
+  uniform vec3 u_test_VEC3_ARRAY_FLOAT[3];
+
+vec3 get_test_VEC3_ARRAY_FLOAT(highp uint _instanceId, const uint idxOfArray) {
+  return u_test_VEC3_ARRAY_FLOAT[idxOfArray];
+}
+
+==== WGSL material: VEC3_ARRAY<FLOAT> arrayLength=3 needUniform=true
+
+const rnOffsets_test_VEC3_ARRAY_FLOAT: array<u32, 3> = array<u32, 3>(3u, 40u, 77u);
+fn get_test_VEC3_ARRAY_FLOAT(instanceId: u32, idxOfArray: u32) -> vec3<f32> {
+  let instanceIdOfBufferViews = instanceId / 17;
+  let instanceIdInBufferView = instanceId % 17;
+  let vec4_idx: u32 = rnOffsets_test_VEC3_ARRAY_FLOAT[instanceIdOfBufferViews] + 3 * instanceIdInBufferView + 1u * idxOfArray;
+  let scalar_idx: u32 = rnOffsets_test_VEC3_ARRAY_FLOAT[instanceIdOfBufferViews] * 4 + 12 * instanceIdInBufferView + 3u * idxOfArray;
+
+  let val = fetchVec3No16BytesAligned(scalar_idx);
+
+  return val;
+}
+
+==== WGSL global: VEC3_ARRAY<FLOAT> arrayLength=3 needUniform=true
+
+fn get_test_VEC3_ARRAY_FLOAT(instanceId: u32, idxOfArray: u32) -> vec3<f32> {
+  let vec4_idx: u32 = 5u + 3 * instanceId + 1u * idxOfArray;
+  let scalar_idx: u32 = 20 + 12 * instanceId + 3u * idxOfArray;
+
+  let val = fetchVec3No16BytesAligned(scalar_idx);
+
+  return val;
+}
+
+==== GLSL material: VEC4_ARRAY<FLOAT> arrayLength=3 needUniform=false
+
+
+const int rnOffsets_test_VEC4_ARRAY_FLOAT[3] = int[3](3, 40, 77);
+vec4 get_test_VEC4_ARRAY_FLOAT(highp uint _instanceId, const uint idxOfArray) {
+  uint instanceId = _instanceId;
+  uint instanceIdOfBufferViews = instanceId / 17u;
+  uint instanceIdInBufferView = instanceId % 17u;
+  int vec4_idx = rnOffsets_test_VEC4_ARRAY_FLOAT[instanceIdOfBufferViews] + 3 * int(instanceIdInBufferView) + 1 * int(idxOfArray);
+int scalar_idx = rnOffsets_test_VEC4_ARRAY_FLOAT[instanceIdOfBufferViews] * 4 + 12 * int(instanceIdInBufferView) + 4 * int(idxOfArray);
+
+          highp vec4 val = fetchElement(vec4_idx);
+
+  return val;
+}
+
+==== GLSL global: VEC4_ARRAY<FLOAT> arrayLength=3 needUniform=false
+
+
+vec4 get_test_VEC4_ARRAY_FLOAT(highp uint _instanceId, const uint idxOfArray) {
+  int instanceId = int(_instanceId);
+  int vec4_idx = 5 + 3 * instanceId + 1 * int(idxOfArray);
+int scalar_idx = 20 + 12 * instanceId + 4 * int(idxOfArray);
+
+          highp vec4 val = fetchElement(vec4_idx);
+
+  return val;
+}
+
+==== WGSL material: VEC4_ARRAY<FLOAT> arrayLength=3 needUniform=false
+
+const rnOffsets_test_VEC4_ARRAY_FLOAT: array<u32, 3> = array<u32, 3>(3u, 40u, 77u);
+fn get_test_VEC4_ARRAY_FLOAT(instanceId: u32, idxOfArray: u32) -> vec4<f32> {
+  let instanceIdOfBufferViews = instanceId / 17;
+  let instanceIdInBufferView = instanceId % 17;
+  let vec4_idx: u32 = rnOffsets_test_VEC4_ARRAY_FLOAT[instanceIdOfBufferViews] + 3 * instanceIdInBufferView + 1u * idxOfArray;
+  let scalar_idx: u32 = rnOffsets_test_VEC4_ARRAY_FLOAT[instanceIdOfBufferViews] * 4 + 12 * instanceIdInBufferView + 4u * idxOfArray;
+
+  let val = fetchElement(vec4_idx);
+
+  return val;
+}
+
+==== WGSL global: VEC4_ARRAY<FLOAT> arrayLength=3 needUniform=false
+
+fn get_test_VEC4_ARRAY_FLOAT(instanceId: u32, idxOfArray: u32) -> vec4<f32> {
+  let vec4_idx: u32 = 5u + 3 * instanceId + 1u * idxOfArray;
+  let scalar_idx: u32 = 20 + 12 * instanceId + 4u * idxOfArray;
+
+  let val = fetchElement(vec4_idx);
+
+  return val;
+}
+
+==== GLSL material: VEC4_ARRAY<FLOAT> arrayLength=- needUniform=false
+
+
+const int rnOffsets_test_VEC4_ARRAY_FLOAT[3] = int[3](3, 40, 77);
+vec4 get_test_VEC4_ARRAY_FLOAT(highp uint _instanceId, const uint idxOfArray) {
+  uint instanceId = _instanceId;
+  uint instanceIdOfBufferViews = instanceId / 17u;
+  uint instanceIdInBufferView = instanceId % 17u;
+  int vec4_idx = rnOffsets_test_VEC4_ARRAY_FLOAT[instanceIdOfBufferViews] + 1 * int(instanceIdInBufferView) + 1 * int(idxOfArray);
+int scalar_idx = rnOffsets_test_VEC4_ARRAY_FLOAT[instanceIdOfBufferViews] * 4 + 4 * int(instanceIdInBufferView) + 4 * int(idxOfArray);
+
+          highp vec4 val = fetchElement(vec4_idx);
+
+  return val;
+}
+
+==== GLSL global: VEC4_ARRAY<FLOAT> arrayLength=- needUniform=false
+
+
+vec4 get_test_VEC4_ARRAY_FLOAT(highp uint _instanceId, const uint idxOfArray) {
+  int instanceId = int(_instanceId);
+  int vec4_idx = 5 + 1 * instanceId + 1 * int(idxOfArray);
+int scalar_idx = 20 + 4 * instanceId + 4 * int(idxOfArray);
+
+          highp vec4 val = fetchElement(vec4_idx);
+
+  return val;
+}
+
+==== WGSL material: VEC4_ARRAY<FLOAT> arrayLength=- needUniform=false
+
+const rnOffsets_test_VEC4_ARRAY_FLOAT: array<u32, 3> = array<u32, 3>(3u, 40u, 77u);
+fn get_test_VEC4_ARRAY_FLOAT(instanceId: u32, idxOfArray: u32) -> vec4<f32> {
+  let instanceIdOfBufferViews = instanceId / 17;
+  let instanceIdInBufferView = instanceId % 17;
+  let vec4_idx: u32 = rnOffsets_test_VEC4_ARRAY_FLOAT[instanceIdOfBufferViews] + 1 * instanceIdInBufferView + 1u * idxOfArray;
+  let scalar_idx: u32 = rnOffsets_test_VEC4_ARRAY_FLOAT[instanceIdOfBufferViews] * 4 + 4 * instanceIdInBufferView + 4u * idxOfArray;
+
+  let val = fetchElement(vec4_idx);
+
+  return val;
+}
+
+==== WGSL global: VEC4_ARRAY<FLOAT> arrayLength=- needUniform=false
+
+fn get_test_VEC4_ARRAY_FLOAT(instanceId: u32, idxOfArray: u32) -> vec4<f32> {
+  let vec4_idx: u32 = 5u + 1 * instanceId + 1u * idxOfArray;
+  let scalar_idx: u32 = 20 + 4 * instanceId + 4u * idxOfArray;
+
+  let val = fetchElement(vec4_idx);
+
+  return val;
+}
+
+==== GLSL material: VEC4_ARRAY<FLOAT> arrayLength=3 needUniform=true
+  uniform vec4 u_test_VEC4_ARRAY_FLOAT[3];
+
+vec4 get_test_VEC4_ARRAY_FLOAT(highp uint _instanceId, const uint idxOfArray) {
+  return u_test_VEC4_ARRAY_FLOAT[idxOfArray];
+}
+
+==== GLSL global: VEC4_ARRAY<FLOAT> arrayLength=3 needUniform=true
+  uniform vec4 u_test_VEC4_ARRAY_FLOAT[3];
+
+vec4 get_test_VEC4_ARRAY_FLOAT(highp uint _instanceId, const uint idxOfArray) {
+  return u_test_VEC4_ARRAY_FLOAT[idxOfArray];
+}
+
+==== WGSL material: VEC4_ARRAY<FLOAT> arrayLength=3 needUniform=true
+
+const rnOffsets_test_VEC4_ARRAY_FLOAT: array<u32, 3> = array<u32, 3>(3u, 40u, 77u);
+fn get_test_VEC4_ARRAY_FLOAT(instanceId: u32, idxOfArray: u32) -> vec4<f32> {
+  let instanceIdOfBufferViews = instanceId / 17;
+  let instanceIdInBufferView = instanceId % 17;
+  let vec4_idx: u32 = rnOffsets_test_VEC4_ARRAY_FLOAT[instanceIdOfBufferViews] + 3 * instanceIdInBufferView + 1u * idxOfArray;
+  let scalar_idx: u32 = rnOffsets_test_VEC4_ARRAY_FLOAT[instanceIdOfBufferViews] * 4 + 12 * instanceIdInBufferView + 4u * idxOfArray;
+
+  let val = fetchElement(vec4_idx);
+
+  return val;
+}
+
+==== WGSL global: VEC4_ARRAY<FLOAT> arrayLength=3 needUniform=true
+
+fn get_test_VEC4_ARRAY_FLOAT(instanceId: u32, idxOfArray: u32) -> vec4<f32> {
+  let vec4_idx: u32 = 5u + 3 * instanceId + 1u * idxOfArray;
+  let scalar_idx: u32 = 20 + 12 * instanceId + 4u * idxOfArray;
+
+  let val = fetchElement(vec4_idx);
+
+  return val;
+}
+
+==== GLSL material: MAT2_ARRAY<FLOAT> arrayLength=3 needUniform=false
+
+
+const int rnOffsets_test_MAT2_ARRAY_FLOAT[3] = int[3](3, 40, 77);
+mat2 get_test_MAT2_ARRAY_FLOAT(highp uint _instanceId, const uint idxOfArray) {
+  uint instanceId = _instanceId;
+  uint instanceIdOfBufferViews = instanceId / 17u;
+  uint instanceIdInBufferView = instanceId % 17u;
+  int vec4_idx = rnOffsets_test_MAT2_ARRAY_FLOAT[instanceIdOfBufferViews] + 6 * int(instanceIdInBufferView) + 2 * int(idxOfArray);
+int scalar_idx = rnOffsets_test_MAT2_ARRAY_FLOAT[instanceIdOfBufferViews] * 4 + 12 * int(instanceIdInBufferView) + 4 * int(idxOfArray);
+
+          mat2 val = fetchMat2No16BytesAligned(scalar_idx);
+
+  return val;
+}
+
+==== GLSL global: MAT2_ARRAY<FLOAT> arrayLength=3 needUniform=false
+
+
+mat2 get_test_MAT2_ARRAY_FLOAT(highp uint _instanceId, const uint idxOfArray) {
+  int instanceId = int(_instanceId);
+  int vec4_idx = 5 + 6 * instanceId + 2 * int(idxOfArray);
+int scalar_idx = 20 + 12 * instanceId + 4 * int(idxOfArray);
+
+          mat2 val = fetchMat2No16BytesAligned(scalar_idx);
+
+  return val;
+}
+
+==== WGSL material: MAT2_ARRAY<FLOAT> arrayLength=3 needUniform=false
+
+const rnOffsets_test_MAT2_ARRAY_FLOAT: array<u32, 3> = array<u32, 3>(3u, 40u, 77u);
+fn get_test_MAT2_ARRAY_FLOAT(instanceId: u32, idxOfArray: u32) -> mat2x2<f32> {
+  let instanceIdOfBufferViews = instanceId / 17;
+  let instanceIdInBufferView = instanceId % 17;
+  let vec4_idx: u32 = rnOffsets_test_MAT2_ARRAY_FLOAT[instanceIdOfBufferViews] + 6 * instanceIdInBufferView + 2u * idxOfArray;
+  let scalar_idx: u32 = rnOffsets_test_MAT2_ARRAY_FLOAT[instanceIdOfBufferViews] * 4 + 12 * instanceIdInBufferView + 4u * idxOfArray;
+
+  let val = fetchMat2No16BytesAligned(scalar_idx);
+
+  return val;
+}
+
+==== WGSL global: MAT2_ARRAY<FLOAT> arrayLength=3 needUniform=false
+
+fn get_test_MAT2_ARRAY_FLOAT(instanceId: u32, idxOfArray: u32) -> mat2x2<f32> {
+  let vec4_idx: u32 = 5u + 6 * instanceId + 2u * idxOfArray;
+  let scalar_idx: u32 = 20 + 12 * instanceId + 4u * idxOfArray;
+
+  let val = fetchMat2No16BytesAligned(scalar_idx);
+
+  return val;
+}
+
+==== GLSL material: MAT2_ARRAY<FLOAT> arrayLength=- needUniform=false
+
+
+const int rnOffsets_test_MAT2_ARRAY_FLOAT[3] = int[3](3, 40, 77);
+mat2 get_test_MAT2_ARRAY_FLOAT(highp uint _instanceId, const uint idxOfArray) {
+  uint instanceId = _instanceId;
+  uint instanceIdOfBufferViews = instanceId / 17u;
+  uint instanceIdInBufferView = instanceId % 17u;
+  int vec4_idx = rnOffsets_test_MAT2_ARRAY_FLOAT[instanceIdOfBufferViews] + 2 * int(instanceIdInBufferView) + 2 * int(idxOfArray);
+int scalar_idx = rnOffsets_test_MAT2_ARRAY_FLOAT[instanceIdOfBufferViews] * 4 + 4 * int(instanceIdInBufferView) + 4 * int(idxOfArray);
+
+          mat2 val = fetchMat2No16BytesAligned(scalar_idx);
+
+  return val;
+}
+
+==== GLSL global: MAT2_ARRAY<FLOAT> arrayLength=- needUniform=false
+
+
+mat2 get_test_MAT2_ARRAY_FLOAT(highp uint _instanceId, const uint idxOfArray) {
+  int instanceId = int(_instanceId);
+  int vec4_idx = 5 + 2 * instanceId + 2 * int(idxOfArray);
+int scalar_idx = 20 + 4 * instanceId + 4 * int(idxOfArray);
+
+          mat2 val = fetchMat2No16BytesAligned(scalar_idx);
+
+  return val;
+}
+
+==== WGSL material: MAT2_ARRAY<FLOAT> arrayLength=- needUniform=false
+
+const rnOffsets_test_MAT2_ARRAY_FLOAT: array<u32, 3> = array<u32, 3>(3u, 40u, 77u);
+fn get_test_MAT2_ARRAY_FLOAT(instanceId: u32, idxOfArray: u32) -> mat2x2<f32> {
+  let instanceIdOfBufferViews = instanceId / 17;
+  let instanceIdInBufferView = instanceId % 17;
+  let vec4_idx: u32 = rnOffsets_test_MAT2_ARRAY_FLOAT[instanceIdOfBufferViews] + 2 * instanceIdInBufferView + 2u * idxOfArray;
+  let scalar_idx: u32 = rnOffsets_test_MAT2_ARRAY_FLOAT[instanceIdOfBufferViews] * 4 + 4 * instanceIdInBufferView + 4u * idxOfArray;
+
+  let val = fetchMat2No16BytesAligned(scalar_idx);
+
+  return val;
+}
+
+==== WGSL global: MAT2_ARRAY<FLOAT> arrayLength=- needUniform=false
+
+fn get_test_MAT2_ARRAY_FLOAT(instanceId: u32, idxOfArray: u32) -> mat2x2<f32> {
+  let vec4_idx: u32 = 5u + 2 * instanceId + 2u * idxOfArray;
+  let scalar_idx: u32 = 20 + 4 * instanceId + 4u * idxOfArray;
+
+  let val = fetchMat2No16BytesAligned(scalar_idx);
+
+  return val;
+}
+
+==== GLSL material: MAT2_ARRAY<FLOAT> arrayLength=3 needUniform=true
+  uniform mat2 u_test_MAT2_ARRAY_FLOAT[3];
+
+mat2 get_test_MAT2_ARRAY_FLOAT(highp uint _instanceId, const uint idxOfArray) {
+  return u_test_MAT2_ARRAY_FLOAT[idxOfArray];
+}
+
+==== GLSL global: MAT2_ARRAY<FLOAT> arrayLength=3 needUniform=true
+  uniform mat2 u_test_MAT2_ARRAY_FLOAT[3];
+
+mat2 get_test_MAT2_ARRAY_FLOAT(highp uint _instanceId, const uint idxOfArray) {
+  return u_test_MAT2_ARRAY_FLOAT[idxOfArray];
+}
+
+==== WGSL material: MAT2_ARRAY<FLOAT> arrayLength=3 needUniform=true
+
+const rnOffsets_test_MAT2_ARRAY_FLOAT: array<u32, 3> = array<u32, 3>(3u, 40u, 77u);
+fn get_test_MAT2_ARRAY_FLOAT(instanceId: u32, idxOfArray: u32) -> mat2x2<f32> {
+  let instanceIdOfBufferViews = instanceId / 17;
+  let instanceIdInBufferView = instanceId % 17;
+  let vec4_idx: u32 = rnOffsets_test_MAT2_ARRAY_FLOAT[instanceIdOfBufferViews] + 6 * instanceIdInBufferView + 2u * idxOfArray;
+  let scalar_idx: u32 = rnOffsets_test_MAT2_ARRAY_FLOAT[instanceIdOfBufferViews] * 4 + 12 * instanceIdInBufferView + 4u * idxOfArray;
+
+  let val = fetchMat2No16BytesAligned(scalar_idx);
+
+  return val;
+}
+
+==== WGSL global: MAT2_ARRAY<FLOAT> arrayLength=3 needUniform=true
+
+fn get_test_MAT2_ARRAY_FLOAT(instanceId: u32, idxOfArray: u32) -> mat2x2<f32> {
+  let vec4_idx: u32 = 5u + 6 * instanceId + 2u * idxOfArray;
+  let scalar_idx: u32 = 20 + 12 * instanceId + 4u * idxOfArray;
+
+  let val = fetchMat2No16BytesAligned(scalar_idx);
+
+  return val;
+}
+
+==== GLSL material: MAT3_ARRAY<FLOAT> arrayLength=3 needUniform=false
+
+
+const int rnOffsets_test_MAT3_ARRAY_FLOAT[3] = int[3](3, 40, 77);
+mat3 get_test_MAT3_ARRAY_FLOAT(highp uint _instanceId, const uint idxOfArray) {
+  uint instanceId = _instanceId;
+  uint instanceIdOfBufferViews = instanceId / 17u;
+  uint instanceIdInBufferView = instanceId % 17u;
+  int vec4_idx = rnOffsets_test_MAT3_ARRAY_FLOAT[instanceIdOfBufferViews] + 9 * int(instanceIdInBufferView) + 3 * int(idxOfArray);
+int scalar_idx = rnOffsets_test_MAT3_ARRAY_FLOAT[instanceIdOfBufferViews] * 4 + 36 * int(instanceIdInBufferView) + 9 * int(idxOfArray);
+
+          mat3 val = fetchMat3No16BytesAligned(scalar_idx);
+
+  return val;
+}
+
+==== GLSL global: MAT3_ARRAY<FLOAT> arrayLength=3 needUniform=false
+
+
+mat3 get_test_MAT3_ARRAY_FLOAT(highp uint _instanceId, const uint idxOfArray) {
+  int instanceId = int(_instanceId);
+  int vec4_idx = 5 + 9 * instanceId + 3 * int(idxOfArray);
+int scalar_idx = 20 + 36 * instanceId + 9 * int(idxOfArray);
+
+          mat3 val = fetchMat3No16BytesAligned(scalar_idx);
+
+  return val;
+}
+
+==== WGSL material: MAT3_ARRAY<FLOAT> arrayLength=3 needUniform=false
+
+const rnOffsets_test_MAT3_ARRAY_FLOAT: array<u32, 3> = array<u32, 3>(3u, 40u, 77u);
+fn get_test_MAT3_ARRAY_FLOAT(instanceId: u32, idxOfArray: u32) -> mat3x3<f32> {
+  let instanceIdOfBufferViews = instanceId / 17;
+  let instanceIdInBufferView = instanceId % 17;
+  let vec4_idx: u32 = rnOffsets_test_MAT3_ARRAY_FLOAT[instanceIdOfBufferViews] + 9 * instanceIdInBufferView + 3u * idxOfArray;
+  let scalar_idx: u32 = rnOffsets_test_MAT3_ARRAY_FLOAT[instanceIdOfBufferViews] * 4 + 36 * instanceIdInBufferView + 9u * idxOfArray;
+
+  let val = fetchMat3No16BytesAligned(scalar_idx);
+
+  return val;
+}
+
+==== WGSL global: MAT3_ARRAY<FLOAT> arrayLength=3 needUniform=false
+
+fn get_test_MAT3_ARRAY_FLOAT(instanceId: u32, idxOfArray: u32) -> mat3x3<f32> {
+  let vec4_idx: u32 = 5u + 9 * instanceId + 3u * idxOfArray;
+  let scalar_idx: u32 = 20 + 36 * instanceId + 9u * idxOfArray;
+
+  let val = fetchMat3No16BytesAligned(scalar_idx);
+
+  return val;
+}
+
+==== GLSL material: MAT3_ARRAY<FLOAT> arrayLength=- needUniform=false
+
+
+const int rnOffsets_test_MAT3_ARRAY_FLOAT[3] = int[3](3, 40, 77);
+mat3 get_test_MAT3_ARRAY_FLOAT(highp uint _instanceId, const uint idxOfArray) {
+  uint instanceId = _instanceId;
+  uint instanceIdOfBufferViews = instanceId / 17u;
+  uint instanceIdInBufferView = instanceId % 17u;
+  int vec4_idx = rnOffsets_test_MAT3_ARRAY_FLOAT[instanceIdOfBufferViews] + 3 * int(instanceIdInBufferView) + 3 * int(idxOfArray);
+int scalar_idx = rnOffsets_test_MAT3_ARRAY_FLOAT[instanceIdOfBufferViews] * 4 + 12 * int(instanceIdInBufferView) + 9 * int(idxOfArray);
+
+          mat3 val = fetchMat3No16BytesAligned(scalar_idx);
+
+  return val;
+}
+
+==== GLSL global: MAT3_ARRAY<FLOAT> arrayLength=- needUniform=false
+
+
+mat3 get_test_MAT3_ARRAY_FLOAT(highp uint _instanceId, const uint idxOfArray) {
+  int instanceId = int(_instanceId);
+  int vec4_idx = 5 + 3 * instanceId + 3 * int(idxOfArray);
+int scalar_idx = 20 + 12 * instanceId + 9 * int(idxOfArray);
+
+          mat3 val = fetchMat3No16BytesAligned(scalar_idx);
+
+  return val;
+}
+
+==== WGSL material: MAT3_ARRAY<FLOAT> arrayLength=- needUniform=false
+
+const rnOffsets_test_MAT3_ARRAY_FLOAT: array<u32, 3> = array<u32, 3>(3u, 40u, 77u);
+fn get_test_MAT3_ARRAY_FLOAT(instanceId: u32, idxOfArray: u32) -> mat3x3<f32> {
+  let instanceIdOfBufferViews = instanceId / 17;
+  let instanceIdInBufferView = instanceId % 17;
+  let vec4_idx: u32 = rnOffsets_test_MAT3_ARRAY_FLOAT[instanceIdOfBufferViews] + 3 * instanceIdInBufferView + 3u * idxOfArray;
+  let scalar_idx: u32 = rnOffsets_test_MAT3_ARRAY_FLOAT[instanceIdOfBufferViews] * 4 + 12 * instanceIdInBufferView + 9u * idxOfArray;
+
+  let val = fetchMat3No16BytesAligned(scalar_idx);
+
+  return val;
+}
+
+==== WGSL global: MAT3_ARRAY<FLOAT> arrayLength=- needUniform=false
+
+fn get_test_MAT3_ARRAY_FLOAT(instanceId: u32, idxOfArray: u32) -> mat3x3<f32> {
+  let vec4_idx: u32 = 5u + 3 * instanceId + 3u * idxOfArray;
+  let scalar_idx: u32 = 20 + 12 * instanceId + 9u * idxOfArray;
+
+  let val = fetchMat3No16BytesAligned(scalar_idx);
+
+  return val;
+}
+
+==== GLSL material: MAT3_ARRAY<FLOAT> arrayLength=3 needUniform=true
+  uniform mat3 u_test_MAT3_ARRAY_FLOAT[3];
+
+mat3 get_test_MAT3_ARRAY_FLOAT(highp uint _instanceId, const uint idxOfArray) {
+  return u_test_MAT3_ARRAY_FLOAT[idxOfArray];
+}
+
+==== GLSL global: MAT3_ARRAY<FLOAT> arrayLength=3 needUniform=true
+  uniform mat3 u_test_MAT3_ARRAY_FLOAT[3];
+
+mat3 get_test_MAT3_ARRAY_FLOAT(highp uint _instanceId, const uint idxOfArray) {
+  return u_test_MAT3_ARRAY_FLOAT[idxOfArray];
+}
+
+==== WGSL material: MAT3_ARRAY<FLOAT> arrayLength=3 needUniform=true
+
+const rnOffsets_test_MAT3_ARRAY_FLOAT: array<u32, 3> = array<u32, 3>(3u, 40u, 77u);
+fn get_test_MAT3_ARRAY_FLOAT(instanceId: u32, idxOfArray: u32) -> mat3x3<f32> {
+  let instanceIdOfBufferViews = instanceId / 17;
+  let instanceIdInBufferView = instanceId % 17;
+  let vec4_idx: u32 = rnOffsets_test_MAT3_ARRAY_FLOAT[instanceIdOfBufferViews] + 9 * instanceIdInBufferView + 3u * idxOfArray;
+  let scalar_idx: u32 = rnOffsets_test_MAT3_ARRAY_FLOAT[instanceIdOfBufferViews] * 4 + 36 * instanceIdInBufferView + 9u * idxOfArray;
+
+  let val = fetchMat3No16BytesAligned(scalar_idx);
+
+  return val;
+}
+
+==== WGSL global: MAT3_ARRAY<FLOAT> arrayLength=3 needUniform=true
+
+fn get_test_MAT3_ARRAY_FLOAT(instanceId: u32, idxOfArray: u32) -> mat3x3<f32> {
+  let vec4_idx: u32 = 5u + 9 * instanceId + 3u * idxOfArray;
+  let scalar_idx: u32 = 20 + 36 * instanceId + 9u * idxOfArray;
+
+  let val = fetchMat3No16BytesAligned(scalar_idx);
+
+  return val;
+}
+
+==== GLSL material: MAT4_ARRAY<FLOAT> arrayLength=3 needUniform=false
+
+
+const int rnOffsets_test_MAT4_ARRAY_FLOAT[3] = int[3](3, 40, 77);
+mat4 get_test_MAT4_ARRAY_FLOAT(highp uint _instanceId, const uint idxOfArray) {
+  uint instanceId = _instanceId;
+  uint instanceIdOfBufferViews = instanceId / 17u;
+  uint instanceIdInBufferView = instanceId % 17u;
+  int vec4_idx = rnOffsets_test_MAT4_ARRAY_FLOAT[instanceIdOfBufferViews] + 12 * int(instanceIdInBufferView) + 4 * int(idxOfArray);
+int scalar_idx = rnOffsets_test_MAT4_ARRAY_FLOAT[instanceIdOfBufferViews] * 4 + 48 * int(instanceIdInBufferView) + 16 * int(idxOfArray);
+
+          mat4 val = fetchMat4(vec4_idx);
+
+  return val;
+}
+
+==== GLSL global: MAT4_ARRAY<FLOAT> arrayLength=3 needUniform=false
+
+
+mat4 get_test_MAT4_ARRAY_FLOAT(highp uint _instanceId, const uint idxOfArray) {
+  int instanceId = int(_instanceId);
+  int vec4_idx = 5 + 12 * instanceId + 4 * int(idxOfArray);
+int scalar_idx = 20 + 48 * instanceId + 16 * int(idxOfArray);
+
+          mat4 val = fetchMat4(vec4_idx);
+
+  return val;
+}
+
+==== WGSL material: MAT4_ARRAY<FLOAT> arrayLength=3 needUniform=false
+
+const rnOffsets_test_MAT4_ARRAY_FLOAT: array<u32, 3> = array<u32, 3>(3u, 40u, 77u);
+fn get_test_MAT4_ARRAY_FLOAT(instanceId: u32, idxOfArray: u32) -> mat4x4<f32> {
+  let instanceIdOfBufferViews = instanceId / 17;
+  let instanceIdInBufferView = instanceId % 17;
+  let vec4_idx: u32 = rnOffsets_test_MAT4_ARRAY_FLOAT[instanceIdOfBufferViews] + 12 * instanceIdInBufferView + 4u * idxOfArray;
+  let scalar_idx: u32 = rnOffsets_test_MAT4_ARRAY_FLOAT[instanceIdOfBufferViews] * 4 + 48 * instanceIdInBufferView + 16u * idxOfArray;
+
+  let val = fetchMat4(vec4_idx);
+
+  return val;
+}
+
+==== WGSL global: MAT4_ARRAY<FLOAT> arrayLength=3 needUniform=false
+
+fn get_test_MAT4_ARRAY_FLOAT(instanceId: u32, idxOfArray: u32) -> mat4x4<f32> {
+  let vec4_idx: u32 = 5u + 12 * instanceId + 4u * idxOfArray;
+  let scalar_idx: u32 = 20 + 48 * instanceId + 16u * idxOfArray;
+
+  let val = fetchMat4(vec4_idx);
+
+  return val;
+}
+
+==== GLSL material: MAT4_ARRAY<FLOAT> arrayLength=- needUniform=false
+
+
+const int rnOffsets_test_MAT4_ARRAY_FLOAT[3] = int[3](3, 40, 77);
+mat4 get_test_MAT4_ARRAY_FLOAT(highp uint _instanceId, const uint idxOfArray) {
+  uint instanceId = _instanceId;
+  uint instanceIdOfBufferViews = instanceId / 17u;
+  uint instanceIdInBufferView = instanceId % 17u;
+  int vec4_idx = rnOffsets_test_MAT4_ARRAY_FLOAT[instanceIdOfBufferViews] + 4 * int(instanceIdInBufferView) + 4 * int(idxOfArray);
+int scalar_idx = rnOffsets_test_MAT4_ARRAY_FLOAT[instanceIdOfBufferViews] * 4 + 16 * int(instanceIdInBufferView) + 16 * int(idxOfArray);
+
+          mat4 val = fetchMat4(vec4_idx);
+
+  return val;
+}
+
+==== GLSL global: MAT4_ARRAY<FLOAT> arrayLength=- needUniform=false
+
+
+mat4 get_test_MAT4_ARRAY_FLOAT(highp uint _instanceId, const uint idxOfArray) {
+  int instanceId = int(_instanceId);
+  int vec4_idx = 5 + 4 * instanceId + 4 * int(idxOfArray);
+int scalar_idx = 20 + 16 * instanceId + 16 * int(idxOfArray);
+
+          mat4 val = fetchMat4(vec4_idx);
+
+  return val;
+}
+
+==== WGSL material: MAT4_ARRAY<FLOAT> arrayLength=- needUniform=false
+
+const rnOffsets_test_MAT4_ARRAY_FLOAT: array<u32, 3> = array<u32, 3>(3u, 40u, 77u);
+fn get_test_MAT4_ARRAY_FLOAT(instanceId: u32, idxOfArray: u32) -> mat4x4<f32> {
+  let instanceIdOfBufferViews = instanceId / 17;
+  let instanceIdInBufferView = instanceId % 17;
+  let vec4_idx: u32 = rnOffsets_test_MAT4_ARRAY_FLOAT[instanceIdOfBufferViews] + 4 * instanceIdInBufferView + 4u * idxOfArray;
+  let scalar_idx: u32 = rnOffsets_test_MAT4_ARRAY_FLOAT[instanceIdOfBufferViews] * 4 + 16 * instanceIdInBufferView + 16u * idxOfArray;
+
+  let val = fetchMat4(vec4_idx);
+
+  return val;
+}
+
+==== WGSL global: MAT4_ARRAY<FLOAT> arrayLength=- needUniform=false
+
+fn get_test_MAT4_ARRAY_FLOAT(instanceId: u32, idxOfArray: u32) -> mat4x4<f32> {
+  let vec4_idx: u32 = 5u + 4 * instanceId + 4u * idxOfArray;
+  let scalar_idx: u32 = 20 + 16 * instanceId + 16u * idxOfArray;
+
+  let val = fetchMat4(vec4_idx);
+
+  return val;
+}
+
+==== GLSL material: MAT4_ARRAY<FLOAT> arrayLength=3 needUniform=true
+  uniform mat4 u_test_MAT4_ARRAY_FLOAT[3];
+
+mat4 get_test_MAT4_ARRAY_FLOAT(highp uint _instanceId, const uint idxOfArray) {
+  return u_test_MAT4_ARRAY_FLOAT[idxOfArray];
+}
+
+==== GLSL global: MAT4_ARRAY<FLOAT> arrayLength=3 needUniform=true
+  uniform mat4 u_test_MAT4_ARRAY_FLOAT[3];
+
+mat4 get_test_MAT4_ARRAY_FLOAT(highp uint _instanceId, const uint idxOfArray) {
+  return u_test_MAT4_ARRAY_FLOAT[idxOfArray];
+}
+
+==== WGSL material: MAT4_ARRAY<FLOAT> arrayLength=3 needUniform=true
+
+const rnOffsets_test_MAT4_ARRAY_FLOAT: array<u32, 3> = array<u32, 3>(3u, 40u, 77u);
+fn get_test_MAT4_ARRAY_FLOAT(instanceId: u32, idxOfArray: u32) -> mat4x4<f32> {
+  let instanceIdOfBufferViews = instanceId / 17;
+  let instanceIdInBufferView = instanceId % 17;
+  let vec4_idx: u32 = rnOffsets_test_MAT4_ARRAY_FLOAT[instanceIdOfBufferViews] + 12 * instanceIdInBufferView + 4u * idxOfArray;
+  let scalar_idx: u32 = rnOffsets_test_MAT4_ARRAY_FLOAT[instanceIdOfBufferViews] * 4 + 48 * instanceIdInBufferView + 16u * idxOfArray;
+
+  let val = fetchMat4(vec4_idx);
+
+  return val;
+}
+
+==== WGSL global: MAT4_ARRAY<FLOAT> arrayLength=3 needUniform=true
+
+fn get_test_MAT4_ARRAY_FLOAT(instanceId: u32, idxOfArray: u32) -> mat4x4<f32> {
+  let vec4_idx: u32 = 5u + 12 * instanceId + 4u * idxOfArray;
+  let scalar_idx: u32 = 20 + 48 * instanceId + 16u * idxOfArray;
+
+  let val = fetchMat4(vec4_idx);
+
+  return val;
+}
+
+==== GLSL material: MAT4x3_ARRAY<FLOAT> arrayLength=3 needUniform=false
+
+
+const int rnOffsets_test_MAT4x3_ARRAY_FLOAT[3] = int[3](3, 40, 77);
+mat4x3 get_test_MAT4x3_ARRAY_FLOAT(highp uint _instanceId, const uint idxOfArray) {
+  uint instanceId = _instanceId;
+  uint instanceIdOfBufferViews = instanceId / 17u;
+  uint instanceIdInBufferView = instanceId % 17u;
+  int vec4_idx = rnOffsets_test_MAT4x3_ARRAY_FLOAT[instanceIdOfBufferViews] + 9 * int(instanceIdInBufferView) + 3 * int(idxOfArray);
+int scalar_idx = rnOffsets_test_MAT4x3_ARRAY_FLOAT[instanceIdOfBufferViews] * 4 + 36 * int(instanceIdInBufferView) + 12 * int(idxOfArray);
+
+          mat4x3 val = fetchMat4x3(vec4_idx);
+
+  return val;
+}
+
+==== GLSL global: MAT4x3_ARRAY<FLOAT> arrayLength=3 needUniform=false
+
+
+mat4x3 get_test_MAT4x3_ARRAY_FLOAT(highp uint _instanceId, const uint idxOfArray) {
+  int instanceId = int(_instanceId);
+  int vec4_idx = 5 + 9 * instanceId + 3 * int(idxOfArray);
+int scalar_idx = 20 + 36 * instanceId + 12 * int(idxOfArray);
+
+          mat4x3 val = fetchMat4x3(vec4_idx);
+
+  return val;
+}
+
+==== WGSL material: MAT4x3_ARRAY<FLOAT> arrayLength=3 needUniform=false
+
+const rnOffsets_test_MAT4x3_ARRAY_FLOAT: array<u32, 3> = array<u32, 3>(3u, 40u, 77u);
+fn get_test_MAT4x3_ARRAY_FLOAT(instanceId: u32, idxOfArray: u32) -> mat4x3<f32> {
+  let instanceIdOfBufferViews = instanceId / 17;
+  let instanceIdInBufferView = instanceId % 17;
+  let vec4_idx: u32 = rnOffsets_test_MAT4x3_ARRAY_FLOAT[instanceIdOfBufferViews] + 9 * instanceIdInBufferView + 3u * idxOfArray;
+  let scalar_idx: u32 = rnOffsets_test_MAT4x3_ARRAY_FLOAT[instanceIdOfBufferViews] * 4 + 36 * instanceIdInBufferView + 12u * idxOfArray;
+
+  let val = fetchMat4x3(vec4_idx);
+
+  return val;
+}
+
+==== WGSL global: MAT4x3_ARRAY<FLOAT> arrayLength=3 needUniform=false
+
+fn get_test_MAT4x3_ARRAY_FLOAT(instanceId: u32, idxOfArray: u32) -> mat4x3<f32> {
+  let vec4_idx: u32 = 5u + 9 * instanceId + 3u * idxOfArray;
+  let scalar_idx: u32 = 20 + 36 * instanceId + 12u * idxOfArray;
+
+  let val = fetchMat4x3(vec4_idx);
+
+  return val;
+}
+
+==== GLSL material: MAT4x3_ARRAY<FLOAT> arrayLength=- needUniform=false
+
+
+const int rnOffsets_test_MAT4x3_ARRAY_FLOAT[3] = int[3](3, 40, 77);
+mat4x3 get_test_MAT4x3_ARRAY_FLOAT(highp uint _instanceId, const uint idxOfArray) {
+  uint instanceId = _instanceId;
+  uint instanceIdOfBufferViews = instanceId / 17u;
+  uint instanceIdInBufferView = instanceId % 17u;
+  int vec4_idx = rnOffsets_test_MAT4x3_ARRAY_FLOAT[instanceIdOfBufferViews] + 3 * int(instanceIdInBufferView) + 3 * int(idxOfArray);
+int scalar_idx = rnOffsets_test_MAT4x3_ARRAY_FLOAT[instanceIdOfBufferViews] * 4 + 12 * int(instanceIdInBufferView) + 12 * int(idxOfArray);
+
+          mat4x3 val = fetchMat4x3(vec4_idx);
+
+  return val;
+}
+
+==== GLSL global: MAT4x3_ARRAY<FLOAT> arrayLength=- needUniform=false
+
+
+mat4x3 get_test_MAT4x3_ARRAY_FLOAT(highp uint _instanceId, const uint idxOfArray) {
+  int instanceId = int(_instanceId);
+  int vec4_idx = 5 + 3 * instanceId + 3 * int(idxOfArray);
+int scalar_idx = 20 + 12 * instanceId + 12 * int(idxOfArray);
+
+          mat4x3 val = fetchMat4x3(vec4_idx);
+
+  return val;
+}
+
+==== WGSL material: MAT4x3_ARRAY<FLOAT> arrayLength=- needUniform=false
+
+const rnOffsets_test_MAT4x3_ARRAY_FLOAT: array<u32, 3> = array<u32, 3>(3u, 40u, 77u);
+fn get_test_MAT4x3_ARRAY_FLOAT(instanceId: u32, idxOfArray: u32) -> mat4x3<f32> {
+  let instanceIdOfBufferViews = instanceId / 17;
+  let instanceIdInBufferView = instanceId % 17;
+  let vec4_idx: u32 = rnOffsets_test_MAT4x3_ARRAY_FLOAT[instanceIdOfBufferViews] + 3 * instanceIdInBufferView + 3u * idxOfArray;
+  let scalar_idx: u32 = rnOffsets_test_MAT4x3_ARRAY_FLOAT[instanceIdOfBufferViews] * 4 + 12 * instanceIdInBufferView + 12u * idxOfArray;
+
+  let val = fetchMat4x3(vec4_idx);
+
+  return val;
+}
+
+==== WGSL global: MAT4x3_ARRAY<FLOAT> arrayLength=- needUniform=false
+
+fn get_test_MAT4x3_ARRAY_FLOAT(instanceId: u32, idxOfArray: u32) -> mat4x3<f32> {
+  let vec4_idx: u32 = 5u + 3 * instanceId + 3u * idxOfArray;
+  let scalar_idx: u32 = 20 + 12 * instanceId + 12u * idxOfArray;
+
+  let val = fetchMat4x3(vec4_idx);
+
+  return val;
+}
+
+==== GLSL material: MAT4x3_ARRAY<FLOAT> arrayLength=3 needUniform=true
+  uniform mat4x3 u_test_MAT4x3_ARRAY_FLOAT[3];
+
+mat4x3 get_test_MAT4x3_ARRAY_FLOAT(highp uint _instanceId, const uint idxOfArray) {
+  return u_test_MAT4x3_ARRAY_FLOAT[idxOfArray];
+}
+
+==== GLSL global: MAT4x3_ARRAY<FLOAT> arrayLength=3 needUniform=true
+  uniform mat4x3 u_test_MAT4x3_ARRAY_FLOAT[3];
+
+mat4x3 get_test_MAT4x3_ARRAY_FLOAT(highp uint _instanceId, const uint idxOfArray) {
+  return u_test_MAT4x3_ARRAY_FLOAT[idxOfArray];
+}
+
+==== WGSL material: MAT4x3_ARRAY<FLOAT> arrayLength=3 needUniform=true
+
+const rnOffsets_test_MAT4x3_ARRAY_FLOAT: array<u32, 3> = array<u32, 3>(3u, 40u, 77u);
+fn get_test_MAT4x3_ARRAY_FLOAT(instanceId: u32, idxOfArray: u32) -> mat4x3<f32> {
+  let instanceIdOfBufferViews = instanceId / 17;
+  let instanceIdInBufferView = instanceId % 17;
+  let vec4_idx: u32 = rnOffsets_test_MAT4x3_ARRAY_FLOAT[instanceIdOfBufferViews] + 9 * instanceIdInBufferView + 3u * idxOfArray;
+  let scalar_idx: u32 = rnOffsets_test_MAT4x3_ARRAY_FLOAT[instanceIdOfBufferViews] * 4 + 36 * instanceIdInBufferView + 12u * idxOfArray;
+
+  let val = fetchMat4x3(vec4_idx);
+
+  return val;
+}
+
+==== WGSL global: MAT4x3_ARRAY<FLOAT> arrayLength=3 needUniform=true
+
+fn get_test_MAT4x3_ARRAY_FLOAT(instanceId: u32, idxOfArray: u32) -> mat4x3<f32> {
+  let vec4_idx: u32 = 5u + 9 * instanceId + 3u * idxOfArray;
+  let scalar_idx: u32 = 20 + 36 * instanceId + 12u * idxOfArray;
+
+  let val = fetchMat4x3(vec4_idx);
+
+  return val;
+}
+
+==== GLSL material: TEXTURE_2D<INT> arrayLength=- needUniform=false
+  uniform sampler2D u_test_TEXTURE_2D_INT;
+
+==== GLSL global: TEXTURE_2D<INT> arrayLength=- needUniform=false
+  uniform sampler2D u_test_TEXTURE_2D_INT;
+
+==== WGSL material: TEXTURE_2D<INT> arrayLength=- needUniform=false
+
+@group(1) @binding(2) var test_TEXTURE_2D_INTTexture: texture_2d<f32>;
+@group(2) @binding(2) var test_TEXTURE_2D_INTSampler: sampler;
+
+==== WGSL global: TEXTURE_2D<INT> arrayLength=- needUniform=false
+
+@group(1) @binding(2) var test_TEXTURE_2D_INTTexture: texture_2d<f32>;
+@group(2) @binding(2) var test_TEXTURE_2D_INTSampler: sampler;
+
+==== GLSL material: TEXTURE_CUBE_MAP<INT> arrayLength=- needUniform=false
+  uniform samplerCube u_test_TEXTURE_CUBE_MAP_INT;
+
+==== GLSL global: TEXTURE_CUBE_MAP<INT> arrayLength=- needUniform=false
+  uniform samplerCube u_test_TEXTURE_CUBE_MAP_INT;
+
+==== WGSL material: TEXTURE_CUBE_MAP<INT> arrayLength=- needUniform=false
+
+@group(1) @binding(2) var test_TEXTURE_CUBE_MAP_INTTexture: texture_cube<f32>;
+@group(2) @binding(2) var test_TEXTURE_CUBE_MAP_INTSampler: sampler;
+
+==== WGSL global: TEXTURE_CUBE_MAP<INT> arrayLength=- needUniform=false
+
+@group(1) @binding(2) var test_TEXTURE_CUBE_MAP_INTTexture: texture_cube<f32>;
+@group(2) @binding(2) var test_TEXTURE_CUBE_MAP_INTSampler: sampler;
+
+==== GLSL material: TEXTURE_2D_ARRAY<INT> arrayLength=- needUniform=false
+  uniform sampler2DArray u_test_TEXTURE_2D_ARRAY_INT;
+
+==== GLSL global: TEXTURE_2D_ARRAY<INT> arrayLength=- needUniform=false
+  uniform sampler2DArray u_test_TEXTURE_2D_ARRAY_INT;
+
+==== WGSL material: TEXTURE_2D_ARRAY<INT> arrayLength=- needUniform=false
+
+@group(1) @binding(2) var test_TEXTURE_2D_ARRAY_INTTexture: texture_2d_array<f32>;
+@group(2) @binding(2) var test_TEXTURE_2D_ARRAY_INTSampler: sampler;
+
+==== WGSL global: TEXTURE_2D_ARRAY<INT> arrayLength=- needUniform=false
+
+@group(1) @binding(2) var test_TEXTURE_2D_ARRAY_INTTexture: texture_2d_array<f32>;
+@group(2) @binding(2) var test_TEXTURE_2D_ARRAY_INTSampler: sampler;
+
+==== GLSL material: TEXTURE_2D_SHADOW<INT> arrayLength=- needUniform=false
+  uniform highp sampler2DShadow u_test_TEXTURE_2D_SHADOW_INT;
+
+==== GLSL global: TEXTURE_2D_SHADOW<INT> arrayLength=- needUniform=false
+  uniform highp sampler2DShadow u_test_TEXTURE_2D_SHADOW_INT;
+
+==== WGSL material: TEXTURE_2D_SHADOW<INT> arrayLength=- needUniform=false
+
+@group(1) @binding(2) var test_TEXTURE_2D_SHADOW_INTTexture: texture_2d<f32>;
+@group(2) @binding(2) var test_TEXTURE_2D_SHADOW_INTSampler: sampler;
+
+==== WGSL global: TEXTURE_2D_SHADOW<INT> arrayLength=- needUniform=false
+
+@group(1) @binding(2) var test_TEXTURE_2D_SHADOW_INTTexture: texture_2d<f32>;
+@group(2) @binding(2) var test_TEXTURE_2D_SHADOW_INTSampler: sampler;
+

@@ -9,18 +9,14 @@ import { TransformComponent } from '../foundation/components/Transform/Transform
 import { Component, type MemberInfo } from '../foundation/core/Component';
 import { AlphaMode } from '../foundation/definitions/AlphaMode';
 import { BufferUse } from '../foundation/definitions/BufferUse';
-import { ComponentType } from '../foundation/definitions/ComponentType';
 import { CompositionType } from '../foundation/definitions/CompositionType';
 import type {
   getShaderPropertyFuncOfGlobalDataRepository,
   getShaderPropertyFuncOfMaterial,
-  ShaderSemanticsName,
 } from '../foundation/definitions/ShaderSemantics';
-import type { ShaderSemanticsInfo } from '../foundation/definitions/ShaderSemanticsInfo';
 import { ShaderType, type ShaderTypeEnum } from '../foundation/definitions/ShaderType';
 import { VertexAttribute } from '../foundation/definitions/VertexAttribute';
 import { Primitive } from '../foundation/geometry/Primitive';
-import { getTextureAndSamplerNames } from '../foundation/helpers/ShaderHelper';
 import type { Material } from '../foundation/materials/core/Material';
 import type { Accessor } from '../foundation/memory/Accessor';
 import type { Buffer } from '../foundation/memory/Buffer';
@@ -30,14 +26,8 @@ import type { CGAPIStrategy } from '../foundation/renderer/CGAPIStrategy';
 import { isSkipDrawing } from '../foundation/renderer/RenderingCommonMethods';
 import type { RenderPass } from '../foundation/renderer/RenderPass';
 import type { Engine } from '../foundation/system/Engine';
-import type {
-  CGAPIResourceHandle,
-  Count,
-  Index,
-  IndexOf4Bytes,
-  IndexOf16Bytes,
-  PrimitiveUID,
-} from '../types/CommonTypes';
+import type { CGAPIResourceHandle, Count, Index, IndexOf16Bytes, PrimitiveUID } from '../types/CommonTypes';
+import { getWgslGlobalPropertyAccessor, getWgslMaterialPropertyAccessor } from './ShaderPropertyAccessorWGSL';
 import { WebGpuLightClusterBuilder } from './WebGpuLightClusterBuilder';
 
 /**
@@ -344,310 +334,6 @@ export class WebGpuStrategyBasic implements CGAPIStrategy {
   }
 
   /**
-   * Generates shader property accessor functions for global data.
-   * Creates WGSL functions that can fetch property values from storage buffers
-   * based on shader semantics information.
-   *
-   * @param info - Shader semantics information containing type and binding details
-   * @returns WGSL shader code for the property accessor function
-   */
-  private static __getShaderPropertyOfGlobalDataRepository(engine: Engine, info: ShaderSemanticsInfo) {
-    const returnType = info.compositionType.toWGSLType(info.componentType);
-    const methodName = info.semantic.replace('.', '_');
-    const isTexture = CompositionType.isTexture(info.compositionType);
-
-    if (isTexture) {
-      let textureType = 'texture_2d<f32>';
-      if (info.compositionType === CompositionType.TextureCube) {
-        textureType = 'texture_cube<f32>';
-      } else if (info.compositionType === CompositionType.Texture2DArray) {
-        textureType = 'texture_2d_array<f32>';
-      }
-      const { textureName, samplerName } = getTextureAndSamplerNames(methodName);
-      return `
-@group(1) @binding(${info.initialValue[0]}) var ${textureName}: ${textureType};
-@group(2) @binding(${info.initialValue[0]}) var ${samplerName}: sampler;
-`;
-    }
-
-    // inner contents of 'get_' shader function
-    const vec4SizeOfProperty: IndexOf16Bytes = info.compositionType.getVec4SizeOfProperty();
-    // for non-`index` property (this is general case)
-    const scalarSizeOfProperty: IndexOf4Bytes = info.compositionType.getNumberOfComponents();
-    const offsetOfProperty: IndexOf16Bytes = WebGpuStrategyBasic.getOffsetOfPropertyOfGlobalDataRepository(
-      engine,
-      info.semantic
-    );
-
-    if (offsetOfProperty === -1) {
-      Logger.default.error('Could not get the location offset of the property.');
-    }
-
-    let indexStr: string;
-    let instanceSize = vec4SizeOfProperty;
-    indexStr = `  let vec4_idx: u32 = ${offsetOfProperty}u + ${instanceSize}u * instanceId;\n`;
-    if (CompositionType.isArray(info.compositionType)) {
-      instanceSize = vec4SizeOfProperty * (info.arrayLength ?? 1);
-      const paddedAsVec4 = Math.ceil(scalarSizeOfProperty / 4) * 4;
-      const instanceSizeInScalar = paddedAsVec4 * (info.arrayLength ?? 1);
-      indexStr = `  let vec4_idx: u32 = ${offsetOfProperty}u + ${instanceSize} * instanceId + ${vec4SizeOfProperty}u * idxOfArray;\n`;
-      indexStr += `  let scalar_idx: u32 = ${
-        // IndexOf4Bytes
-        offsetOfProperty * 4 // IndexOf16bytes to IndexOf4Bytes
-      } + ${instanceSizeInScalar} * instanceId + ${scalarSizeOfProperty}u * idxOfArray;\n`;
-    }
-
-    const firstPartOfInnerFunc = `
-fn get_${methodName}(instanceId: u32, idxOfArray: u32) -> ${returnType} {
-${indexStr}
-`;
-
-    let str = `${firstPartOfInnerFunc}`;
-
-    switch (info.compositionType) {
-      case CompositionType.Vec4:
-      case CompositionType.Vec4Array:
-        str += '  let val = fetchElement(vec4_idx);\n';
-        break;
-      case CompositionType.Vec3:
-        str += '  let col0 = fetchElement(vec4_idx);\n';
-        str += `  let val = ${returnType}(col0.xyz);`;
-        break;
-      case CompositionType.Vec3Array:
-        str += '  let val = fetchVec3No16BytesAligned(scalar_idx);\n';
-        break;
-      case CompositionType.Vec2:
-        str += '  let col0 = fetchElement(vec4_idx);\n';
-        str += `  let val = ${returnType}(col0.xy);`;
-        break;
-      case CompositionType.Vec2Array:
-        str += '  let val = fetchVec2No16BytesAligned(scalar_idx);\n';
-        break;
-      case CompositionType.Scalar:
-        str += '  let col0 = fetchElement(vec4_idx);\n';
-        if (info.componentType === ComponentType.Int) {
-          str += '  let val = i32(col0.x);';
-        } else if (info.componentType === ComponentType.UnsignedInt) {
-          str += '  let val = u32(col0.x);';
-        } else if (info.componentType === ComponentType.Bool) {
-          str += '  let val = col0.x >= 0.5;';
-        } else {
-          str += '  let val = col0.x;';
-        }
-        break;
-      case CompositionType.ScalarArray:
-        str += '  let col0 = fetchScalarNo16BytesAligned(scalar_idx);\n';
-        if (info.componentType === ComponentType.Int) {
-          str += '  let val = i32(col0);';
-        } else if (info.componentType === ComponentType.UnsignedInt) {
-          str += '  let val = u32(col0);';
-        } else if (info.componentType === ComponentType.Bool) {
-          str += '  let val = col0 >= 0.5;';
-        } else {
-          str += '  let val = col0;';
-        }
-        break;
-      case CompositionType.Mat4:
-        str += '  let val = fetchMat4(vec4_idx);\n';
-        break;
-      case CompositionType.Mat4Array:
-        str += '  let val = fetchMat4(vec4_idx);\n';
-        break;
-      case CompositionType.Mat3:
-        str += '  let val = fetchMat3(vec4_idx);\n';
-        break;
-      case CompositionType.Mat3Array:
-        str += '  let val = fetchMat3No16BytesAligned(scalar_idx);\n';
-        break;
-      case CompositionType.Mat2:
-        str += '  let val = fetchMat2(vec4_idx);\n';
-        break;
-      case CompositionType.Mat2Array:
-        str += '  let val = fetchMat2No16BytesAligned(scalar_idx);\n';
-        break;
-      case CompositionType.Mat4x3Array:
-        str += '  let val = fetchMat4x3(vec4_idx);\n';
-        break;
-      default:
-        // Logger.default.error('unknown composition type', info.compositionType.str, memberName);
-        str += '';
-    }
-    str += `
-  return val;
-}
-`;
-    return str;
-  }
-
-  /**
-   * Generates shader property accessor functions for materials.
-   * Creates WGSL functions that can fetch property values from storage buffers
-   * based on shader semantics information.
-   *
-   * @param materialTypeName - The name of the material type
-   * @param info - Shader semantics information containing type and binding details
-   * @returns WGSL shader code for the property accessor function
-   */
-  private static __getShaderPropertyOfMaterial(engine: Engine, materialTypeName: string, info: ShaderSemanticsInfo) {
-    const returnType = info.compositionType.toWGSLType(info.componentType);
-    const methodName = info.semantic.replace('.', '_');
-    const isTexture = CompositionType.isTexture(info.compositionType);
-
-    if (isTexture) {
-      let textureType = 'texture_2d<f32>';
-      if (info.compositionType === CompositionType.TextureCube) {
-        textureType = 'texture_cube<f32>';
-      } else if (info.compositionType === CompositionType.Texture2DArray) {
-        textureType = 'texture_2d_array<f32>';
-      }
-      const { textureName, samplerName } = getTextureAndSamplerNames(methodName);
-      return `
-@group(1) @binding(${info.initialValue[0]}) var ${textureName}: ${textureType};
-@group(2) @binding(${info.initialValue[0]}) var ${samplerName}: sampler;
-`;
-    }
-
-    // inner contents of 'get_' shader function
-    const vec4SizeOfProperty: IndexOf16Bytes = info.compositionType.getVec4SizeOfProperty();
-    // for non-`index` property (this is general case)
-    const scalarSizeOfProperty: IndexOf4Bytes = info.compositionType.getNumberOfComponents();
-    const offsetOfProperty: IndexOf16Bytes[] = WebGpuStrategyBasic.getOffsetOfPropertyOfMaterial(
-      engine,
-      info.semantic,
-      materialTypeName
-    );
-    const materialCountPerBufferView = engine.materialRepository._getMaterialCountPerBufferView(materialTypeName)!;
-
-    // Module-scope const: a var<function> array is initialized on every call, which is expensive when the material
-    // type spans many buffer views.
-    const offsetsName = `rnOffsets_${methodName}`;
-    const offsetsStr = `const ${offsetsName}: array<u32, ${offsetOfProperty.length}> = array<u32, ${offsetOfProperty.length}>(${offsetOfProperty.map(offset => `${offset}u`).join(', ')});`;
-
-    let indexStr: string;
-    let instanceSize = vec4SizeOfProperty;
-    indexStr = `  let vec4_idx: u32 = ${offsetsName}[instanceIdOfBufferViews] + ${instanceSize}u * instanceIdInBufferView;\n`;
-    if (CompositionType.isArray(info.compositionType)) {
-      instanceSize = vec4SizeOfProperty * (info.arrayLength ?? 1);
-      const paddedAsVec4 = Math.ceil(scalarSizeOfProperty / 4) * 4;
-      const instanceSizeInScalar = paddedAsVec4 * (info.arrayLength ?? 1);
-      indexStr = `  let vec4_idx: u32 = ${offsetsName}[instanceIdOfBufferViews] + ${instanceSize} * instanceIdInBufferView + ${vec4SizeOfProperty}u * idxOfArray;\n`;
-      indexStr += `  let scalar_idx: u32 = ${offsetsName}[instanceIdOfBufferViews] * 4 + ${instanceSizeInScalar} * instanceIdInBufferView + ${scalarSizeOfProperty}u * idxOfArray;\n`;
-    }
-
-    const firstPartOfInnerFunc = `
-${offsetsStr}
-fn get_${methodName}(instanceId: u32, idxOfArray: u32) -> ${returnType} {
-  let instanceIdOfBufferViews = instanceId / ${materialCountPerBufferView};
-  let instanceIdInBufferView = instanceId % ${materialCountPerBufferView};
-${indexStr}
-`;
-
-    let str = `${firstPartOfInnerFunc}`;
-
-    switch (info.compositionType) {
-      case CompositionType.Vec4:
-      case CompositionType.Vec4Array:
-        str += '  let val = fetchElement(vec4_idx);\n';
-        break;
-      case CompositionType.Vec3:
-        str += '  let col0 = fetchElement(vec4_idx);\n';
-        str += `  let val = ${returnType}(col0.xyz);`;
-        break;
-      case CompositionType.Vec3Array:
-        str += '  let val = fetchVec3No16BytesAligned(scalar_idx);\n';
-        break;
-      case CompositionType.Vec2:
-        str += '  let col0 = fetchElement(vec4_idx);\n';
-        str += `  let val = ${returnType}(col0.xy);`;
-        break;
-      case CompositionType.Vec2Array:
-        str += '  let val = fetchVec2No16BytesAligned(scalar_idx);\n';
-        break;
-      case CompositionType.Scalar:
-        str += '  let col0 = fetchElement(vec4_idx);\n';
-        if (info.componentType === ComponentType.Int) {
-          str += '  let val = i32(col0.x);';
-        } else if (info.componentType === ComponentType.UnsignedInt) {
-          str += '  let val = u32(col0.x);';
-        } else if (info.componentType === ComponentType.Bool) {
-          str += '  let val = col0.x >= 0.5;';
-        } else {
-          str += '  let val = col0.x;';
-        }
-        break;
-      case CompositionType.ScalarArray:
-        str += '  let col0 = fetchScalarNo16BytesAligned(scalar_idx);\n';
-        if (info.componentType === ComponentType.Int) {
-          str += '  let val = i32(col0);';
-        } else if (info.componentType === ComponentType.UnsignedInt) {
-          str += '  let val = u32(col0);';
-        } else if (info.componentType === ComponentType.Bool) {
-          str += '  let val = col0 >= 0.5;';
-        } else {
-          str += '  let val = col0;';
-        }
-        break;
-      case CompositionType.Mat4:
-        str += '  let val = fetchMat4(vec4_idx);\n';
-        break;
-      case CompositionType.Mat4Array:
-        str += '  let val = fetchMat4(vec4_idx);\n';
-        break;
-      case CompositionType.Mat3:
-        str += '  let val = fetchMat3(vec4_idx);\n';
-        break;
-      case CompositionType.Mat3Array:
-        str += '  let val = fetchMat3No16BytesAligned(scalar_idx);\n';
-        break;
-      case CompositionType.Mat2:
-        str += '  let val = fetchMat2(vec4_idx);\n';
-        break;
-      case CompositionType.Mat2Array:
-        str += '  let val = fetchMat2No16BytesAligned(scalar_idx);\n';
-        break;
-      case CompositionType.Mat4x3Array:
-        str += '  let val = fetchMat4x3(vec4_idx);\n';
-        break;
-      default:
-        // Logger.default.error('unknown composition type', info.compositionType.str, memberName);
-        str += '';
-    }
-    str += `
-  return val;
-}
-`;
-    return str;
-  }
-
-  /**
-   * Calculates the memory offset of a shader property within storage buffers.
-   *
-   * @param engine - The engine instance
-   * @param isGlobalData - Whether to look in global data repository or material repository
-   * @param propertyName - The semantic name of the property
-   * @param materialTypeName - The material type name for material-specific properties
-   * @returns The byte offset of the property in the storage buffer, or -1 if not found
-   */
-  private static getOffsetOfPropertyOfMaterial(
-    engine: Engine,
-    propertyName: ShaderSemanticsName,
-    materialTypeName: string
-  ) {
-    const dataBeginPos = engine.materialRepository.getLocationOffsetOfMemberOfMaterial(
-      engine,
-      materialTypeName,
-      propertyName
-    );
-    return dataBeginPos;
-  }
-
-  private static getOffsetOfPropertyOfGlobalDataRepository(engine: Engine, propertyName: ShaderSemanticsName) {
-    const globalDataRepository = engine.globalDataRepository;
-    const dataBeginPos = globalDataRepository.getLocationOffsetOfProperty(propertyName);
-    return dataBeginPos;
-  }
-
-  /**
    * Loads and prepares a mesh component for rendering.
    * Sets up vertex buffer objects (VBO) and vertex array objects (VAO) if not already done.
    *
@@ -774,8 +460,8 @@ ${indexStr}
         primitive,
         WebGpuStrategyBasic.getVertexShaderMethodDefinitions_storageBuffer(this.__engine, ShaderType.VertexShader),
         WebGpuStrategyBasic.getVertexShaderMethodDefinitions_storageBuffer(this.__engine, ShaderType.PixelShader),
-        WebGpuStrategyBasic.__getShaderPropertyOfGlobalDataRepository,
-        WebGpuStrategyBasic.__getShaderPropertyOfMaterial,
+        getWgslGlobalPropertyAccessor,
+        getWgslMaterialPropertyAccessor,
         WebGpuStrategyBasic.__getMorphedPositionGetter(this.__engine)
       );
       primitive._backupMaterial();
@@ -787,8 +473,8 @@ ${indexStr}
         primitive,
         WebGpuStrategyBasic.getVertexShaderMethodDefinitions_storageBuffer(this.__engine, ShaderType.VertexShader),
         WebGpuStrategyBasic.getVertexShaderMethodDefinitions_storageBuffer(this.__engine, ShaderType.PixelShader),
-        WebGpuStrategyBasic.__getShaderPropertyOfGlobalDataRepository,
-        WebGpuStrategyBasic.__getShaderPropertyOfMaterial,
+        getWgslGlobalPropertyAccessor,
+        getWgslMaterialPropertyAccessor,
         WebGpuStrategyBasic.__getMorphedPositionGetter(this.__engine)
       );
     }
