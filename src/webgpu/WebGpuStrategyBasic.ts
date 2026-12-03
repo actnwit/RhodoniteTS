@@ -29,6 +29,7 @@ import type { Engine } from '../foundation/system/Engine';
 import type { CGAPIResourceHandle, Count, Index, IndexOf16Bytes, PrimitiveUID } from '../types/CommonTypes';
 import { getWgslGlobalPropertyAccessor, getWgslMaterialPropertyAccessor } from './ShaderPropertyAccessorWGSL';
 import { WebGpuLightClusterBuilder } from './WebGpuLightClusterBuilder';
+import { _createWebGpuShaderProgram } from './WebGpuShaderProgramBuilder';
 
 /**
  * Basic WebGPU rendering strategy implementation that handles mesh rendering,
@@ -500,8 +501,9 @@ export class WebGpuStrategyBasic implements CGAPIStrategy {
     propertySetterOfMaterial: getShaderPropertyFuncOfMaterial,
     morphedPositionGetter: string
   ): void {
-    material._createProgramWebGpu(
+    const programUid = _createWebGpuShaderProgram(
       this.__engine,
+      material,
       primitive,
       vertexShaderMethodDefinitionsForVertexShader,
       vertexShaderMethodDefinitionsForPixelShader,
@@ -509,6 +511,7 @@ export class WebGpuStrategyBasic implements CGAPIStrategy {
       propertySetterOfMaterial,
       morphedPositionGetter
     );
+    material._registerShaderProgram(primitive, programUid);
   }
 
   /**

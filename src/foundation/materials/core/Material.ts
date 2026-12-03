@@ -7,7 +7,6 @@ import type {
   PrimitiveUID,
 } from '../../../types/CommonTypes';
 import type { RenderingArgWebGL, RenderingArgWebGpu } from '../../../webgl/types/CommonTypes';
-import type { ShaderSources } from '../../../webgl/WebGLStrategy';
 import { Component } from '../../core/Component';
 import { RnObject } from '../../core/RnObject';
 import { type ShaderSemanticsInfo, TextureParameter } from '../../definitions';
@@ -36,11 +35,6 @@ import type { AbstractTexture } from '../../textures/AbstractTexture';
 import { Sampler } from '../../textures/Sampler';
 import type { AbstractMaterialContent } from './AbstractMaterialContent';
 import type { MaterialTypeName, ShaderVariable } from './MaterialTypes';
-import {
-  _createProgramAsSingleOperationByUpdatedSources,
-  _createProgramAsSingleOperationWebGL,
-  _createProgramAsSingleOperationWebGpu,
-} from './ShaderHandler';
 
 type PrimitiveFingerPrint = string;
 
@@ -555,110 +549,17 @@ export class Material extends RnObject {
   }
 
   /**
-   * Creates a WebGL shader program for this material and the given primitive.
-   * @internal Called from WebGLStrategyWebGL2
-   * @param componentDataAccessMethodDefinitionsForVertexShader - method definitions for component data access for vertex shader
-   * @param componentDataAccessMethodDefinitionsForPixelShader - method definitions for component data access for pixel shader
-   * @param propertySetterOfGlobalDataRepository - Function to set shader properties of global data repository
-   * @param propertySetterOfMaterial - Function to set shader properties of material
-   * @param morphedPositionGetter - Function to get the morphed position
-   * @param primitive - The primitive to create the program for
-   * @returns A tuple containing the program UID and whether it's a new program
+   * Registers the shader program created for this material and the given primitive.
+   * @internal Called from WebGLStrategyWebGL2 and WebGpuStrategyBasic, after the backend's shader program builder
+   * (`webgl/WebGLShaderProgramBuilder`, `webgpu/WebGpuShaderProgramBuilder`) created or found the program
+   * @param primitive - The primitive the program was created for
+   * @param programUid - The shader program
    */
-  _createProgramWebGL(
-    engine: Engine,
-    componentDataAccessMethodDefinitionsForVertexShader: string,
-    componentDataAccessMethodDefinitionsForPixelShader: string,
-    propertySetterOfGlobalDataRepository: getShaderPropertyFuncOfGlobalDataRepository,
-    propertySetterOfMaterial: getShaderPropertyFuncOfMaterial,
-    morphedPositionGetter: string,
-    primitive: Primitive
-  ): [CGAPIResourceHandle, boolean] {
-    const [programUid, newOne] = _createProgramAsSingleOperationWebGL(
-      engine,
-      this,
-      componentDataAccessMethodDefinitionsForVertexShader,
-      componentDataAccessMethodDefinitionsForPixelShader,
-      propertySetterOfGlobalDataRepository,
-      propertySetterOfMaterial,
-      morphedPositionGetter,
-      primitive
-    );
-    const primitiveFingerPrint = primitive._getFingerPrint();
-    this._shaderProgramUidMap.set(primitiveFingerPrint, programUid);
-    this._shaderProgramComponentStateVersionMap.set(primitiveFingerPrint, Component.getStateVersion(engine));
-
-    this.__engine.materialRepository._incrementStateVersion();
-
-    return [programUid, newOne];
-  }
-
-  /**
-   * Creates a WebGPU shader program for this material and the given primitive.
-   * @param primitive - The primitive to create the program for
-   * @param componentDataAccessMethodDefinitionsForVertexShader - method definitions for component data access for vertex shader
-   * @param componentDataAccessMethodDefinitionsForPixelShader - method definitions for component data access for pixel shader
-   * @param propertySetterOfGlobalDataRepository - Function to set shader properties of global data repository
-   * @param propertySetterOfMaterial - Function to set shader properties of material
-   * @param morphedPositionGetter - Function to get the morphed position
-   */
-  _createProgramWebGpu(
-    engine: Engine,
-    primitive: Primitive,
-    componentDataAccessMethodDefinitionsForVertexShader: string,
-    componentDataAccessMethodDefinitionsForPixelShader: string,
-    propertySetterOfGlobalDataRepository: getShaderPropertyFuncOfGlobalDataRepository,
-    propertySetterOfMaterial: getShaderPropertyFuncOfMaterial,
-    morphedPositionGetter: string
-  ) {
-    const programUid = _createProgramAsSingleOperationWebGpu(
-      engine,
-      this,
-      primitive,
-      componentDataAccessMethodDefinitionsForVertexShader,
-      componentDataAccessMethodDefinitionsForPixelShader,
-      propertySetterOfGlobalDataRepository,
-      propertySetterOfMaterial,
-      morphedPositionGetter
-    );
-
-    const primitiveFingerPrint = primitive._getFingerPrint();
-    this._shaderProgramUidMap.set(primitiveFingerPrint, programUid);
-    this._shaderProgramComponentStateVersionMap.set(primitiveFingerPrint, Component.getStateVersion(engine));
-    this.__engine.materialRepository._incrementStateVersion();
-  }
-
-  /**
-   * Creates a shader program using updated shader source code.
-   * @internal Called from WebGLStrategyWebGL2
-   * @param updatedShaderSources - The updated shader source code
-   * @param primitive - The primitive to create the program for
-   * @param onError - Optional error callback function
-   * @returns A tuple containing the program UID and whether it's a new program
-   */
-  _createProgramByUpdatedSources(
-    updatedShaderSources: ShaderSources,
-    primitive: Primitive,
-    onError?: (message: string) => void
-  ): [CGAPIResourceHandle, boolean] {
-    const [programUid, newOne] = _createProgramAsSingleOperationByUpdatedSources(
-      this.__engine,
-      this,
-      primitive,
-      this._materialContent,
-      updatedShaderSources,
-      onError
-    );
+  _registerShaderProgram(primitive: Primitive, programUid: CGAPIResourceHandle) {
     const primitiveFingerPrint = primitive._getFingerPrint();
     this._shaderProgramUidMap.set(primitiveFingerPrint, programUid);
     this._shaderProgramComponentStateVersionMap.set(primitiveFingerPrint, Component.getStateVersion(this.__engine));
-
-    if (programUid > 0) {
-      // this.__updatedShaderSources = updatedShaderSources;
-    }
-
     this.__engine.materialRepository._incrementStateVersion();
-    return [programUid, newOne];
   }
 
   /**

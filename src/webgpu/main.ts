@@ -2,10 +2,8 @@ import { WebGpuDeviceWrapper } from './WebGpuDeviceWrapper';
 import { WebGpuFrameRenderer } from './WebGpuFrameRenderer';
 import { WebGpuResourceRepository } from './WebGpuResourceRepository';
 import { WebGpuStrategyBasic } from './WebGpuStrategyBasic';
-import { wgslCommonChunks } from './wgslCommonChunks';
 
 const WebGpu = Object.freeze({
-  wgslCommonChunks,
   WebGpuDeviceWrapper,
   WebGpuFrameRenderer,
   WebGpuResourceRepository,

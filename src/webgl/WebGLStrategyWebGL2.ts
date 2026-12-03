@@ -50,6 +50,7 @@ import {
 import { getGlslGlobalPropertyAccessor, getGlslMaterialPropertyAccessor } from './ShaderPropertyAccessorGLSL';
 import type { RenderingArgWebGL } from './types/CommonTypes';
 import type { WebGLContextWrapper } from './WebGLContextWrapper';
+import { _createWebGLShaderProgram, _createWebGLShaderProgramFromSources } from './WebGLShaderProgramBuilder';
 import type { ShaderSources, WebGLStrategy } from './WebGLStrategy';
 import WebGLStrategyCommonMethod, { setupShaderProgram } from './WebGLStrategyCommonMethod';
 
@@ -407,8 +408,9 @@ export class WebGLStrategyWebGL2 implements CGAPIStrategy, WebGLStrategy {
     const webglResourceRepository = this.__engine.webglResourceRepository;
     const _glw = webglResourceRepository.currentWebGLContextWrapper!;
 
-    const [programUid, newOne] = material._createProgramWebGL(
+    const [programUid, newOne] = _createWebGLShaderProgram(
       this.__engine,
+      material,
       WebGLStrategyWebGL2.__getComponentDataAccessMethodDefinitions_dataTexture(this.__engine, ShaderType.VertexShader),
       WebGLStrategyWebGL2.__getComponentDataAccessMethodDefinitions_dataTexture(this.__engine, ShaderType.PixelShader),
       getGlslGlobalPropertyAccessor,
@@ -416,6 +418,7 @@ export class WebGLStrategyWebGL2 implements CGAPIStrategy, WebGLStrategy {
       WebGLStrategyWebGL2.__getMorphedPositionGetter(this.__engine),
       primitive
     );
+    material._registerShaderProgram(primitive, programUid);
 
     if (newOne) {
       material._setupBasicUniformsLocations(primitive);
@@ -461,7 +464,14 @@ export class WebGLStrategyWebGL2 implements CGAPIStrategy, WebGLStrategy {
     updatedShaderSources: ShaderSources,
     onError: (message: string) => void
   ): CGAPIResourceHandle {
-    const [programUid, newOne] = material._createProgramByUpdatedSources(updatedShaderSources, primitive, onError);
+    const [programUid, newOne] = _createWebGLShaderProgramFromSources(
+      this.__engine,
+      material,
+      primitive,
+      updatedShaderSources,
+      onError
+    );
+    material._registerShaderProgram(primitive, programUid);
     if (programUid === CGAPIResourceRepository.InvalidCGAPIResourceUid) {
       return programUid;
     }

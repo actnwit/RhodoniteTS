@@ -35,3 +35,49 @@ describe('Material', () => {
     expect(entries.get(2)!.deref()).toBe(primitive);
   });
 });
+
+describe('Material._registerShaderProgram', () => {
+  function createEngine() {
+    const state = { componentStateVersion: 1, materialStateVersion: 0 };
+    const engine = {
+      componentMemoryRegistry: { getStateVersion: () => state.componentStateVersion },
+      materialRepository: {
+        _incrementStateVersion: () => {
+          state.materialStateVersion++;
+        },
+      },
+    } as unknown as Engine;
+    return { engine, state };
+  }
+
+  function createPrimitive(fingerPrint: string) {
+    return { _getFingerPrint: () => fingerPrint } as unknown as Primitive;
+  }
+
+  test('stores the program for the fingerprint of the primitive and bumps the material state version', () => {
+    const { engine, state } = createEngine();
+    const material = new Material(engine, 0, 0, 0, 'TestMaterial', undefined as any);
+    const primitive = createPrimitive('a');
+    expect(material.getShaderProgramUid(primitive)).toBe(-1);
+    expect(material.isShaderProgramReady(primitive)).toBe(false);
+
+    material._registerShaderProgram(primitive, 5);
+
+    expect(material.getShaderProgramUid(primitive)).toBe(5);
+    expect(material.getShaderProgramUid(createPrimitive('b'))).toBe(-1);
+    expect(material.isShaderProgramReady(primitive)).toBe(true);
+    expect(state.materialStateVersion).toBe(1);
+  });
+
+  test('the program is no longer ready once the component state changes', () => {
+    const { engine, state } = createEngine();
+    const material = new Material(engine, 0, 0, 0, 'TestMaterial', undefined as any);
+    const primitive = createPrimitive('a');
+    material._registerShaderProgram(primitive, 5);
+
+    state.componentStateVersion = 2;
+
+    expect(material.isShaderProgramReady(primitive)).toBe(false);
+    expect(material.getShaderProgramUid(primitive)).toBe(-1);
+  });
+});
