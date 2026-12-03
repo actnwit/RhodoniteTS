@@ -1,0 +1,227 @@
+ConstantScalarBool [Scalar<float> Scalar<int> Vector2<int> Vector3<uint> Vector4<float> Vector4<bool> Matrix2<float> Matrix3<float> Matrix4<float> Unknown]: ConstantScalarVariableShaderNode stage=Neutral in=- out=SCALAR<BOOL> settings={"class":"ConstantVariableShader","__componentType":"BOOL","__compositionType":"SCALAR","__constantValueStr":"true","__functionName":"ConstantScalar_N"}
+ConstantScalarFloat [Scalar<float> Scalar<int> Vector2<int> Vector3<uint> Vector4<float> Vector4<bool> Matrix2<float> Matrix3<float> Matrix4<float> Unknown]: ConstantScalarVariableShaderNode stage=Neutral in=- out=SCALAR<FLOAT> settings={"class":"ConstantVariableShader","__componentType":"FLOAT","__compositionType":"SCALAR","__constantValueStr":"1.5","__functionName":"ConstantScalar_N"}
+ConstantScalarUint [Scalar<float> Scalar<int> Vector2<int> Vector3<uint> Vector4<float> Vector4<bool> Matrix2<float> Matrix3<float> Matrix4<float> Unknown]: ConstantScalarVariableShaderNode stage=Neutral in=- out=SCALAR<UNSIGNED_INT> settings={"class":"ConstantVariableShader","__componentType":"UNSIGNED_INT","__compositionType":"SCALAR","__constantValueStr":"1u","__functionName":"ConstantScalar_N"}
+ConstantVector2Float [Scalar<float> Scalar<int> Vector2<int> Vector3<uint> Vector4<float> Vector4<bool> Matrix2<float> Matrix3<float> Matrix4<float> Unknown]: ConstantVector2VariableShaderNode stage=Neutral in=- out=VEC2<FLOAT> settings={"class":"ConstantVariableShader","__componentType":"FLOAT","__compositionType":"VEC2","__constantValueStr":"vec2(1.5, 2.5)","__functionName":"ConstantVector2_N"}
+ConstantVector3Float [Scalar<float> Scalar<int> Vector2<int> Vector3<uint> Vector4<float> Vector4<bool> Matrix2<float> Matrix3<float> Matrix4<float> Unknown]: ConstantVector3VariableShaderNode stage=Neutral in=- out=VEC3<FLOAT> settings={"class":"ConstantVariableShader","__componentType":"FLOAT","__compositionType":"VEC3","__constantValueStr":"vec3(1.5, 2.5, 3.5)","__functionName":"ConstantVector3_N"}
+ConstantVector4Float [Scalar<float> Scalar<int> Vector2<int> Vector3<uint> Vector4<float> Vector4<bool> Matrix2<float> Matrix3<float> Matrix4<float> Unknown]: ConstantVector4VariableShaderNode stage=Neutral in=- out=VEC4<FLOAT> settings={"class":"ConstantVariableShader","__componentType":"FLOAT","__compositionType":"VEC4","__constantValueStr":"vec4(1.5, 2.5, 3.5, 4.5)","__functionName":"ConstantVector4_N"}
+UniformScalarFloat [Scalar<float> Scalar<int> Vector2<int> Vector3<uint> Vector4<float> Vector4<bool> Matrix2<float> Matrix3<float> Matrix4<float> Unknown]: UniformDataShaderNode stage=Neutral in=- out=SCALAR<FLOAT> settings={"class":"UniformDataShader","__componentType":"FLOAT","__compositionType":"SCALAR","__functionName":"uniformData_N","__valueStr":"(0.25)","__variableName":"u_UniformScalarFloat"}
+UniformVector2Float [Scalar<float> Scalar<int> Vector2<int> Vector3<uint> Vector4<float> Vector4<bool> Matrix2<float> Matrix3<float> Matrix4<float> Unknown]: UniformDataShaderNode stage=Neutral in=- out=VEC2<FLOAT> settings={"class":"UniformDataShader","__componentType":"FLOAT","__compositionType":"VEC2","__functionName":"uniformData_N","__valueStr":"(0.10000000149011612, 0.20000000298023224)","__variableName":"u_UniformVector2Float"}
+UniformVector3Float [Scalar<float> Scalar<int> Vector2<int> Vector3<uint> Vector4<float> Vector4<bool> Matrix2<float> Matrix3<float> Matrix4<float> Unknown]: UniformDataShaderNode stage=Neutral in=- out=VEC3<FLOAT> settings={"class":"UniformDataShader","__componentType":"FLOAT","__compositionType":"VEC3","__functionName":"uniformData_N","__valueStr":"(0.10000000149011612, 0.20000000298023224, 0.30000001192092896)","__variableName":"u_UniformVector3Float"}
+UniformVector4Float [Scalar<float> Scalar<int> Vector2<int> Vector3<uint> Vector4<float> Vector4<bool> Matrix2<float> Matrix3<float> Matrix4<float> Unknown]: UniformDataShaderNode stage=Neutral in=- out=VEC4<FLOAT> settings={"class":"UniformDataShader","__componentType":"FLOAT","__compositionType":"VEC4","__functionName":"uniformData_N","__valueStr":"(0.10000000149011612, 0.20000000298023224, 0.30000001192092896, 0.4000000059604645)","__variableName":"u_UniformVector4Float"}
+Texture2D [Scalar<float> Scalar<int> Vector2<int> Vector3<uint> Vector4<float> Vector4<bool> Matrix2<float> Matrix3<float> Matrix4<float> Unknown]: Texture2DShaderNode stage=Fragment in=VEC2<FLOAT> out=VEC4<FLOAT> settings={"class":"Texture2DShader","__functionName":"texture2D_N","__sRGB":false,"__variableName":"u_Texture2D"}
+Time [Scalar<float> Scalar<int> Vector2<int> Vector3<uint> Vector4<float> Vector4<bool> Matrix2<float> Matrix3<float> Matrix4<float> Unknown]: TimeShaderNode stage=Neutral in=- out=SCALAR<FLOAT>
+Add [Scalar<float> Scalar<int>]: AddShaderNode stage=Fragment in=SCALAR<FLOAT> out=SCALAR<FLOAT>
+Add [Vector2<int>]: AddShaderNode stage=Fragment in=VEC2<FLOAT> out=VEC2<FLOAT>
+Add [Vector3<uint>]: AddShaderNode stage=Fragment in=VEC3<FLOAT> out=VEC3<FLOAT>
+Add [Vector4<float> Vector4<bool>]: AddShaderNode stage=Fragment in=VEC4<FLOAT> out=VEC4<FLOAT>
+Add [Matrix2<float> Matrix3<float> Matrix4<float> Unknown]: (not created)
+Min [Scalar<float> Scalar<int>]: MinShaderNode stage=Fragment in=SCALAR<FLOAT> out=SCALAR<FLOAT>
+Min [Vector2<int>]: MinShaderNode stage=Fragment in=VEC2<FLOAT> out=VEC2<FLOAT>
+Min [Vector3<uint>]: MinShaderNode stage=Fragment in=VEC3<FLOAT> out=VEC3<FLOAT>
+Min [Vector4<float> Vector4<bool>]: MinShaderNode stage=Fragment in=VEC4<FLOAT> out=VEC4<FLOAT>
+Min [Matrix2<float> Matrix3<float> Matrix4<float> Unknown]: (not created)
+Abs [Scalar<float> Scalar<int>]: AbsShaderNode stage=Fragment in=SCALAR<FLOAT> out=SCALAR<FLOAT>
+Abs [Vector2<int>]: AbsShaderNode stage=Fragment in=VEC2<FLOAT> out=VEC2<FLOAT>
+Abs [Vector3<uint>]: AbsShaderNode stage=Fragment in=VEC3<FLOAT> out=VEC3<FLOAT>
+Abs [Vector4<float> Vector4<bool>]: AbsShaderNode stage=Fragment in=VEC4<FLOAT> out=VEC4<FLOAT>
+Abs [Matrix2<float> Matrix3<float> Matrix4<float> Unknown]: (not created)
+Acos [Scalar<float> Scalar<int>]: AcosShaderNode stage=Fragment in=SCALAR<FLOAT> out=SCALAR<FLOAT>
+Acos [Vector2<int>]: AcosShaderNode stage=Fragment in=VEC2<FLOAT> out=VEC2<FLOAT>
+Acos [Vector3<uint>]: AcosShaderNode stage=Fragment in=VEC3<FLOAT> out=VEC3<FLOAT>
+Acos [Vector4<float> Vector4<bool>]: AcosShaderNode stage=Fragment in=VEC4<FLOAT> out=VEC4<FLOAT>
+Acos [Matrix2<float> Matrix3<float> Matrix4<float> Unknown]: (not created)
+Atan2 [Scalar<float> Scalar<int>]: Atan2ShaderNode stage=Fragment in=SCALAR<FLOAT> out=SCALAR<FLOAT>
+Atan2 [Vector2<int>]: Atan2ShaderNode stage=Fragment in=VEC2<FLOAT> out=VEC2<FLOAT>
+Atan2 [Vector3<uint>]: Atan2ShaderNode stage=Fragment in=VEC3<FLOAT> out=VEC3<FLOAT>
+Atan2 [Vector4<float> Vector4<bool>]: Atan2ShaderNode stage=Fragment in=VEC4<FLOAT> out=VEC4<FLOAT>
+Atan2 [Matrix2<float> Matrix3<float> Matrix4<float> Unknown]: (not created)
+Sin [Scalar<float> Scalar<int>]: SinShaderNode stage=Fragment in=SCALAR<FLOAT> out=SCALAR<FLOAT>
+Sin [Vector2<int>]: SinShaderNode stage=Fragment in=VEC2<FLOAT> out=VEC2<FLOAT>
+Sin [Vector3<uint>]: SinShaderNode stage=Fragment in=VEC3<FLOAT> out=VEC3<FLOAT>
+Sin [Vector4<float> Vector4<bool>]: SinShaderNode stage=Fragment in=VEC4<FLOAT> out=VEC4<FLOAT>
+Sin [Matrix2<float> Matrix3<float> Matrix4<float> Unknown]: (not created)
+Cos [Scalar<float> Scalar<int>]: CosShaderNode stage=Fragment in=SCALAR<FLOAT> out=SCALAR<FLOAT>
+Cos [Vector2<int>]: CosShaderNode stage=Fragment in=VEC2<FLOAT> out=VEC2<FLOAT>
+Cos [Vector3<uint>]: CosShaderNode stage=Fragment in=VEC3<FLOAT> out=VEC3<FLOAT>
+Cos [Vector4<float> Vector4<bool>]: CosShaderNode stage=Fragment in=VEC4<FLOAT> out=VEC4<FLOAT>
+Cos [Matrix2<float> Matrix3<float> Matrix4<float> Unknown]: (not created)
+Tan [Scalar<float> Scalar<int>]: TanShaderNode stage=Fragment in=SCALAR<FLOAT> out=SCALAR<FLOAT>
+Tan [Vector2<int>]: TanShaderNode stage=Fragment in=VEC2<FLOAT> out=VEC2<FLOAT>
+Tan [Vector3<uint>]: TanShaderNode stage=Fragment in=VEC3<FLOAT> out=VEC3<FLOAT>
+Tan [Vector4<float> Vector4<bool>]: TanShaderNode stage=Fragment in=VEC4<FLOAT> out=VEC4<FLOAT>
+Tan [Matrix2<float> Matrix3<float> Matrix4<float> Unknown]: (not created)
+Step [Scalar<float> Scalar<int>]: StepShaderNode stage=Fragment in=SCALAR<FLOAT> out=SCALAR<FLOAT>
+Step [Vector2<int>]: StepShaderNode stage=Fragment in=VEC2<FLOAT> out=VEC2<FLOAT>
+Step [Vector3<uint>]: StepShaderNode stage=Fragment in=VEC3<FLOAT> out=VEC3<FLOAT>
+Step [Vector4<float> Vector4<bool>]: StepShaderNode stage=Fragment in=VEC4<FLOAT> out=VEC4<FLOAT>
+Step [Matrix2<float> Matrix3<float> Matrix4<float> Unknown]: (not created)
+SmoothStep [Scalar<float> Scalar<int>]: SmoothStepShaderNode stage=Fragment in=SCALAR<FLOAT> out=SCALAR<FLOAT>
+SmoothStep [Vector2<int>]: SmoothStepShaderNode stage=Fragment in=VEC2<FLOAT> out=VEC2<FLOAT>
+SmoothStep [Vector3<uint>]: SmoothStepShaderNode stage=Fragment in=VEC3<FLOAT> out=VEC3<FLOAT>
+SmoothStep [Vector4<float> Vector4<bool>]: SmoothStepShaderNode stage=Fragment in=VEC4<FLOAT> out=VEC4<FLOAT>
+SmoothStep [Matrix2<float> Matrix3<float> Matrix4<float> Unknown]: (not created)
+Clamp [Scalar<float> Scalar<int>]: ClampShaderNode stage=Fragment in=SCALAR<FLOAT> out=SCALAR<FLOAT>
+Clamp [Vector2<int>]: ClampShaderNode stage=Fragment in=VEC2<FLOAT> out=VEC2<FLOAT>
+Clamp [Vector3<uint>]: ClampShaderNode stage=Fragment in=VEC3<FLOAT> out=VEC3<FLOAT>
+Clamp [Vector4<float> Vector4<bool>]: ClampShaderNode stage=Fragment in=VEC4<FLOAT> out=VEC4<FLOAT>
+Clamp [Matrix2<float> Matrix3<float> Matrix4<float> Unknown]: (not created)
+Remap [Scalar<float> Scalar<int>]: RemapShaderNode stage=Fragment in=SCALAR<FLOAT> out=SCALAR<FLOAT>
+Remap [Vector2<int>]: RemapShaderNode stage=Fragment in=VEC2<FLOAT> out=VEC2<FLOAT>
+Remap [Vector3<uint>]: RemapShaderNode stage=Fragment in=VEC3<FLOAT> out=VEC3<FLOAT>
+Remap [Vector4<float> Vector4<bool>]: RemapShaderNode stage=Fragment in=VEC4<FLOAT> out=VEC4<FLOAT>
+Remap [Matrix2<float> Matrix3<float> Matrix4<float> Unknown]: (not created)
+Normalize [Scalar<float> Scalar<int> Matrix2<float> Matrix3<float> Matrix4<float> Unknown]: (not created)
+Normalize [Vector2<int>]: NormalizeShaderNode stage=Fragment in=VEC2<FLOAT> out=VEC2<FLOAT>
+Normalize [Vector3<uint>]: NormalizeShaderNode stage=Fragment in=VEC3<FLOAT> out=VEC3<FLOAT>
+Normalize [Vector4<float> Vector4<bool>]: NormalizeShaderNode stage=Fragment in=VEC4<FLOAT> out=VEC4<FLOAT>
+Dot [Scalar<float> Scalar<int> Matrix2<float> Matrix3<float> Matrix4<float> Unknown]: (not created)
+Dot [Vector2<int>]: DotProductShaderNode stage=Fragment in=VEC2<FLOAT> out=SCALAR<FLOAT>
+Dot [Vector3<uint>]: DotProductShaderNode stage=Fragment in=VEC3<FLOAT> out=SCALAR<FLOAT>
+Dot [Vector4<float> Vector4<bool>]: DotProductShaderNode stage=Fragment in=VEC4<FLOAT> out=SCALAR<FLOAT>
+Length [Scalar<float> Scalar<int> Matrix2<float> Matrix3<float> Matrix4<float> Unknown]: (not created)
+Length [Vector2<int>]: LengthShaderNode stage=Fragment in=VEC2<INT> out=SCALAR<FLOAT>
+Length [Vector3<uint>]: LengthShaderNode stage=Fragment in=VEC3<UNSIGNED_INT> out=SCALAR<FLOAT>
+Length [Vector4<float> Vector4<bool>]: LengthShaderNode stage=Fragment in=VEC4<FLOAT> out=SCALAR<FLOAT>
+Multiply [Scalar<float> Scalar<int>]: MultiplyShaderNode stage=Fragment in=SCALAR<FLOAT> out=SCALAR<FLOAT>
+Multiply [Vector2<int>]: MultiplyShaderNode stage=Fragment in=VEC2<FLOAT> out=VEC2<FLOAT>
+Multiply [Vector3<uint>]: MultiplyShaderNode stage=Fragment in=VEC3<FLOAT> out=VEC3<FLOAT>
+Multiply [Vector4<float> Vector4<bool>]: MultiplyShaderNode stage=Fragment in=VEC4<FLOAT> out=VEC4<FLOAT>
+Multiply [Matrix2<float>]: MultiplyShaderNode stage=Fragment in=MAT2<FLOAT> out=MAT2<FLOAT>
+Multiply [Matrix3<float>]: MultiplyShaderNode stage=Fragment in=MAT3<FLOAT> out=MAT3<FLOAT>
+Multiply [Matrix4<float>]: MultiplyShaderNode stage=Fragment in=MAT4<FLOAT> out=MAT4<FLOAT>
+Multiply [Unknown]: (not created)
+Transform [Scalar<float> Scalar<int> Matrix2<float> Matrix3<float> Matrix4<float> Unknown]: (not created)
+Transform [Vector2<int>]: TransformShaderNode stage=Fragment in=MAT2<FLOAT> out=VEC2<FLOAT>
+Transform [Vector3<uint>]: TransformShaderNode stage=Fragment in=MAT3<FLOAT> out=VEC3<FLOAT>
+Transform [Vector4<float> Vector4<bool>]: TransformShaderNode stage=Fragment in=MAT4<FLOAT> out=VEC4<FLOAT>
+SplitVector [Scalar<float> Vector4<float> Vector4<bool> Matrix2<float> Matrix3<float> Matrix4<float> Unknown]: SplitVectorShaderNode stage=Fragment in=VEC4<FLOAT> out=VEC3<FLOAT>
+SplitVector [Scalar<int> Vector2<int>]: SplitVectorShaderNode stage=Fragment in=VEC4<INT> out=VEC3<INT>
+SplitVector [Vector3<uint>]: SplitVectorShaderNode stage=Fragment in=VEC4<UNSIGNED_INT> out=VEC3<UNSIGNED_INT>
+MergeVector [Scalar<float> Vector4<float> Vector4<bool> Matrix2<float> Matrix3<float> Matrix4<float> Unknown]: MergeVectorShaderNode stage=Fragment in=VEC3<FLOAT> out=VEC4<FLOAT>
+MergeVector [Scalar<int> Vector2<int>]: MergeVectorShaderNode stage=Fragment in=VEC3<INT> out=VEC4<INT>
+MergeVector [Vector3<uint>]: MergeVectorShaderNode stage=Fragment in=VEC3<UNSIGNED_INT> out=VEC4<UNSIGNED_INT>
+CastToFloat [Scalar<float> Scalar<int> Matrix2<float> Matrix3<float> Matrix4<float> Unknown]: CastToFloatShaderNode stage=Fragment in=SCALAR<INT> out=SCALAR<FLOAT>
+CastToFloat [Vector2<int>]: CastToFloatShaderNode stage=Fragment in=VEC2<INT> out=VEC2<FLOAT>
+CastToFloat [Vector3<uint>]: CastToFloatShaderNode stage=Fragment in=VEC3<UNSIGNED_INT> out=VEC3<FLOAT>
+CastToFloat [Vector4<float>]: CastToFloatShaderNode stage=Fragment in=VEC4<INT> out=VEC4<FLOAT>
+CastToFloat [Vector4<bool>]: CastToFloatShaderNode stage=Fragment in=VEC4<BOOL> out=VEC4<FLOAT>
+ProcessGeometry [Scalar<float> Scalar<int> Vector2<int> Vector3<uint> Vector4<float> Vector4<bool> Matrix2<float> Matrix3<float> Matrix4<float> Unknown]: ProcessGeometryShaderNode stage=Neutral in=MAT4<FLOAT> out=MAT3<FLOAT>
+AttributeColor [Scalar<float> Scalar<int> Vector2<int> Vector3<uint> Vector4<float> Vector4<bool> Matrix2<float> Matrix3<float> Matrix4<float> Unknown]: AttributeColorShaderNode stage=Vertex in=- out=VEC4<FLOAT>
+AttributeNormal [Scalar<float> Scalar<int> Vector2<int> Vector3<uint> Vector4<float> Vector4<bool> Matrix2<float> Matrix3<float> Matrix4<float> Unknown]: AttributeNormalShaderNode stage=Vertex in=- out=VEC3<FLOAT>
+AttributePosition [Scalar<float> Scalar<int> Vector2<int> Vector3<uint> Vector4<float> Vector4<bool> Matrix2<float> Matrix3<float> Matrix4<float> Unknown]: AttributePositionShaderNode stage=Vertex in=- out=VEC4<FLOAT>
+AttributeTangent [Scalar<float> Scalar<int> Vector2<int> Vector3<uint> Vector4<float> Vector4<bool> Matrix2<float> Matrix3<float> Matrix4<float> Unknown]: AttributeTangentShaderNode stage=Vertex in=- out=VEC4<FLOAT>
+AttributeTexcoord [Scalar<float> Scalar<int> Vector2<int> Vector3<uint> Vector4<float> Vector4<bool> Matrix2<float> Matrix3<float> Matrix4<float> Unknown]: AttributeTexcoordShaderNode stage=Vertex in=SCALAR<UNSIGNED_INT> out=VEC3<FLOAT>
+AttributeJoint [Scalar<float> Scalar<int> Vector2<int> Vector3<uint> Vector4<float> Vector4<bool> Matrix2<float> Matrix3<float> Matrix4<float> Unknown]: AttributeJointShaderNode stage=Vertex in=- out=VEC4<UNSIGNED_INT>
+AttributeWeight [Scalar<float> Scalar<int> Vector2<int> Vector3<uint> Vector4<float> Vector4<bool> Matrix2<float> Matrix3<float> Matrix4<float> Unknown]: AttributeWeightShaderNode stage=Vertex in=- out=VEC4<FLOAT>
+AttributeInstanceIds [Scalar<float> Scalar<int> Vector2<int> Vector3<uint> Vector4<float> Vector4<bool> Matrix2<float> Matrix3<float> Matrix4<float> Unknown]: AttributeInstanceIdsShaderNode stage=Vertex in=- out=VEC4<UNSIGNED_INT>
+WorldMatrix [Scalar<float> Scalar<int> Vector2<int> Vector3<uint> Vector4<float> Vector4<bool> Matrix2<float> Matrix3<float> Matrix4<float> Unknown]: WorldMatrixShaderNode stage=Vertex in=- out=MAT4<FLOAT>
+ViewMatrix [Scalar<float> Scalar<int> Vector2<int> Vector3<uint> Vector4<float> Vector4<bool> Matrix2<float> Matrix3<float> Matrix4<float> Unknown]: ViewMatrixShaderNode stage=Vertex in=- out=MAT4<FLOAT>
+ProjectionMatrix [Scalar<float> Scalar<int> Vector2<int> Vector3<uint> Vector4<float> Vector4<bool> Matrix2<float> Matrix3<float> Matrix4<float> Unknown]: ProjectionMatrixShaderNode stage=Vertex in=- out=MAT4<FLOAT>
+NormalMatrix [Scalar<float> Scalar<int> Vector2<int> Vector3<uint> Vector4<float> Vector4<bool> Matrix2<float> Matrix3<float> Matrix4<float> Unknown]: NormalMatrixShaderNode stage=Vertex in=- out=MAT3<FLOAT>
+Greater [Scalar<float> Scalar<int> Vector2<int> Vector3<uint> Vector4<float> Vector4<bool> Matrix2<float> Matrix3<float> Matrix4<float> Unknown]: GreaterShaderNode stage=Neutral in=SCALAR<FLOAT> out=SCALAR<BOOL>
+LessThan [Scalar<float> Vector4<float> Matrix2<float> Matrix3<float> Matrix4<float>]: LessThanShaderNode stage=Fragment in=SCALAR<FLOAT> out=SCALAR<BOOL>
+LessThan [Scalar<int> Vector2<int>]: LessThanShaderNode stage=Fragment in=SCALAR<INT> out=SCALAR<BOOL>
+LessThan [Vector3<uint>]: LessThanShaderNode stage=Fragment in=SCALAR<UNSIGNED_INT> out=SCALAR<BOOL>
+LessThan [Vector4<bool> Unknown]: (not created)
+LessOrEqual [Scalar<float> Vector4<float> Matrix2<float> Matrix3<float> Matrix4<float>]: LessOrEqualShaderNode stage=Fragment in=SCALAR<FLOAT> out=SCALAR<BOOL>
+LessOrEqual [Scalar<int> Vector2<int>]: LessOrEqualShaderNode stage=Fragment in=SCALAR<INT> out=SCALAR<BOOL>
+LessOrEqual [Vector3<uint>]: LessOrEqualShaderNode stage=Fragment in=SCALAR<UNSIGNED_INT> out=SCALAR<BOOL>
+LessOrEqual [Vector4<bool> Unknown]: (not created)
+GreaterThan [Scalar<float> Vector4<float> Matrix2<float> Matrix3<float> Matrix4<float>]: GreaterThanShaderNode stage=Fragment in=SCALAR<FLOAT> out=SCALAR<BOOL>
+GreaterThan [Scalar<int> Vector2<int>]: GreaterThanShaderNode stage=Fragment in=SCALAR<INT> out=SCALAR<BOOL>
+GreaterThan [Vector3<uint>]: GreaterThanShaderNode stage=Fragment in=SCALAR<UNSIGNED_INT> out=SCALAR<BOOL>
+GreaterThan [Vector4<bool> Unknown]: (not created)
+GreaterOrEqual [Scalar<float> Vector4<float> Matrix2<float> Matrix3<float> Matrix4<float>]: GreaterOrEqualShaderNode stage=Fragment in=SCALAR<FLOAT> out=SCALAR<BOOL>
+GreaterOrEqual [Scalar<int> Vector2<int>]: GreaterOrEqualShaderNode stage=Fragment in=SCALAR<INT> out=SCALAR<BOOL>
+GreaterOrEqual [Vector3<uint>]: GreaterOrEqualShaderNode stage=Fragment in=SCALAR<UNSIGNED_INT> out=SCALAR<BOOL>
+GreaterOrEqual [Vector4<bool> Unknown]: (not created)
+Equal [Scalar<float> Vector4<float> Matrix2<float> Matrix3<float> Matrix4<float>]: EqualShaderNode stage=Fragment in=SCALAR<FLOAT> out=SCALAR<BOOL>
+Equal [Scalar<int> Vector2<int>]: EqualShaderNode stage=Fragment in=SCALAR<INT> out=SCALAR<BOOL>
+Equal [Vector3<uint>]: EqualShaderNode stage=Fragment in=SCALAR<UNSIGNED_INT> out=SCALAR<BOOL>
+Equal [Vector4<bool> Unknown]: (not created)
+NotEqual [Scalar<float> Vector4<float> Matrix2<float> Matrix3<float> Matrix4<float>]: NotEqualShaderNode stage=Fragment in=SCALAR<FLOAT> out=SCALAR<BOOL>
+NotEqual [Scalar<int> Vector2<int>]: NotEqualShaderNode stage=Fragment in=SCALAR<INT> out=SCALAR<BOOL>
+NotEqual [Vector3<uint>]: NotEqualShaderNode stage=Fragment in=SCALAR<UNSIGNED_INT> out=SCALAR<BOOL>
+NotEqual [Vector4<bool> Unknown]: (not created)
+And [Scalar<float> Scalar<int> Vector2<int> Vector3<uint> Vector4<float> Vector4<bool> Matrix2<float> Matrix3<float> Matrix4<float> Unknown]: AndShaderNode stage=Fragment in=SCALAR<BOOL> out=SCALAR<BOOL>
+Or [Scalar<float> Scalar<int> Vector2<int> Vector3<uint> Vector4<float> Vector4<bool> Matrix2<float> Matrix3<float> Matrix4<float> Unknown]: OrShaderNode stage=Fragment in=SCALAR<BOOL> out=SCALAR<BOOL>
+Branch [Scalar<float>]: BranchShaderNode stage=Fragment in=SCALAR<BOOL> out=SCALAR<FLOAT>
+Branch [Scalar<int>]: BranchShaderNode stage=Fragment in=SCALAR<BOOL> out=SCALAR<INT>
+Branch [Vector2<int>]: BranchShaderNode stage=Fragment in=SCALAR<BOOL> out=VEC2<FLOAT>
+Branch [Vector3<uint>]: BranchShaderNode stage=Fragment in=SCALAR<BOOL> out=VEC3<FLOAT>
+Branch [Vector4<float> Vector4<bool>]: BranchShaderNode stage=Fragment in=SCALAR<BOOL> out=VEC4<FLOAT>
+Branch [Matrix2<float> Matrix3<float> Matrix4<float> Unknown]: (not created)
+OutPosition [Scalar<float> Scalar<int> Vector2<int> Vector3<uint> Vector4<float> Vector4<bool> Matrix2<float> Matrix3<float> Matrix4<float> Unknown]: OutPositionShaderNode stage=Neutral in=VEC4<FLOAT> out=- settings={"class":"EndShader"}
+OutColor [Scalar<float> Scalar<int> Vector2<int> Vector3<uint> Vector4<float> Vector4<bool> Matrix2<float> Matrix3<float> Matrix4<float> Unknown]: OutColorShaderNode stage=Fragment in=VEC4<FLOAT> out=- settings={"class":"EndShader"}
+Discard [Scalar<float> Scalar<int> Vector2<int> Vector3<uint> Vector4<float> Vector4<bool> Matrix2<float> Matrix3<float> Matrix4<float> Unknown]: DiscardShaderNode stage=Fragment in=SCALAR<BOOL> out=- settings={"class":"DiscardShader"}
+FlatShader [Scalar<float> Scalar<int> Vector2<int> Vector3<uint> Vector4<float> Vector4<bool> Matrix2<float> Matrix3<float> Matrix4<float> Unknown]: FlatShaderNode stage=Fragment in=VEC4<FLOAT> out=VEC4<FLOAT>
+ClassicShader [Scalar<float> Scalar<int> Vector2<int> Vector3<uint> Vector4<float> Vector4<bool> Matrix2<float> Matrix3<float> Matrix4<float> Unknown]: ClassicShaderNode stage=Fragment in=VEC4<FLOAT> out=VEC4<FLOAT> shadingModel=Scalar(3)
+PbrShader [Scalar<float> Scalar<int> Vector2<int> Vector3<uint> Vector4<float> Vector4<bool> Matrix2<float> Matrix3<float> Matrix4<float> Unknown]: PbrShaderShaderNode stage=Fragment in=VEC4<FLOAT> out=VEC4<FLOAT>
+PbrBaseColorProps [Scalar<float> Scalar<int> Vector2<int> Vector3<uint> Vector4<float> Vector4<bool> Matrix2<float> Matrix3<float> Matrix4<float> Unknown]: PbrBaseColorPropsShaderNode stage=Fragment in=VEC4<FLOAT> out=VEC4<FLOAT>
+PbrNormalProps [Scalar<float> Scalar<int> Vector2<int> Vector3<uint> Vector4<float> Vector4<bool> Matrix2<float> Matrix3<float> Matrix4<float> Unknown]: PbrNormalPropsShaderNode stage=Fragment in=VEC4<FLOAT> out=VEC3<FLOAT>
+PbrMetallicRoughnessProps [Scalar<float> Scalar<int> Vector2<int> Vector3<uint> Vector4<float> Vector4<bool> Matrix2<float> Matrix3<float> Matrix4<float> Unknown]: PbrMetallicRoughnessPropsShaderNode stage=Fragment in=SCALAR<FLOAT> out=SCALAR<FLOAT>
+PbrOcclusionProps [Scalar<float> Scalar<int> Vector2<int> Vector3<uint> Vector4<float> Vector4<bool> Matrix2<float> Matrix3<float> Matrix4<float> Unknown]: PbrOcclusionPropsShaderNode stage=Fragment in=VEC4<FLOAT> out=OCCLUSION_PROPS<UNKNOWN>
+PbrEmissiveProps [Scalar<float> Scalar<int> Vector2<int> Vector3<uint> Vector4<float> Vector4<bool> Matrix2<float> Matrix3<float> Matrix4<float> Unknown]: PbrEmissivePropsShaderNode stage=Fragment in=VEC3<FLOAT> out=EMISSIVE_PROPS<UNKNOWN>
+PbrSpecularProps [Scalar<float> Scalar<int> Vector2<int> Vector3<uint> Vector4<float> Vector4<bool> Matrix2<float> Matrix3<float> Matrix4<float> Unknown]: PbrSpecularPropsShaderNode stage=Fragment in=SCALAR<FLOAT> out=SPECULAR_PROPS<UNKNOWN>
+PbrClearcoatProps [Scalar<float> Scalar<int> Vector2<int> Vector3<uint> Vector4<float> Vector4<bool> Matrix2<float> Matrix3<float> Matrix4<float> Unknown]: PbrClearcoatPropsShaderNode stage=Fragment in=SCALAR<FLOAT> out=CLEARCOAT_PROPS<UNKNOWN>
+PbrSheenProps [Scalar<float> Scalar<int> Vector2<int> Vector3<uint> Vector4<float> Vector4<bool> Matrix2<float> Matrix3<float> Matrix4<float> Unknown]: PbrSheenPropsShaderNode stage=Fragment in=VEC3<FLOAT> out=SHEEN_PROPS<UNKNOWN>
+PbrAnisotropyProps [Scalar<float> Scalar<int> Vector2<int> Vector3<uint> Vector4<float> Vector4<bool> Matrix2<float> Matrix3<float> Matrix4<float> Unknown]: PbrAnisotropyPropsShaderNode stage=Fragment in=SCALAR<FLOAT> out=ANISOTROPY_PROPS<UNKNOWN>
+PbrAnisotropyRotation [Scalar<float> Scalar<int> Vector2<int> Vector3<uint> Vector4<float> Vector4<bool> Matrix2<float> Matrix3<float> Matrix4<float> Unknown]: PbrAnisotropyRotationShaderNode stage=Fragment in=SCALAR<FLOAT> out=VEC2<FLOAT>
+PbrIridescenceProps [Scalar<float> Scalar<int> Vector2<int> Vector3<uint> Vector4<float> Vector4<bool> Matrix2<float> Matrix3<float> Matrix4<float> Unknown]: PbrIridescencePropsShaderNode stage=Fragment in=SCALAR<FLOAT> out=IRIDESCENCE_PROPS<UNKNOWN>
+PbrTransmissionProps [Scalar<float> Scalar<int> Vector2<int> Vector3<uint> Vector4<float> Vector4<bool> Matrix2<float> Matrix3<float> Matrix4<float> Unknown]: PbrTransmissionPropsShaderNode stage=Fragment in=SCALAR<FLOAT> out=SCALAR<FLOAT>
+PbrDiffuseTransmissionProps [Scalar<float> Scalar<int> Vector2<int> Vector3<uint> Vector4<float> Vector4<bool> Matrix2<float> Matrix3<float> Matrix4<float> Unknown]: PbrDiffuseTransmissionPropsShaderNode stage=Fragment in=SCALAR<FLOAT> out=DIFFUSE_TRANSMISSION_PROPS<UNKNOWN>
+PbrVolumeProps [Scalar<float> Scalar<int> Vector2<int> Vector3<uint> Vector4<float> Vector4<bool> Matrix2<float> Matrix3<float> Matrix4<float> Unknown]: PbrVolumePropsShaderNode stage=Fragment in=SCALAR<FLOAT> out=VOLUME_PROPS<UNKNOWN>
+PremultipliedAlpha [Scalar<float> Scalar<int> Vector2<int> Vector3<uint> Vector4<float> Vector4<bool> Matrix2<float> Matrix3<float> Matrix4<float> Unknown]: PremultipliedAlphaShaderNode stage=Fragment in=VEC4<FLOAT> out=VEC4<FLOAT>
+AlphaTest [Scalar<float> Scalar<int> Vector2<int> Vector3<uint> Vector4<float> Vector4<bool> Matrix2<float> Matrix3<float> Matrix4<float> Unknown]: AlphaTestShaderNode stage=Fragment in=VEC4<FLOAT> out=VEC4<FLOAT>
+CalcBitangent [Scalar<float> Scalar<int> Vector2<int> Vector3<uint> Vector4<float> Vector4<bool> Matrix2<float> Matrix3<float> Matrix4<float> Unknown]: CalcBitangentShaderNode stage=Neutral in=VEC4<FLOAT> out=VEC3<FLOAT>
+Random_HashPRNG [Scalar<float> Scalar<int> Vector2<int> Vector3<uint> Vector4<float> Vector4<bool> Matrix2<float> Matrix3<float> Matrix4<float> Unknown]: Random_HashPRNGShaderNode stage=Fragment in=VEC3<FLOAT> out=VEC4<FLOAT>
+Random_SinHash [Scalar<float> Scalar<int> Vector2<int> Vector3<uint> Vector4<float> Vector4<bool> Matrix2<float> Matrix3<float> Matrix4<float> Unknown]: Random_SinHashShaderNode stage=Fragment in=VEC2<FLOAT> out=VEC4<FLOAT>
+OutDistance [Scalar<float> Scalar<int> Vector2<int> Vector3<uint> Vector4<float> Vector4<bool> Matrix2<float> Matrix3<float> Matrix4<float> Unknown]: OutDistanceShaderNode stage=Fragment in=SCALAR<FLOAT> out=- settings={"class":"OutDistanceShader","__distanceCorrectionUniformNames":["u_distanceCorrection"],"__distanceScaleGlobalNames":[],"__shaderFunctionName":"outDistance_N"}
+OutUnion [Scalar<float> Scalar<int> Vector2<int> Vector3<uint> Vector4<float> Vector4<bool> Matrix2<float> Matrix3<float> Matrix4<float> Unknown]: OutUnionShaderNode stage=Fragment in=SCALAR<FLOAT> out=- settings={"class":"OutUnionShader","__distanceCorrectionUniformNames":["u_distanceCorrection"],"__distanceScaleGlobalNames":[],"__shaderFunctionName":"outUnion_N"}
+OutShadingColor [Scalar<float> Scalar<int> Vector2<int> Vector3<uint> Vector4<float> Vector4<bool> Matrix2<float> Matrix3<float> Matrix4<float> Unknown]: OutShadingColorShaderNode stage=Fragment in=VEC4<FLOAT> out=-
+RaymarchHitPosition [Scalar<float> Scalar<int> Vector2<int> Vector3<uint> Vector4<float> Vector4<bool> Matrix2<float> Matrix3<float> Matrix4<float> Unknown]: RaymarchHitPositionShaderNode stage=Fragment in=- out=VEC4<FLOAT>
+RaymarchHitNormal [Scalar<float> Scalar<int> Vector2<int> Vector3<uint> Vector4<float> Vector4<bool> Matrix2<float> Matrix3<float> Matrix4<float> Unknown]: RaymarchHitNormalShaderNode stage=Fragment in=- out=VEC3<FLOAT>
+RaymarchObjectId [Scalar<float> Scalar<int> Vector2<int> Vector3<uint> Vector4<float> Vector4<bool> Matrix2<float> Matrix3<float> Matrix4<float> Unknown]: RaymarchObjectIdShaderNode stage=Fragment in=- out=SCALAR<FLOAT>
+RaymarchObjectIdUniform [Scalar<float> Scalar<int> Vector2<int> Vector3<uint> Vector4<float> Vector4<bool> Matrix2<float> Matrix3<float> Matrix4<float> Unknown]: RaymarchObjectIdUniformShaderNode stage=Fragment in=- out=SCALAR<FLOAT> settings={"class":"RaymarchObjectIdUniformShader","__shaderFunctionName":"raymarchObjectIdUniform_N","__variableName":"u_RaymarchObjectIdUniform"}
+RaymarchViewDirection [Scalar<float> Scalar<int> Vector2<int> Vector3<uint> Vector4<float> Vector4<bool> Matrix2<float> Matrix3<float> Matrix4<float> Unknown]: RaymarchViewDirectionShaderNode stage=Fragment in=- out=VEC3<FLOAT>
+RaymarchCameraPosition [Scalar<float> Scalar<int> Vector2<int> Vector3<uint> Vector4<float> Vector4<bool> Matrix2<float> Matrix3<float> Matrix4<float> Unknown]: RaymarchCameraPositionShaderNode stage=Fragment in=- out=VEC3<FLOAT>
+RaymarchHitDistance [Scalar<float> Scalar<int> Vector2<int> Vector3<uint> Vector4<float> Vector4<bool> Matrix2<float> Matrix3<float> Matrix4<float> Unknown]: RaymarchHitDistanceShaderNode stage=Fragment in=- out=SCALAR<FLOAT>
+RaymarchRayDirection [Scalar<float> Scalar<int> Vector2<int> Vector3<uint> Vector4<float> Vector4<bool> Matrix2<float> Matrix3<float> Matrix4<float> Unknown]: RaymarchRayDirectionShaderNode stage=Fragment in=- out=VEC3<FLOAT>
+RaymarchTBN [Scalar<float> Scalar<int> Vector2<int> Vector3<uint> Vector4<float> Vector4<bool> Matrix2<float> Matrix3<float> Matrix4<float> Unknown]: RaymarchTBNShaderNode stage=Fragment in=- out=MAT3<FLOAT>
+SdSphere [Scalar<float> Scalar<int> Vector2<int> Vector3<uint> Vector4<float> Vector4<bool> Matrix2<float> Matrix3<float> Matrix4<float> Unknown]: SdSphereShaderNode stage=Fragment in=VEC3<FLOAT> out=SCALAR<FLOAT>
+SdBarX [Scalar<float> Scalar<int> Vector2<int> Vector3<uint> Vector4<float> Vector4<bool> Matrix2<float> Matrix3<float> Matrix4<float> Unknown]: SdBarXShaderNode stage=Fragment in=VEC3<FLOAT> out=SCALAR<FLOAT>
+SdBarY [Scalar<float> Scalar<int> Vector2<int> Vector3<uint> Vector4<float> Vector4<bool> Matrix2<float> Matrix3<float> Matrix4<float> Unknown]: SdBarYShaderNode stage=Fragment in=VEC3<FLOAT> out=SCALAR<FLOAT>
+SdBarZ [Scalar<float> Scalar<int> Vector2<int> Vector3<uint> Vector4<float> Vector4<bool> Matrix2<float> Matrix3<float> Matrix4<float> Unknown]: SdBarZShaderNode stage=Fragment in=VEC3<FLOAT> out=SCALAR<FLOAT>
+SdTubeX [Scalar<float> Scalar<int> Vector2<int> Vector3<uint> Vector4<float> Vector4<bool> Matrix2<float> Matrix3<float> Matrix4<float> Unknown]: SdTubeXShaderNode stage=Fragment in=VEC3<FLOAT> out=SCALAR<FLOAT>
+SdTubeY [Scalar<float> Scalar<int> Vector2<int> Vector3<uint> Vector4<float> Vector4<bool> Matrix2<float> Matrix3<float> Matrix4<float> Unknown]: SdTubeYShaderNode stage=Fragment in=VEC3<FLOAT> out=SCALAR<FLOAT>
+SdTubeZ [Scalar<float> Scalar<int> Vector2<int> Vector3<uint> Vector4<float> Vector4<bool> Matrix2<float> Matrix3<float> Matrix4<float> Unknown]: SdTubeZShaderNode stage=Fragment in=VEC3<FLOAT> out=SCALAR<FLOAT>
+SdBox [Scalar<float> Scalar<int> Vector2<int> Vector3<uint> Vector4<float> Vector4<bool> Matrix2<float> Matrix3<float> Matrix4<float> Unknown]: SdBoxShaderNode stage=Fragment in=VEC3<FLOAT> out=SCALAR<FLOAT>
+SdTorus [Scalar<float> Scalar<int> Vector2<int> Vector3<uint> Vector4<float> Vector4<bool> Matrix2<float> Matrix3<float> Matrix4<float> Unknown]: SdTorusShaderNode stage=Fragment in=VEC3<FLOAT> out=SCALAR<FLOAT>
+SdCapsule [Scalar<float> Scalar<int> Vector2<int> Vector3<uint> Vector4<float> Vector4<bool> Matrix2<float> Matrix3<float> Matrix4<float> Unknown]: SdCapsuleShaderNode stage=Fragment in=VEC3<FLOAT> out=SCALAR<FLOAT>
+SdRoundBox [Scalar<float> Scalar<int> Vector2<int> Vector3<uint> Vector4<float> Vector4<bool> Matrix2<float> Matrix3<float> Matrix4<float> Unknown]: SdRoundBoxShaderNode stage=Fragment in=VEC3<FLOAT> out=SCALAR<FLOAT>
+SdRepeat [Scalar<float> Scalar<int> Vector2<int> Vector3<uint> Vector4<float> Vector4<bool> Matrix2<float> Matrix3<float> Matrix4<float> Unknown]: SdRepeatShaderNode stage=Fragment in=VEC3<FLOAT> out=VEC3<FLOAT>
+SdRepeatX [Scalar<float> Scalar<int> Vector2<int> Vector3<uint> Vector4<float> Vector4<bool> Matrix2<float> Matrix3<float> Matrix4<float> Unknown]: SdRepeatXShaderNode stage=Fragment in=VEC3<FLOAT> out=VEC3<FLOAT>
+SdRepeatXY [Scalar<float> Scalar<int> Vector2<int> Vector3<uint> Vector4<float> Vector4<bool> Matrix2<float> Matrix3<float> Matrix4<float> Unknown]: SdRepeatXYShaderNode stage=Fragment in=VEC3<FLOAT> out=VEC3<FLOAT>
+SdRepeatY [Scalar<float> Scalar<int> Vector2<int> Vector3<uint> Vector4<float> Vector4<bool> Matrix2<float> Matrix3<float> Matrix4<float> Unknown]: SdRepeatYShaderNode stage=Fragment in=VEC3<FLOAT> out=VEC3<FLOAT>
+SdRepeatYZ [Scalar<float> Scalar<int> Vector2<int> Vector3<uint> Vector4<float> Vector4<bool> Matrix2<float> Matrix3<float> Matrix4<float> Unknown]: SdRepeatYZShaderNode stage=Fragment in=VEC3<FLOAT> out=VEC3<FLOAT>
+SdRepeatZ [Scalar<float> Scalar<int> Vector2<int> Vector3<uint> Vector4<float> Vector4<bool> Matrix2<float> Matrix3<float> Matrix4<float> Unknown]: SdRepeatZShaderNode stage=Fragment in=VEC3<FLOAT> out=VEC3<FLOAT>
+SdRepeatZX [Scalar<float> Scalar<int> Vector2<int> Vector3<uint> Vector4<float> Vector4<bool> Matrix2<float> Matrix3<float> Matrix4<float> Unknown]: SdRepeatZXShaderNode stage=Fragment in=VEC3<FLOAT> out=VEC3<FLOAT>
+OpUnion [Scalar<float> Scalar<int> Vector2<int> Vector3<uint> Vector4<float> Vector4<bool> Matrix2<float> Matrix3<float> Matrix4<float> Unknown]: OpUnionShaderNode stage=Fragment in=SCALAR<FLOAT> out=SCALAR<FLOAT>
+OpSubtraction [Scalar<float> Scalar<int> Vector2<int> Vector3<uint> Vector4<float> Vector4<bool> Matrix2<float> Matrix3<float> Matrix4<float> Unknown]: OpSubtractionShaderNode stage=Fragment in=SCALAR<FLOAT> out=SCALAR<FLOAT>
+OpSmoothUnion [Scalar<float> Scalar<int> Vector2<int> Vector3<uint> Vector4<float> Vector4<bool> Matrix2<float> Matrix3<float> Matrix4<float> Unknown]: OpSmoothUnionShaderNode stage=Fragment in=SCALAR<FLOAT> out=SCALAR<FLOAT>
+OpSmoothSubtraction [Scalar<float> Scalar<int> Vector2<int> Vector3<uint> Vector4<float> Vector4<bool> Matrix2<float> Matrix3<float> Matrix4<float> Unknown]: OpSmoothSubtractionShaderNode stage=Fragment in=SCALAR<FLOAT> out=SCALAR<FLOAT>
+OpSmoothIntersection [Scalar<float> Scalar<int> Vector2<int> Vector3<uint> Vector4<float> Vector4<bool> Matrix2<float> Matrix3<float> Matrix4<float> Unknown]: OpSmoothIntersectionShaderNode stage=Fragment in=SCALAR<FLOAT> out=SCALAR<FLOAT>
+TwistX [Scalar<float> Scalar<int> Vector2<int> Vector3<uint> Vector4<float> Vector4<bool> Matrix2<float> Matrix3<float> Matrix4<float> Unknown]: TwistXShaderNode stage=Fragment in=VEC3<FLOAT> out=VEC3<FLOAT>
+TwistY [Scalar<float> Scalar<int> Vector2<int> Vector3<uint> Vector4<float> Vector4<bool> Matrix2<float> Matrix3<float> Matrix4<float> Unknown]: TwistYShaderNode stage=Fragment in=VEC3<FLOAT> out=VEC3<FLOAT>
+TwistZ [Scalar<float> Scalar<int> Vector2<int> Vector3<uint> Vector4<float> Vector4<bool> Matrix2<float> Matrix3<float> Matrix4<float> Unknown]: TwistZShaderNode stage=Fragment in=VEC3<FLOAT> out=VEC3<FLOAT>
+BendXY [Scalar<float> Scalar<int> Vector2<int> Vector3<uint> Vector4<float> Vector4<bool> Matrix2<float> Matrix3<float> Matrix4<float> Unknown]: BendXYShaderNode stage=Fragment in=VEC3<FLOAT> out=VEC3<FLOAT>
+BendXZ [Scalar<float> Scalar<int> Vector2<int> Vector3<uint> Vector4<float> Vector4<bool> Matrix2<float> Matrix3<float> Matrix4<float> Unknown]: BendXZShaderNode stage=Fragment in=VEC3<FLOAT> out=VEC3<FLOAT>
+BendYZ [Scalar<float> Scalar<int> Vector2<int> Vector3<uint> Vector4<float> Vector4<bool> Matrix2<float> Matrix3<float> Matrix4<float> Unknown]: BendYZShaderNode stage=Fragment in=VEC3<FLOAT> out=VEC3<FLOAT>
+BendYX [Scalar<float> Scalar<int> Vector2<int> Vector3<uint> Vector4<float> Vector4<bool> Matrix2<float> Matrix3<float> Matrix4<float> Unknown]: BendYXShaderNode stage=Fragment in=VEC3<FLOAT> out=VEC3<FLOAT>
+BendZX [Scalar<float> Scalar<int> Vector2<int> Vector3<uint> Vector4<float> Vector4<bool> Matrix2<float> Matrix3<float> Matrix4<float> Unknown]: BendZXShaderNode stage=Fragment in=VEC3<FLOAT> out=VEC3<FLOAT>
+BendZY [Scalar<float> Scalar<int> Vector2<int> Vector3<uint> Vector4<float> Vector4<bool> Matrix2<float> Matrix3<float> Matrix4<float> Unknown]: BendZYShaderNode stage=Fragment in=VEC3<FLOAT> out=VEC3<FLOAT>
+SdApplyTransform [Scalar<float> Scalar<int> Vector2<int> Vector3<uint> Vector4<float> Vector4<bool> Matrix2<float> Matrix3<float> Matrix4<float> Unknown]: SdApplyTransformShaderNode stage=Fragment in=VEC3<FLOAT> out=VEC3<FLOAT> settings={"class":"SdApplyTransformShader","__scaleGlobalName":"g_sdApplyTransformScale_N","__shaderFunctionName":"sdApplyTransform_N"}
+SdApplyWorldMatrix [Scalar<float> Scalar<int> Vector2<int> Vector3<uint> Vector4<float> Vector4<bool> Matrix2<float> Matrix3<float> Matrix4<float> Unknown]: SdApplyWorldMatrixShaderNode stage=Fragment in=VEC3<FLOAT> out=VEC3<FLOAT> settings={"class":"SdApplyWorldMatrixShader","__shaderFunctionName":"sdApplyWorldMatrix_N","__variableName":"u_SdApplyWorldMatrix"}
+InitialPosition [Scalar<float> Scalar<int> Vector2<int> Vector3<uint> Vector4<float> Vector4<bool> Matrix2<float> Matrix3<float> Matrix4<float> Unknown]: InitialPositionShaderNode stage=Fragment in=- out=VEC3<FLOAT>
+UnknownNodeName [Scalar<float> Scalar<int> Vector2<int> Vector3<uint> Vector4<float> Vector4<bool> Matrix2<float> Matrix3<float> Matrix4<float> Unknown]: (not created)
+textureInfos: [{"name":"u_Texture2D","stage":"Fragment","defaultTexture":"dummyBlackTexture"},{"name":"u_Texture2D","stage":"Fragment","defaultTexture":"dummyBlackTexture"},{"name":"u_Texture2D","stage":"Fragment","defaultTexture":"dummyBlackTexture"},{"name":"u_Texture2D","stage":"Fragment","defaultTexture":"dummyBlackTexture"},{"name":"u_Texture2D","stage":"Fragment","defaultTexture":"dummyBlackTexture"},{"name":"u_Texture2D","stage":"Fragment","defaultTexture":"dummyBlackTexture"},{"name":"u_Texture2D","stage":"Fragment","defaultTexture":"dummyBlackTexture"},{"name":"u_Texture2D","stage":"Fragment","defaultTexture":"dummyBlackTexture"},{"name":"u_Texture2D","stage":"Fragment","defaultTexture":"dummyBlackTexture"},{"name":"u_Texture2D","stage":"Fragment","defaultTexture":"dummyBlackTexture"}]
