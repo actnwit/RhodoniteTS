@@ -2764,16 +2764,6 @@ export class WebGpuResourceRepository extends CGAPIResourceRepository implements
     return this.__renderPassEncoder;
   }
 
-  getOrCreateRenderPassEncoderForExternalRendering(
-    engine: Engine,
-    renderPass: RenderPass,
-    displayIdx: number
-  ): GPURenderPassEncoder | undefined {
-    this.createRenderPassEncoder(engine, renderPass, displayIdx);
-    this.__executePendingRenderBundles();
-    return this.__renderPassEncoder;
-  }
-
   endRenderPassEncoderForExternalRendering() {
     if (this.__renderPassEncoder == null) {
       return;
@@ -3547,35 +3537,6 @@ export class WebGpuResourceRepository extends CGAPIResourceRepository implements
     }
     storageBuffer.destroy();
     this.__webGpuResources.delete(storageBufferHandle);
-  }
-
-  /**
-   * Updates a portion of a storage buffer with new data at a specific offset.
-   * This allows for efficient partial updates of large storage buffers.
-   *
-   * @param storageBufferHandle - Handle to the storage buffer to update
-   * @param inputArray - New data to write to the buffer
-   * @param offsetOfStorageBufferInByte - Byte offset in the storage buffer where to start writing
-   * @param offsetOfInputArrayInElement - Element offset in the input array where to start reading
-   * @param updateComponentSize - Number of components to update
-   */
-  updateStorageBufferPartially(
-    storageBufferHandle: WebGPUResourceHandle,
-    inputArray: Float32Array,
-    offsetOfStorageBufferInByte: Count,
-    offsetOfInputArrayInElement: Count,
-    updateComponentSize: Count
-  ) {
-    const gpuDevice = this.__webGpuDeviceWrapper!.gpuDevice;
-    const storageBuffer = this.__webGpuResources.get(storageBufferHandle) as GPUBuffer;
-    WebGpuResourceRepository.__assertArrayBufferView(inputArray);
-    gpuDevice.queue.writeBuffer(
-      storageBuffer,
-      offsetOfStorageBufferInByte,
-      inputArray,
-      offsetOfInputArrayInElement,
-      updateComponentSize
-    );
   }
 
   createStorageBlendShapeBuffer(inputArray: Float32Array) {
