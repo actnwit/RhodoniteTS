@@ -3,6 +3,7 @@ import { glslCommonChunks } from './shaders/glslCommonChunks';
 import { StandardShaderPart } from './shaders/StandardShaderPart';
 import { WebGLContextWrapper } from './WebGLContextWrapper';
 import { WebGLFrameRenderer } from './WebGLFrameRenderer';
+import { WebGLMeshResources } from './WebGLMeshResources';
 import { type VertexHandles as vertexHandles, WebGLResourceRepository } from './WebGLResourceRepository';
 import type { WebGLStrategy as webGLStrategy } from './WebGLStrategy';
 import { WebGLStrategyWebGL2 } from './WebGLStrategyWebGL2';
@@ -13,6 +14,7 @@ const WebGL = Object.freeze({
   StandardShaderPart,
   WebGLContextWrapper,
   WebGLFrameRenderer,
+  WebGLMeshResources,
   WebGLResourceRepository,
   WebGLStrategyWebGL2,
 });

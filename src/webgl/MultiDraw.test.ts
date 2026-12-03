@@ -105,7 +105,7 @@ function createPrimitive({
       materialSID: base,
     },
     mesh: {
-      _ensureInstanceSidBase: () => base,
+      _webglResources: { ensureInstanceSidBase: () => base },
     } as unknown as Mesh,
   } as unknown as Primitive;
 }

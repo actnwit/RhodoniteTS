@@ -161,7 +161,7 @@ export class MultiDrawRepository {
     for (const group of this.__groups.values()) {
       for (const entry of group.entries) {
         // Forget the shared VAO handle before the group VAO is deleted.
-        entry.mesh._clearMultiDrawVaoUids();
+        entry.mesh._webglResources.clearMultiDrawVaoUids();
         if (entry.primitive._multiDrawGroup === group) {
           entry.primitive._clearMultiDrawGroup();
         }

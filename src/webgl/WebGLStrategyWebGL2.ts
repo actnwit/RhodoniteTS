@@ -1134,7 +1134,7 @@ export class WebGLStrategyWebGL2 implements CGAPIStrategy, WebGLStrategy {
   ): void {
     // bind
     const vao = this.__engine.webglResourceRepository.getWebGLResource(
-      mesh.getVaoUids(primitiveIndex)
+      mesh._webglResources.getVaoUid(primitiveIndex)
     ) as WebGLVertexArrayObjectOES;
     if (vao != null) {
       glw.bindVertexArray(vao);
@@ -1297,11 +1297,11 @@ export class WebGLStrategyWebGL2 implements CGAPIStrategy, WebGLStrategy {
         continue;
       }
       const mesh = primitive.mesh as Mesh;
-      if (mesh == null || mesh._remapPrepassId === cullingId) {
+      if (mesh == null || mesh._webglResources.remapPrepassId === cullingId) {
         continue;
       }
-      mesh._remapPrepassId = cullingId;
-      mesh._packVisibleInstancesToVariationVBO(culledEntityStamp, cullTick);
+      mesh._webglResources.remapPrepassId = cullingId;
+      mesh._webglResources.packVisibleInstancesToVariationVBO(culledEntityStamp, cullTick);
     }
     this.__uploadInstanceSidDataTexture(table);
   }
@@ -1826,7 +1826,7 @@ export class WebGLStrategyWebGL2 implements CGAPIStrategy, WebGLStrategy {
         continue;
       }
       const mesh = primitive.mesh as Mesh;
-      const instanceCount = mesh._packVisibleInstancesToVariationVBO(culledEntityStamp, cullTick);
+      const instanceCount = mesh._webglResources.packVisibleInstancesToVariationVBO(culledEntityStamp, cullTick);
       if (instanceCount === 0) {
         continue;
       }
@@ -1919,7 +1919,7 @@ export class WebGLStrategyWebGL2 implements CGAPIStrategy, WebGLStrategy {
     // Without this, every instance sharing the mesh is skinned and rasterized even when it is
     // outside the view frustum, which dominates the GPU time of crowd scenes.
     const instanceCullingState = MeshRendererComponent._getInstanceCullingState(renderPass);
-    const instanceCount = mesh._packVisibleInstancesToVariationVBO(
+    const instanceCount = mesh._webglResources.packVisibleInstancesToVariationVBO(
       instanceCullingState?.culledEntityStamp,
       instanceCullingState?.cullTick ?? 0
     );
@@ -2040,7 +2040,13 @@ export class WebGLStrategyWebGL2 implements CGAPIStrategy, WebGLStrategy {
         // per-vertex instanceBase attribute, so the generic value would be ignored.
         // Only the legacy VAO needs it (its instance attribute is disabled).
         // The shader adds gl_InstanceID and resolves the visible instance through the remap table.
-        gl.vertexAttribI4ui(VertexAttribute.Instance.getAttributeSlot(), Math.max(0, mesh._instanceSidBase), 0, 0, 0);
+        gl.vertexAttribI4ui(
+          VertexAttribute.Instance.getAttributeSlot(),
+          Math.max(0, mesh._webglResources.instanceSidBase),
+          0,
+          0,
+          0
+        );
       }
 
       const indicesAccessor = primitive.indicesAccessor;
