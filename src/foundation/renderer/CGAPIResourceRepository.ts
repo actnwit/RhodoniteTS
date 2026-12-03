@@ -2,7 +2,7 @@ import type { BasisFile } from '../../types/BasisTexture';
 import type { CGAPIResourceHandle, Count, Index, Size, TypedArray } from '../../types/CommonTypes';
 import type { RnWebGL } from '../../webgl/main';
 import type { AttributeNames } from '../../webgl/types/CommonTypes';
-import type { TextureData, VertexHandles, WebGLResourceRepository } from '../../webgl/WebGLResourceRepository';
+import type { WebGLResourceRepository } from '../../webgl/WebGLResourceRepository';
 import type { RnWebGpu } from '../../webgpu/main';
 import type { WebGpuResourceRepository } from '../../webgpu/WebGpuResourceRepository';
 import type { Config } from '../core/Config';
@@ -45,6 +45,27 @@ export type ImageBitmapData = HTMLImageElement | HTMLVideoElement | HTMLCanvasEl
  * This class serves as a factory and utility provider for accessing the appropriate resource repository
  * based on the current graphics API approach.
  */
+/**
+ * Handles of the vertex data of a primitive (vertex array object, index buffer and vertex buffers).
+ */
+export type VertexHandles = {
+  vaoHandle: CGAPIResourceHandle;
+  iboHandle?: CGAPIResourceHandle;
+  vboHandles: Array<CGAPIResourceHandle>;
+  attributesFlags: Array<boolean>;
+  setComplete: boolean;
+};
+
+/**
+ * One mip level of texture image data.
+ */
+export type TextureData = {
+  level: Count;
+  width: Count;
+  height: Count;
+  buffer: ArrayBufferView;
+};
+
 export abstract class CGAPIResourceRepository {
   /** Invalid resource handle constant used to indicate failed resource creation or invalid resources */
   static readonly InvalidCGAPIResourceUid = -1;
@@ -675,6 +696,73 @@ export interface ICGAPIResourceRepository {
    * @param textureHandle - Handle to the texture to delete
    */
   deleteTexture(textureHandle: CGAPIResourceHandle): void;
+
+  /*
+   * Texture views. WebGPU samples and renders to textures through views; WebGL has no views, so
+   * its repository returns -1 (the initial value of the view handles of AbstractTexture) and the
+   * texture classes can call these methods without checking the backend.
+   */
+
+  /**
+   * Creates a view of a 2D texture for sampling in shaders.
+   *
+   * @param textureHandle - Handle to the texture
+   * @returns Handle to the texture view, or -1 if the backend has no texture views
+   */
+  createTextureView2d(textureHandle: CGAPIResourceHandle): CGAPIResourceHandle;
+
+  /**
+   * Creates a view of the base mip level and the first layer of a texture, to render to.
+   *
+   * @param textureHandle - Handle to the texture
+   * @returns Handle to the texture view, or -1 if the backend has no texture views
+   */
+  createTextureViewAsRenderTarget(textureHandle: CGAPIResourceHandle): CGAPIResourceHandle;
+
+  /**
+   * Creates a view of a cube texture for sampling in shaders.
+   *
+   * @param textureHandle - Handle to the cube texture
+   * @returns Handle to the texture view, or -1 if the backend has no texture views
+   */
+  createTextureViewCube(textureHandle: CGAPIResourceHandle): CGAPIResourceHandle;
+
+  /**
+   * Creates a view of a 2D array texture for sampling in shaders.
+   *
+   * @param textureHandle - Handle to the array texture
+   * @param arrayLayerCount - Number of layers of the view
+   * @returns Handle to the texture view, or -1 if the backend has no texture views
+   */
+  createTextureView2dArray(textureHandle: CGAPIResourceHandle, arrayLayerCount: Count): CGAPIResourceHandle;
+
+  /**
+   * Creates a view of one layer and mip level of a 2D array texture, to render to.
+   *
+   * @param textureHandle - Handle to the array texture
+   * @param arrayIdx - Layer to render to
+   * @param mipLevel - Mip level to render to
+   * @returns Handle to the texture view, or -1 if the backend has no texture views
+   */
+  createTextureView2dArrayAsRenderTarget(
+    textureHandle: CGAPIResourceHandle,
+    arrayIdx: Index,
+    mipLevel: Index
+  ): CGAPIResourceHandle;
+
+  /**
+   * Creates a view of one face and mip level of a cube texture, to render to.
+   *
+   * @param textureHandle - Handle to the cube texture
+   * @param faceIdx - Face to render to
+   * @param mipLevel - Mip level to render to
+   * @returns Handle to the texture view, or -1 if the backend has no texture views
+   */
+  createCubeTextureViewAsRenderTarget(
+    textureHandle: CGAPIResourceHandle,
+    faceIdx: Index,
+    mipLevel: Index
+  ): CGAPIResourceHandle;
 
   /**
    * Generates mipmaps for a 2D texture.

@@ -1,8 +1,6 @@
 import type { BASIS_TYPE, BasisTranscoder } from '../../types/BasisTexture';
 import type { CGAPIResourceHandle, Size, TypedArray } from '../../types/CommonTypes';
-import type { WebGpuResourceRepository } from '../../webgpu/WebGpuResourceRepository';
 import { HdriFormat, type HdriFormatEnum } from '../definitions/HdriFormat';
-import { ProcessApproach } from '../definitions/ProcessApproach';
 import { TextureParameter } from '../definitions/TextureParameter';
 import { Logger } from '../misc/Logger';
 import { CGAPIResourceRepository } from '../renderer/CGAPIResourceRepository';
@@ -131,11 +129,7 @@ export class CubeTexture extends AbstractTexture implements Disposable {
     this.__width = width;
     this.__height = height;
 
-    if (this.__engine.engineState.currentProcessApproach === ProcessApproach.WebGPU) {
-      this._textureViewResourceUid = (cgApiResourceRepository as WebGpuResourceRepository).createTextureViewCube(
-        this._textureResourceUid
-      );
-    }
+    this._textureViewResourceUid = cgApiResourceRepository.createTextureViewCube(this._textureResourceUid);
     this.__isTextureReady = true;
   }
 
@@ -257,11 +251,7 @@ export class CubeTexture extends AbstractTexture implements Disposable {
     this.__width = 1;
     this.__height = 1;
 
-    if (this.__engine.engineState.currentProcessApproach === ProcessApproach.WebGPU) {
-      this._textureViewResourceUid = (
-        cgApiResourceRepository as unknown as WebGpuResourceRepository
-      ).createTextureViewCube(this._textureResourceUid);
-    }
+    this._textureViewResourceUid = cgApiResourceRepository.createTextureViewCube(this._textureResourceUid);
 
     this.__isTextureReady = true;
   }

@@ -1,8 +1,6 @@
 import type { Index, Size } from '../../types/CommonTypes';
-import type { WebGpuResourceRepository } from '../../webgpu/WebGpuResourceRepository';
 import { ComponentType, type ComponentTypeEnum } from '../definitions/ComponentType';
 import { PixelFormat, type PixelFormatEnum } from '../definitions/PixelFormat';
-import { ProcessApproach } from '../definitions/ProcessApproach';
 import { TextureFormat, type TextureFormatEnum } from '../definitions/TextureFormat';
 import { Vector4 } from '../math/Vector4';
 import { CGAPIResourceRepository } from '../renderer/CGAPIResourceRepository';
@@ -101,29 +99,30 @@ export class RenderTargetTexture2DArray extends AbstractTexture implements IRend
     });
     this._textureResourceUid = texture;
 
-    if (this.__engine.engineState.currentProcessApproach === ProcessApproach.WebGPU) {
-      this._textureViewResourceUid = (cgApiResourceRepository as WebGpuResourceRepository).createTextureView2dArray(
-        this._textureResourceUid,
-        this.__arrayLength
-      );
-      this._textureViewAsRenderTargetResourceUid = (
-        cgApiResourceRepository as WebGpuResourceRepository
-      ).createTextureView2dArrayAsRenderTarget(this._textureResourceUid, 0, 0);
-    }
+    this._textureViewResourceUid = cgApiResourceRepository.createTextureView2dArray(
+      this._textureResourceUid,
+      this.__arrayLength
+    );
+    this._textureViewAsRenderTargetResourceUid = cgApiResourceRepository.createTextureView2dArrayAsRenderTarget(
+      this._textureResourceUid,
+      0,
+      0
+    );
   }
 
   /**
    * Changes the render target layer for WebGPU rendering.
    * This method creates a new texture view targeting a specific layer of the array.
+   * On WebGL, which attaches layers to the framebuffer instead, the view handle stays -1.
    * @param layerIndex - The index of the layer to target for rendering
    */
   public changeRenderTargetLayerWebGPU(layerIndex: Index) {
-    if (this.__engine.engineState.currentProcessApproach === ProcessApproach.WebGPU) {
-      const cgApiResourceRepository = this.__engine.cgApiResourceRepository;
-      this._textureViewAsRenderTargetResourceUid = (
-        cgApiResourceRepository as WebGpuResourceRepository
-      ).createTextureView2dArrayAsRenderTarget(this._textureResourceUid, layerIndex, 0);
-    }
+    const cgApiResourceRepository = this.__engine.cgApiResourceRepository;
+    this._textureViewAsRenderTargetResourceUid = cgApiResourceRepository.createTextureView2dArrayAsRenderTarget(
+      this._textureResourceUid,
+      layerIndex,
+      0
+    );
   }
 
   /**

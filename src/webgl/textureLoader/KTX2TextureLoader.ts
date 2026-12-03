@@ -16,6 +16,7 @@ import {
 } from '../../foundation/definitions/CompressionTextureType';
 import { ProcessApproach } from '../../foundation/definitions/ProcessApproach';
 import { Logger } from '../../foundation/misc/Logger';
+import type { TextureData } from '../../foundation/renderer/CGAPIResourceRepository';
 import type { Engine } from '../../foundation/system/Engine';
 import type {
   BasisLzEtc1sImageTranscoder,
@@ -25,7 +26,6 @@ import type {
   UastcImageTranscoder,
 } from '../../types/KTX2Texture';
 import type { WebGLContextWrapper } from '../WebGLContextWrapper';
-import type { TextureData } from '../WebGLResourceRepository';
 
 /**
  * KHR_DF channel IDs used by the data format descriptors of Basis Universal textures.

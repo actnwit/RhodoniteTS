@@ -1,16 +1,14 @@
 import type { ComponentTypeEnum } from '../../foundation/definitions/ComponentType';
 import type { BASIS_TYPE, BasisFile, BasisTranscoder } from '../../types/BasisTexture';
 import type { CGAPIResourceHandle, Count, Index, Offset, Size, TypedArray } from '../../types/CommonTypes';
-import type { TextureData } from '../../webgl/WebGLResourceRepository';
-import type { WebGpuResourceRepository } from '../../webgpu/WebGpuResourceRepository';
 import { ComponentType } from '../definitions/ComponentType';
 import type { CompressionTextureTypeEnum } from '../definitions/CompressionTextureType';
 import { PixelFormat, type PixelFormatEnum } from '../definitions/PixelFormat';
-import { ProcessApproach } from '../definitions/ProcessApproach';
 import { TextureFormat, type TextureFormatEnum } from '../definitions/TextureFormat';
 import type { TextureParameterEnum } from '../definitions/TextureParameter';
 import { DataUtil } from '../misc/DataUtil';
 import { Logger } from '../misc/Logger';
+import type { TextureData } from '../renderer/CGAPIResourceRepository';
 import { CGAPIResourceRepository } from '../renderer/CGAPIResourceRepository';
 import type { Engine } from '../system/Engine';
 import { ModuleManager } from '../system/ModuleManager';
@@ -299,11 +297,7 @@ export class Texture extends AbstractTexture implements Disposable {
     }
 
     this.__setTextureResourceUid(texture, this.uniqueName);
-    if (this.__engine.engineState.currentProcessApproach === ProcessApproach.WebGPU) {
-      this._textureViewResourceUid = (cgApiResourceRepository as WebGpuResourceRepository).createTextureView2d(
-        this._textureResourceUid
-      );
-    }
+    this._textureViewResourceUid = cgApiResourceRepository.createTextureView2d(this._textureResourceUid);
     this.__isTextureReady = true;
     this.__uri = image.src;
   }
@@ -375,11 +369,7 @@ export class Texture extends AbstractTexture implements Disposable {
             throw new Error('Unsupported image type');
           }
           this.__setTextureResourceUid(texture, this.uniqueName);
-          if (this.__engine.engineState.currentProcessApproach === ProcessApproach.WebGPU) {
-            this._textureViewResourceUid = (
-              cgApiResourceRepository as unknown as WebGpuResourceRepository
-            ).createTextureView2d(this._textureResourceUid);
-          }
+          this._textureViewResourceUid = cgApiResourceRepository.createTextureView2d(this._textureResourceUid);
           this.__isTextureReady = true;
           resolve();
         })();
@@ -429,11 +419,7 @@ export class Texture extends AbstractTexture implements Disposable {
     });
 
     this.__setTextureResourceUid(textureHandle, this.uniqueName);
-    if (this.__engine.engineState.currentProcessApproach === ProcessApproach.WebGPU) {
-      this._textureViewResourceUid = (
-        cgApiResourceRepository as unknown as WebGpuResourceRepository
-      ).createTextureView2d(this._textureResourceUid);
-    }
+    this._textureViewResourceUid = cgApiResourceRepository.createTextureView2d(this._textureResourceUid);
     this.__isTextureReady = true;
   }
 
@@ -472,11 +458,7 @@ export class Texture extends AbstractTexture implements Disposable {
       generateMipmap: false,
     });
     this.__setTextureResourceUid(textureHandle, this.uniqueName);
-    if (this.__engine.engineState.currentProcessApproach === ProcessApproach.WebGPU) {
-      this._textureViewResourceUid = (cgApiResourceRepository as WebGpuResourceRepository).createTextureView2d(
-        this._textureResourceUid
-      );
-    }
+    this._textureViewResourceUid = cgApiResourceRepository.createTextureView2d(this._textureResourceUid);
     this.__isTextureReady = true;
   }
 
@@ -513,11 +495,7 @@ export class Texture extends AbstractTexture implements Disposable {
     });
 
     this.__setTextureResourceUid(texture, this.uniqueName);
-    if (this.__engine.engineState.currentProcessApproach === ProcessApproach.WebGPU) {
-      this._textureViewResourceUid = (cgApiResourceRepository as WebGpuResourceRepository).createTextureView2d(
-        this._textureResourceUid
-      );
-    }
+    this._textureViewResourceUid = cgApiResourceRepository.createTextureView2d(this._textureResourceUid);
     this.__width = desc.width;
     this.__height = desc.height;
     this.__mipLevelCount = desc.mipLevelCount;
@@ -606,11 +584,7 @@ export class Texture extends AbstractTexture implements Disposable {
     const textureHandle = await cgApiResourceRepository.createCompressedTexture([textureData], compressionTextureType);
 
     this.__setTextureResourceUid(textureHandle, this.uniqueName);
-    if (this.__engine.engineState.currentProcessApproach === ProcessApproach.WebGPU) {
-      this._textureViewResourceUid = (cgApiResourceRepository as WebGpuResourceRepository).createTextureView2d(
-        this._textureResourceUid
-      );
-    }
+    this._textureViewResourceUid = cgApiResourceRepository.createTextureView2d(this._textureResourceUid);
     this.__isTextureReady = true;
   }
 
@@ -656,11 +630,7 @@ export class Texture extends AbstractTexture implements Disposable {
     );
 
     this.__setTextureResourceUid(textureHandle, this.uniqueName);
-    if (this.__engine.engineState.currentProcessApproach === ProcessApproach.WebGPU) {
-      this._textureViewResourceUid = (cgApiResourceRepository as WebGpuResourceRepository).createTextureView2d(
-        this._textureResourceUid
-      );
-    }
+    this._textureViewResourceUid = cgApiResourceRepository.createTextureView2d(this._textureResourceUid);
     this.__isTextureReady = true;
   }
 
