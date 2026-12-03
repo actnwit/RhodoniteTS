@@ -411,8 +411,7 @@ export class VarianceShadowMapDecodeClassicMaterialContent extends AbstractMater
     material.setParameter('lightViewProjectionMatrix', encodedDepthCameraComponent.viewProjectionMatrix);
 
     // Morph
-    const blendShapeComponent = args.entity.tryToGetBlendShape();
-    this.setMorphInfo(shaderProgram, args.entity.getMesh(), args.primitive, blendShapeComponent);
+    this.setMorphInfo(engine, shaderProgram, args.primitive);
 
     const __webglResourceRepository = engine.webglResourceRepository;
     __webglResourceRepository.setUniformValue(

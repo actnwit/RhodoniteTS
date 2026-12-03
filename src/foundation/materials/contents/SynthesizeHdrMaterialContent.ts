@@ -1,7 +1,6 @@
 import type { Count } from '../../../types/CommonTypes';
 import SynthesizeHDRTextureShaderFragment_ from '../../../webgl/shaderity_shaders/SynthesizeHDRTextureShader/SynthesizeHDRTextureShader.frag';
 import SynthesizeHDRTextureShaderVertex_ from '../../../webgl/shaderity_shaders/SynthesizeHDRTextureShader/SynthesizeHDRTextureShader.vert';
-import type { RenderingArgWebGL } from '../../../webgl/types/CommonTypes';
 import SynthesizeHDRTextureShaderFragmentWebGpu_ from '../../../webgpu/shaderity_shaders/SynthesizeHDRTextureShader/SynthesizeHDRTextureShader.frag';
 import SynthesizeHDRTextureShaderVertexWebGpu_ from '../../../webgpu/shaderity_shaders/SynthesizeHDRTextureShader/SynthesizeHDRTextureShader.vert';
 import { ComponentType } from '../../definitions/ComponentType';
@@ -16,7 +15,6 @@ import type { Engine } from '../../system/Engine';
 import type { AbstractTexture } from '../../textures/AbstractTexture';
 import { Sampler } from '../../textures/Sampler';
 import { AbstractMaterialContent } from '../core/AbstractMaterialContent';
-import type { Material } from '../core/Material';
 
 // Shaders of a backend excluded at build time (see src/backendFlags.d.ts) are dropped by the bundler.
 const SynthesizeHDRTextureShaderFragment =
@@ -174,38 +172,6 @@ export class SynthesizeHdrMaterialContent extends AbstractMaterialContent {
     }
 
     this.setShaderSemanticsInfoArray(shaderSemanticsInfoArray);
-  }
-
-  /**
-   * Sets internal WebGL-specific parameters for the material during rendering.
-   *
-   * This method is called during the WebGL rendering pipeline to configure
-   * shader uniforms and state specific to this material. It handles matrix
-   * transformations and synthesis coefficient updates.
-   *
-   * @param params - Configuration object containing material and rendering context
-   * @param params.material - The material instance being rendered
-   * @param params.shaderProgram - WebGL shader program to configure
-   * @param params.firstTime - Whether this is the first time setting parameters
-   * @param params.args - WebGL rendering arguments and context
-   *
-   * @internal This method is part of the internal rendering pipeline
-   */
-  _setInternalSettingParametersToGpuWebGLPerMaterial({
-    engine,
-    material,
-    shaderProgram,
-    args,
-  }: {
-    engine: Engine;
-    material: Material;
-    shaderProgram: WebGLProgram;
-    args: RenderingArgWebGL;
-  }) {
-    (shaderProgram as any)._gl.uniform1fv(
-      (shaderProgram as any).synthesizeCoefficient,
-      material.getParameter('synthesizeCoefficient')._v
-    );
   }
 
   /**

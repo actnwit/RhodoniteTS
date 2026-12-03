@@ -1,6 +1,5 @@
 import MatCapShaderFragment_ from '../../../webgl/shaderity_shaders/MatCapShader/MatCapShader.frag';
 import MatCapShaderVertex_ from '../../../webgl/shaderity_shaders/MatCapShader/MatCapShader.vert';
-import type { RenderingArgWebGL } from '../../../webgl/types/CommonTypes';
 import { ComponentType } from '../../definitions/ComponentType';
 import { CompositionType } from '../../definitions/CompositionType';
 import { ShaderSemanticsClass } from '../../definitions/ShaderSemantics';
@@ -112,27 +111,5 @@ export class MatCapMaterialContent extends AbstractMaterialContent {
     });
 
     this.setShaderSemanticsInfoArray(shaderSemanticsInfoArray);
-  }
-
-  /**
-   * Sets internal GPU parameters specific to MatCap material rendering for WebGL.
-   * This method configures uniforms and matrices required for proper MatCap material rendering,
-   * including world transformations, camera settings, and skeletal animation support.
-   *
-   * @param params - Configuration object containing rendering parameters
-   * @param params.engine - The engine instance
-   * @param params.shaderProgram - The WebGL shader program to configure
-   * @param params.args - WebGL rendering arguments containing matrices, camera, and entity data
-   */
-  _setInternalSettingParametersToGpuWebGLPerMaterial({
-    engine,
-    shaderProgram,
-    args,
-  }: {
-    engine: Engine;
-    shaderProgram: WebGLProgram;
-    args: RenderingArgWebGL;
-  }) {
-    // Parameters are uploaded through the WebGL2 data texture.
   }
 }

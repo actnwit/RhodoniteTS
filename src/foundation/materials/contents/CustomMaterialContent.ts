@@ -349,19 +349,21 @@ export class CustomMaterialContent extends AbstractMaterialContent {
    * Handles morph target/blend shape information for vertex animation.
    *
    * @param params - Parameters object
+   * @param params.engine - The engine instance
    * @param params.shaderProgram - The WebGL shader program to use
    * @param params.args - WebGL rendering arguments containing entity, mesh, and primitive data
    */
   _setInternalSettingParametersToGpuWebGLPerPrimitive({
+    engine,
     shaderProgram,
     args,
   }: {
+    engine: Engine;
     shaderProgram: WebGLProgram;
     args: RenderingArgWebGL;
   }) {
     // Morph
-    const blendShapeComponent = args.entity.tryToGetBlendShape();
-    this.setMorphInfo(shaderProgram, args.entity.getMesh(), args.primitive, blendShapeComponent);
+    this.setMorphInfo(engine, shaderProgram, args.primitive);
   }
 
   /**

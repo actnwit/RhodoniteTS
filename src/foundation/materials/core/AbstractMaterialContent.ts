@@ -1,24 +1,14 @@
 import ShaderityModule, { type ShaderityObject } from 'shaderity';
-import type { RenderingArgWebGL } from '../../../webgl/types/CommonTypes';
-import type { BlendShapeComponent } from '../../components/BlendShape/BlendShapeComponent';
-import type { CameraComponent } from '../../components/Camera/CameraComponent';
-import type { MeshComponent } from '../../components/Mesh/MeshComponent';
 import { RnObject } from '../../core/RnObject';
 import { CompositionType } from '../../definitions/CompositionType';
 import { ProcessApproach } from '../../definitions/ProcessApproach';
 import type { ShaderSemanticsInfo } from '../../definitions/ShaderSemanticsInfo';
 import { ShaderType, type ShaderTypeEnum } from '../../definitions/ShaderType';
 import type { Primitive } from '../../geometry/Primitive';
-import type { IMatrix33 } from '../../math/IMatrix';
-import type { IVector3 } from '../../math/IVector';
-import type { Matrix44 } from '../../math/Matrix44';
-import { MutableMatrix44 } from '../../math/MutableMatrix44';
 import { MutableVector2 } from '../../math/MutableVector2';
 import { MutableVector4 } from '../../math/MutableVector4';
-import { Vector3 } from '../../math/Vector3';
 import { Logger } from '../../misc/Logger';
 import type { Engine } from '../../system/Engine';
-import type { Material } from './Material';
 import { ShaderityUtilityWebGL as ShaderityUtilityWebGL_ } from './ShaderityUtilityWebGL';
 import { ShaderityUtilityWebGPU as ShaderityUtilityWebGPU_ } from './ShaderityUtilityWebGPU';
 
@@ -366,130 +356,14 @@ export abstract class AbstractMaterialContent extends RnObject {
   }
 
   /**
-   * Sets up basic rendering information including matrices, camera, and lighting.
-   * @param args - WebGL rendering arguments
+   * Sets the index of the primitive among the primitives with morph targets (`u_currentPrimitiveIdx`), with which
+   * the WebGL2 vertex shader reads the morph offsets and weights of the primitive.
+   * Does nothing unless this material content is morphing and the primitive has morph targets.
+   * @param engine - The engine
    * @param shaderProgram - The WebGL shader program
-   * @param firstTime - Whether this is the first time setup
-   * @param material - The material instance
-   * @param CameraComponentClass - The camera component class
+   * @param primitive - The primitive to be drawn
    */
-  protected setupBasicInfo(
-    _engine: Engine,
-    args: RenderingArgWebGL,
-    shaderProgram: WebGLProgram,
-    _firstTime: boolean,
-    _material: Material,
-    _CameraComponentClass: typeof CameraComponent
-  ) {
-    // Morph
-    const blendShapeComponent = args.entity.tryToGetBlendShape();
-    this.setMorphInfo(shaderProgram, args.entity.getMesh(), args.primitive, blendShapeComponent);
-  }
-
-  /**
-   * Sets the world transformation matrix uniform in the shader.
-   * @param shaderProgram - The WebGL shader program
-   * @param worldMatrix - The world transformation matrix
-   */
-  protected setWorldMatrix(shaderProgram: WebGLProgram, worldMatrix: Matrix44) {
-    (shaderProgram as any)._gl.uniformMatrix4fv((shaderProgram as any).worldMatrix, false, worldMatrix._v);
-  }
-
-  /**
-   * Sets the normal transformation matrix uniform in the shader.
-   * @param shaderProgram - The WebGL shader program
-   * @param normalMatrix - The normal transformation matrix
-   */
-  protected setNormalMatrix(shaderProgram: WebGLProgram, normalMatrix: IMatrix33) {
-    (shaderProgram as any)._gl.uniformMatrix3fv((shaderProgram as any).normalMatrix, false, normalMatrix._v);
-  }
-
-  /**
-   * Sets the billboard flag uniform in the shader.
-   * @param shaderProgram - The WebGL shader program
-   * @param isBillboard - Whether the object should be rendered as a billboard
-   */
-  protected setIsBillboard(shaderProgram: WebGLProgram, isBillboard: boolean) {
-    (shaderProgram as any)._gl.uniform1i((shaderProgram as any).isBillboard, isBillboard ? 1 : 0);
-  }
-
-  /**
-   * Sets the visibility flag uniform in the shader.
-   * @param shaderProgram - The WebGL shader program
-   * @param isVisible - Whether the object should be rendered
-   */
-  protected setIsVisible(shaderProgram: WebGLProgram, isVisible: boolean) {
-    (shaderProgram as any)._gl.uniform1i((shaderProgram as any).isVisible, isVisible ? 1 : 0);
-  }
-
-  /**
-   * Sets view-related uniforms including view matrix and camera position.
-   * @param shaderProgram - The WebGL shader program
-   * @param cameraComponent - The camera component
-   * @param isVr - Whether rendering in VR mode
-   * @param displayIdx - The display index for VR rendering
-   */
-  public setViewInfo(shaderProgram: WebGLProgram, cameraComponent: CameraComponent, isVr: boolean, displayIdx: number) {
-    let viewMatrix: Matrix44;
-    let cameraPosition: IVector3;
-    if (isVr) {
-      const webxrSystem = cameraComponent.entity.engine._webXRSystemIfEnabled;
-      if (webxrSystem?.isWebXRMode) {
-        viewMatrix = webxrSystem._getViewMatrixAt(displayIdx);
-        cameraPosition = webxrSystem._getCameraWorldPositionAt(displayIdx);
-      }
-    } else if (cameraComponent) {
-      cameraPosition = cameraComponent.worldPosition;
-      viewMatrix = cameraComponent.viewMatrix;
-    } else {
-      viewMatrix = MutableMatrix44.identity();
-      cameraPosition = Vector3.fromCopyArray([0, 0, 10]);
-    }
-
-    (shaderProgram as any)._gl.uniformMatrix4fv((shaderProgram as any).viewMatrix, false, viewMatrix!._v);
-    (shaderProgram as any)._gl.uniform3fv((shaderProgram as any).viewPosition, cameraPosition!._v);
-  }
-
-  /**
-   * Sets the projection matrix uniform in the shader.
-   * @param shaderProgram - The WebGL shader program
-   * @param cameraComponent - The camera component
-   * @param isVr - Whether rendering in VR mode
-   * @param displayIdx - The display index for VR rendering
-   */
-  public setProjection(
-    shaderProgram: WebGLProgram,
-    cameraComponent: CameraComponent,
-    isVr: boolean,
-    displayIdx: number
-  ) {
-    let projectionMatrix: Matrix44;
-    if (isVr) {
-      const webxrSystem = cameraComponent.entity.engine._webXRSystemIfEnabled;
-      if (webxrSystem?.isWebXRMode) {
-        projectionMatrix = webxrSystem._getProjectMatrixAt(displayIdx);
-      }
-    } else if (cameraComponent) {
-      projectionMatrix = cameraComponent.projectionMatrix;
-    } else {
-      projectionMatrix = MutableMatrix44.identity();
-    }
-    (shaderProgram as any)._gl.uniformMatrix4fv((shaderProgram as any).projectionMatrix, false, projectionMatrix!._v);
-  }
-
-  /**
-   * Sets morph target animation uniforms in the shader.
-   * @param shaderProgram - The WebGL shader program
-   * @param meshComponent - The mesh component
-   * @param primitive - The primitive containing morph targets
-   * @param blendShapeComponent - The blend shape component containing weights
-   */
-  setMorphInfo(
-    shaderProgram: WebGLProgram,
-    _meshComponent: MeshComponent,
-    primitive: Primitive,
-    _blendShapeComponent?: BlendShapeComponent
-  ) {
+  protected setMorphInfo(engine: Engine, shaderProgram: WebGLProgram, primitive: Primitive) {
     if (!this.__isMorphing) {
       return;
     }
@@ -498,7 +372,7 @@ export abstract class AbstractMaterialContent extends RnObject {
     }
 
     const primitiveIdx = (primitive.constructor as typeof Primitive).getPrimitiveIdxHasMorph(primitive.primitiveUid)!;
-    (shaderProgram as any)._gl.uniform1i((shaderProgram as any).currentPrimitiveIdx, primitiveIdx);
+    engine.webglResourceRepository.setUniformValue(shaderProgram, 'currentPrimitiveIdx', true, primitiveIdx);
   }
 
   /**
