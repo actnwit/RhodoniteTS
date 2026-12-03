@@ -14,7 +14,7 @@ import { vertexOutputWgsl } from './shaderity_shaders/common/vertexOutput';
 import { wireframeWgsl } from './shaderity_shaders/common/wireframe';
 
 /**
- * Common WGSL chunks that ShaderHandler fills into the shader templates of every material.
+ * Common WGSL chunks that WebGpuShaderProgramBuilder fills into the shader templates of every material.
  *
  * @remarks
  * The chunks are part of the webgpu module, which the engine loads only for its process approach,

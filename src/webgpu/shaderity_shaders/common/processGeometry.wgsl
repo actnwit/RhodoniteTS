@@ -1,5 +1,5 @@
 #ifdef RN_IS_SKINNING
-// The bone matrix decoding (decodeBoneMatrix, toNormalMatrix) is prepended from boneDecode.wgsl (see ShaderHandler).
+// The bone matrix decoding (decodeBoneMatrix, toNormalMatrix) is prepended from boneDecode.wgsl (see WebGpuShaderProgramBuilder).
 
 fn unpackedVec2ToNormalizedVec4(vec_xy: vec2<f32>, criteria: f32) -> vec4<f32> {
 

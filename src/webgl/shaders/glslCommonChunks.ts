@@ -15,7 +15,7 @@ import { vertexInOutGlsl } from '../shaderity_shaders/common/vertexInOut';
 import { wireframeGlsl } from '../shaderity_shaders/common/wireframe';
 
 /**
- * Common GLSL chunks that ShaderHandler fills into the shader templates of every material.
+ * Common GLSL chunks that WebGLShaderProgramBuilder fills into the shader templates of every material.
  *
  * @remarks
  * The chunks are part of the webgl module, which the engine loads only for its process approach,

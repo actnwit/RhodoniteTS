@@ -124,7 +124,8 @@ src/xr/                 # WebXR support
   `MaterialHelper` object (it references every material). Reach physics through `physics/PhysicsBackend`
   (registered by `RapierPhysicsStrategy.initialize`), not `RapierPhysicsStrategy` directly.
 - **Shaders by backend**: the common GLSL/WGSL chunks come from the backend modules (`webgl/shaders/glslCommonChunks.ts`,
-  `webgpu/wgslCommonChunks.ts`, read by `ShaderHandler` through `ModuleManager`). Every other shader import under
+  `webgpu/wgslCommonChunks.ts`), which only the shader program builders of those modules read
+  (`webgl/WebGLShaderProgramBuilder.ts`, `webgpu/WebGpuShaderProgramBuilder.ts`). Every other shader import under
   `src/foundation` is gated as `const X = typeof __RN_WEBGPU__ === 'undefined' || __RN_WEBGPU__ ? X_ : undefined;`
   (`__RN_WEBGL__` for GLSL, see `src/backendFlags.d.ts`) so applications can drop a backend with a bundler `define`.
   Never read a gated shader at module top level.
