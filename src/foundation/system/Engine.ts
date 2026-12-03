@@ -1,10 +1,14 @@
-import type { EffekseerComponent } from '../../effekseer/EffekseerComponent';
-import type { Byte, Index, ObjectUID, PrimitiveUID } from '../../types/CommonTypes';
+import type { Byte, Index, ObjectUID } from '../../types/CommonTypes';
 import { VERSION } from '../../version';
+import type { RnWebGL } from '../../webgl/main';
 import type { WebGLResourceRepository } from '../../webgl/WebGLResourceRepository';
+import { _cleanupWebGLStatesCacheForEngine } from '../../webgl/WebGLStrategyCommonMethod';
+import type { RnWebGpu } from '../../webgpu/main';
 import type { WebGpuDeviceWrapper } from '../../webgpu/WebGpuDeviceWrapper';
 import type { WebGpuResourceRepository } from '../../webgpu/WebGpuResourceRepository';
 import type { RnXR } from '../../xr/main';
+import type { WebARSystem } from '../../xr/WebARSystem';
+import type { WebXRSystem } from '../../xr/WebXRSystem';
 import { CameraComponent } from '../components/Camera/CameraComponent';
 import { createCameraEntity } from '../components/Camera/createCameraEntity';
 import { LightComponent } from '../components/Light/LightComponent';
@@ -13,7 +17,6 @@ import { MeshRendererComponent } from '../components/MeshRenderer/MeshRendererCo
 import { SceneGraphComponent } from '../components/SceneGraph/SceneGraphComponent';
 import { SkeletalComponent } from '../components/Skeletal/SkeletalComponent';
 import { TransformComponent } from '../components/Transform/TransformComponent';
-import { WellKnownComponentTIDs } from '../components/WellKnownComponentTIDs';
 import { Component } from '../core/Component';
 import { ComponentMemoryRegistry } from '../core/ComponentMemoryRegistry';
 import { ComponentRepository } from '../core/ComponentRepository';
@@ -22,12 +25,17 @@ import { Config } from '../core/Config';
 import { EntityRepository } from '../core/EntityRepository';
 import { GlobalDataRepository } from '../core/GlobalDataRepository';
 import { MemoryManager } from '../core/MemoryManager';
+import { RnObject } from '../core/RnObject';
 import { CameraType } from '../definitions/CameraType';
 import { ProcessApproach, type ProcessApproachEnum } from '../definitions/ProcessApproach';
 import { ProcessStage } from '../definitions/ProcessStage';
 import { Primitive } from '../geometry/Primitive';
+import { _cleanupGizmosForEngine } from '../gizmos/GizmoRegistry';
 import type { ISceneGraphEntity } from '../helpers/EntityHelper';
+import { _cleanupRenderPassHelperForEngine } from '../helpers/RenderPassHelper';
+import { AbstractMaterialContent } from '../materials/core/AbstractMaterialContent';
 import { DummyTextures } from '../materials/core/DummyTextures';
+import { MaterialRepository } from '../materials/core/MaterialRepository';
 import type { Scalar } from '../math/Scalar';
 import { Vector3 } from '../math/Vector3';
 import { Vector4 } from '../math/Vector4';
@@ -38,33 +46,13 @@ import { _getPhysicsBackend } from '../physics/PhysicsBackend';
 import { CGAPIResourceRepository, type ICGAPIResourceRepository } from '../renderer/CGAPIResourceRepository';
 import { Expression } from '../renderer/Expression';
 import { Frame } from '../renderer/Frame';
+import type { FrameRenderer } from '../renderer/FrameRenderer';
 import type { ILightClusterSystem } from '../renderer/lightCluster/LightClusterSystemStub';
 import { LightClusterSystemStub } from '../renderer/lightCluster/LightClusterSystemStub';
 import { RenderPass } from '../renderer/RenderPass';
 import { EngineState } from './EngineState';
 import { detectGpuIdentity, findComputeDeformationBrokenGpu, type GpuIdentity } from './GpuDriverWorkarounds';
 import { ModuleManager } from './ModuleManager';
-
-declare const spector: any;
-
-import { WebGLGpuTimer } from '../../webgl/WebGLGpuTimer';
-import { _cleanupWebGLStatesCacheForEngine } from '../../webgl/WebGLStrategyCommonMethod';
-import type { WebARSystem } from '../../xr/WebARSystem';
-import type { WebXRSystem } from '../../xr/WebXRSystem';
-import { RnObject } from '../core/RnObject';
-import { _cleanupGizmosForEngine } from '../gizmos/GizmoRegistry';
-import { _cleanupRenderPassHelperForEngine } from '../helpers/RenderPassHelper';
-import { AbstractMaterialContent } from '../materials/core/AbstractMaterialContent';
-import { MaterialRepository } from '../materials/core/MaterialRepository';
-
-type WebGPUExternalRenderPassOptions = { colorFormat?: GPUTextureFormat; depthFormat?: GPUTextureFormat };
-
-type DeferredEffekseerWebGPURenderJob = {
-  renderPass: RenderPass;
-  displayIdx: number;
-  renderPassOptions?: WebGPUExternalRenderPassOptions;
-  effekseerComponents: EffekseerComponent[];
-};
 
 /**
  * The argument type for Engine.init() method.
@@ -145,7 +133,8 @@ export class Engine extends RnObject {
   /** Shader program cache map for this engine instance. Maps shader text to program UIDs. */
   private __shaderProgramCache: Map<string, number> = new Map();
   private __gpuTimerEnabled = false;
-  private __webglGpuTimer?: WebGLGpuTimer;
+  /** Runs the Render stage; undefined for ProcessApproach.None. */
+  private __frameRenderer?: FrameRenderer;
   private static __engines: Map<ObjectUID, Engine> = new Map();
   private static __engineCount = 0;
   private __engineUid: Index = -1;
@@ -285,8 +274,7 @@ export class Engine extends RnObject {
     // Clean up WebGL state cache for this engine (blend modes, cull face, etc.)
     _cleanupWebGLStatesCacheForEngine(this);
 
-    this.__webglGpuTimer?.destroy();
-    this.__webglGpuTimer = undefined;
+    this.__frameRenderer?.destroy();
 
     // Clear component memory registry
     this.__componentMemoryRegistry.destroy();
@@ -450,9 +438,10 @@ export class Engine extends RnObject {
   public process(frame: Frame): void;
   public process(expressions: Expression[]): void;
   public process(value: any) {
+    const frameRenderer = this.__frameRenderer;
     const gpuTimerEnabled = this.__gpuTimerEnabled;
     if (gpuTimerEnabled) {
-      this.__beginGpuTimer();
+      frameRenderer?.beginGpuTimer();
     }
     Time._processBegin(this);
     this.__processComponentRuntimeHooksBeginFrame();
@@ -471,15 +460,11 @@ export class Engine extends RnObject {
     const time = this.__globalDataRepository.getValue('time', 0) as Scalar;
     time._v[0] = Time.timeFromSystemStart;
 
-    if (this.processApproach === ProcessApproach.WebGPU) {
-      this._processWebGPU(expressions);
-    } else {
-      this._processWebGL(expressions);
-    }
+    this.__processStages(expressions);
 
     Time._processEnd();
     if (gpuTimerEnabled) {
-      this.__endGpuTimer();
+      frameRenderer?.endGpuTimer();
     }
   }
 
@@ -503,10 +488,7 @@ export class Engine extends RnObject {
    * Browsers may not expose GPU timer queries (e.g. for privacy reasons or on some platforms).
    */
   public get isGpuTimerSupported(): boolean {
-    if (this.__processApproach === ProcessApproach.WebGPU) {
-      return this.webGpuResourceRepository._getGpuTimer().isSupported;
-    }
-    return this.__getWebGLGpuTimer()?.isSupported ?? false;
+    return this.__frameRenderer?.isGpuTimerSupported ?? false;
   }
 
   /**
@@ -523,10 +505,7 @@ export class Engine extends RnObject {
     if (!this.__gpuTimerEnabled) {
       return undefined;
     }
-    if (this.__processApproach === ProcessApproach.WebGPU) {
-      return this.__webGpuResourceRepository?._getGpuTimer().lastGpuTimeMilliseconds;
-    }
-    return this.__webglGpuTimer?.lastGpuTimeMilliseconds;
+    return this.__frameRenderer?.lastGpuTimeMilliseconds;
   }
 
   /**
@@ -539,343 +518,51 @@ export class Engine extends RnObject {
    * Like {@link gpuTimeMilliseconds}, the value lags behind by a few frames.
    */
   public get gpuPassTimesMilliseconds(): ReadonlyMap<string, number> | undefined {
-    if (!this.__gpuTimerEnabled || this.__processApproach !== ProcessApproach.WebGPU) {
+    if (!this.__gpuTimerEnabled) {
       return undefined;
     }
-    return this.__webGpuResourceRepository?._getGpuTimer().lastPassGpuTimesMilliseconds;
+    return this.__frameRenderer?.lastPassGpuTimesMilliseconds;
   }
 
-  private __getWebGLGpuTimer(): WebGLGpuTimer | undefined {
-    if (this.__webglGpuTimer == null) {
-      const glw = this.__webglResourceRepository?.currentWebGLContextWrapper;
-      if (glw == null) {
-        return undefined;
-      }
-      this.__webglGpuTimer = new WebGLGpuTimer(glw.getRawContextAsWebGL2());
-    }
-    return this.__webglGpuTimer;
-  }
-
-  private __beginGpuTimer() {
-    if (this.__processApproach === ProcessApproach.WebGPU) {
-      this.__webGpuResourceRepository?._getGpuTimer().beginFrame();
-    } else {
-      this.__getWebGLGpuTimer()?.begin();
-    }
-  }
-
-  private __endGpuTimer() {
-    if (this.__processApproach === ProcessApproach.WebGPU) {
-      this.__webGpuResourceRepository?._getGpuTimer().endFrame();
-    } else {
-      this.__webglGpuTimer?.end();
-    }
-  }
-
-  private __processRenderPassWebGPU({
-    webGpuResourceRepository,
-    renderPass,
-    renderPassTickCount,
-    primitiveUids,
-    displayIdx,
-    hasAnyEffekseerComponents,
-    deferredEffekseerRenderJobs,
-  }: {
-    webGpuResourceRepository: WebGpuResourceRepository;
-    renderPass: RenderPass;
-    renderPassTickCount: number;
-    primitiveUids: PrimitiveUID[];
-    displayIdx: number;
-    hasAnyEffekseerComponents: boolean;
-    deferredEffekseerRenderJobs?: DeferredEffekseerWebGPURenderJob[];
-  }): boolean {
-    // Run pre-render hook per-eye (ensures per-view framebuffer adjustments)
-    renderPass.doPreRender();
-
-    // Scanning every entity for an EffekseerComponent costs a component lookup
-    // per entity plus two array allocations per render pass (and per eye). Only
-    // do it when this pass actually renders Effekseer effects and at least one
-    // EffekseerComponent exists in the engine.
-    let effekseerComponents: EffekseerComponent[] | undefined;
-    if (hasAnyEffekseerComponents && renderPass.toRenderEffekseerEffects) {
-      effekseerComponents = [];
-      const entities = renderPass.entities;
-      for (let i = 0; i < entities.length; i++) {
-        const effekseerComponent = entities[i].tryToGetEffekseer();
-        if (effekseerComponent != null) {
-          effekseerComponents.push(effekseerComponent);
-        }
-      }
-      if (effekseerComponents.length === 0) {
-        effekseerComponents = undefined;
-      }
-    }
-    const hasEffekseerEffects = effekseerComponents != null;
-    const effekseerRenderPassOptions = hasEffekseerEffects
-      ? webGpuResourceRepository.getEffekseerRenderPassOptions(this, renderPass, displayIdx)
-      : undefined;
-    const shouldRenderEffekseerEffects = renderPass.toRenderEffekseerEffects && hasEffekseerEffects;
-    const shouldDeferEffekseerEffects =
-      shouldRenderEffekseerEffects && renderPass.getResolveFramebuffer() != null && deferredEffekseerRenderJobs != null;
-    if (shouldRenderEffekseerEffects && effekseerRenderPassOptions != null) {
-      for (const effekseerComponent of effekseerComponents!) {
-        effekseerComponent.prepareWebGPURendering(effekseerRenderPassOptions);
-      }
-    }
-    if (shouldDeferEffekseerEffects) {
-      deferredEffekseerRenderJobs!.push({
-        renderPass,
-        displayIdx,
-        renderPassOptions: effekseerRenderPassOptions,
-        effekseerComponents: effekseerComponents!,
-      });
-    }
-
-    // clear Framebuffer
-    webGpuResourceRepository.clearFrameBuffer(this, renderPass, displayIdx);
-
-    this.__renderMeshesWebGPU({
-      webGpuResourceRepository,
-      renderPass,
-      renderPassTickCount,
-      primitiveUids,
-      displayIdx,
-      shouldKeepRenderPassForEffekseer: shouldRenderEffekseerEffects && !shouldDeferEffekseerEffects,
-    });
-
-    if (shouldRenderEffekseerEffects && !shouldDeferEffekseerEffects) {
-      const renderPassEncoder = webGpuResourceRepository.getOrCreateRenderPassEncoderForEffekseerExternalRendering(
-        this,
-        renderPass,
-        displayIdx
-      );
-
-      if (renderPassEncoder != null) {
-        for (const effekseerComponent of effekseerComponents!) {
-          effekseerComponent.$renderWebGPU(renderPassEncoder, effekseerRenderPassOptions, displayIdx);
-        }
-      }
-      webGpuResourceRepository.endRenderPassEncoderForExternalRendering();
-    }
-
-    renderPass._copyResolve1ToResolve2WebGpu();
-    renderPass.doPostRender();
-
-    return shouldRenderEffekseerEffects;
-  }
-
-  private __renderDeferredEffekseerEffectsAfterResolveWebGPU({
-    webGpuResourceRepository,
-    currentRenderPass,
-    deferredEffekseerRenderJobs,
-    displayIdx,
-  }: {
-    webGpuResourceRepository: WebGpuResourceRepository;
-    currentRenderPass: RenderPass;
-    deferredEffekseerRenderJobs: DeferredEffekseerWebGPURenderJob[];
-    displayIdx: number;
-  }) {
-    if (deferredEffekseerRenderJobs.length === 0) {
-      return;
-    }
-
-    const currentResolveFramebuffer = currentRenderPass.getResolveFramebuffer();
-    if (currentResolveFramebuffer == null) {
-      return;
-    }
-
-    for (const job of deferredEffekseerRenderJobs) {
-      if (job.displayIdx !== displayIdx || job.renderPass.getResolveFramebuffer() !== currentResolveFramebuffer) {
-        continue;
-      }
-
-      const renderPassEncoder = webGpuResourceRepository.getOrCreateRenderPassEncoderForEffekseerExternalRendering(
-        this,
-        job.renderPass,
-        displayIdx
-      );
-
-      if (renderPassEncoder != null) {
-        for (const effekseerComponent of job.effekseerComponents) {
-          effekseerComponent.$renderWebGPU(renderPassEncoder, job.renderPassOptions, displayIdx);
-        }
-      }
-      webGpuResourceRepository.endRenderPassEncoderForExternalRendering();
-      job.renderPass._copyResolve1ToResolve2WebGpu();
-    }
-  }
-
-  private __renderMeshesWebGPU({
-    webGpuResourceRepository,
-    renderPass,
-    renderPassTickCount,
-    primitiveUids,
-    displayIdx,
-    shouldKeepRenderPassForEffekseer,
-  }: {
-    webGpuResourceRepository: WebGpuResourceRepository;
-    renderPass: RenderPass;
-    renderPassTickCount: number;
-    primitiveUids: PrimitiveUID[];
-    displayIdx: number;
-    shouldKeepRenderPassForEffekseer: boolean;
-  }): GPURenderPassEncoder | undefined {
-    let renderPassEncoderForEffekseer: GPURenderPassEncoder | undefined;
-    let doRender = renderPass._renderedSomethingBefore;
-    if (doRender) {
-      if (shouldKeepRenderPassForEffekseer) {
-        renderPassEncoderForEffekseer = webGpuResourceRepository.renderWithRenderBundleAndKeepRenderPass(
-          this,
-          renderPass,
-          displayIdx
-        );
-        doRender = renderPassEncoderForEffekseer == null;
-      } else {
-        doRender = !webGpuResourceRepository.renderWithRenderBundle(this, renderPass, displayIdx);
-      }
-      this.__engineState.webgpuRenderBundleMode ||= doRender;
-    }
-
-    if (!doRender) {
-      return renderPassEncoderForEffekseer;
-    }
-
-    // The render bundle could not be reused (first frame, cache invalidation,
-    // or changed sort order), so record fresh commands. Creating the bundle
-    // encoder only here avoids descriptor computation and GPU encoder
-    // allocation on every frame where a cached bundle is executed.
-    webGpuResourceRepository.createRenderBundleEncoder(this, renderPass, displayIdx);
-
-    const renderedSomething = MeshRendererComponent.common_$render({
-      renderPass: renderPass,
-      renderPassTickCount,
-      primitiveUids,
-      displayIdx,
-      engine: this,
-    });
-    renderPass._renderedSomethingBefore = renderedSomething;
-    if (!renderedSomething) {
-      return renderPassEncoderForEffekseer;
-    }
-
-    if (shouldKeepRenderPassForEffekseer) {
-      return webGpuResourceRepository.finishRenderBundleEncoderAndKeepRenderPass(this, renderPass, displayIdx);
-    }
-
-    webGpuResourceRepository.finishRenderBundleEncoder(this, renderPass, displayIdx);
-    return undefined;
-  }
-
-  private _processWebGPU(expressions: Expression[]) {
+  /**
+   * Runs the process stages of the components. The frame renderer of the backend runs the Render stage; the
+   * other stages run only when a component changed since the last frame, or when the frame renderer requires them.
+   */
+  private __processStages(expressions: Expression[]) {
+    const frameRenderer = this.__frameRenderer;
     const componentTids = this.__componentRepository.getComponentTIDs();
-    const webGpuResourceRepository = this.webGpuResourceRepository;
-    const webxrSystem = this.__webXRSystem;
     for (const stage of Component._processStages) {
       if (stage === ProcessStage.Render) {
-        // The light lists must be written before the strategy uploads the GPU instance data in prerender.
-        this.__lightClusterSystem.update(expressions);
-        MeshRendererComponent.common_$prerender(this);
-        const isWebXRMode = webxrSystem?.isWebXRMode ?? false;
-        const isMultiView = webxrSystem?.isMultiView() ?? false;
-        const xrPose = this.__engineState.xrPoseWebGPU;
-        const displayCount = isWebXRMode && !isMultiView && xrPose != null ? xrPose.views.length : 1;
-        // Effekseer is rarely used. Detect it once per frame so the per-pass
-        // code can skip entity scans, job arrays and the deferred-render call.
-        const hasAnyEffekseerComponents = this.__componentRepository.hasAnyComponent(
-          WellKnownComponentTIDs.EffekseerComponentTID
-        );
-        // The maps only exist to share sorting work between the eyes in stereo
-        // rendering. Allocating them for the common single-display case costs
-        // two Map allocations on every frame.
-        const isMultiDisplay = displayCount > 1;
-        const renderPassTickCountMap = isMultiDisplay ? new Map<number, number>() : undefined;
-        const primitiveUidsMap = isMultiDisplay ? new Map<number, PrimitiveUID[]>() : undefined;
-
-        for (let displayIdx = 0; displayIdx < displayCount; displayIdx++) {
-          const deferredEffekseerRenderJobs: DeferredEffekseerWebGPURenderJob[] | undefined = hasAnyEffekseerComponents
-            ? []
-            : undefined;
-          let renderedEffekseerEffectsInDisplay = false;
-          for (const exp of expressions) {
-            for (const renderPass of exp.renderPasses) {
-              const renderPassUid = renderPass.renderPassUID;
-              let renderPassTickCount = renderPassTickCountMap?.get(renderPassUid);
-              let primitiveUids: PrimitiveUID[];
-              if (renderPassTickCount === undefined) {
-                renderPassTickCount = this.__renderPassTickCount;
-                renderPass._isChangedSortRenderResult = false;
-                primitiveUids = MeshRendererComponent.sort_$render(this, renderPass);
-                if (renderPassTickCountMap != null) {
-                  renderPassTickCountMap.set(renderPassUid, renderPassTickCount);
-                  primitiveUidsMap!.set(renderPassUid, primitiveUids);
-                }
-              } else {
-                primitiveUids = primitiveUidsMap!.get(renderPassUid)!;
-              }
-
-              const renderedEffekseerEffects = this.__processRenderPassWebGPU({
-                webGpuResourceRepository,
-                renderPass,
-                renderPassTickCount,
-                primitiveUids,
-                displayIdx,
-                hasAnyEffekseerComponents,
-                deferredEffekseerRenderJobs,
-              });
-              renderedEffekseerEffectsInDisplay ||= renderedEffekseerEffects;
-              if (deferredEffekseerRenderJobs != null && deferredEffekseerRenderJobs.length > 0) {
-                this.__renderDeferredEffekseerEffectsAfterResolveWebGPU({
-                  webGpuResourceRepository,
-                  currentRenderPass: renderPass,
-                  deferredEffekseerRenderJobs,
-                  displayIdx,
-                });
-              }
-
-              // advance tick count only after the final display has been processed
-              if (displayIdx === displayCount - 1) {
-                renderPassTickCountMap?.delete(renderPassUid);
-                primitiveUidsMap?.delete(renderPassUid);
-                this.__renderPassTickCount++;
-              }
-            }
-          }
-          if (displayIdx < displayCount - 1 && renderedEffekseerEffectsInDisplay) {
-            // Effekseer WebGPU updates camera matrices in backend GPU state while Rhodonite is still recording commands.
-            // Submitting per eye prevents the right-eye update from being observed by left-eye draw commands.
-            webGpuResourceRepository.flush();
-          }
+        if (frameRenderer != null) {
+          this.__renderPassTickCount = frameRenderer.render(expressions, this.__renderPassTickCount);
         }
-        webGpuResourceRepository.flush();
-      } else {
-        if (
-          !this.__engineState.webgpuRenderBundleMode ||
-          MeshRendererComponent.hasPendingLoad ||
-          this.__isComponentRuntimeHookDirty() ||
-          TransformComponent.getUpdateCount(this) !== this.__lastTransformComponentsUpdateCount ||
-          CameraComponent.getCurrentCameraUpdateCount(this) !== this.__lastCameraComponentsUpdateCount ||
-          Primitive.getPrimitiveCount() !== this.__lastPrimitiveCount ||
-          LightComponent.getUpdateCount(this) !== this.__lastLightComponentsUpdateCount
-        ) {
-          // Built only when the stage actually runs: a static scene skips it on every frame.
-          const commonMethodName = `common_${stage.methodName}`;
-          for (const componentTid of componentTids) {
-            const componentClass: typeof Component = ComponentRepository.getComponentClass(componentTid)!;
+      } else if (
+        frameRenderer?.requiresNonRenderStages === true ||
+        MeshRendererComponent.hasPendingLoad ||
+        this.__isComponentRuntimeHookDirty() ||
+        TransformComponent.getUpdateCount(this) !== this.__lastTransformComponentsUpdateCount ||
+        CameraComponent.getCurrentCameraUpdateCount(this) !== this.__lastCameraComponentsUpdateCount ||
+        Primitive.getPrimitiveCount() !== this.__lastPrimitiveCount ||
+        LightComponent.getUpdateCount(this) !== this.__lastLightComponentsUpdateCount
+      ) {
+        // Built only when the stage actually runs: a static scene skips it on every frame.
+        const commonMethodName = `common_${stage.methodName}`;
+        for (const componentTid of componentTids) {
+          const componentClass: typeof Component = ComponentRepository.getComponentClass(componentTid)!;
 
-            const componentClass_commonMethod = (componentClass as any)[commonMethodName];
-            if (componentClass_commonMethod) {
-              componentClass_commonMethod({
-                processApproach: this.__processApproach,
-                renderPass: void 0,
-                processStage: stage,
-                renderPassTickCount: this.__renderPassTickCount,
-                displayIdx: 0,
-                engine: this,
-              });
-            }
-
-            componentClass.process(this, componentClass, stage);
+          const componentClass_commonMethod = (componentClass as any)[commonMethodName];
+          if (componentClass_commonMethod) {
+            componentClass_commonMethod({
+              processApproach: this.__processApproach,
+              renderPass: void 0,
+              processStage: stage,
+              renderPassTickCount: this.__renderPassTickCount,
+              displayIdx: 0,
+              engine: this,
+            });
           }
+
+          componentClass.process(this, componentClass, stage);
         }
       }
       if (stage === ProcessStage.Logic) {
@@ -920,126 +607,6 @@ export class Engine extends RnObject {
     }
   }
 
-  private _processWebGL(expressions: Expression[]) {
-    // WebGL
-    const repo = this.webglResourceRepository;
-
-    const componentTids = this.__componentRepository.getComponentTIDs();
-    const renderingComponentTids = this.__componentRepository.getRenderingComponentTIDs();
-    for (const stage of Component._processStages) {
-      const methodName = stage.methodName;
-      const commonMethodName = `common_${methodName}`;
-      if (stage === ProcessStage.Render) {
-        // Coalesce the GPU setup of meshes added while loading into one multi-draw rebuild.
-        repo.getMultiDrawRepository(this).rebuildDirtyGroups();
-        // The light lists must be written before the strategy uploads the GPU instance data in prerender.
-        this.__lightClusterSystem.update(expressions);
-        MeshRendererComponent.common_$prerender(this);
-        for (const exp of expressions) {
-          for (const componentTid of renderingComponentTids) {
-            const componentClass: typeof Component = ComponentRepository.getComponentClass(componentTid)!;
-            for (const renderPass of exp.renderPasses) {
-              if (typeof spector !== 'undefined') {
-                spector.setMarker(`| ${exp.uniqueName}: ${renderPass.uniqueName}#`);
-              }
-              renderPass.doPreRender();
-
-              repo.switchDepthTest(renderPass.isDepthTest);
-
-              // bind Framebuffer
-              this.bindFramebufferWebGL(renderPass);
-
-              // set Viewport for Normal (Not WebXR)
-              this.setViewportForNormalRendering(renderPass);
-              // scissor hints (e.g. the screen bounds of an SDF pass) for normal rendering
-              this.setScissorForNormalRendering(renderPass);
-
-              if (componentTid === WellKnownComponentTIDs.MeshRendererComponentTID) {
-                // clear Framebuffer
-                this.__cgApiResourceRepository.clearFrameBuffer(this, renderPass);
-              }
-
-              renderPass._isChangedSortRenderResult = false;
-              const primitiveUids = MeshRendererComponent.sort_$render(this, renderPass);
-              let doRender = renderPass._renderedSomethingBefore;
-              if (doRender) {
-                const componentClass_commonMethod = (componentClass as any)[commonMethodName];
-                if (componentClass_commonMethod) {
-                  const renderedSomething = componentClass_commonMethod({
-                    processApproach: this.__processApproach,
-                    renderPass: renderPass,
-                    processStage: stage,
-                    renderPassTickCount: this.__renderPassTickCount,
-                    primitiveUids,
-                    displayIdx: 0,
-                    engine: this,
-                  });
-                  renderPass._renderedSomethingBefore = renderedSomething;
-                }
-              }
-              if (componentTid === WellKnownComponentTIDs.EffekseerComponentTID && renderPass.entities.length > 0) {
-                const webGLResourceRepository = this.webglResourceRepository;
-                const currentTexture2DBindings = webGLResourceRepository.getCurrentTexture2DBindingsForEffekseer();
-                webGLResourceRepository.setWebGLStateToDefaultForEffekseer();
-                for (const entity of renderPass.entities) {
-                  const effekseerComponent = entity.tryToGetEffekseer();
-                  if (effekseerComponent != null) {
-                    effekseerComponent.$render();
-                  }
-                }
-                webGLResourceRepository.restoreTexture2DBindingsForEffekseer(currentTexture2DBindings);
-              }
-              this.__renderPassTickCount++;
-
-              renderPass._copyFramebufferToResolveFramebuffersWebGL();
-
-              renderPass.doPostRender();
-            }
-          }
-        }
-      } else {
-        if (
-          MeshRendererComponent.hasPendingLoad ||
-          this.__isComponentRuntimeHookDirty() ||
-          TransformComponent.getUpdateCount(this) !== this.__lastTransformComponentsUpdateCount ||
-          CameraComponent.getCurrentCameraUpdateCount(this) !== this.__lastCameraComponentsUpdateCount ||
-          Primitive.getPrimitiveCount() !== this.__lastPrimitiveCount ||
-          LightComponent.getUpdateCount(this) !== this.__lastLightComponentsUpdateCount
-        ) {
-          for (const componentTid of componentTids) {
-            const componentClass: typeof Component = ComponentRepository.getComponentClass(componentTid)!;
-
-            const componentClass_commonMethod = (componentClass as any)[commonMethodName];
-            if (componentClass_commonMethod) {
-              componentClass_commonMethod({
-                processApproach: this.__processApproach,
-                renderPass: void 0,
-                processStage: stage,
-                renderPassTickCount: this.__renderPassTickCount,
-                displayIdx: 0,
-                engine: this,
-              });
-            }
-
-            componentClass.process(this, componentClass, stage);
-          }
-        }
-      }
-      if (stage === ProcessStage.Logic) {
-        // The gizmos that keep a constant on-screen size have to be rescaled after the
-        // CameraComponent (TID 9) has updated its matrices. This runs outside the change
-        // gate above so that a frame which skips the Logic stage still corrects them.
-        SceneGraphComponent._updateTransformGizmosByCameraChange(this);
-        LightComponent._updateLightGizmosByCameraChange(this);
-      }
-    }
-    this.__lastCameraComponentsUpdateCount = CameraComponent.getCurrentCameraUpdateCount(this);
-    this.__processComponentRuntimeHooksMarkUpdated();
-    this.__lastTransformComponentsUpdateCount = TransformComponent.getUpdateCount(this);
-    this.__lastPrimitiveCount = Primitive.getPrimitiveCount();
-    this.__lastLightComponentsUpdateCount = LightComponent.getUpdateCount(this);
-  }
-
   static get processTime() {
     return Time.lastTimeTimeIntervalInMilliseconds;
   }
@@ -1062,48 +629,6 @@ export class Engine extends RnObject {
     const [width, height] = webCGApiRepository.getCanvasSize();
     cameraEntity.getCamera().xMag = width / height;
     cameraEntity.getCamera().yMag = 1;
-  }
-
-  private setViewportForNormalRendering(renderPass: RenderPass) {
-    const webXRSystem = this.__webXRSystem;
-    const webARSystem = this.__webARSystem;
-    if ((!webXRSystem?.isWebXRMode || !renderPass.isVrRendering) && !webARSystem?.isWebARMode) {
-      (this.__cgApiResourceRepository as WebGLResourceRepository).setViewport(this, renderPass.getViewport());
-    }
-  }
-
-  /**
-   * Applies the pass's scissor rectangle for normal (non-XR) rendering.
-   *
-   * The scissor is a culling hint; XR/AR passes use their own viewports, so they
-   * run without one.
-   */
-  private setScissorForNormalRendering(renderPass: RenderPass) {
-    const webXRSystem = this.__webXRSystem;
-    const webARSystem = this.__webARSystem;
-    const repository = this.__cgApiResourceRepository as WebGLResourceRepository;
-    if ((!webXRSystem?.isWebXRMode || !renderPass.isVrRendering) && !webARSystem?.isWebARMode) {
-      repository.setScissorRect(renderPass);
-    } else {
-      repository.setScissorRect(undefined);
-    }
-  }
-
-  private bindFramebufferWebGL(renderPass: RenderPass) {
-    const webXRSystem = this.__webXRSystem;
-    const webARSystem = this.__webARSystem;
-    if (webXRSystem?.isWebXRMode && renderPass.isOutputForVr) {
-      const glw = (this.__cgApiResourceRepository as WebGLResourceRepository).currentWebGLContextWrapper!;
-      const gl = glw.getRawContext();
-      gl.bindFramebuffer(gl.FRAMEBUFFER, webXRSystem.framebuffer!);
-    } else if (webARSystem?.isWebARMode) {
-      const glw = (this.__cgApiResourceRepository as WebGLResourceRepository).currentWebGLContextWrapper!;
-      const gl = glw.getRawContext();
-      gl.bindFramebuffer(gl.FRAMEBUFFER, webARSystem.framebuffer!);
-    } else {
-      (this.__cgApiResourceRepository as WebGLResourceRepository).bindFramebuffer(renderPass.getFramebuffer());
-      (this.__cgApiResourceRepository as WebGLResourceRepository).setDrawTargets(renderPass);
-    }
   }
 
   private __displayRnInfo() {
@@ -1260,9 +785,13 @@ export class Engine extends RnObject {
     engine.__config.eventTargetDom = engine.__config.eventTargetDom ?? desc.canvas;
     if (desc.approach === ProcessApproach.WebGPU) {
       engine.__webGpuResourceRepository = cgApiResourceRepository as WebGpuResourceRepository;
+      const webgpuModule = ModuleManager.getInstance().getModule('webgpu') as RnWebGpu;
+      engine.__frameRenderer = new webgpuModule.WebGpuFrameRenderer(engine);
     }
     if (desc.approach === ProcessApproach.WebGL2) {
       engine.__webglResourceRepository = cgApiResourceRepository as WebGLResourceRepository;
+      const webglModule = ModuleManager.getInstance().getModule('webgl') as RnWebGL;
+      engine.__frameRenderer = new webglModule.WebGLFrameRenderer(engine);
     }
     engine.__cgApiResourceRepository = cgApiResourceRepository!;
 
