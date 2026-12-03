@@ -1,7 +1,5 @@
 import type { Index, Size } from '../../types/CommonTypes';
-import type { WebGpuResourceRepository } from '../../webgpu/WebGpuResourceRepository';
 import { HdriFormat } from '../definitions/HdriFormat';
-import { ProcessApproach } from '../definitions/ProcessApproach';
 import { TextureFormat, type TextureFormatEnum } from '../definitions/TextureFormat';
 import { CGAPIResourceRepository } from '../renderer/CGAPIResourceRepository';
 import type { FrameBuffer } from '../renderer/FrameBuffer';
@@ -95,15 +93,12 @@ export class RenderTargetTextureCube extends AbstractTexture implements IRendera
     });
     this._textureResourceUid = texture;
 
-    if (this.__engine.engineState.currentProcessApproach === ProcessApproach.WebGPU) {
-      this._textureViewResourceUid = (cgApiResourceRepository as WebGpuResourceRepository).createTextureViewCube(
-        this._textureResourceUid
-      );
-
-      this._textureViewAsRenderTargetResourceUid = (
-        cgApiResourceRepository as WebGpuResourceRepository
-      ).createCubeTextureViewAsRenderTarget(this._textureResourceUid, 0, 0);
-    }
+    this._textureViewResourceUid = cgApiResourceRepository.createTextureViewCube(this._textureResourceUid);
+    this._textureViewAsRenderTargetResourceUid = cgApiResourceRepository.createCubeTextureViewAsRenderTarget(
+      this._textureResourceUid,
+      0,
+      0
+    );
   }
 
   /**
@@ -159,24 +154,22 @@ export class RenderTargetTextureCube extends AbstractTexture implements IRendera
 
   /**
    * Creates a texture view for a specific cube face and mip level that can be used as a render target.
-   * This method is WebGPU-specific and allows rendering to individual faces of the cube texture.
+   * This allows rendering to individual faces of the cube texture on WebGPU.
    *
    * @param faceIdx - Index of the cube face (0-5: +X, -X, +Y, -Y, +Z, -Z)
    * @param mipLevel - Mip level to create the view for (0 = base level)
    *
    * @remarks
-   * This method only works when using the WebGPU rendering backend.
-   * For WebGL, face-specific rendering is handled differently through framebuffer operations.
+   * WebGL has no texture views and attaches faces through framebuffer operations instead,
+   * so the view handle stays -1 there.
    */
   createCubeTextureViewAsRenderTarget(faceIdx: Index, mipLevel: Index): void {
-    if (this.__engine.engineState.currentProcessApproach === ProcessApproach.WebGPU) {
-      const webGpuResourceRepository = this.__engine.webGpuResourceRepository;
-      this._textureViewAsRenderTargetResourceUid = webGpuResourceRepository.createCubeTextureViewAsRenderTarget(
+    this._textureViewAsRenderTargetResourceUid =
+      this.__engine.cgApiResourceRepository.createCubeTextureViewAsRenderTarget(
         this._textureResourceUid,
         faceIdx,
         mipLevel
       );
-    }
   }
 
   /**

@@ -1,5 +1,4 @@
 import type { CGAPIResourceHandle, Index, MeshUID } from '../../types/CommonTypes';
-import type { VertexHandles } from '../../webgl/WebGLResourceRepository';
 import type { MeshComponent } from '../components/Mesh/MeshComponent';
 import { BufferUse } from '../definitions/BufferUse';
 import { ComponentType } from '../definitions/ComponentType';
@@ -16,6 +15,7 @@ import { Vector3 } from '../math/Vector3';
 import type { Accessor } from '../memory/Accessor';
 import { Is } from '../misc/Is';
 import { Logger } from '../misc/Logger';
+import type { VertexHandles } from '../renderer/CGAPIResourceRepository';
 import { CGAPIResourceRepository } from '../renderer/CGAPIResourceRepository';
 import type { Engine } from '../system/Engine';
 import type { Primitive } from './Primitive';

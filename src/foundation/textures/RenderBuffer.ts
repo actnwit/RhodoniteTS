@@ -1,7 +1,5 @@
 import type { CGAPIResourceHandle, Index, Size } from '../../types/CommonTypes';
-import type { WebGpuResourceRepository } from '../../webgpu/WebGpuResourceRepository';
 import { RnObject } from '../core/RnObject';
-import { ProcessApproach } from '../definitions/ProcessApproach';
 import { TextureFormat, type TextureFormatEnum } from '../definitions/TextureFormat';
 import type { TextureParameterEnum } from '../definitions/TextureParameter';
 import { CGAPIResourceRepository } from '../renderer/CGAPIResourceRepository';
@@ -94,14 +92,10 @@ export class RenderBuffer extends RnObject implements IRenderable {
       sampleCountMSAA
     );
 
-    if (this.__engine.engineState.currentProcessApproach === ProcessApproach.WebGPU) {
-      this._textureViewResourceUid = (
-        cgApiResourceRepository as unknown as WebGpuResourceRepository
-      ).createTextureView2d(this._textureResourceUid);
-      this._textureViewAsRenderTargetResourceUid = (
-        cgApiResourceRepository as unknown as WebGpuResourceRepository
-      ).createTextureViewAsRenderTarget(this._textureResourceUid);
-    }
+    this._textureViewResourceUid = cgApiResourceRepository.createTextureView2d(this._textureResourceUid);
+    this._textureViewAsRenderTargetResourceUid = cgApiResourceRepository.createTextureViewAsRenderTarget(
+      this._textureResourceUid
+    );
   }
 
   /**

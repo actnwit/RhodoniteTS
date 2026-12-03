@@ -1,6 +1,4 @@
 import type { Index, Size } from '../../types/CommonTypes';
-import type { WebGpuResourceRepository } from '../../webgpu/WebGpuResourceRepository';
-import { ProcessApproach } from '../definitions/ProcessApproach';
 import { TextureFormat, type TextureFormatEnum } from '../definitions/TextureFormat';
 import { Vector4 } from '../math/Vector4';
 import { CGAPIResourceRepository } from '../renderer/CGAPIResourceRepository';
@@ -84,14 +82,10 @@ export class RenderTargetTexture extends AbstractTexture implements IRenderable 
     });
     this._textureResourceUid = texture;
 
-    if (this.__engine.engineState.currentProcessApproach === ProcessApproach.WebGPU) {
-      this._textureViewResourceUid = (cgApiResourceRepository as WebGpuResourceRepository).createTextureView2d(
-        this._textureResourceUid
-      );
-      this._textureViewAsRenderTargetResourceUid = (
-        cgApiResourceRepository as WebGpuResourceRepository
-      ).createTextureViewAsRenderTarget(this._textureResourceUid);
-    }
+    this._textureViewResourceUid = cgApiResourceRepository.createTextureView2d(this._textureResourceUid);
+    this._textureViewAsRenderTargetResourceUid = cgApiResourceRepository.createTextureViewAsRenderTarget(
+      this._textureResourceUid
+    );
   }
 
   /**

@@ -27,6 +27,8 @@ import {
   type DirectTextureData,
   type ICGAPIResourceRepository,
   type ImageBitmapData,
+  type TextureData,
+  type VertexHandles,
 } from '../foundation/renderer/CGAPIResourceRepository';
 import type { FrameBuffer } from '../foundation/renderer/FrameBuffer';
 import type { RenderPass } from '../foundation/renderer/RenderPass';
@@ -62,20 +64,8 @@ import type { RnWebGLProgram, RnWebGLTexture } from './WebGLExtendedTypes';
 import { WebGLExtension } from './WebGLExtension';
 import { WebGLStereoUtil } from './WebGLStereoUtil';
 
-export type VertexHandles = {
-  vaoHandle: CGAPIResourceHandle;
-  iboHandle?: CGAPIResourceHandle;
-  vboHandles: Array<CGAPIResourceHandle>;
-  attributesFlags: Array<boolean>;
-  setComplete: boolean;
-};
-
-export type TextureData = {
-  level: Count;
-  width: Count;
-  height: Count;
-  buffer: ArrayBufferView;
-};
+// Defined with the backend-neutral repository interface; re-exported for compatibility.
+export type { TextureData, VertexHandles } from '../foundation/renderer/CGAPIResourceRepository';
 
 export type WebGLStates = {
   // Enabled states (gl.isEnabled)
@@ -3139,6 +3129,81 @@ export class WebGLResourceRepository extends CGAPIResourceRepository implements 
     const renderBuffer = this.getWebGLResource(renderBufferUid)! as WebGLRenderbuffer;
     gl.deleteRenderbuffer(renderBuffer);
     this.__webglResources.delete(renderBufferUid);
+  }
+
+  /**
+   * WebGL has no texture views: returns -1.
+   *
+   * @param _textureHandle - Handle to the texture
+   * @returns -1
+   */
+  createTextureView2d(_textureHandle: WebGLResourceHandle): WebGLResourceHandle {
+    return -1;
+  }
+
+  /**
+   * WebGL has no texture views: returns -1.
+   *
+   * @param _textureHandle - Handle to the texture
+   * @returns -1
+   */
+  createTextureViewAsRenderTarget(_textureHandle: WebGLResourceHandle): WebGLResourceHandle {
+    return -1;
+  }
+
+  /**
+   * WebGL has no texture views: returns -1.
+   *
+   * @param _textureHandle - Handle to the cube texture
+   * @returns -1
+   */
+  createTextureViewCube(_textureHandle: WebGLResourceHandle): WebGLResourceHandle {
+    return -1;
+  }
+
+  /**
+   * WebGL has no texture views: returns -1.
+   *
+   * @param _textureHandle - Handle to the array texture
+   * @param _arrayLayerCount - Number of layers of the view
+   * @returns -1
+   */
+  createTextureView2dArray(_textureHandle: WebGLResourceHandle, _arrayLayerCount: Count): WebGLResourceHandle {
+    return -1;
+  }
+
+  /**
+   * WebGL has no texture views: returns -1. Layers are attached with
+   * attachColorBufferLayerToFrameBufferObject instead.
+   *
+   * @param _textureHandle - Handle to the array texture
+   * @param _arrayIdx - Layer to render to
+   * @param _mipLevel - Mip level to render to
+   * @returns -1
+   */
+  createTextureView2dArrayAsRenderTarget(
+    _textureHandle: WebGLResourceHandle,
+    _arrayIdx: Index,
+    _mipLevel: Index
+  ): WebGLResourceHandle {
+    return -1;
+  }
+
+  /**
+   * WebGL has no texture views: returns -1. Faces are attached with
+   * attachColorBufferCubeToFrameBufferObject instead.
+   *
+   * @param _textureHandle - Handle to the cube texture
+   * @param _faceIdx - Face to render to
+   * @param _mipLevel - Mip level to render to
+   * @returns -1
+   */
+  createCubeTextureViewAsRenderTarget(
+    _textureHandle: WebGLResourceHandle,
+    _faceIdx: Index,
+    _mipLevel: Index
+  ): WebGLResourceHandle {
+    return -1;
   }
 
   deleteTexture(textureHandle: WebGLResourceHandle) {

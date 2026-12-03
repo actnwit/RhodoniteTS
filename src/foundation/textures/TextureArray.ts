@@ -1,8 +1,6 @@
 import type { CGAPIResourceHandle } from '../../types/CommonTypes';
-import type { WebGpuResourceRepository } from '../../webgpu/WebGpuResourceRepository';
 import { ComponentType } from '../definitions/ComponentType';
 import { PixelFormat } from '../definitions/PixelFormat';
-import { ProcessApproach } from '../definitions/ProcessApproach';
 import { TextureFormat } from '../definitions/TextureFormat';
 import { Logger } from '../misc/Logger';
 
@@ -103,12 +101,10 @@ export class TextureArray extends AbstractTexture implements Disposable {
     );
     this.__setTextureResourceUid(resourceUid, this.uniqueName);
 
-    if (this.__engine.engineState.currentProcessApproach === ProcessApproach.WebGPU) {
-      this._textureViewResourceUid = (cgApiResourceRepository as WebGpuResourceRepository).createTextureView2dArray(
-        this._textureResourceUid,
-        this.__engine.config.maxLightNumberOrOne
-      );
-    }
+    this._textureViewResourceUid = cgApiResourceRepository.createTextureView2dArray(
+      this._textureResourceUid,
+      this.__engine.config.maxLightNumberOrOne
+    );
 
     this.__isTextureReady = true;
   }

@@ -24,6 +24,7 @@ import { Is } from '../foundation/misc/Is';
 import { Logger } from '../foundation/misc/Logger';
 import { MiscUtil } from '../foundation/misc/MiscUtil';
 import { convertHdrpngRgb9E5ToNative, decodePngToRgba8 } from '../foundation/misc/PngDecoder';
+import type { TextureData, VertexHandles } from '../foundation/renderer/CGAPIResourceRepository';
 import {
   CGAPIResourceRepository,
   type DirectTextureData,
@@ -44,7 +45,6 @@ import { Sampler } from '../foundation/textures/Sampler';
 import { TextureArray } from '../foundation/textures/TextureArray';
 import type { BasisFile } from '../types/BasisTexture';
 import type { Count, Index, Size, TypedArray, WebGLResourceHandle, WebGPUResourceHandle } from '../types/CommonTypes';
-import type { TextureData, VertexHandles } from '../webgl/WebGLResourceRepository';
 import { packRgbaRowsForUpload } from './packRgbaRowsForUpload';
 import { WebGpuBufferArena, type WebGpuBufferRange } from './WebGpuBufferArena';
 import type { WebGpuDeviceWrapper } from './WebGpuDeviceWrapper';
