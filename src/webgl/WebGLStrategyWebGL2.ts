@@ -2007,6 +2007,7 @@ export class WebGLStrategyWebGL2 implements CGAPIStrategy, WebGLStrategy {
       });
     }
     material._materialContent._setInternalSettingParametersToGpuWebGLPerPrimitive({
+      engine: this.__engine,
       material: material,
       shaderProgram: this.__shaderProgram!,
       firstTime: firstTimeForMaterial,

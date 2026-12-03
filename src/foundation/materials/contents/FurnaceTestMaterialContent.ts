@@ -1,6 +1,5 @@
 import FurnaceTestShaderFragment_ from '../../../webgl/shaderity_shaders/FurnaceTestShader/FurnaceTestShader.frag';
 import FurnaceTestShaderVertex_ from '../../../webgl/shaderity_shaders/FurnaceTestShader/FurnaceTestShader.vert';
-import type { RenderingArgWebGL } from '../../../webgl/types/CommonTypes';
 import { ComponentType } from '../../definitions/ComponentType';
 import { CompositionType } from '../../definitions/CompositionType';
 import { ShaderSemanticsClass } from '../../definitions/ShaderSemantics';
@@ -10,7 +9,6 @@ import { Scalar } from '../../math/Scalar';
 import { Vector2 } from '../../math/Vector2';
 import type { Engine } from '../../system/Engine';
 import { AbstractMaterialContent } from '../core/AbstractMaterialContent';
-import type { Material } from '../core/Material';
 
 // Shaders of a backend excluded at build time (see src/backendFlags.d.ts) are dropped by the bundler.
 const FurnaceTestShaderFragment =
@@ -122,33 +120,5 @@ export class FurnaceTestMaterialContent extends AbstractMaterialContent {
       },
     ];
     this.setShaderSemanticsInfoArray(shaderSemanticsInfoArray);
-  }
-
-  /**
-   * Sets internal rendering parameters to GPU for WebGL per material.
-   * This method configures shader uniforms including matrices, camera information,
-   * and lighting data required for furnace test rendering.
-   *
-   * @param params - The rendering parameters object
-   * @param params.engine - The engine instance
-   * @param params.material - The material instance being rendered
-   * @param params.shaderProgram - The WebGL shader program to configure
-   * @param params.firstTime - Whether this is the first time setting up this shader program
-   * @param params.args - WebGL rendering arguments containing matrices, camera, and lighting data
-   */
-  _setInternalSettingParametersToGpuWebGLPerMaterial({
-    engine,
-    material,
-    shaderProgram,
-    firstTime,
-    args,
-  }: {
-    engine: Engine;
-    material: Material;
-    shaderProgram: WebGLProgram;
-    firstTime: boolean;
-    args: RenderingArgWebGL;
-  }) {
-    // Parameters are uploaded through the WebGL2 data texture.
   }
 }

@@ -1,6 +1,5 @@
 import entityUIDOutputSingleShaderFragment_ from '../../../webgl/shaderity_shaders/EntityUIDOutputSingleShader/EntityUIDOutputSingleShader.frag';
 import entityUIDOutputSingleShaderVertex_ from '../../../webgl/shaderity_shaders/EntityUIDOutputSingleShader/EntityUIDOutputSingleShader.vert';
-import type { RenderingArgWebGL } from '../../../webgl/types/CommonTypes';
 import { ComponentType } from '../../definitions/ComponentType';
 import { CompositionType } from '../../definitions/CompositionType';
 import type { ShaderSemanticsInfo } from '../../definitions/ShaderSemanticsInfo';
@@ -9,7 +8,6 @@ import { Scalar } from '../../math/Scalar';
 import { Vector3 } from '../../math/Vector3';
 import type { Engine } from '../../system/Engine';
 import { AbstractMaterialContent } from '../core/AbstractMaterialContent';
-import type { Material } from '../core/Material';
 
 // Shaders of a backend excluded at build time (see src/backendFlags.d.ts) are dropped by the bundler.
 const entityUIDOutputSingleShaderFragment =
@@ -80,28 +78,5 @@ export class EntityUIDOutputMaterialContent extends AbstractMaterialContent {
     ];
 
     this.setShaderSemanticsInfoArray(shaderSemanticsInfoArray);
-  }
-
-  /**
-   * Sets internal parameters to GPU for WebGL rendering per material.
-   * This method configures uniform variables and matrices required for entity UID output rendering.
-   *
-   * @param params - The rendering parameters
-   * @param params.material - The material instance
-   * @param params.shaderProgram - The WebGL shader program
-   * @param params.args - WebGL rendering arguments containing matrices, camera, and entity information
-   */
-  _setInternalSettingParametersToGpuWebGLPerMaterial({
-    engine,
-    material,
-    shaderProgram,
-    args,
-  }: {
-    engine: Engine;
-    material: Material;
-    shaderProgram: WebGLProgram;
-    args: RenderingArgWebGL;
-  }) {
-    // Parameters are uploaded through the WebGL2 data texture.
   }
 }

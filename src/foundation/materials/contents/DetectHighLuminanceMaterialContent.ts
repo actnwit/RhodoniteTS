@@ -1,6 +1,5 @@
 import DetectHighLuminanceAndCorrectShaderFragment_ from '../../../webgl/shaderity_shaders/DetectHighLuminanceAndCorrectShader/DetectHighLuminanceAndCorrectShader.frag';
 import DetectHighLuminanceAndCorrectShaderVertex_ from '../../../webgl/shaderity_shaders/DetectHighLuminanceAndCorrectShader/DetectHighLuminanceAndCorrectShader.vert';
-import type { RenderingArgWebGL } from '../../../webgl/types/CommonTypes';
 import DetectHighLuminanceAndCorrectShaderFragmentWebGpu_ from '../../../webgpu/shaderity_shaders/DetectHighLuminanceAndCorrectShader/DetectHighLuminanceAndCorrectShader.frag';
 import DetectHighLuminanceAndCorrectShaderVertexWebGpu_ from '../../../webgpu/shaderity_shaders/DetectHighLuminanceAndCorrectShader/DetectHighLuminanceAndCorrectShader.vert';
 import { TextureParameter } from '../../definitions';
@@ -102,27 +101,5 @@ export class DetectHighLuminanceMaterialContent extends AbstractMaterialContent 
     }
 
     this.setShaderSemanticsInfoArray(shaderSemanticsInfoArray);
-  }
-
-  /**
-   * Sets internal GPU parameters for WebGL rendering on a per-material basis.
-   * This method configures matrices and camera-related uniforms for the shader.
-   *
-   * @param params - The parameters object containing material, shader program, and rendering arguments
-   * @param params.material - The material instance being rendered
-   * @param params.shaderProgram - The WebGL shader program to configure
-   * @param params.firstTime - Whether this is the first time setting up this material
-   * @param params.args - WebGL rendering arguments including world matrix, render pass, and camera info
-   */
-  _setInternalSettingParametersToGpuWebGLPerMaterial({
-    engine,
-    shaderProgram,
-    args,
-  }: {
-    engine: Engine;
-    shaderProgram: WebGLProgram;
-    args: RenderingArgWebGL;
-  }) {
-    // Parameters are uploaded through the WebGL2 data texture.
   }
 }

@@ -292,8 +292,7 @@ export class MToon1MaterialContent extends AbstractMaterialContent {
     material.setParameter('hdriFormat', tmp_vector2);
 
     // Morph
-    const blendShapeComponent = args.entity.tryToGetBlendShape();
-    this.setMorphInfo(shaderProgram, args.entity.getMesh(), args.primitive, blendShapeComponent);
+    this.setMorphInfo(engine, shaderProgram, args.primitive);
   }
 
   /**

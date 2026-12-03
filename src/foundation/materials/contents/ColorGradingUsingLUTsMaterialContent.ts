@@ -1,8 +1,6 @@
 import type { Count } from '../../../types/CommonTypes';
 import ColorGradingUsingLUTsShaderFragment_ from '../../../webgl/shaderity_shaders/ColorGradingUsingLUTsShader/ColorGradingUsingLUTsShader.frag';
 import ColorGradingUsingLUTsShaderVertex_ from '../../../webgl/shaderity_shaders/ColorGradingUsingLUTsShader/ColorGradingUsingLUTsShader.vert';
-import type { RenderingArgWebGL } from '../../../webgl/types/CommonTypes';
-import { CameraComponent } from '../../components/Camera/CameraComponent';
 import { ComponentType } from '../../definitions/ComponentType';
 import { CompositionType } from '../../definitions/CompositionType';
 import { ShaderSemanticsClass } from '../../definitions/ShaderSemantics';
@@ -120,42 +118,5 @@ export class ColorGradingUsingLUTsMaterialContent extends AbstractMaterialConten
     ];
 
     this.setShaderSemanticsInfoArray(shaderSemanticsInfoArray);
-  }
-
-  /**
-   * Sets internal GPU parameters for WebGL rendering per material.
-   * This method configures world matrices, view information, and projection matrices
-   * required for the color grading shader to render correctly.
-   *
-   * @param params - The rendering parameters object
-   * @param params.material - The material instance being rendered
-   * @param params.shaderProgram - The WebGL shader program to configure
-   * @param params.firstTime - Whether this is the first time setting up this material
-   * @param params.args - WebGL rendering arguments containing matrices and render state
-   *
-   * @internal
-   * This method is called internally during the rendering pipeline.
-   */
-  _setInternalSettingParametersToGpuWebGLPerMaterial({
-    engine,
-    shaderProgram,
-    args,
-  }: {
-    engine: Engine;
-    shaderProgram: WebGLProgram;
-    args: RenderingArgWebGL;
-  }) {
-    /// Matrices
-    let cameraComponent = args.renderPass.cameraComponent;
-    if (cameraComponent == null) {
-      cameraComponent = engine.componentRepository.getComponent(
-        CameraComponent,
-        CameraComponent.getCurrent(engine)
-      ) as CameraComponent;
-    }
-    if (cameraComponent) {
-      this.setViewInfo(shaderProgram, cameraComponent, args.isVr, args.displayIdx);
-      this.setProjection(shaderProgram, cameraComponent, args.isVr, args.displayIdx);
-    }
   }
 }
