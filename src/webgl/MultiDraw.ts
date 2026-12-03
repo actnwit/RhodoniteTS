@@ -238,7 +238,7 @@ export function buildMultiDrawGroups(primitives: Primitive[]): MergedMultiDrawGr
     let indexOffset = 0;
     for (const primitive of list) {
       const mesh = primitive.mesh as Mesh;
-      const instanceBase = mesh._ensureInstanceSidBase();
+      const instanceBase = mesh._webglResources.ensureInstanceSidBase();
       const vertexCount = primitive.getVertexCountAsVerticesBased();
       const accessors = primitive.attributeAccessors;
       for (let i = 0; i < accessors.length; i++) {
