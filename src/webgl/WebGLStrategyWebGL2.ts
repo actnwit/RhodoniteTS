@@ -7,13 +7,8 @@ import { MeshRendererComponent } from '../foundation/components/MeshRenderer/Mes
 import { SceneGraphComponent } from '../foundation/components/SceneGraph/SceneGraphComponent';
 import { TransformComponent } from '../foundation/components/Transform/TransformComponent';
 import { WellKnownComponentTIDs } from '../foundation/components/WellKnownComponentTIDs';
-import { Component, type MemberInfo } from '../foundation/core/Component';
 import { BufferUse } from '../foundation/definitions/BufferUse';
-import { ComponentType } from '../foundation/definitions/ComponentType';
-import { CompositionType } from '../foundation/definitions/CompositionType';
-import { PixelFormat } from '../foundation/definitions/PixelFormat';
-import { ShaderType, type ShaderTypeEnum } from '../foundation/definitions/ShaderType';
-import { TextureFormat } from '../foundation/definitions/TextureFormat';
+import { ShaderType } from '../foundation/definitions/ShaderType';
 import { VertexAttribute } from '../foundation/definitions/VertexAttribute';
 import type { Mesh } from '../foundation/geometry/Mesh';
 import { Primitive } from '../foundation/geometry/Primitive';
@@ -21,23 +16,13 @@ import type { Material } from '../foundation/materials/core/Material';
 import type { Vector2 } from '../foundation/math/Vector2';
 import type { VectorN } from '../foundation/math/VectorN';
 import type { Buffer } from '../foundation/memory/Buffer';
-import { Logger } from '../foundation/misc/Logger';
 import { CGAPIResourceRepository } from '../foundation/renderer/CGAPIResourceRepository';
 import type { CGAPIStrategy } from '../foundation/renderer/CGAPIStrategy';
-import { subtractByteRanges } from '../foundation/renderer/lightCluster/LightClusterLayout';
 import { isSkipDrawing } from '../foundation/renderer/RenderingCommonMethods';
 import type { RenderPass } from '../foundation/renderer/RenderPass';
 import type { Engine } from '../foundation/system/Engine';
-import type {
-  Byte,
-  CGAPIResourceHandle,
-  Count,
-  Index,
-  IndexOf16Bytes,
-  PrimitiveUID,
-  WebGLResourceHandle,
-} from '../types/CommonTypes';
-import type { InstanceSidTable } from './InstanceSidTable';
+import type { CGAPIResourceHandle, Count, Index, PrimitiveUID, WebGLResourceHandle } from '../types/CommonTypes';
+import { getGlslComponentDataAccessors } from './ComponentDataAccessorGLSL';
 import {
   type DeferredMultiDraw,
   getMultiDrawStateKeyId,
@@ -48,6 +33,7 @@ import {
 import { getGlslGlobalPropertyAccessor, getGlslMaterialPropertyAccessor } from './ShaderPropertyAccessorGLSL';
 import type { RenderingArgWebGL } from './types/CommonTypes';
 import type { WebGLContextWrapper } from './WebGLContextWrapper';
+import { WebGLDataTexture } from './WebGLDataTexture';
 import {
   _setMaterialParametersToGpuWebGL,
   _setMaterialParametersToGpuWebGLWithoutInternalSetting,
@@ -72,7 +58,7 @@ declare const spector: any;
  */
 export class WebGLStrategyWebGL2 implements CGAPIStrategy, WebGLStrategy {
   private __engine: Engine;
-  private __dataTextureUid: CGAPIResourceHandle = CGAPIResourceRepository.InvalidCGAPIResourceUid;
+  private __dataTexture: WebGLDataTexture;
   private __dataUBOUid: CGAPIResourceHandle = CGAPIResourceRepository.InvalidCGAPIResourceUid;
   private __morphUniformBuffers: WebGLMorphUniformBuffers;
   private __lastShader: CGAPIResourceHandle = CGAPIResourceRepository.InvalidCGAPIResourceUid;
@@ -92,25 +78,12 @@ export class WebGLStrategyWebGL2 implements CGAPIStrategy, WebGLStrategy {
     keys: new Int32Array(0),
     count: 0,
   };
-  /** Layout of the instance SID / remap regions inside the data texture. */
-  private __dataTextureWidth = 0;
-  private __instanceSidBaseRow = 0;
-  private __instanceRemapBaseRow = 0;
-  private __instanceSidBaseVec4 = 0;
-  private __instanceRemapBaseVec4 = 0;
-  private __instanceSidCapacity = 0;
   private __lightComponents?: LightComponent[];
   private __currentComponentSIDs?: VectorN;
   /** Program and values of the last currentComponentSIDs upload, used to skip redundant uploads. */
   private __lastComponentSIDsProgram?: WebGLProgram;
   private __lastUploadedComponentSIDs?: Float32Array;
   public _totalSizeOfGPUShaderDataStorageExceptMorphData = 0;
-  /**
-   * Total byte length of the GPUVertexData (morph target) buffers that the current data texture
-   * contains. They are appended after the instance data, so the texture has to be recreated when
-   * a mesh setup adds new ones.
-   */
-  private __dataTextureMorphDataByteLength = 0;
 
   private __lastMaterialsUpdateCount = -1;
   private __lastLightClusterDataVersion = -1;
@@ -120,7 +93,6 @@ export class WebGLStrategyWebGL2 implements CGAPIStrategy, WebGLStrategy {
   private __lastSceneGraphComponentsUpdateCount = -1;
   private __lastCameraComponentsUpdateCount = -1;
   private __lastCameraControllerComponentsUpdateCount = -1;
-  private __lastGpuInstanceDataBufferCount = -1;
 
   /**
    * Private constructor to enforce singleton pattern.
@@ -130,182 +102,14 @@ export class WebGLStrategyWebGL2 implements CGAPIStrategy, WebGLStrategy {
   private constructor(engine: Engine) {
     this.__engine = engine;
     this.__morphUniformBuffers = new WebGLMorphUniformBuffers(engine);
+    this.__dataTexture = new WebGLDataTexture(engine, () => {
+      // The old texture object is gone, so the next draw must bind the program and the
+      // data texture again even if the same shader program is still current.
+      this.__lastShader = CGAPIResourceRepository.InvalidCGAPIResourceUid;
+    });
     // Initialize __currentComponentSIDs immediately to prevent null reference errors
     // This must be done after GlobalDataRepository.initialize() has been called in Engine.init()
     this.__currentComponentSIDs = this.__engine.globalDataRepository.getValue('currentComponentSIDs', 0);
-  }
-
-  /**
-   * method definitions for component data access for data texture-based rendering.
-   * Provides GLSL functions for accessing component data through data textures.
-   * @param shaderType - The shader type (VertexShader or PixelShader)
-   * @returns GLSL shader code string for the component data access method definitions
-   */
-  static __getComponentDataAccessMethodDefinitions_dataTexture(engine: Engine, shaderType: ShaderTypeEnum) {
-    let str = '';
-    const memberInfo = Component.getMemberInfo(engine);
-    memberInfo.forEach((mapMemberNameMemberInfo, componentClass) => {
-      mapMemberNameMemberInfo.forEach((memberInfo, memberName) => {
-        if (memberInfo.shaderType !== shaderType && memberInfo.shaderType !== ShaderType.VertexAndPixelShader) {
-          return;
-        }
-        const componentCountPerBufferView = Component.getComponentCountPerBufferView(engine).get(componentClass) ?? 1;
-        if (CompositionType.isArray(memberInfo.compositionType)) {
-          processForArrayType(memberInfo, componentClass, memberName, componentCountPerBufferView);
-        } else {
-          processForNonArrayType(memberInfo, componentClass, memberName, componentCountPerBufferView);
-        }
-      });
-    });
-
-    return str;
-
-    function processForArrayType(
-      memberInfo: MemberInfo,
-      componentClass: typeof Component,
-      memberName: string,
-      componentCountPerBufferView: number
-    ) {
-      let typeStr = '';
-      let fetchTypeStr = '';
-      switch (memberInfo.compositionType) {
-        case CompositionType.Vec4Array:
-          typeStr = 'vec4';
-          fetchTypeStr = 'fetchVec4';
-          break;
-        case CompositionType.Mat4Array:
-          typeStr = 'mat4';
-          fetchTypeStr = 'fetchMat4';
-          break;
-        case CompositionType.Mat4x3Array:
-          typeStr = 'mat4x3';
-          fetchTypeStr = 'fetchMat4x3';
-          break;
-        default:
-          throw new Error(`Unsupported composition type: ${memberInfo.compositionType.str}`);
-      }
-
-      const vec4SizeOfProperty: IndexOf16Bytes = memberInfo.compositionType.getVec4SizeOfProperty();
-
-      if (memberInfo.isVariableLength === true) {
-        // Each instance has its own chunk. Its location is stored in the `${memberName}Location` member,
-        // whose getter is generated before this one (it is registered before the variable-length member).
-        const radix = Component._variableLengthLocationRadix;
-        str += `
-  ${typeStr} get_${memberName}(uint instanceId, uint idxOfArray) {
-    vec4 location = get_${Component._getVariableLengthLocationMemberName(memberName)}(instanceId);
-    int index = int(location.x) * ${radix} + int(location.y) + ${vec4SizeOfProperty} * int(idxOfArray);
-    ${typeStr} value = ${fetchTypeStr}(index);
-    return value;
-  }
-`;
-        return;
-      }
-
-      const locationOffsets_vec4_idx = Component.getLocationOffsetOfMemberOfComponent(
-        engine,
-        componentClass,
-        memberName
-      );
-      const arrayLengthMap = Component.getArrayLengthOfMember(engine).get(componentClass) ?? new Map<string, number>();
-      const arrayLength = arrayLengthMap.get(memberName) ?? 0;
-      const arrayLengthStr = `int arrayLength = ${arrayLength};`;
-      // The offsets of the buffer views are a compile-time constant. They must be declared at global scope: a local
-      // array initializer runs on every call, which is expensive when a scene has many components of the class
-      // (the table has one entry per buffer view, i.e. per camera for cameraComponentCountPerBufferView 1).
-      const indicesName = `rnIndices_${memberName}`;
-      const indexStr = `int index = ${indicesName}[instanceIdOfBufferViews] + int(instanceIdInBufferView) * ${vec4SizeOfProperty} * arrayLength + ${vec4SizeOfProperty} * int(idxOfArray);`; // vec4_idx
-      let conversionStr = '';
-      if (memberInfo.convertToBool) {
-        conversionStr = 'return (value > 0.5) ? true : false;';
-      }
-      str += `
-  const int ${indicesName}[${locationOffsets_vec4_idx.length}] = int[${locationOffsets_vec4_idx.length}](${locationOffsets_vec4_idx.join(', ')});
-  ${memberInfo.convertToBool ? 'bool' : typeStr} get_${memberName}(uint instanceId, uint idxOfArray) {
-    uint instanceIdOfBufferViews = instanceId / ${componentCountPerBufferView}u;
-    uint instanceIdInBufferView = instanceId % ${componentCountPerBufferView}u;
-    ${arrayLengthStr}
-    ${indexStr}
-    ${typeStr} value = ${fetchTypeStr}(index);
-    ${memberInfo.convertToBool ? conversionStr : 'return value;'}
-  }
-`;
-    }
-    function processForNonArrayType(
-      memberInfo: MemberInfo,
-      componentClass: typeof Component,
-      memberName: string,
-      componentCountPerBufferView: number
-    ) {
-      let typeStr = '';
-      let fetchTypeStr = '';
-      switch (memberInfo.compositionType) {
-        case CompositionType.Mat4:
-          typeStr = 'mat4';
-          fetchTypeStr = 'fetchMat4';
-          break;
-        case CompositionType.Mat3:
-          typeStr = 'mat3';
-          fetchTypeStr = 'fetchMat3No16BytesAligned';
-          break;
-        case CompositionType.Vec4:
-          typeStr = 'vec4';
-          fetchTypeStr = 'fetchVec4';
-          break;
-        case CompositionType.Vec3:
-          typeStr = 'vec3';
-          fetchTypeStr = 'fetchVec3No16BytesAligned';
-          break;
-        case CompositionType.Scalar:
-          typeStr = 'float';
-          fetchTypeStr = 'fetchScalarNo16BytesAligned';
-          break;
-        default:
-          throw new Error(`Unsupported composition type: ${memberInfo.compositionType.str}`);
-      }
-
-      const locationOffsets_vec4_idx = Component.getLocationOffsetOfMemberOfComponent(
-        engine,
-        componentClass,
-        memberName
-      );
-      const indicesName = `rnIndices_${memberName}`;
-      let indexStr = '';
-      switch (memberInfo.compositionType) {
-        case CompositionType.Mat4:
-          indexStr = `int index = ${indicesName}[instanceIdOfBufferViews] + 4 * int(instanceIdInBufferView);`; // vec4_idx
-          break;
-        case CompositionType.Mat3:
-          indexStr = `int index = ${indicesName}[instanceIdOfBufferViews] * 4 + 9 * int(instanceIdInBufferView);`; // scalar_idx
-          break;
-        case CompositionType.Vec4:
-          indexStr = `int index = ${indicesName}[instanceIdOfBufferViews] + 1 * int(instanceIdInBufferView);`; // vec4_idx
-          break;
-        case CompositionType.Vec3:
-          indexStr = `int index = ${indicesName}[instanceIdOfBufferViews] * 4 + 3 * int(instanceIdInBufferView);`; // scalar_idx
-          break;
-        case CompositionType.Scalar:
-          indexStr = `int index = ${indicesName}[instanceIdOfBufferViews] * 4 + 1 * int(instanceIdInBufferView);`; // scalar_idx
-          break;
-        default:
-          throw new Error(`Unsupported composition type: ${memberInfo.compositionType.str}`);
-      }
-      let conversionStr = '';
-      if (memberInfo.convertToBool) {
-        conversionStr = 'return (value > 0.5) ? true : false;';
-      }
-      // Global const, for the same reason as in processForArrayType.
-      str += `
-  const int ${indicesName}[${locationOffsets_vec4_idx.length}] = int[${locationOffsets_vec4_idx.length}](${locationOffsets_vec4_idx.join(', ')});
-  ${memberInfo.convertToBool ? 'bool' : typeStr} get_${memberName}(uint instanceId) {
-    uint instanceIdOfBufferViews = instanceId / ${componentCountPerBufferView}u;
-    uint instanceIdInBufferView = instanceId % ${componentCountPerBufferView}u;
-    ${indexStr}
-    ${typeStr} value = ${fetchTypeStr}(index);
-    ${memberInfo.convertToBool ? conversionStr : 'return value;'}
-  }
-`;
-    }
   }
 
   /**
@@ -332,8 +136,8 @@ export class WebGLStrategyWebGL2 implements CGAPIStrategy, WebGLStrategy {
     const [programUid, newOne] = _createWebGLShaderProgram(
       this.__engine,
       material,
-      WebGLStrategyWebGL2.__getComponentDataAccessMethodDefinitions_dataTexture(this.__engine, ShaderType.VertexShader),
-      WebGLStrategyWebGL2.__getComponentDataAccessMethodDefinitions_dataTexture(this.__engine, ShaderType.PixelShader),
+      getGlslComponentDataAccessors(this.__engine, ShaderType.VertexShader),
+      getGlslComponentDataAccessors(this.__engine, ShaderType.PixelShader),
       getGlslGlobalPropertyAccessor,
       getGlslMaterialPropertyAccessor,
       WebGLMorphUniformBuffers.getMorphedPositionGetter(this.__engine),
@@ -426,254 +230,14 @@ export class WebGLStrategyWebGL2 implements CGAPIStrategy, WebGLStrategy {
     // update VBO and VAO
     if (!mesh.isSetUpDone()) {
       mesh._updateVBOAndVAO();
-      this.__recreateDataTextureIfMorphDataGrew();
+      this.__dataTexture.recreateIfMorphDataGrew();
     }
 
     return true;
   }
 
-  /**
-   * Recreates the data texture when the mesh setup added morph target data.
-   *
-   * @remarks
-   * The GPUVertexData (morph target) buffers are laid out after the instance data in the data
-   * texture, so new buffers change the texture layout and the texture has to be recreated. Any
-   * other mesh setup only adds instance data within the already allocated layers, which the
-   * row-range update of `__createAndUpdateDataTextureInner` uploads without a full recreation.
-   */
-  private __recreateDataTextureIfMorphDataGrew() {
-    if (this.__dataTextureUid === CGAPIResourceRepository.InvalidCGAPIResourceUid) {
-      // The next prerender creates the texture with the current data.
-      return;
-    }
-    const morphBuffers = this.__engine.memoryManager.getBuffers(BufferUse.GPUVertexData);
-    let morphDataByteLength = 0;
-    for (const buffer of morphBuffers) {
-      morphDataByteLength += buffer.byteLength;
-    }
-    if (morphDataByteLength !== this.__dataTextureMorphDataByteLength) {
-      this.deleteDataTexture();
-    }
-  }
-
   common_$load(): void {
     this.__morphUniformBuffers.load();
-  }
-
-  /**
-   * Creates and updates the data texture with current shader data.
-   * This is the main entry point for data texture management that handles
-   * the complete update process.
-   *
-   * @remarks
-   * This method delegates to __createAndUpdateDataTextureInner with no size limit,
-   * ensuring the entire GPU instance data buffer is copied to the data texture.
-   */
-  private __createAndUpdateDataTexture() {
-    this.__createAndUpdateDataTextureInner();
-  }
-
-  /**
-   * Internal implementation for creating and updating the data texture.
-   * This method handles the actual texture creation, data copying, and GPU upload.
-   *
-   * @param _copySizeInByte - Optional limit on how many bytes to copy from the GPU instance data buffer
-   *
-   * @remarks
-   * This method performs several critical operations:
-   * - Retrieves the GPU instance data buffer from memory manager
-   * - Calculates appropriate texture size based on the reserved layout
-   * - Handles both texture creation (first time) and texture updates (subsequent calls)
-   * - Combines GPU instance data with morph target data for complete texture
-   * - Uploads only the bytes in use, not the whole reserved capacity
-   * - Manages texture alignment and padding requirements
-   */
-  private __createAndUpdateDataTextureInner() {
-    const memoryManager = this.__engine.memoryManager;
-
-    // the GPU global Storage
-    const sizesOfTheBuffers = memoryManager.getSizesOfTheBuffers(BufferUse.GPUInstanceData);
-    const totalSizeOfTheBuffers = sizesOfTheBuffers.reduce((acc, size) => acc + size, 0);
-    const gpuInstanceDataBuffers = memoryManager.getBuffers(BufferUse.GPUInstanceData);
-    const gpuInstanceDataBufferCount = gpuInstanceDataBuffers.length;
-    if (gpuInstanceDataBufferCount !== this.__lastGpuInstanceDataBufferCount) {
-      this.__lastGpuInstanceDataBufferCount = gpuInstanceDataBufferCount;
-      this.deleteDataTexture();
-    }
-
-    const glw = this.__engine.webglResourceRepository.currentWebGLContextWrapper;
-    if (glw == null) {
-      return;
-    }
-    const dataTextureWidth = glw.getMaxTextureSize();
-    if (this.__dataTextureUid !== CGAPIResourceRepository.InvalidCGAPIResourceUid) {
-      const totalSizeOfTheBuffersInTexel = totalSizeOfTheBuffers / 4 / 4;
-      const dataTextureHeight = Math.ceil(totalSizeOfTheBuffersInTexel / dataTextureWidth);
-      const dataTextureByteSize = dataTextureWidth * dataTextureHeight * 4 * 4;
-      // The light cluster lists are large and uploaded as dirty ranges, so the generic upload skips them.
-      const lightClusterSystem = this.__engine.lightClusterSystem;
-      const excludedByteRanges = lightClusterSystem._getExcludedByteRanges();
-      let layerByteOffset = 0;
-      for (let i = 0; i < gpuInstanceDataBuffers.length; i++) {
-        const gpuInstanceDataBuffer = gpuInstanceDataBuffers[i];
-        // Only the bytes in use are uploaded. The rest of the layer is allocated but never read.
-        const bufferSizeForDataTextureInByte = gpuInstanceDataBuffer.takenSizeInByte;
-        if (bufferSizeForDataTextureInByte > dataTextureByteSize) {
-          Logger.default.warn('The buffer size exceeds the size of the data texture.');
-        }
-        const layerArray = new Float32Array(gpuInstanceDataBuffer.getArrayBuffer());
-        for (const [start, end] of subtractByteRanges(
-          layerByteOffset,
-          layerByteOffset + Math.min(bufferSizeForDataTextureInByte, dataTextureByteSize),
-          excludedByteRanges
-        )) {
-          this.__uploadDataTextureTexels(layerArray, layerByteOffset, start, end, dataTextureWidth);
-        }
-
-        layerByteOffset += gpuInstanceDataBuffer.byteLength;
-      }
-      // Upload the byte ranges the light cluster system rebuilt on the CPU since the last frame. They were skipped
-      // by the generic upload above; the ranges of a view never cross a buffer boundary (a view region is allocated
-      // in one buffer), so the layer can be found with a simple containment test.
-      for (const [start, end] of lightClusterSystem._takeDirtyByteRanges()) {
-        let layerStart = 0;
-        for (const buffer of gpuInstanceDataBuffers) {
-          const layerEnd = layerStart + buffer.byteLength;
-          if (start >= layerStart && end <= layerEnd) {
-            const layerArray = new Float32Array(buffer.getArrayBuffer());
-            this.__uploadDataTextureTexels(layerArray, layerStart, start, end, dataTextureWidth);
-            break;
-          }
-          layerStart = layerEnd;
-        }
-      }
-    } else {
-      const morphBuffers = memoryManager.getBuffers(BufferUse.GPUVertexData);
-
-      // Reserve the whole capacity of each GPU instance data buffer (aligned to the rows of the texture),
-      // and place the morph data after them. This layout matches the update path above and the locations
-      // used by shaders (see MemoryManager.getByteOffsetOfExistingBuffers), and allocations after the creation
-      // of the texture (e.g. bone data of a SkeletalComponent) never overwrite the morph data.
-      const dataTextureWidthInByte = dataTextureWidth * 4 * 4;
-      const instanceDataRegionSizes: Byte[] = gpuInstanceDataBuffers.map(
-        buffer => Math.ceil(buffer.byteLength / dataTextureWidthInByte) * dataTextureWidthInByte
-      );
-      const instanceDataRegionTotalSize = instanceDataRegionSizes.reduce((acc, size) => acc + size, 0);
-      const morphBufferByteLength = morphBuffers.reduce((acc, buffer) => acc + buffer.byteLength, 0);
-      const dataRows = Math.max(
-        Math.ceil((instanceDataRegionTotalSize + morphBufferByteLength) / dataTextureWidthInByte),
-        1
-      );
-
-      // Append the instance SID / remap tables to the data texture so that multi-draw
-      // rendering does not consume extra texture units (mobile texture unit limits).
-      // The rows are only reserved while the feature is usable.
-      const isInstanceSidEnabled =
-        this.__engine.config.isMultiDrawEnabled && this.__engine.webglResourceRepository.isInstanceSidTextureCapable;
-      const sidTable = this.__engine.webglResourceRepository.instanceSidTable;
-      const sidSlotCapacity = isInstanceSidEnabled ? Math.max(sidTable.usedEnd, 1) : 0;
-      const sidRows = isInstanceSidEnabled ? Math.max(Math.ceil(sidSlotCapacity / dataTextureWidth), 1) : 0;
-      const remapRows = isInstanceSidEnabled
-        ? Math.max(Math.ceil(Math.ceil(sidSlotCapacity / 4) / dataTextureWidth), 1)
-        : 0;
-      const dataTextureHeight = dataRows + sidRows + remapRows;
-      this.__dataTextureWidth = dataTextureWidth;
-      this.__instanceSidBaseRow = dataRows;
-      this.__instanceRemapBaseRow = dataRows + sidRows;
-      this.__instanceSidBaseVec4 = this.__instanceSidBaseRow * dataTextureWidth;
-      this.__instanceRemapBaseVec4 = this.__instanceRemapBaseRow * dataTextureWidth;
-      this.__instanceSidCapacity = sidSlotCapacity;
-      this.__dataTextureMorphDataByteLength = morphBufferByteLength;
-      if (isInstanceSidEnabled) {
-        // The new texture starts zeroed, so both regions must be uploaded again.
-        sidTable.markAllDirty();
-      }
-
-      this.__engine.engineState.totalSizeOfGPUShaderDataStorageExceptMorphData = instanceDataRegionTotalSize;
-
-      // Create the storage without uploading its whole (mostly unused) capacity. texStorage2D zero-fills
-      // the texture, and only the bytes in use are uploaded below, so a recreation costs the data in use
-      // (e.g. a few hundred KB) instead of the full reserved pool (128 MB at the default ratios).
-      this.__dataTextureUid = this.__engine.webglResourceRepository.createTexStorage2D({
-        levels: 1,
-        internalFormat: TextureFormat.RGBA32F,
-        width: dataTextureWidth,
-        height: dataTextureHeight,
-      });
-      let dstByteOffset = 0;
-      gpuInstanceDataBuffers.forEach((buffer, i) => {
-        // The rest of the region is not taken yet, so it stays zero.
-        this.__uploadDataTextureTexels(
-          new Float32Array(buffer.getArrayBuffer()),
-          dstByteOffset,
-          dstByteOffset,
-          dstByteOffset + buffer.takenSizeInByte,
-          dataTextureWidth
-        );
-        dstByteOffset += instanceDataRegionSizes[i];
-      });
-      morphBuffers.forEach(buffer => {
-        this.__uploadDataTextureTexels(
-          new Float32Array(buffer.getArrayBuffer()),
-          dstByteOffset,
-          dstByteOffset,
-          dstByteOffset + buffer.byteLength,
-          dataTextureWidth
-        );
-        dstByteOffset += buffer.byteLength;
-      });
-
-      // The new texture contains everything, including the light clusters built on the CPU.
-      this.__engine.lightClusterSystem._takeDirtyByteRanges();
-    }
-  }
-
-  /**
-   * Uploads the bytes `[start, end)` of the GPU instance data (16-byte aligned, in the concatenated layers) to the
-   * data texture, where texel `n` holds bytes `16n` to `16n + 15`. The range is split into a partial first row, full
-   * rows and a partial last row.
-   *
-   * @param layerArray - The whole memory of the layer that contains the range
-   * @param layerByteOffset - The byte offset of the layer in the concatenated layers
-   */
-  private __uploadDataTextureTexels(
-    layerArray: Float32Array,
-    layerByteOffset: number,
-    start: number,
-    end: number,
-    width: number
-  ) {
-    const repository = this.__engine.webglResourceRepository;
-    let texel = Math.floor(start / 16);
-    const endTexel = Math.ceil(end / 16);
-    const layerTexel = layerByteOffset / 16;
-    const upload = (x: number, y: number, w: number, h: number, firstTexel: number) => {
-      const from = (firstTexel - layerTexel) * 4;
-      repository.updateTexture(this.__dataTextureUid, layerArray.subarray(from, from + w * h * 4), {
-        level: 0,
-        offsetX: x,
-        offsetY: y,
-        width: w,
-        height: h,
-        format: PixelFormat.RGBA,
-        type: ComponentType.Float,
-      });
-    };
-    while (texel < endTexel) {
-      const x = texel % width;
-      const y = Math.floor(texel / width);
-      if (x !== 0 || endTexel - texel < width) {
-        // a partial row
-        const count = Math.min(width - x, endTexel - texel);
-        upload(x, y, count, 1, texel);
-        texel += count;
-      } else {
-        // full rows
-        const rows = Math.floor((endTexel - texel) / width);
-        upload(0, y, width, rows, texel);
-        texel += rows * width;
-      }
-    }
   }
 
   /**
@@ -686,16 +250,7 @@ export class WebGLStrategyWebGL2 implements CGAPIStrategy, WebGLStrategy {
    * and a new data texture will be created on the next rendering cycle.
    */
   deleteDataTexture(): void {
-    if (this.__dataTextureUid != null) {
-      this.__engine.webglResourceRepository.deleteTexture(this.__dataTextureUid);
-      this.__dataTextureUid = CGAPIResourceRepository.InvalidCGAPIResourceUid;
-    }
-    this.__instanceSidCapacity = 0;
-    this.__dataTextureWidth = 0;
-    this.__dataTextureMorphDataByteLength = 0;
-    // The old texture object is gone, so the next draw must bind the program and the
-    // data texture again even if the same shader program is still current.
-    this.__lastShader = CGAPIResourceRepository.InvalidCGAPIResourceUid;
+    this.__dataTexture.delete();
   }
 
   /**
@@ -715,22 +270,12 @@ export class WebGLStrategyWebGL2 implements CGAPIStrategy, WebGLStrategy {
   prerender(): void {
     // The instance SID / remap regions are appended to the data texture. Recreate it
     // when the number of stable instance slots outgrows the currently reserved rows.
-    const instanceSidEnabled =
-      this.__engine.config.isMultiDrawEnabled && this.__engine.webglResourceRepository.isInstanceSidTextureCapable;
-    if (instanceSidEnabled) {
-      const sidTable = this.__engine.webglResourceRepository.instanceSidTable;
-      if (
-        this.__dataTextureUid !== CGAPIResourceRepository.InvalidCGAPIResourceUid &&
-        sidTable.usedEnd > this.__instanceSidCapacity
-      ) {
-        this.deleteDataTexture();
-      }
-    }
+    this.__dataTexture.recreateIfInstanceSidCapacityExceeded();
 
     // Re-upload the GPU instance data when any of its sources changed. The light cluster system is one of them:
     // it writes the all-light list and the cluster tables into the same data, so its `dataVersion` has to be
     // compared like the component update counts. (The cluster tables themselves are uploaded as dirty ranges by
-    // __createAndUpdateDataTextureInner.)
+    // WebGLDataTexture.update.)
     if (
       AnimationComponent.getIsAnimating(this.__engine) ||
       TransformComponent.getUpdateCount(this.__engine) !== this.__lastTransformComponentsUpdateCount ||
@@ -741,10 +286,10 @@ export class WebGLStrategyWebGL2 implements CGAPIStrategy, WebGLStrategy {
       this.__engine.lightClusterSystem.dataVersion !== this.__lastLightClusterDataVersion ||
       LightComponent.getUpdateCount(this.__engine) !== this.__lastLightComponentsUpdateCount ||
       this.__engine._gpuInstanceDataVersion !== this.__lastGpuInstanceDataVersion ||
-      this.__dataTextureUid === CGAPIResourceRepository.InvalidCGAPIResourceUid
+      this.__dataTexture.textureUid === CGAPIResourceRepository.InvalidCGAPIResourceUid
     ) {
       // Setup GPU Storage (Data Texture & UBO)
-      this.__createAndUpdateDataTexture();
+      this.__dataTexture.update();
       this.__createAndUpdateUBO();
       this.__lastTransformComponentsUpdateCount = TransformComponent.getUpdateCount(this.__engine);
       this.__lastSceneGraphComponentsUpdateCount = SceneGraphComponent.getUpdateCount(this.__engine);
@@ -1018,7 +563,7 @@ export class WebGLStrategyWebGL2 implements CGAPIStrategy, WebGLStrategy {
     if (!anyCulled) {
       // Remap entries are unused and every drawn mesh's SID records are already written,
       // so nothing has to be packed for this pass.
-      this.__uploadInstanceSidDataTexture(table);
+      this.__dataTexture.uploadInstanceSidTables(table, this.__instanceRemapIdentity);
       return;
     }
 
@@ -1041,71 +586,7 @@ export class WebGLStrategyWebGL2 implements CGAPIStrategy, WebGLStrategy {
       mesh._webglResources.remapPrepassId = cullingId;
       mesh._webglResources.packVisibleInstancesToVariationVBO(culledEntityStamp, cullTick);
     }
-    this.__uploadInstanceSidDataTexture(table);
-  }
-
-  /**
-   * Uploads the dirty instance SID / remap rows into the engine data texture.
-   * The two tables are stored in reserved rows after the component data, so the
-   * shader can read them from texture unit 0 and no extra texture unit is consumed.
-   */
-  private __uploadInstanceSidDataTexture(table: InstanceSidTable): void {
-    if (this.__dataTextureUid === CGAPIResourceRepository.InvalidCGAPIResourceUid || this.__dataTextureWidth <= 0) {
-      return;
-    }
-    const usedEnd = table.usedEnd;
-    if (usedEnd <= 0) {
-      table.clearSidDirty();
-      table.clearRemapDirty();
-      return;
-    }
-
-    if (table.sidDirty) {
-      this.__uploadInstanceRegion(this.__instanceSidBaseRow, usedEnd, (dst, texelOffset, count) =>
-        table.writeSidTexels(dst, texelOffset, count)
-      );
-      table.clearSidDirty();
-    }
-    // When no instance is culled the shader skips the remap lookup, so a stale remap
-    // region is harmless and the upload can be deferred until a culled pass needs it.
-    if (table.remapDirty && this.__instanceRemapIdentity === 0) {
-      this.__uploadInstanceRegion(this.__instanceRemapBaseRow, Math.ceil(usedEnd / 4), (dst, texelOffset, count) =>
-        table.writeRemapTexels(dst, texelOffset, count)
-      );
-      table.clearRemapDirty();
-    }
-  }
-
-  /**
-   * Uploads `texelCount` texels starting at `baseRow` to the data texture. Rows are
-   * `this.__dataTextureWidth` texels wide, so the last row is uploaded partially.
-   */
-  private __uploadInstanceRegion(
-    baseRow: number,
-    texelCount: number,
-    fill: (dst: Float32Array, texelOffset: number, count: number) => void
-  ): void {
-    const width = this.__dataTextureWidth;
-    let remaining = texelCount;
-    let texelOffset = 0;
-    let row = baseRow;
-    while (remaining > 0) {
-      const count = Math.min(remaining, width);
-      const data = new Float32Array(count * 4);
-      fill(data, texelOffset, count);
-      this.__engine.webglResourceRepository.updateTexture(this.__dataTextureUid, data, {
-        level: 0,
-        offsetX: 0,
-        offsetY: row,
-        width: count,
-        height: 1,
-        format: PixelFormat.RGBA,
-        type: ComponentType.Float,
-      });
-      remaining -= count;
-      texelOffset += count;
-      row++;
-    }
+    this.__dataTexture.uploadInstanceSidTables(table, this.__instanceRemapIdentity);
   }
 
   /**
@@ -1907,7 +1388,7 @@ export class WebGLStrategyWebGL2 implements CGAPIStrategy, WebGLStrategy {
    */
   private bindDataTexture(gl: WebGLRenderingContext | WebGL2RenderingContext, shaderProgram: WebGLProgram) {
     gl.uniform1i((shaderProgram as any).dataTexture, 0);
-    this.__engine.webglResourceRepository.bindTexture2D(0, this.__dataTextureUid);
+    this.__engine.webglResourceRepository.bindTexture2D(0, this.__dataTexture.textureUid);
     const samplerUid = this.__engine.webglResourceRepository.createOrGetTextureSamplerRepeatNearest();
     this.__engine.webglResourceRepository.bindTextureSampler(0, samplerUid);
     this.bindInstanceSidTextures(gl, shaderProgram);
@@ -1947,12 +1428,12 @@ export class WebGLStrategyWebGL2 implements CGAPIStrategy, WebGLStrategy {
       program.__instanceSidTextureLocation = null;
     }
     if (program.__instanceSidDataTextureIndexLocation != null) {
-      gl.uniform1i(program.__instanceSidDataTextureIndexLocation, this.__instanceSidBaseVec4);
-      program.__instanceSidDataTextureIndexValue = this.__instanceSidBaseVec4;
+      gl.uniform1i(program.__instanceSidDataTextureIndexLocation, this.__dataTexture.instanceSidBaseVec4);
+      program.__instanceSidDataTextureIndexValue = this.__dataTexture.instanceSidBaseVec4;
     }
     if (program.__instanceRemapDataTextureIndexLocation != null) {
-      gl.uniform1i(program.__instanceRemapDataTextureIndexLocation, this.__instanceRemapBaseVec4);
-      program.__instanceRemapDataTextureIndexValue = this.__instanceRemapBaseVec4;
+      gl.uniform1i(program.__instanceRemapDataTextureIndexLocation, this.__dataTexture.instanceRemapBaseVec4);
+      program.__instanceRemapDataTextureIndexValue = this.__dataTexture.instanceRemapBaseVec4;
     }
     if (program.__instanceRemapIdentityLocation != null) {
       gl.uniform1i(program.__instanceRemapIdentityLocation, this.__instanceRemapIdentity);
@@ -1970,12 +1451,12 @@ export class WebGLStrategyWebGL2 implements CGAPIStrategy, WebGLStrategy {
     if (program.__instanceSidDataTextureIndexLocation == null) {
       return;
     }
-    const sidBase = this.__instanceSidBaseVec4;
+    const sidBase = this.__dataTexture.instanceSidBaseVec4;
     if (program.__instanceSidDataTextureIndexValue !== sidBase) {
       gl.uniform1i(program.__instanceSidDataTextureIndexLocation, sidBase);
       program.__instanceSidDataTextureIndexValue = sidBase;
     }
-    const remapBase = this.__instanceRemapBaseVec4;
+    const remapBase = this.__dataTexture.instanceRemapBaseVec4;
     if (program.__instanceRemapDataTextureIndexValue !== remapBase) {
       gl.uniform1i(program.__instanceRemapDataTextureIndexLocation, remapBase);
       program.__instanceRemapDataTextureIndexValue = remapBase;
@@ -2006,10 +1487,7 @@ export class WebGLStrategyWebGL2 implements CGAPIStrategy, WebGLStrategy {
    */
   destroy(): void {
     const webglResourceRepository = this.__engine.webglResourceRepository;
-    if (this.__dataTextureUid !== CGAPIResourceRepository.InvalidCGAPIResourceUid) {
-      webglResourceRepository.deleteTexture(this.__dataTextureUid);
-      this.__dataTextureUid = CGAPIResourceRepository.InvalidCGAPIResourceUid;
-    }
+    this.__dataTexture.destroy();
     if (this.__dataUBOUid !== CGAPIResourceRepository.InvalidCGAPIResourceUid) {
       webglResourceRepository.deleteUniformBuffer(this.__dataUBOUid);
       this.__dataUBOUid = CGAPIResourceRepository.InvalidCGAPIResourceUid;
