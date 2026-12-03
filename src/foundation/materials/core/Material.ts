@@ -6,7 +6,6 @@ import type {
   MaterialUID,
   PrimitiveUID,
 } from '../../../types/CommonTypes';
-import type { RenderingArgWebGL, RenderingArgWebGpu } from '../../../webgl/types/CommonTypes';
 import { Component } from '../../core/Component';
 import { RnObject } from '../../core/RnObject';
 import { type ShaderSemanticsInfo, TextureParameter } from '../../definitions';
@@ -490,24 +489,6 @@ export class Material extends RnObject {
   }
 
   /**
-   * Sets up uniform locations for material nodes in the shader program.
-   * @internal Called from WebGLStrategyWebGL2 only
-   * @param primitive - The primitive to set up uniforms for
-   */
-  _setUniformLocationsOfMaterialNodes(primitive: Primitive) {
-    const webglResourceRepository = this.__engine.webglResourceRepository;
-
-    let array: ShaderSemanticsInfo[] = [];
-    if (this._materialContent != null) {
-      const semanticsInfoArray = this._materialContent._semanticsInfoArray;
-      array = array.concat(semanticsInfoArray);
-    }
-
-    const shaderProgramUid = this._shaderProgramUidMap.get(primitive._getFingerPrint());
-    webglResourceRepository.setupUniformLocations(this.__engine.config, shaderProgramUid!, array);
-  }
-
-  /**
    * Gets the shader program UID for the given primitive.
    * @param primitive - The primitive to get the shader program UID for
    * @returns The shader program UID or -1 if not found
@@ -563,161 +544,6 @@ export class Material extends RnObject {
   }
 
   /**
-   * Sets up basic uniform locations in the shader program.
-   * @internal Called by WebGLStrategyWebGL2 only
-   * @param primitive - The primitive to set up uniforms for
-   */
-  _setupBasicUniformsLocations(primitive: Primitive) {
-    const webglResourceRepository = this.__engine.webglResourceRepository;
-
-    const primitiveFingerPrint = primitive._getFingerPrint();
-    const shaderProgramUid = this._shaderProgramUidMap.get(primitiveFingerPrint);
-    webglResourceRepository.setupBasicUniformLocations(shaderProgramUid!);
-  }
-
-  /**
-   * Sets up additional uniform locations in the shader program.
-   * @internal Called by WebGLStrategyWebGL2 only
-   * @param shaderSemantics - Array of shader semantics to set up
-   * @param primitive - The primitive to set up uniforms for
-   */
-  _setupAdditionalUniformLocations(shaderSemantics: ShaderSemanticsInfo[], primitive: Primitive) {
-    const webglResourceRepository = this.__engine.webglResourceRepository;
-    const primitiveFingerPrint = primitive._getFingerPrint();
-    const shaderProgramUid = this._shaderProgramUidMap.get(primitiveFingerPrint);
-    webglResourceRepository.setupUniformLocations(this.__engine.config, shaderProgramUid!, shaderSemantics);
-  }
-
-  /**
-   * Sets internal setting parameters to GPU for WebGPU rendering.
-   * @param params - Object containing material and rendering arguments
-   */
-  _setInternalSettingParametersToGpuWebGpu({
-    engine,
-    material,
-    args,
-  }: {
-    engine: Engine;
-    material: Material;
-    args: RenderingArgWebGpu;
-  }) {
-    this._materialContent._setInternalSettingParametersToGpuWebGpu({
-      engine,
-      material,
-      args,
-    });
-  }
-
-  /**
-   * Sets parameters to GPU for WebGL rendering per material.
-   * @internal Called from WebGLStrategyWebGL2 only
-   * @param params - Object containing rendering parameters
-   */
-  _setParametersToGpuWebGL({
-    engine,
-    material,
-    shaderProgram,
-    firstTime,
-    args,
-  }: {
-    engine: Engine;
-    material: Material;
-    shaderProgram: WebGLProgram;
-    firstTime: boolean;
-    args: RenderingArgWebGL;
-  }) {
-    // For Auto Parameters
-    this.__setAutoParametersToGpuWebGL(firstTime, shaderProgram);
-
-    // For Custom Setting Parameters
-    this._materialContent._setInternalSettingParametersToGpuWebGLPerMaterial({
-      engine,
-      material,
-      shaderProgram,
-      firstTime,
-      args,
-    });
-
-    // For SoloDatum Parameters
-    this.__setSoloDatumParametersToGpuWebGL({
-      shaderProgram,
-      firstTime,
-    });
-  }
-
-  /**
-   * Sets parameters to GPU for WebGL rendering per shader program.
-   * @param params - Object containing rendering parameters
-   */
-  _setParametersToGpuWebGLPerShaderProgram({
-    engine,
-    material,
-    shaderProgram,
-    firstTime,
-    args,
-  }: {
-    engine: Engine;
-    material: Material;
-    shaderProgram: WebGLProgram;
-    firstTime: boolean;
-    args: RenderingArgWebGL;
-  }) {
-    // For Custom Setting Parameters
-    this._materialContent._setInternalSettingParametersToGpuWebGLPerShaderProgram({
-      engine,
-      material,
-      shaderProgram,
-      firstTime,
-      args,
-    });
-  }
-
-  /**
-   * Sets parameters to GPU for WebGL rendering per primitive.
-   * @param params - Object containing rendering parameters
-   */
-  _setParametersToGpuWebGLPerPrimitive({
-    material,
-    shaderProgram,
-    firstTime,
-    args,
-  }: {
-    material: Material;
-    shaderProgram: WebGLProgram;
-    firstTime: boolean;
-    args: RenderingArgWebGL;
-  }) {
-    // For Custom Setting Parameters
-    this._materialContent._setInternalSettingParametersToGpuWebGLPerPrimitive({
-      material,
-      shaderProgram,
-      firstTime,
-      args,
-    });
-  }
-
-  /**
-   * Sets parameters to GPU for WebGL rendering without internal settings.
-   * @param params - Object containing rendering parameters
-   */
-  _setParametersToGpuWebGLWithOutInternalSetting({
-    shaderProgram,
-    firstTime,
-  }: {
-    shaderProgram: WebGLProgram;
-    firstTime: boolean;
-  }) {
-    // For Auto Parameters
-    this.__setAutoParametersToGpuWebGL(firstTime, shaderProgram);
-
-    // For SoloDatum Parameters
-    this.__setSoloDatumParametersToGpuWebGL({
-      shaderProgram,
-      firstTime,
-    });
-  }
-
-  /**
    * Gets shader property strings for vertex and pixel shaders.
    * @internal
    * @param propertySetter - Function to set shader properties
@@ -745,61 +571,6 @@ export class Material extends RnObject {
       propertySetterOfGlobalDataRepository
     );
     return { vertexPropertiesStr, pixelPropertiesStr };
-  }
-
-  /**
-   * Sets automatic parameters to GPU for WebGL rendering.
-   * @private
-   * @param firstTime - Whether this is the first time setting parameters
-   * @param shaderProgram - The WebGL shader program
-   */
-  private __setAutoParametersToGpuWebGL(firstTime: boolean, shaderProgram: WebGLProgram) {
-    const webglResourceRepository = this.__engine.webglResourceRepository;
-    for (const [, value] of this._autoTextureFieldVariablesOnly) {
-      const info = value.info;
-      if (firstTime) {
-        webglResourceRepository.setUniform1iForTexture(shaderProgram, info.semantic, value.value);
-      } else {
-        webglResourceRepository.bindTexture(info, value.value);
-      }
-    }
-    for (const [, value] of this._autoUniformFieldVariablesOnly) {
-      const info = value.info;
-      if (info.needUniformInDataTextureMode) {
-        webglResourceRepository.setUniformValue(shaderProgram, info.semantic, firstTime, value.value);
-      }
-    }
-  }
-
-  /**
-   * Sets solo datum parameters to GPU for WebGL rendering.
-   * @private
-   * @param params - Object containing rendering parameters
-   */
-  private __setSoloDatumParametersToGpuWebGL({
-    shaderProgram,
-    firstTime,
-  }: {
-    shaderProgram: WebGLProgram;
-    firstTime: boolean;
-  }) {
-    const webglResourceRepository = this.__engine.webglResourceRepository;
-    const materialTypeName = this.__materialTypeName;
-    const map = this.__engine.materialRepository._soloDatumFields.get(materialTypeName);
-    if (map == null) return;
-    const values = map.values();
-    for (const value of values) {
-      const info = value.info;
-      if (CompositionType.isTexture(info.compositionType)) {
-        if (!info.isInternalSetting) {
-          if (firstTime) {
-            webglResourceRepository.setUniformValue(shaderProgram, info.semantic, firstTime, value.value);
-          } else {
-            webglResourceRepository.bindTexture(info, value.value);
-          }
-        }
-      }
-    }
   }
 
   /**

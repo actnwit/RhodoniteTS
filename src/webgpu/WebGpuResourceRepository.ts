@@ -1701,7 +1701,7 @@ export class WebGpuResourceRepository extends CGAPIResourceRepository implements
       const entity = mesh.meshEntitiesInner[0]; // get base mesh for instancing draw
       const meshRendererComponent = entity.getMeshRenderer()!;
 
-      material._setInternalSettingParametersToGpuWebGpu({
+      material._materialContent._setInternalSettingParametersToGpuWebGpu({
         engine,
         material: material,
         args: {
