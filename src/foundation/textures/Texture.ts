@@ -6,6 +6,7 @@ import type { CompressionTextureTypeEnum } from '../definitions/CompressionTextu
 import { PixelFormat, type PixelFormatEnum } from '../definitions/PixelFormat';
 import { TextureFormat, type TextureFormatEnum } from '../definitions/TextureFormat';
 import type { TextureParameterEnum } from '../definitions/TextureParameter';
+import { MathUtil } from '../math/MathUtil';
 import { DataUtil } from '../misc/DataUtil';
 import { Logger } from '../misc/Logger';
 import type { TextureData } from '../renderer/CGAPIResourceRepository';
@@ -105,6 +106,62 @@ export class Texture extends AbstractTexture implements Disposable {
   private __setTextureResourceUid(textureResourceUid: CGAPIResourceHandle, uniqueName: string) {
     this._textureResourceUid = textureResourceUid;
     Texture.managedRegistry.register(this, { textureResourceUid, engine: this.__engine, uniqueName }, this);
+  }
+
+  /**
+   * Sets the texture resource UID and creates the sampling view of the texture.
+   * @param textureResourceUid - The texture resource handle from the graphics API
+   */
+  private __setTextureResourceUidAndView(textureResourceUid: CGAPIResourceHandle) {
+    this.__setTextureResourceUid(textureResourceUid, this.uniqueName);
+    this._textureViewResourceUid = this.__engine.cgApiResourceRepository.createTextureView2d(this._textureResourceUid);
+  }
+
+  /**
+   * Creates the texture of a loaded image and makes it ready: takes the size from the image,
+   * detects transparency when autoDetectTransparency is set, uploads the image and creates its view.
+   *
+   * @param img - The loaded image
+   * @param options - Upload options
+   * @param options.level - Mip level
+   * @param options.internalFormat - Internal format of the texture
+   * @param options.format - Pixel format of the image data
+   * @param options.type - Component type of the image data
+   * @param options.generateMipmap - Whether to generate mipmaps
+   */
+  private async __generateTextureFromLoadedImage(
+    img: HTMLImageElement,
+    {
+      level = 0,
+      internalFormat = TextureFormat.RGBA8,
+      format = PixelFormat.RGBA,
+      type = ComponentType.UnsignedByte,
+      generateMipmap = true,
+    } = {}
+  ) {
+    this.__htmlImageElement = img;
+
+    if (this.autoDetectTransparency) {
+      this.__hasTransparentPixels = DataUtil.detectTransparentPixelExistence(img);
+    }
+
+    this.__width = img.width;
+    this.__height = img.height;
+
+    const cgApiResourceRepository = this.__engine.cgApiResourceRepository;
+    const texture = await cgApiResourceRepository.createTextureFromHTMLImageElement(img, {
+      level,
+      internalFormat,
+      width: this.__width,
+      height: this.__height,
+      border: 0,
+      format,
+      type,
+      generateMipmap,
+    });
+
+    this.__setTextureResourceUidAndView(texture);
+    this.__isTextureReady = true;
   }
 
   /**
@@ -269,36 +326,17 @@ export class Texture extends AbstractTexture implements Disposable {
     } = {}
   ) {
     this.__startedToLoad = true;
-    this.__htmlImageElement = image;
-    let img: HTMLImageElement | HTMLCanvasElement | ImageData = image;
-
-    if (this.autoDetectTransparency) {
-      this.__hasTransparentPixels = DataUtil.detectTransparentPixelExistence(img);
-    }
-
-    this.__width = img.width;
-    this.__height = img.height;
-
-    const cgApiResourceRepository = this.__engine.cgApiResourceRepository;
-    let texture: CGAPIResourceHandle;
-    if (img instanceof HTMLImageElement) {
-      texture = await cgApiResourceRepository.createTextureFromHTMLImageElement(img, {
-        level,
-        internalFormat,
-        width: this.__width,
-        height: this.__height,
-        border: 0,
-        format,
-        type,
-        generateMipmap,
-      });
-    } else {
+    if (!(image instanceof HTMLImageElement)) {
       throw new Error('Unsupported image type.');
     }
 
-    this.__setTextureResourceUid(texture, this.uniqueName);
-    this._textureViewResourceUid = cgApiResourceRepository.createTextureView2d(this._textureResourceUid);
-    this.__isTextureReady = true;
+    await this.__generateTextureFromLoadedImage(image, {
+      level,
+      internalFormat,
+      format,
+      type,
+      generateMipmap,
+    });
     this.__uri = image.src;
   }
 
@@ -339,38 +377,19 @@ export class Texture extends AbstractTexture implements Disposable {
         this.__img.crossOrigin = 'Anonymous';
       }
       this.__img.onload = () => {
-        this.__htmlImageElement = this.__img;
+        const img = this.__img!;
 
-        let img: HTMLImageElement | HTMLCanvasElement = this.__img!;
-
-        if (this.autoDetectTransparency) {
-          this.__hasTransparentPixels = DataUtil.detectTransparentPixelExistence(img);
-        }
-
-        this.__width = img.width;
-        this.__height = img.height;
-
-        const cgApiResourceRepository = this.__engine.cgApiResourceRepository;
-
-        let texture: CGAPIResourceHandle = CGAPIResourceRepository.InvalidCGAPIResourceUid;
         (async () => {
-          if (img instanceof HTMLImageElement) {
-            texture = await cgApiResourceRepository.createTextureFromHTMLImageElement(img, {
-              level,
-              internalFormat,
-              width: this.__width,
-              height: this.__height,
-              border: 0,
-              format,
-              type,
-              generateMipmap,
-            });
-          } else {
+          if (!(img instanceof HTMLImageElement)) {
             throw new Error('Unsupported image type');
           }
-          this.__setTextureResourceUid(texture, this.uniqueName);
-          this._textureViewResourceUid = cgApiResourceRepository.createTextureView2d(this._textureResourceUid);
-          this.__isTextureReady = true;
+          await this.__generateTextureFromLoadedImage(img, {
+            level,
+            internalFormat,
+            format,
+            type,
+            generateMipmap,
+          });
           resolve();
         })();
       };
@@ -418,8 +437,7 @@ export class Texture extends AbstractTexture implements Disposable {
       generateMipmap: false,
     });
 
-    this.__setTextureResourceUid(textureHandle, this.uniqueName);
-    this._textureViewResourceUid = cgApiResourceRepository.createTextureView2d(this._textureResourceUid);
+    this.__setTextureResourceUidAndView(textureHandle);
     this.__isTextureReady = true;
   }
 
@@ -457,8 +475,7 @@ export class Texture extends AbstractTexture implements Disposable {
       type: ComponentType.UnsignedByte,
       generateMipmap: false,
     });
-    this.__setTextureResourceUid(textureHandle, this.uniqueName);
-    this._textureViewResourceUid = cgApiResourceRepository.createTextureView2d(this._textureResourceUid);
+    this.__setTextureResourceUidAndView(textureHandle);
     this.__isTextureReady = true;
   }
 
@@ -485,7 +502,7 @@ export class Texture extends AbstractTexture implements Disposable {
   allocate(desc: { mipLevelCount?: Count; width: number; height: number; format: TextureFormatEnum }) {
     const cgApiResourceRepository = this.__engine.cgApiResourceRepository;
 
-    desc.mipLevelCount = desc.mipLevelCount ?? Math.floor(Math.log2(Math.max(desc.width, desc.height))) + 1;
+    desc.mipLevelCount = desc.mipLevelCount ?? MathUtil.getMipLevelCount(desc.width, desc.height);
 
     const texture = cgApiResourceRepository.allocateTexture({
       mipLevelCount: desc.mipLevelCount,
@@ -494,8 +511,7 @@ export class Texture extends AbstractTexture implements Disposable {
       format: desc.format,
     });
 
-    this.__setTextureResourceUid(texture, this.uniqueName);
-    this._textureViewResourceUid = cgApiResourceRepository.createTextureView2d(this._textureResourceUid);
+    this.__setTextureResourceUidAndView(texture);
     this.__width = desc.width;
     this.__height = desc.height;
     this.__mipLevelCount = desc.mipLevelCount;
@@ -583,8 +599,7 @@ export class Texture extends AbstractTexture implements Disposable {
     const cgApiResourceRepository = this.__engine.cgApiResourceRepository;
     const textureHandle = await cgApiResourceRepository.createCompressedTexture([textureData], compressionTextureType);
 
-    this.__setTextureResourceUid(textureHandle, this.uniqueName);
-    this._textureViewResourceUid = cgApiResourceRepository.createTextureView2d(this._textureResourceUid);
+    this.__setTextureResourceUidAndView(textureHandle);
     this.__isTextureReady = true;
   }
 
@@ -629,8 +644,7 @@ export class Texture extends AbstractTexture implements Disposable {
       compressionTextureType
     );
 
-    this.__setTextureResourceUid(textureHandle, this.uniqueName);
-    this._textureViewResourceUid = cgApiResourceRepository.createTextureView2d(this._textureResourceUid);
+    this.__setTextureResourceUidAndView(textureHandle);
     this.__isTextureReady = true;
   }
 

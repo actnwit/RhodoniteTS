@@ -1,5 +1,6 @@
 import type { Size } from '../../types/CommonTypes';
 import { TextureFormat, type TextureFormatEnum } from '../definitions/TextureFormat';
+import { MathUtil } from '../math/MathUtil';
 import { AbstractReadableRenderTargetTexture } from './AbstractReadableRenderTargetTexture';
 
 /**
@@ -31,7 +32,7 @@ export class RenderTargetTexture extends AbstractReadableRenderTargetTexture {
   }) {
     this.__width = width;
     this.__height = height;
-    this.__mipLevelCount = mipLevelCount ?? Math.floor(Math.log2(Math.max(width, height))) + 1;
+    this.__mipLevelCount = mipLevelCount ?? MathUtil.getMipLevelCount(width, height);
 
     const { format, type } = TextureFormat.getPixelFormatAndComponentTypeFromTextureFormat(internalFormat);
 
