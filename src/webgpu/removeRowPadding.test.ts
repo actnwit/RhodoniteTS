@@ -40,6 +40,20 @@ describe('removeRowPadding', () => {
     expect(data.buffer).not.toBe(source.buffer);
   });
 
+  test.each([
+    ['with padding', 12, 256],
+    ['without padding', 12, 12],
+  ])('puts the last row first when reverseRowOrder is set (%s)', (_name, rowByteLength, bytesPerRow) => {
+    const source = bytes(bytesPerRow * 3);
+
+    const data = removeRowPadding(source, rowByteLength, 3, bytesPerRow, true);
+
+    const row = (index: number) =>
+      Array.from(source.subarray(index * bytesPerRow, index * bytesPerRow + rowByteLength));
+    expect(Array.from(data)).toEqual([...row(2), ...row(1), ...row(0)]);
+    expect(data.buffer).not.toBe(source.buffer);
+  });
+
   test('matches the loop it replaced for random sizes', () => {
     // The loop that getPixelDataFromTextureAsync and getCubeTexturePixelData each had before.
     function original(source: Uint8Array, width: number, height: number) {

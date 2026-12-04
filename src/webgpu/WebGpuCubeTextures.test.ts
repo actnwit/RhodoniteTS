@@ -541,7 +541,7 @@ describe('WebGpuCubeTextures.getCubeTexturePixelData', () => {
     ]);
     expect(readbackBuffer.desc).toEqual({ size: 512, usage: 8 | 1 });
     expect(callsNamed(calls, 'copyTextureToBuffer')[0].slice(1)).toEqual([
-      { texture: expect.objectContaining({ id: renderTextureId }) },
+      { texture: expect.objectContaining({ id: renderTextureId }), origin: { x: 0, y: 0 } },
       { buffer: readbackBuffer, bytesPerRow: 256 },
       { width: 3, height: 2, depthOrArrayLayers: 1 },
     ]);

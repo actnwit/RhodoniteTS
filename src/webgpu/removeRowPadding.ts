@@ -12,7 +12,7 @@ export function alignBytesPerRow(rowByteLength: number): number {
 
 /**
  * Copies rows that are laid out at a `bytesPerRow` stride (as GPUCommandEncoder.copyTextureToBuffer writes them)
- * into a new, tightly packed array.
+ * into a new, tightly packed array, optionally in reverse order.
  *
  * The result is always a copy, so it stays valid after the mapped range of the source buffer is unmapped.
  *
@@ -20,20 +20,23 @@ export function alignBytesPerRow(rowByteLength: number): number {
  * @param rowByteLength - Bytes of data per row, without the padding
  * @param rowCount - Number of rows
  * @param bytesPerRow - Stride of the rows in `source` (at least `rowByteLength`)
+ * @param reverseRowOrder - Put the last row of `source` first
  */
 export function removeRowPadding(
   source: Uint8Array,
   rowByteLength: number,
   rowCount: number,
-  bytesPerRow: number
+  bytesPerRow: number,
+  reverseRowOrder = false
 ): Uint8Array {
-  if (bytesPerRow === rowByteLength) {
+  if (bytesPerRow === rowByteLength && !reverseRowOrder) {
     return source.slice(0, rowByteLength * rowCount);
   }
   const data = new Uint8Array(rowByteLength * rowCount);
   for (let row = 0; row < rowCount; row++) {
     const srcOffset = row * bytesPerRow;
-    data.set(source.subarray(srcOffset, srcOffset + rowByteLength), row * rowByteLength);
+    const destRow = reverseRowOrder ? rowCount - 1 - row : row;
+    data.set(source.subarray(srcOffset, srcOffset + rowByteLength), destRow * rowByteLength);
   }
   return data;
 }

@@ -89,18 +89,26 @@ function createDevice({ failMapAsync = false } = {}) {
 function setup(options: Parameters<typeof createDevice>[0] = {}) {
   const { device, calls, buffers } = createDevice(options);
   const resources = new Map<number, unknown>();
+  const renderTargets = new Set<unknown>();
   const readback = new WebGpuTextureReadback({
     getDeviceWrapper: () => ({ gpuDevice: device }) as unknown as WebGpuDeviceWrapper,
     getResource: handle => resources.get(handle) as any,
+    isRenderTarget: texture => renderTargets.has(texture),
   });
-  const addTexture = (handle: number, format: string, usage: number) => {
+  /** Adds a texture of 128 x 16 texels, created as a render target if `isRenderTarget`. */
+  const addTexture = (handle: number, format: string, usage: number, isRenderTarget = false) => {
     const texture = {
       id: `source#${handle}`,
       format,
       usage,
+      width: 128,
+      height: 16,
       createView: (viewDesc?: any) => ({ view: `source#${handle}`, viewDesc }),
     };
     resources.set(handle, texture);
+    if (isRenderTarget) {
+      renderTargets.add(texture);
+    }
     return texture;
   };
   return { readback, calls, buffers, addTexture };
@@ -145,7 +153,7 @@ describe('WebGpuTextureReadback.getTexturePixelData', () => {
       expect(callsNamed(calls, 'copyTextureToBuffer')).toEqual([
         [
           'copyTextureToBuffer',
-          { texture },
+          { texture, origin: { x: 0, y: 0 } },
           { buffer, bytesPerRow: 512 },
           { width: 100, height: 3, depthOrArrayLayers: 1 },
         ],
@@ -284,5 +292,59 @@ describe('WebGpuTextureReadback.getPixelDataFromTextureAsync', () => {
       'texture#2',
       originBuffer.id,
     ]);
+  });
+});
+
+describe('row order of render targets', () => {
+  /** The bytes of row `row` of a MAP_READ buffer of the fake device at `stride`. */
+  const bufferRow = (rowByteLength: number, row: number, stride: number) =>
+    Array.from({ length: rowByteLength }, (_, i) => (row * stride + i) % 251);
+
+  test('getTexturePixelData copies the bottom rows of an rgba8unorm render target and returns the bottom row first', async () => {
+    const { readback, calls, buffers, addTexture } = setup();
+    const texture = addTexture(3, 'rgba8unorm', RENDER_TARGET_USAGE, true);
+
+    // The texture is 16 rows high: the 3 rows read are texel rows 13 to 15, the bottom of the rendered image.
+    const data = await readback.getTexturePixelData(3, 100, 3, 1, 0);
+
+    expect(callsNamed(calls, 'copyTextureToBuffer')[0].slice(1)).toEqual([
+      { texture, origin: { x: 0, y: 13 } },
+      { buffer: buffers[0], bytesPerRow: 512 },
+      { width: 100, height: 3, depthOrArrayLayers: 1 },
+    ]);
+    expect(Array.from(data)).toEqual([...bufferRow(400, 2, 512), ...bufferRow(400, 1, 512), ...bufferRow(400, 0, 512)]);
+  });
+
+  test('getPixelDataFromTextureAsync counts y from the bottom of a render target and returns the bottom row first', async () => {
+    const { readback, calls, addTexture } = setup();
+    addTexture(5, 'rgba16float', RENDER_TARGET_USAGE, true);
+
+    const data = await readback.getPixelDataFromTextureAsync(5, 7, 2, 70, 3);
+
+    // Rows 2 to 4 from the bottom of a 16-row texture are texel rows 11 to 13.
+    expect(callsNamed(calls, 'writeBuffer')[0][3]).toEqual(new Int32Array([7, 11]));
+    expect(Array.from(data)).toEqual([...bufferRow(280, 2, 512), ...bufferRow(280, 1, 512), ...bufferRow(280, 0, 512)]);
+  });
+
+  test('getTexturePixelData of a render target that is not rgba8 draws its bottom rows', async () => {
+    const { readback, calls, addTexture } = setup();
+    addTexture(3, 'rgba16float', RENDER_TARGET_USAGE, true);
+
+    const data = await readback.getTexturePixelData(3, 5, 2, 1, 0);
+
+    expect(callsNamed(calls, 'writeBuffer')[0][3]).toEqual(new Int32Array([0, 14]));
+    expect(Array.from(data)).toEqual([...bufferRow(20, 1, 256), ...bufferRow(20, 0, 256)]);
+  });
+
+  test('a region below a render target (rows past its height) is read from the first texel rows', async () => {
+    const { readback, calls, addTexture } = setup();
+    addTexture(3, 'rgba8unorm', RENDER_TARGET_USAGE, true);
+
+    // 20 rows of a 16-row render target start 4 rows above the top: copyTextureToBuffer cannot read them, so the
+    // region is drawn, and the rows outside the texture come back as zero.
+    await readback.getTexturePixelData(3, 4, 20, 1, 0);
+
+    expect(callsNamed(calls, 'copyTextureToBuffer')[0][1].texture.id).toBe('texture#2');
+    expect(callsNamed(calls, 'writeBuffer')[0][3]).toEqual(new Int32Array([0, -4]));
   });
 });

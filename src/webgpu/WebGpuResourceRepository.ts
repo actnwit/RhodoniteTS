@@ -124,9 +124,12 @@ export class WebGpuResourceRepository extends CGAPIResourceRepository implements
     getDeviceWrapper: () => this.__webGpuDeviceWrapper,
     registerResource: obj => this.__registerResource(obj),
   });
+  /** The textures created as render targets, which the readback reads in the row order of the WebGL backend. */
+  private __renderTargetTextures = new WeakSet<GPUTexture>();
   private __textureReadback = new WebGpuTextureReadback({
     getDeviceWrapper: () => this.__webGpuDeviceWrapper,
     getResource: handle => this.__webGpuResources.get(handle),
+    isRenderTarget: texture => this.__renderTargetTextures.has(texture),
   });
   private __mipmapGenerator = new WebGpuMipmapGenerator({
     getDeviceWrapper: () => this.__webGpuDeviceWrapper,
@@ -3558,6 +3561,7 @@ export class WebGpuResourceRepository extends CGAPIResourceRepository implements
     };
 
     const gpuTexture = gpuDevice.createTexture(textureDescriptor);
+    this.__renderTargetTextures.add(gpuTexture);
 
     const textureHandle = this.__registerResource(gpuTexture);
 
@@ -3600,6 +3604,7 @@ export class WebGpuResourceRepository extends CGAPIResourceRepository implements
     };
 
     const gpuTexture = gpuDevice.createTexture(textureDescriptor);
+    this.__renderTargetTextures.add(gpuTexture);
 
     const textureHandle = this.__registerResource(gpuTexture);
 
