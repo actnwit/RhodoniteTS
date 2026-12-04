@@ -1,20 +1,17 @@
 import type { Config } from '../foundation/core/Config';
-import { BasisCompressionType, type BasisCompressionTypeEnum } from '../foundation/definitions/BasisCompressionType';
 import type { ComponentTypeEnum } from '../foundation/definitions/ComponentType';
 import type { CompressionTextureTypeEnum } from '../foundation/definitions/CompressionTextureType';
 import type { HdriFormatEnum } from '../foundation/definitions/HdriFormat';
-import { PixelFormat, type PixelFormatEnum } from '../foundation/definitions/PixelFormat';
+import type { PixelFormatEnum } from '../foundation/definitions/PixelFormat';
 import { ProcessApproach } from '../foundation/definitions/ProcessApproach';
 import type { ShaderSemanticsInfo } from '../foundation/definitions/ShaderSemanticsInfo';
-import { TextureFormat, type TextureFormatEnum } from '../foundation/definitions/TextureFormat';
+import type { TextureFormatEnum } from '../foundation/definitions/TextureFormat';
 import type { TextureParameterEnum } from '../foundation/definitions/TextureParameter';
 import { VertexAttribute, type VertexAttributeEnum } from '../foundation/definitions/VertexAttribute';
 import type { Primitive } from '../foundation/geometry/Primitive';
 import type { Material } from '../foundation/materials/core/Material';
-import { MathUtil } from '../foundation/math/MathUtil';
 import { Vector4 } from '../foundation/math/Vector4';
 import type { Accessor } from '../foundation/memory/Accessor';
-import { DataUtil } from '../foundation/misc/DataUtil';
 import { Is } from '../foundation/misc/Is';
 import { Logger } from '../foundation/misc/Logger';
 import { MiscUtil } from '../foundation/misc/MiscUtil';
@@ -30,7 +27,6 @@ import type { FrameBuffer } from '../foundation/renderer/FrameBuffer';
 import type { RenderPass } from '../foundation/renderer/RenderPass';
 import type { Engine } from '../foundation/system/Engine.js';
 import type { AbstractTexture } from '../foundation/textures/AbstractTexture';
-import { decodeBasisImage } from '../foundation/textures/decodeBasisImage';
 import type { IRenderable } from '../foundation/textures/IRenderable';
 import type { Sampler } from '../foundation/textures/Sampler';
 import type { BasisFile } from '../types/BasisTexture';
@@ -46,7 +42,6 @@ import type {
   WebGLResourceHandle,
   WebGPUResourceHandle,
 } from '../types/CommonTypes';
-import { GL_TEXTURE_2D } from '../types/WebGLConstants';
 import getRenderingStrategy from './getRenderingStrategy';
 import { InstanceSidTable } from './InstanceSidTable';
 import type { MultiDrawGroup } from './MultiDraw';
@@ -55,9 +50,10 @@ import { readColorAttachmentAsRgba8, withReadFramebuffer } from './readColorAtta
 import type { AttributeNames } from './types';
 import { WebGLContextWrapper } from './WebGLContextWrapper';
 import { WebGLCubeTextures } from './WebGLCubeTextures';
-import type { RnWebGLProgram, RnWebGLTexture } from './WebGLExtendedTypes';
+import type { RnWebGLProgram } from './WebGLExtendedTypes';
 import { WebGLFramebuffers } from './WebGLFramebuffers';
 import { WebGLStereoUtil } from './WebGLStereoUtil';
+import { WebGLTextures } from './WebGLTextures';
 import { WebGLUniforms } from './WebGLUniforms';
 import { WebGLVertexBuffers } from './WebGLVertexBuffers';
 
@@ -189,10 +185,6 @@ export class WebGLResourceRepository extends CGAPIResourceRepository implements 
   private __canvasContextAttributesOwner?: WebGLContextWrapper;
   private __resourceCounter: number = CGAPIResourceRepository.InvalidCGAPIResourceUid;
   private __webglResources: Map<WebGLResourceHandle, WebGLResource> = new Map();
-  private __samplerClampToEdgeLinearUid: WebGLResourceHandle = CGAPIResourceRepository.InvalidCGAPIResourceUid;
-  private __samplerRepeatNearestUid: WebGLResourceHandle = CGAPIResourceRepository.InvalidCGAPIResourceUid;
-  private __samplerShadowUid: WebGLResourceHandle = CGAPIResourceRepository.InvalidCGAPIResourceUid;
-  private __samplerRepeatTriLinearUid: WebGLResourceHandle = CGAPIResourceRepository.InvalidCGAPIResourceUid;
   private __uniforms = new WebGLUniforms(this);
   private __framebuffers = new WebGLFramebuffers({
     getContextWrapper: () => this.__glw,
@@ -201,6 +193,12 @@ export class WebGLResourceRepository extends CGAPIResourceRepository implements 
     deleteWebGLResource: handle => this.__webglResources.delete(handle),
   });
   private __vertexBuffers = new WebGLVertexBuffers({
+    getContextWrapper: () => this.__glw,
+    registerResource: obj => this.__registerResource(obj),
+    getWebGLResource: handle => this.getWebGLResource(handle),
+    deleteWebGLResource: handle => this.__webglResources.delete(handle),
+  });
+  private __textures = new WebGLTextures({
     getContextWrapper: () => this.__glw,
     registerResource: obj => this.__registerResource(obj),
     getWebGLResource: handle => this.getWebGLResource(handle),
@@ -855,14 +853,7 @@ export class WebGLResourceRepository extends CGAPIResourceRepository implements 
     width: Size;
     height: Size;
   }): WebGLResourceHandle {
-    const gl = this.__glw!.getRawContextAsWebGL2();
-    const texture = gl.createTexture();
-    this.__glw!.bindTexture2D(15, texture!);
-    gl.texStorage2D(GL_TEXTURE_2D, levels, internalFormat.index, width, height);
-    const resourceHandle = this.__registerResource(texture!);
-    this.__glw!.unbindTexture2D(15);
-
-    return resourceHandle;
+    return this.__textures.createTexStorage2D({ levels, internalFormat, width, height });
   }
 
   /**
@@ -895,25 +886,15 @@ export class WebGLResourceRepository extends CGAPIResourceRepository implements 
     anisotropy: boolean;
     shadowCompareMode: boolean;
   }) {
-    const gl = this.__glw!.getRawContextAsWebGL2();
-    const sampler = gl.createSampler()!;
-    const resourceHandle = this.__registerResource(sampler);
-    gl.samplerParameteri(sampler, gl.TEXTURE_MIN_FILTER, minFilter.index);
-    gl.samplerParameteri(sampler, gl.TEXTURE_MAG_FILTER, magFilter.index);
-    gl.samplerParameteri(sampler, gl.TEXTURE_WRAP_S, wrapS.index);
-    gl.samplerParameteri(sampler, gl.TEXTURE_WRAP_T, wrapT.index);
-    gl.samplerParameteri(sampler, gl.TEXTURE_WRAP_R, wrapR.index);
-    if (shadowCompareMode) {
-      gl.samplerParameteri(sampler, gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE);
-      gl.samplerParameteri(sampler, gl.TEXTURE_COMPARE_FUNC, gl.LESS);
-    }
-    if (anisotropy) {
-      if (this.__glw!.webgl2ExtTFA) {
-        gl.samplerParameteri(sampler, this.__glw!.webgl2ExtTFA!.TEXTURE_MAX_ANISOTROPY_EXT, 4);
-      }
-    }
-
-    return resourceHandle;
+    return this.__textures.createTextureSampler({
+      magFilter,
+      minFilter,
+      wrapS,
+      wrapT,
+      wrapR,
+      anisotropy,
+      shadowCompareMode,
+    });
   }
 
   /**
@@ -923,19 +904,7 @@ export class WebGLResourceRepository extends CGAPIResourceRepository implements 
    * @returns The handle of the clamp-to-edge linear sampler
    */
   createOrGetTextureSamplerClampToEdgeLinear() {
-    if (this.__samplerClampToEdgeLinearUid === CGAPIResourceRepository.InvalidCGAPIResourceUid) {
-      const gl = this.__glw!.getRawContextAsWebGL2();
-      const sampler = gl.createSampler()!;
-      const resourceHandle = this.__registerResource(sampler);
-      this.__samplerClampToEdgeLinearUid = resourceHandle;
-      gl.samplerParameteri(sampler, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-      gl.samplerParameteri(sampler, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-      gl.samplerParameteri(sampler, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-      gl.samplerParameteri(sampler, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-      gl.samplerParameteri(sampler, gl.TEXTURE_WRAP_R, gl.CLAMP_TO_EDGE);
-    }
-
-    return this.__samplerClampToEdgeLinearUid;
+    return this.__textures.createOrGetTextureSamplerClampToEdgeLinear();
   }
 
   /**
@@ -945,19 +914,7 @@ export class WebGLResourceRepository extends CGAPIResourceRepository implements 
    * @returns The handle of the repeat nearest sampler
    */
   createOrGetTextureSamplerRepeatNearest() {
-    if (this.__samplerRepeatNearestUid === CGAPIResourceRepository.InvalidCGAPIResourceUid) {
-      const gl = this.__glw!.getRawContextAsWebGL2();
-      const sampler = gl.createSampler()!;
-      const resourceHandle = this.__registerResource(sampler);
-      this.__samplerRepeatNearestUid = resourceHandle;
-      gl.samplerParameteri(sampler, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
-      gl.samplerParameteri(sampler, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
-      gl.samplerParameteri(sampler, gl.TEXTURE_WRAP_S, gl.REPEAT);
-      gl.samplerParameteri(sampler, gl.TEXTURE_WRAP_T, gl.REPEAT);
-      gl.samplerParameteri(sampler, gl.TEXTURE_WRAP_R, gl.REPEAT);
-    }
-
-    return this.__samplerRepeatNearestUid;
+    return this.__textures.createOrGetTextureSamplerRepeatNearest();
   }
 
   /**
@@ -967,19 +924,7 @@ export class WebGLResourceRepository extends CGAPIResourceRepository implements 
    * @returns The handle of the repeat trilinear sampler
    */
   createOrGetTextureSamplerRepeatTriLinear() {
-    if (this.__samplerRepeatTriLinearUid === CGAPIResourceRepository.InvalidCGAPIResourceUid) {
-      const gl = this.__glw!.getRawContextAsWebGL2();
-      const sampler = gl.createSampler()!;
-      const resourceHandle = this.__registerResource(sampler);
-      this.__samplerRepeatTriLinearUid = resourceHandle;
-      gl.samplerParameteri(sampler, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
-      gl.samplerParameteri(sampler, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-      gl.samplerParameteri(sampler, gl.TEXTURE_WRAP_S, gl.REPEAT);
-      gl.samplerParameteri(sampler, gl.TEXTURE_WRAP_T, gl.REPEAT);
-      gl.samplerParameteri(sampler, gl.TEXTURE_WRAP_R, gl.REPEAT);
-    }
-
-    return this.__samplerRepeatTriLinearUid;
+    return this.__textures.createOrGetTextureSamplerRepeatTriLinear();
   }
 
   /**
@@ -989,20 +934,7 @@ export class WebGLResourceRepository extends CGAPIResourceRepository implements 
    * @returns The handle of the shadow sampler
    */
   createOrGetTextureSamplerShadow() {
-    if (this.__samplerShadowUid === CGAPIResourceRepository.InvalidCGAPIResourceUid) {
-      const gl = this.__glw!.getRawContextAsWebGL2();
-      const sampler = gl.createSampler()!;
-      const resourceHandle = this.__registerResource(sampler);
-      this.__samplerShadowUid = resourceHandle;
-      gl.samplerParameteri(sampler, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
-      gl.samplerParameteri(sampler, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
-      gl.samplerParameteri(sampler, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-      gl.samplerParameteri(sampler, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-      gl.samplerParameteri(sampler, gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE);
-      gl.samplerParameteri(sampler, gl.TEXTURE_COMPARE_FUNC, gl.LESS);
-    }
-
-    return this.__samplerShadowUid;
+    return this.__textures.createOrGetTextureSamplerShadow();
   }
 
   /**
@@ -1037,68 +969,14 @@ export class WebGLResourceRepository extends CGAPIResourceRepository implements 
       generateMipmap: boolean;
     }
   ): Promise<WebGLResourceHandle> {
-    const gl = this.__glw!.getRawContextAsWebGL2();
-
-    // NPOTの場合はPOTサイズに変換
-    let finalImageData: ImageBitmapData = imageData;
-    let finalWidth = width;
-    let finalHeight = height;
-    if (!MathUtil.isPowerOfTwoTexture(width, height) && MiscUtil.isIOS()) {
-      finalWidth = DataUtil.getNearestPowerOfTwo(width);
-      finalHeight = DataUtil.getNearestPowerOfTwo(height);
-      const canvas = new OffscreenCanvas(finalWidth, finalHeight);
-      const ctx = canvas.getContext('2d')!;
-      ctx.drawImage(imageData, 0, 0, finalWidth, finalHeight);
-      finalImageData = await createImageBitmap(canvas);
-    }
-
-    const texture = gl.createTexture() as RnWebGLTexture;
-    const textureHandle = this.__registerResource(texture);
-
-    this.__glw!.bindTexture2D(15, texture);
-    const levels = generateMipmap ? MathUtil.getMipLevelCount(finalWidth, finalHeight) : 1;
-    gl.texStorage2D(GL_TEXTURE_2D, levels, internalFormat.index, finalWidth, finalHeight);
-    gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, format.index, type.index, finalImageData);
-
-    this.__generateMipmapsAndUnbind(gl, finalWidth, finalHeight, generateMipmap);
-
-    return textureHandle;
-  }
-
-  /**
-   * Internal helper method for common texture setup operations.
-   * This method handles mipmap generation and texture parameter setup.
-   *
-   * @param gl - The WebGL2 rendering context
-   * @param width - Width of the texture
-   * @param height - Height of the texture
-   * @param generateMipmap - Whether to generate mipmaps
-   */
-  private __generateMipmapsAndUnbind(
-    gl: WebGL2RenderingContext,
-    _width: number,
-    _height: number,
-    _generateMipmap: boolean
-  ) {
-    // gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, wrapS.index);
-    // gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, wrapT.index);
-    // gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, magFilter.index);
-    // gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, minFilter.index);
-    // if (isPremultipliedAlpha) {
-    //   // gl.texParameteri(gl.TEXTURE_2D, gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
-    // } else {
-    //   // gl.texParameteri(gl.TEXTURE_2D, gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
-    // }
-    // if (MathUtil.isPowerOfTwoTexture(width, height)) {
-    // if (anisotropy) {
-    //   if (this.__glw!.webgl2ExtTFA) {
-    //     gl.texParameteri(gl.TEXTURE_2D, this.__glw!.webgl2ExtTFA!.TEXTURE_MAX_ANISOTROPY_EXT, 4);
-    //   }
-    // }
-
-    gl.generateMipmap(gl.TEXTURE_2D);
-
-    this.__glw!.unbindTexture2D(15);
+    return this.__textures.createTextureFromImageBitmapData(imageData, {
+      internalFormat,
+      width,
+      height,
+      format,
+      type,
+      generateMipmap,
+    });
   }
 
   /**
@@ -1133,32 +1011,14 @@ export class WebGLResourceRepository extends CGAPIResourceRepository implements 
       generateMipmap: boolean;
     }
   ): Promise<WebGLResourceHandle> {
-    const gl = this.__glw!.getRawContextAsWebGL2();
-
-    // NPOTの場合はPOTサイズに変換（iOS向け）
-    let finalImageData: ImageBitmapData = imageData;
-    let finalWidth = width;
-    let finalHeight = height;
-    if (!MathUtil.isPowerOfTwoTexture(width, height) && MiscUtil.isIOS()) {
-      finalWidth = DataUtil.getNearestPowerOfTwo(width);
-      finalHeight = DataUtil.getNearestPowerOfTwo(height);
-      const canvas = new OffscreenCanvas(finalWidth, finalHeight);
-      const ctx = canvas.getContext('2d')!;
-      ctx.drawImage(imageData, 0, 0, finalWidth, finalHeight);
-      finalImageData = await createImageBitmap(canvas);
-    }
-
-    const texture = gl.createTexture() as RnWebGLTexture;
-    const resourceHandle = this.__registerResource(texture);
-
-    this.__glw!.bindTexture2D(15, texture);
-    const levels = generateMipmap ? MathUtil.getMipLevelCount(finalWidth, finalHeight) : 1;
-    gl.texStorage2D(GL_TEXTURE_2D, levels, internalFormat.index, finalWidth, finalHeight);
-    gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, format.index, type.index, finalImageData);
-
-    this.__generateMipmapsAndUnbind(gl, finalWidth, finalHeight, generateMipmap);
-
-    return resourceHandle;
+    return this.__textures.createTextureFromHTMLImageElement(imageData, {
+      internalFormat,
+      width,
+      height,
+      format,
+      type,
+      generateMipmap,
+    });
   }
 
   /**
@@ -1185,32 +1045,16 @@ export class WebGLResourceRepository extends CGAPIResourceRepository implements 
     type: ComponentTypeEnum,
     imageData: TypedArray
   ): CGAPIResourceHandle {
-    const gl = this.__glw!.getRawContextAsWebGL2();
-    const texture = gl.createTexture() as RnWebGLTexture;
-    const resourceHandle = this.__registerResource(texture);
-
-    this.__glw!.bindTexture2DArray(15, texture);
-    gl.texStorage3D(gl.TEXTURE_2D_ARRAY, mipLevelCount, internalFormat.index, width, height, arrayLength);
-
-    for (let layer = 0; layer < arrayLength; layer++) {
-      gl.texSubImage3D(
-        gl.TEXTURE_2D_ARRAY,
-        0, // Mipmap Level
-        0, // x Offset
-        0, // y Offset
-        layer, // z Offset
-        width,
-        height,
-        1, // depth
-        format.index,
-        type.index,
-        imageData
-      );
-    }
-
-    this.__glw!.unbindTexture2DArray(15);
-
-    return resourceHandle;
+    return this.__textures.createTextureArray(
+      width,
+      height,
+      arrayLength,
+      mipLevelCount,
+      internalFormat,
+      format,
+      type,
+      imageData
+    );
   }
 
   /**
@@ -1235,15 +1079,7 @@ export class WebGLResourceRepository extends CGAPIResourceRepository implements 
     height: Size;
     mipLevelCount: Count;
   }): WebGLResourceHandle {
-    const gl = this.__glw!.getRawContextAsWebGL2();
-    const texture = gl.createTexture() as RnWebGLTexture;
-    const resourceHandle = this.__registerResource(texture);
-
-    this.__glw!.bindTexture2D(15, texture);
-    gl.texStorage2D(GL_TEXTURE_2D, mipLevelCount, format.index, width, height);
-    this.__glw!.unbindTexture2D(15);
-
-    return resourceHandle;
+    return this.__textures.allocateTexture({ format, width, height, mipLevelCount });
   }
 
   /**
@@ -1285,37 +1121,18 @@ export class WebGLResourceRepository extends CGAPIResourceRepository implements 
     rowSizeByPixel: number;
     data: TypedArray;
   }) {
-    const gl = this.__glw!.getRawContextAsWebGL2();
-    const texture = this.getWebGLResource(textureUid) as RnWebGLTexture;
-    const pixelFormat = TextureFormat.getPixelFormatFromTextureFormat(format);
-    const compositionNum = PixelFormat.getCompositionNumFromPixelFormat(pixelFormat);
-
-    const reducedData = new (data.constructor as any)(width * height * compositionNum);
-
-    for (let y = 0; y < height; y++) {
-      const srcOffset = y * rowSizeByPixel * compositionNum;
-      const destOffset = y * width * compositionNum;
-      for (let x = 0; x < width; x++) {
-        reducedData.set(
-          data.subarray(srcOffset + x * compositionNum, srcOffset + (x + 1) * compositionNum),
-          destOffset + x * compositionNum
-        );
-      }
-    }
-
-    this.__glw!.bindTexture2D(15, texture);
-    gl.texSubImage2D(
-      gl.TEXTURE_2D,
+    this.__textures.loadImageToMipLevelOfTexture2D({
       mipLevel,
+      textureUid,
+      format,
+      type,
       xOffset,
       yOffset,
       width,
       height,
-      pixelFormat.index,
-      type.index,
-      reducedData
-    );
-    this.__glw!.unbindTexture2D(15);
+      rowSizeByPixel,
+      data,
+    });
   }
 
   /**
@@ -1350,28 +1167,14 @@ export class WebGLResourceRepository extends CGAPIResourceRepository implements 
       generateMipmap: boolean;
     }
   ): WebGLResourceHandle {
-    const gl = this.__glw!.getRawContextAsWebGL2();
-    const texture = gl.createTexture() as RnWebGLTexture;
-    const resourceHandle = this.__registerResource(texture);
-
-    this.__glw!.bindTexture2D(15, texture);
-    const levels = generateMipmap ? MathUtil.getMipLevelCount(width, height) : 1;
-    gl.texStorage2D(GL_TEXTURE_2D, levels, internalFormat.index, width, height);
-    gl.texSubImage2D(
-      gl.TEXTURE_2D,
-      0,
-      0,
-      0,
+    return this.__textures.createTextureFromTypedArray(imageData, {
+      internalFormat,
       width,
       height,
-      format.index,
-      type.index,
-      imageData as any as ArrayBufferView
-    );
-
-    this.__generateMipmapsAndUnbind(gl, width, height, generateMipmap);
-
-    return resourceHandle;
+      format,
+      type,
+      generateMipmap,
+    });
   }
 
   /**
@@ -1386,30 +1189,7 @@ export class WebGLResourceRepository extends CGAPIResourceRepository implements 
     textureDataArray: TextureData[],
     compressionTextureType: CompressionTextureTypeEnum
   ): Promise<WebGLResourceHandle> {
-    const gl = this.__glw!.getRawContext();
-
-    const texture = gl.createTexture() as RnWebGLTexture;
-    const resourceHandle = this.__registerResource(texture);
-
-    this.__glw!.bindTexture2D(15, texture);
-
-    const internalFormat = compressionTextureType.index;
-
-    for (const textureData of textureDataArray) {
-      gl.compressedTexImage2D(
-        gl.TEXTURE_2D,
-        textureData.level,
-        internalFormat,
-        textureData.width,
-        textureData.height,
-        0,
-        textureData.buffer
-      );
-    }
-
-    this.__glw!.unbindTexture2D(15);
-
-    return resourceHandle;
+    return this.__textures.createCompressedTexture(textureDataArray, compressionTextureType);
   }
 
   /**
@@ -1430,58 +1210,7 @@ export class WebGLResourceRepository extends CGAPIResourceRepository implements 
       border: Size;
     }
   ): WebGLResourceHandle {
-    let basisCompressionType: BasisCompressionTypeEnum;
-    let compressionType: Index;
-
-    const gl = this.__glw!.getRawContext();
-    const texture = gl.createTexture() as RnWebGLTexture;
-    const resourceHandle = this.__registerResource(texture);
-
-    this.__glw!.bindTexture2D(15, texture);
-
-    const s3tc = gl.getExtension('WEBGL_compressed_texture_s3tc');
-    if (s3tc) {
-      basisCompressionType = BasisCompressionType.BC3;
-      compressionType = s3tc.COMPRESSED_RGBA_S3TC_DXT5_EXT;
-    }
-    const etc1 = gl.getExtension('WEBGL_compressed_texture_etc1');
-    if (etc1) {
-      basisCompressionType = BasisCompressionType.ETC1;
-      compressionType = etc1.COMPRESSED_RGB_ETC1_WEBGL;
-    }
-    const atc = gl.getExtension('WEBGL_compressed_texture_atc');
-    if (atc) {
-      basisCompressionType = BasisCompressionType.ATC_RGBA;
-      compressionType = atc.COMPRESSED_RGBA_ATC_INTERPOLATED_ALPHA_WEBGL;
-    }
-    const etc2 = gl.getExtension('WEBGL_compressed_texture_etc');
-    if (etc2) {
-      basisCompressionType = BasisCompressionType.ETC2;
-      compressionType = etc2.COMPRESSED_RGBA8_ETC2_EAC;
-    }
-    const pvrtc =
-      gl.getExtension('WEBGL_compressed_texture_pvrtc') || gl.getExtension('WEBKIT_WEBGL_compressed_texture_pvrtc');
-    if (pvrtc) {
-      basisCompressionType = BasisCompressionType.PVRTC1_RGBA;
-      compressionType = pvrtc.COMPRESSED_RGBA_PVRTC_4BPPV1_IMG;
-    }
-    const astc = gl.getExtension('WEBGL_compressed_texture_astc');
-    if (astc) {
-      basisCompressionType = BasisCompressionType.ASTC;
-      compressionType = astc.COMPRESSED_RGBA_ASTC_4x4_KHR;
-    }
-    const mipmapDepth = basisFile.getNumLevels(0);
-
-    for (let i = 0; i < mipmapDepth; i++) {
-      const width = basisFile.getImageWidth(0, i);
-      const height = basisFile.getImageHeight(0, i);
-      const textureSource = decodeBasisImage(basisFile, basisCompressionType!, 0, i);
-      gl.compressedTexImage2D(gl.TEXTURE_2D, i, compressionType!, width, height, border, textureSource);
-    }
-
-    this.__glw!.unbindTexture2D(15);
-
-    return resourceHandle;
+    return this.__textures.createCompressedTextureFromBasis(basisFile, { border });
   }
 
   /**
@@ -1633,18 +1362,7 @@ export class WebGLResourceRepository extends CGAPIResourceRepository implements 
     mipLevelCount: Count;
     format: TextureParameterEnum;
   }) {
-    const gl = this.__glw!.getRawContextAsWebGL2();
-
-    const texture = gl.createTexture() as RnWebGLTexture;
-    const resourceHandle = this.__registerResource(texture);
-
-    this.__glw!.bindTexture2D(15, texture);
-
-    gl.texStorage2D(gl.TEXTURE_2D, mipLevelCount, format.index, width, height);
-
-    this.__glw!.unbindTexture2D(15);
-
-    return resourceHandle;
+    return this.__textures.createRenderTargetTexture({ width, height, mipLevelCount, format });
   }
 
   /**
@@ -1663,15 +1381,7 @@ export class WebGLResourceRepository extends CGAPIResourceRepository implements 
     internalFormat: TextureParameterEnum;
     arrayLength: Count;
   }): WebGLResourceHandle {
-    const gl = this.__glw!.getRawContextAsWebGL2();
-
-    const texture = gl.createTexture() as RnWebGLTexture;
-    const resourceHandle = this.__registerResource(texture);
-
-    this.__glw!.bindTexture2DArray(15, texture);
-    gl.texStorage3D(gl.TEXTURE_2D_ARRAY, 1, internalFormat.index, width, height, arrayLength);
-    this.__glw!.unbindTexture2DArray(15);
-    return resourceHandle;
+    return this.__textures.createRenderTargetTextureArray({ width, height, internalFormat, arrayLength });
   }
 
   /**
@@ -1690,18 +1400,7 @@ export class WebGLResourceRepository extends CGAPIResourceRepository implements 
     mipLevelCount: Size;
     format: TextureParameterEnum;
   }) {
-    const gl = this.__glw!.getRawContextAsWebGL2();
-
-    const texture = gl.createTexture() as RnWebGLTexture;
-    const resourceHandle = this.__registerResource(texture);
-
-    this.__glw!.bindTextureCube(15, texture);
-
-    gl.texStorage2D(gl.TEXTURE_CUBE_MAP, mipLevelCount, format.index, width, height);
-
-    this.__glw!.unbindTextureCube(15);
-
-    return resourceHandle;
+    return this.__textures.createRenderTargetTextureCube({ width, height, mipLevelCount, format });
   }
 
   /**
@@ -1754,10 +1453,7 @@ export class WebGLResourceRepository extends CGAPIResourceRepository implements 
   }
 
   setWebGLTextureDirectly(webGLTexture: WebGLTexture) {
-    const texture = webGLTexture;
-    const resourceHandle = this.__registerResource(texture);
-
-    return resourceHandle;
+    return this.__textures.setWebGLTextureDirectly(webGLTexture);
   }
 
   async createTextureFromDataUri(
@@ -1774,29 +1470,7 @@ export class WebGLResourceRepository extends CGAPIResourceRepository implements 
       generateMipmap: boolean;
     }
   ): Promise<WebGLResourceHandle> {
-    return new Promise<WebGLResourceHandle>(resolve => {
-      const img = new Image();
-      if (!dataUri.match(/^data:/)) {
-        img.crossOrigin = 'Anonymous';
-      }
-      img.onload = () => {
-        const width = img.width;
-        const height = img.height;
-
-        const texture = this.createTextureFromHTMLImageElement(img, {
-          internalFormat,
-          width,
-          height,
-          format,
-          type,
-          generateMipmap,
-        });
-
-        resolve(texture);
-      };
-
-      img.src = dataUri;
-    });
+    return this.__textures.createTextureFromDataUri(dataUri, { internalFormat, format, type, generateMipmap });
   }
 
   updateTexture(
@@ -1820,23 +1494,7 @@ export class WebGLResourceRepository extends CGAPIResourceRepository implements 
       type: ComponentTypeEnum;
     }
   ) {
-    const texture = this.getWebGLResource(textureUid) as WebGLTexture;
-
-    this.__glw!.bindTexture2D(15, texture);
-
-    const gl = this.__glw!.getRawContextAsWebGL2();
-    gl.texSubImage2D(
-      gl.TEXTURE_2D,
-      level,
-      offsetX,
-      offsetY,
-      width,
-      height,
-      format.index,
-      type.index,
-      textureData as any as ArrayBufferView
-    );
-    this.__glw!.unbindTexture2D(15);
+    this.__textures.updateTexture(textureUid, textureData, { level, offsetX, offsetY, width, height, format, type });
   }
 
   deleteFrameBufferObject(frameBufferObjectHandle: WebGLResourceHandle) {
@@ -1854,7 +1512,7 @@ export class WebGLResourceRepository extends CGAPIResourceRepository implements 
    * @returns -1
    */
   createTextureView2d(_textureHandle: WebGLResourceHandle): WebGLResourceHandle {
-    return -1;
+    return this.__textures.createTextureView2d(_textureHandle);
   }
 
   /**
@@ -1864,7 +1522,7 @@ export class WebGLResourceRepository extends CGAPIResourceRepository implements 
    * @returns -1
    */
   createTextureViewAsRenderTarget(_textureHandle: WebGLResourceHandle): WebGLResourceHandle {
-    return -1;
+    return this.__textures.createTextureViewAsRenderTarget(_textureHandle);
   }
 
   /**
@@ -1874,7 +1532,7 @@ export class WebGLResourceRepository extends CGAPIResourceRepository implements 
    * @returns -1
    */
   createTextureViewCube(_textureHandle: WebGLResourceHandle): WebGLResourceHandle {
-    return -1;
+    return this.__textures.createTextureViewCube(_textureHandle);
   }
 
   /**
@@ -1885,7 +1543,7 @@ export class WebGLResourceRepository extends CGAPIResourceRepository implements 
    * @returns -1
    */
   createTextureView2dArray(_textureHandle: WebGLResourceHandle, _arrayLayerCount: Count): WebGLResourceHandle {
-    return -1;
+    return this.__textures.createTextureView2dArray(_textureHandle, _arrayLayerCount);
   }
 
   /**
@@ -1902,7 +1560,7 @@ export class WebGLResourceRepository extends CGAPIResourceRepository implements 
     _arrayIdx: Index,
     _mipLevel: Index
   ): WebGLResourceHandle {
-    return -1;
+    return this.__textures.createTextureView2dArrayAsRenderTarget(_textureHandle, _arrayIdx, _mipLevel);
   }
 
   /**
@@ -1919,37 +1577,19 @@ export class WebGLResourceRepository extends CGAPIResourceRepository implements 
     _faceIdx: Index,
     _mipLevel: Index
   ): WebGLResourceHandle {
-    return -1;
+    return this.__textures.createCubeTextureViewAsRenderTarget(_textureHandle, _faceIdx, _mipLevel);
   }
 
   deleteTexture(textureHandle: WebGLResourceHandle) {
-    const texture = this.getWebGLResource(textureHandle) as WebGLTexture;
-    const gl = this.__glw!.getRawContext();
-    if (texture != null) {
-      gl.deleteTexture(texture!);
-      this.__webglResources.delete(textureHandle);
-      Logger.default.debug(`gl.deleteTexture called: ${textureHandle}`);
-    }
+    this.__textures.deleteTexture(textureHandle);
   }
 
   generateMipmaps2d(textureHandle: WebGLResourceHandle, width: number, height: number): void {
-    if (!MathUtil.isPowerOfTwoTexture(width, height) && MiscUtil.isIOS()) {
-      return;
-    }
-
-    const gl = this.__glw!.getRawContext();
-    const texture = this.getWebGLResource(textureHandle) as WebGLTexture;
-    this.__glw!.bindTexture2D(15, texture);
-    gl.generateMipmap(gl.TEXTURE_2D);
-    this.__glw!.unbindTexture2D(15);
+    this.__textures.generateMipmaps2d(textureHandle, width, height);
   }
 
   generateMipmapsCube(textureHandle: WebGLResourceHandle, _width: number, _height: number): void {
-    const gl = this.__glw!.getRawContext();
-    const texture = this.getWebGLResource(textureHandle) as WebGLTexture;
-    this.__glw!.bindTextureCube(15, texture);
-    gl.generateMipmap(gl.TEXTURE_CUBE_MAP);
-    this.__glw!.unbindTextureCube(15);
+    this.__textures.generateMipmapsCube(textureHandle, _width, _height);
   }
 
   /**
@@ -1971,18 +1611,7 @@ export class WebGLResourceRepository extends CGAPIResourceRepository implements 
     frameBufferUid: WebGLResourceHandle,
     colorAttachmentIndex: number
   ): Promise<Uint8Array> {
-    const gl = this.__glw!.getRawContextAsWebGL2();
-    const fbo = this.getWebGLResource(frameBufferUid) as WebGLFramebuffer | null;
-    if (fbo == null) {
-      throw new Error('getTexturePixelData: the texture is not attached to a frame buffer object.');
-    }
-    if (colorAttachmentIndex < 0) {
-      throw new Error('getTexturePixelData: only a color attachment can be read back, not a depth or stencil one.');
-    }
-    const attachment = gl.COLOR_ATTACHMENT0 + colorAttachmentIndex;
-    return withReadFramebuffer(gl, fbo, attachment, () =>
-      readColorAttachmentAsRgba8(gl, attachment, 0, 0, width, height)
-    );
+    return this.__textures.getTexturePixelData(_textureHandle, width, height, frameBufferUid, colorAttachmentIndex);
   }
 
   /**
@@ -2473,22 +2102,6 @@ vec4 fetchVec4FromVec4Block(int vec4Idx) {
     return false;
   }
 
-  blitToTexture2dFromTexture2dArray(
-    srcTextureUid: WebGLResourceHandle,
-    dstFboUid: WebGLResourceHandle,
-    dstWidth: number,
-    dstHeight: number
-  ) {
-    const gl = this.__glw!.getRawContextAsWebGL2();
-    const srcTexture = this.getWebGLResource(srcTextureUid) as WebGLTexture;
-    const dstFbo = this.getWebGLResource(dstFboUid) as WebGLFramebuffer;
-    gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, dstFbo);
-
-    const webStereoUtil = WebGLStereoUtil.getInstance(gl);
-    webStereoUtil.blit(srcTexture, 0, 0, 1, 1, dstWidth, dstHeight);
-
-    gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, null);
-  }
   blitToTexture2dFromTexture2dArrayFake(
     srcTextureUid: WebGLResourceHandle,
     dstFboUid: WebGLResourceHandle,
@@ -2504,17 +2117,5 @@ vec4 fetchVec4FromVec4Block(int vec4Idx) {
     webStereoUtil.blitFake(srcTexture, 0, 0, 1, 1, dstWidth, dstHeight);
 
     gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, null);
-  }
-  blitToTexture2dFromTexture2dArray2(
-    srcTextureUid: WebGLResourceHandle,
-    dstTextureUid: WebGLResourceHandle,
-    dstWidth: number,
-    dstHeight: number
-  ) {
-    const gl = this.__glw!.getRawContextAsWebGL2();
-    const srcTexture = this.getWebGLResource(srcTextureUid) as WebGLTexture;
-    const dstTexture = this.getWebGLResource(dstTextureUid) as WebGLTexture;
-    const webStereoUtil = WebGLStereoUtil.getInstance(gl);
-    webStereoUtil.blit2(srcTexture, dstTexture, dstWidth, dstHeight);
   }
 }

@@ -115,24 +115,6 @@ export class RenderTargetTexture2DArray extends AbstractReadableRenderTargetText
   }
 
   /**
-   * Blits (copies) data from this texture array to a 2D texture.
-   * This operation copies the first layer of the array to the target texture.
-   * @param targetTexture2D - The target 2D texture to copy data to
-   */
-  blitToTexture2dFromTexture2dArray(targetTexture2D: RenderTargetTexture2DArray) {
-    if (this.__arrayLength === 0) {
-      return;
-    }
-    const webglResourceRepository = this.__engine.webglResourceRepository;
-    webglResourceRepository.blitToTexture2dFromTexture2dArray(
-      this._textureResourceUid,
-      targetTexture2D.fbo!.cgApiResourceUid,
-      targetTexture2D.width,
-      targetTexture2D.height
-    );
-  }
-
-  /**
    * Performs a fake blit operation from this texture array to a 2D texture.
    * This is likely a fallback or alternative implementation for specific use cases.
    * @param targetTexture2D - The target 2D texture to copy data to
@@ -146,24 +128,6 @@ export class RenderTargetTexture2DArray extends AbstractReadableRenderTargetText
       this._textureResourceUid,
       targetTexture2D.fbo!.cgApiResourceUid,
       targetTexture2D.width,
-      targetTexture2D.height
-    );
-  }
-
-  /**
-   * Alternative blit implementation from texture array to 2D texture.
-   * This version uses a different approach and scales the target to half width.
-   * @param targetTexture2D - The target 2D texture to copy data to
-   */
-  blitToTexture2dFromTexture2dArray2(targetTexture2D: RenderTargetTexture2DArray) {
-    if (this.__arrayLength === 0) {
-      return;
-    }
-    const webglResourceRepository = this.__engine.webglResourceRepository;
-    webglResourceRepository.blitToTexture2dFromTexture2dArray2(
-      this._textureResourceUid,
-      targetTexture2D._textureResourceUid,
-      targetTexture2D.width / 2,
       targetTexture2D.height
     );
   }
