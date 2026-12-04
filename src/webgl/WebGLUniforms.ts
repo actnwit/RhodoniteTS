@@ -1,6 +1,6 @@
 import type { Config } from '../foundation/core/Config';
 import { ComponentType } from '../foundation/definitions/ComponentType';
-import { CompositionType } from '../foundation/definitions/CompositionType';
+import { CompositionType, type CompositionTypeEnum } from '../foundation/definitions/CompositionType';
 import type { ShaderSemanticsInfo } from '../foundation/definitions/ShaderSemanticsInfo';
 import { Logger } from '../foundation/misc/Logger';
 import type { AbstractTexture } from '../foundation/textures/AbstractTexture';
@@ -190,70 +190,58 @@ export class WebGLUniforms {
       return false;
     }
 
-    let setAsMatrix = false;
-    let componentNumber = 0;
-    if (info.compositionType === CompositionType.Mat3) {
-      setAsMatrix = true;
-      componentNumber = 3;
-    } else if (info.compositionType === CompositionType.Mat4) {
-      setAsMatrix = true;
+    const compositionType = info.compositionType!;
+    let setAsMatrix = true;
+    let componentNumber: number;
+    if (compositionType === CompositionType.Mat4 || compositionType === CompositionType.Mat4Array) {
       componentNumber = 4;
-    } else if (info.compositionType === CompositionType.Mat3Array) {
-      setAsMatrix = true;
+    } else if (compositionType === CompositionType.Mat3 || compositionType === CompositionType.Mat3Array) {
       componentNumber = 3;
-    } else if (info.compositionType === CompositionType.Mat4Array) {
-      setAsMatrix = true;
-      componentNumber = 4;
     } else {
-      componentNumber = info.compositionType!.getNumberOfComponents();
+      setAsMatrix = false;
+      componentNumber = compositionType.getNumberOfComponents();
     }
 
-    const isCompositionTypeArray =
-      info.compositionType === CompositionType.ScalarArray ||
-      info.compositionType === CompositionType.Vec4Array ||
-      info.compositionType === CompositionType.Vec3Array ||
-      info.compositionType === CompositionType.Vec2Array;
-    const isCompositionTypeTexture = CompositionType.isTexture(info.compositionType);
-    const key = semanticStr;
-
-    let updated = false;
-    if (isCompositionTypeTexture) {
-      updated = this.setUniformValueInner(shaderProgram_, key, info, setAsMatrix, componentNumber, false, {
-        x: value[0],
-      });
+    if (CompositionType.isTexture(compositionType)) {
+      // value is [texture unit, texture, sampler]
+      const updated = this.setUniformValueInner(
+        shaderProgram_,
+        semanticStr,
+        info,
+        setAsMatrix,
+        componentNumber,
+        false,
+        {
+          x: value[0],
+        }
+      );
       this.bindTexture(info, value);
-    } else if (isCompositionTypeArray) {
-      if (value._v == null) {
-        updated = this.setUniformValueInner(shaderProgram_, key, info, setAsMatrix, componentNumber, true, {
-          x: value,
-        });
-      } else {
-        updated = this.setUniformValueInner(shaderProgram_, key, info, setAsMatrix, componentNumber, true, {
-          x: value._v,
-        });
-      }
-    } else if (info.compositionType === CompositionType.Scalar) {
-      if (value._v == null) {
-        updated = this.setUniformValueInner(shaderProgram_, key, info, setAsMatrix, componentNumber, false, {
-          x: value,
-        });
-      } else {
-        updated = this.setUniformValueInner(shaderProgram_, key, info, setAsMatrix, componentNumber, true, {
-          x: value._v,
-        });
-      }
-    } else {
-      // if CompositionType.Vec*|Mat*, then...
-      if (value._v == null) {
-        updated = this.setUniformValueInner(shaderProgram_, key, info, setAsMatrix, componentNumber, false, value);
-      } else {
-        updated = this.setUniformValueInner(shaderProgram_, key, info, setAsMatrix, componentNumber, true, {
-          x: value._v,
-        });
-      }
+      return updated;
     }
 
-    return updated;
+    // Math objects (vectors, matrices and scalars) keep their components in a typed array `_v`.
+    if (value._v != null) {
+      return this.setUniformValueInner(shaderProgram_, semanticStr, info, setAsMatrix, componentNumber, true, {
+        x: value._v,
+      });
+    }
+    if (
+      compositionType === CompositionType.ScalarArray ||
+      compositionType === CompositionType.Vec4Array ||
+      compositionType === CompositionType.Vec3Array ||
+      compositionType === CompositionType.Vec2Array
+    ) {
+      return this.setUniformValueInner(shaderProgram_, semanticStr, info, setAsMatrix, componentNumber, true, {
+        x: value,
+      });
+    }
+    if (compositionType === CompositionType.Scalar) {
+      return this.setUniformValueInner(shaderProgram_, semanticStr, info, setAsMatrix, componentNumber, false, {
+        x: value,
+      });
+    }
+    // a plain { x, y, z, w } object
+    return this.setUniformValueInner(shaderProgram_, semanticStr, info, setAsMatrix, componentNumber, false, value);
   }
 
   /**
@@ -264,47 +252,37 @@ export class WebGLUniforms {
    * @param value - Array containing texture slot, texture object, and sampler
    */
   bindTexture(info: ShaderSemanticsInfo, value: [number, AbstractTexture, Sampler]) {
-    if (
-      info.compositionType === CompositionType.Texture2D ||
-      info.compositionType === CompositionType.Texture2DShadow
-    ) {
+    const compositionType = info.compositionType;
+    if (compositionType === CompositionType.Texture2D || compositionType === CompositionType.Texture2DShadow) {
       this.bindTexture2D(value[0], value[1]._textureResourceUid);
-      if (value[2] != null) {
-        // value[2] must be Sampler object
-        this.bindTextureSampler(value[0], value[2]._samplerResourceUid);
-        // } else {
-        //   this.bindTextureSampler(value[0], -1);
-        // }
-      } else {
-        if (info.compositionType === CompositionType.Texture2D) {
-          const samplerUid = this.createOrGetTextureSamplerClampToEdgeLinear();
-          this.bindTextureSampler(value[0], samplerUid);
-        } else if (info.compositionType === CompositionType.Texture2DShadow) {
-          const samplerUid = this.createOrGetTextureSamplerShadow();
-          this.bindTextureSampler(value[0], samplerUid);
-        }
-      }
-    } else if (info.compositionType === CompositionType.TextureCube) {
+    } else if (compositionType === CompositionType.TextureCube) {
       this.bindTextureCube(value[0], value[1]._textureResourceUid);
-      if (value[2] != null) {
-        // value[2] must be Sampler object
-        this.bindTextureSampler(value[0], value[2]._samplerResourceUid);
-      } else {
-        // this.bindTextureSampler(value[0], -1);
-        const textureCube = value[1] as CubeTexture;
-        // const samplerUid = this.createOrGetTextureSamplerRepeatTriLinear();
-        this.bindTextureSampler(value[0], textureCube._recommendedTextureSampler?._samplerResourceUid ?? -1);
-      }
-    } else if (info.compositionType === CompositionType.Texture2DArray) {
+    } else if (compositionType === CompositionType.Texture2DArray) {
       this.bindTexture2DArray(value[0], value[1]._textureResourceUid);
-      if (value[2] != null) {
-        // value[2] must be Sampler object
-        this.bindTextureSampler(value[0], value[2]._samplerResourceUid);
-      } else {
-        const samplerUid = this.createOrGetTextureSamplerClampToEdgeLinear();
-        this.bindTextureSampler(value[0], samplerUid);
-      }
+    } else {
+      return;
     }
+
+    // value[2] must be a Sampler object when it is given
+    const sampler = value[2];
+    const samplerUid =
+      sampler != null ? sampler._samplerResourceUid : this.__getDefaultSamplerUid(compositionType, value[1]);
+    this.bindTextureSampler(value[0], samplerUid);
+  }
+
+  /**
+   * Returns the sampler used for a texture uniform that was given no sampler: a shadow comparison sampler for
+   * `Texture2DShadow`, the recommended sampler of a cube texture (-1 unbinds the sampler when it has none), and a
+   * clamp-to-edge linear sampler otherwise.
+   */
+  private __getDefaultSamplerUid(compositionType: CompositionTypeEnum, texture: AbstractTexture): CGAPIResourceHandle {
+    if (compositionType === CompositionType.Texture2DShadow) {
+      return this.createOrGetTextureSamplerShadow();
+    }
+    if (compositionType === CompositionType.TextureCube) {
+      return (texture as CubeTexture)._recommendedTextureSampler?._samplerResourceUid ?? -1;
+    }
+    return this.createOrGetTextureSamplerClampToEdgeLinear();
   }
 
   /**
@@ -343,80 +321,56 @@ export class WebGLUniforms {
       w?: number | boolean;
     }
   ) {
-    const identifier = semanticStr;
-    const loc: WebGLUniformLocation = (shaderProgram as any)[identifier];
+    const loc: WebGLUniformLocation = (shaderProgram as any)[semanticStr];
     if (loc == null) {
       return false;
     }
-    const uLocation: WebGLUniformLocation = loc;
 
     const gl = this.__glw!.getRawContext() as any;
 
     if (isMatrix) {
       if (componentNumber === 4) {
-        gl.uniformMatrix4fv(uLocation, false, x);
+        gl.uniformMatrix4fv(loc, false, x);
       } else {
-        gl.uniformMatrix3fv(uLocation, false, x);
+        gl.uniformMatrix3fv(loc, false, x);
       }
-    } else if (isVector) {
-      const componentType =
-        info.componentType === ComponentType.Int ||
-        info.componentType === ComponentType.Short ||
-        info.componentType === ComponentType.Byte;
-      if (componentNumber === 1) {
-        if (componentType) {
-          gl.uniform1iv(uLocation, x);
-        } else {
-          gl.uniform1fv(uLocation, x);
-        }
-      } else if (componentNumber === 2) {
-        if (componentType) {
-          gl.uniform2iv(uLocation, x);
-        } else {
-          gl.uniform2fv(uLocation, x);
-        }
-      } else if (componentNumber === 3) {
-        if (componentType) {
-          gl.uniform3iv(uLocation, x);
-        } else {
-          gl.uniform3fv(uLocation, x);
-        }
-      } else if (componentNumber === 4) {
-        if (componentType) {
-          gl.uniform4iv(uLocation, x);
-        } else {
-          gl.uniform4fv(uLocation, x);
-        }
+      return true;
+    }
+
+    const isInteger =
+      info.componentType === ComponentType.Int ||
+      info.componentType === ComponentType.Short ||
+      info.componentType === ComponentType.Byte;
+    if (isVector) {
+      // x is an array of all the components
+      switch (componentNumber) {
+        case 1:
+          isInteger ? gl.uniform1iv(loc, x) : gl.uniform1fv(loc, x);
+          break;
+        case 2:
+          isInteger ? gl.uniform2iv(loc, x) : gl.uniform2fv(loc, x);
+          break;
+        case 3:
+          isInteger ? gl.uniform3iv(loc, x) : gl.uniform3fv(loc, x);
+          break;
+        case 4:
+          isInteger ? gl.uniform4iv(loc, x) : gl.uniform4fv(loc, x);
+          break;
       }
     } else {
-      const componentType =
-        info.componentType === ComponentType.Int ||
-        info.componentType === ComponentType.Short ||
-        info.componentType === ComponentType.Byte;
-      if (componentNumber === 1) {
-        if (componentType) {
-          gl.uniform1i(uLocation, x);
-        } else {
-          gl.uniform1f(uLocation, x);
-        }
-      } else if (componentNumber === 2) {
-        if (componentType) {
-          gl.uniform2i(uLocation, x, y);
-        } else {
-          gl.uniform2f(uLocation, x, y);
-        }
-      } else if (componentNumber === 3) {
-        if (componentType) {
-          gl.uniform3i(uLocation, x, y, z);
-        } else {
-          gl.uniform3f(uLocation, x, y, z);
-        }
-      } else if (componentNumber === 4) {
-        if (componentType) {
-          gl.uniform4i(uLocation, x, y, z, w);
-        } else {
-          gl.uniform4f(uLocation, x, y, z, w);
-        }
+      switch (componentNumber) {
+        case 1:
+          isInteger ? gl.uniform1i(loc, x) : gl.uniform1f(loc, x);
+          break;
+        case 2:
+          isInteger ? gl.uniform2i(loc, x, y) : gl.uniform2f(loc, x, y);
+          break;
+        case 3:
+          isInteger ? gl.uniform3i(loc, x, y, z) : gl.uniform3f(loc, x, y, z);
+          break;
+        case 4:
+          isInteger ? gl.uniform4i(loc, x, y, z, w) : gl.uniform4f(loc, x, y, z, w);
+          break;
       }
     }
 
