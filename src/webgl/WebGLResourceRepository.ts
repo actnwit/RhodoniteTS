@@ -7,14 +7,12 @@ import { ProcessApproach } from '../foundation/definitions/ProcessApproach';
 import type { ShaderSemanticsInfo } from '../foundation/definitions/ShaderSemanticsInfo';
 import type { TextureFormatEnum } from '../foundation/definitions/TextureFormat';
 import type { TextureParameterEnum } from '../foundation/definitions/TextureParameter';
-import { VertexAttribute, type VertexAttributeEnum } from '../foundation/definitions/VertexAttribute';
+import type { VertexAttributeEnum } from '../foundation/definitions/VertexAttribute';
 import type { Primitive } from '../foundation/geometry/Primitive';
 import type { Material } from '../foundation/materials/core/Material';
 import { Vector4 } from '../foundation/math/Vector4';
 import type { Accessor } from '../foundation/memory/Accessor';
 import { Is } from '../foundation/misc/Is';
-import { Logger } from '../foundation/misc/Logger';
-import { MiscUtil } from '../foundation/misc/MiscUtil';
 import {
   CGAPIResourceRepository,
   type DirectTextureData,
@@ -42,7 +40,6 @@ import type {
   WebGLResourceHandle,
   WebGPUResourceHandle,
 } from '../types/CommonTypes';
-import getRenderingStrategy from './getRenderingStrategy';
 import { InstanceSidTable } from './InstanceSidTable';
 import type { MultiDrawGroup } from './MultiDraw';
 import { MultiDrawRepository } from './MultiDrawRepository';
@@ -50,8 +47,8 @@ import { readColorAttachmentAsRgba8, withReadFramebuffer } from './readColorAtta
 import type { AttributeNames } from './types';
 import { WebGLContextWrapper } from './WebGLContextWrapper';
 import { WebGLCubeTextures } from './WebGLCubeTextures';
-import type { RnWebGLProgram } from './WebGLExtendedTypes';
 import { WebGLFramebuffers } from './WebGLFramebuffers';
+import { WebGLShaderPrograms } from './WebGLShaderPrograms';
 import { WebGLStereoUtil } from './WebGLStereoUtil';
 import { WebGLTextures } from './WebGLTextures';
 import { WebGLUniforms } from './WebGLUniforms';
@@ -197,6 +194,10 @@ export class WebGLResourceRepository extends CGAPIResourceRepository implements 
     registerResource: obj => this.__registerResource(obj),
     getWebGLResource: handle => this.getWebGLResource(handle),
     deleteWebGLResource: handle => this.__webglResources.delete(handle),
+  });
+  private __shaderPrograms = new WebGLShaderPrograms({
+    getContextWrapper: () => this.__glw,
+    registerResource: obj => this.__registerResource(obj),
   });
   private __textures = new WebGLTextures({
     getContextWrapper: () => this.__glw,
@@ -539,163 +540,17 @@ export class WebGLResourceRepository extends CGAPIResourceRepository implements 
     attributeSemantics: VertexAttributeEnum[];
     onError?: (message: string) => void;
   }): WebGPUResourceHandle {
-    const gl = this.__glw!.getRawContext();
-
-    if (gl == null) {
-      throw new Error('No WebGLRenderingContext set as Default.');
-    }
-    const isDebugMode = config.cgApiDebugConsoleOutput;
-
-    const vertexShader = gl.createShader(gl.VERTEX_SHADER)!;
-    gl.shaderSource(vertexShader, vertexShaderStr);
-    gl.compileShader(vertexShader);
-    if (isDebugMode) {
-      const result = this.__checkShaderCompileStatus(
-        engine,
-        material.materialTypeName,
-        vertexShader,
-        vertexShaderStr,
-        onError
-      );
-
-      if (!result) {
-        return CGAPIResourceRepository.InvalidCGAPIResourceUid;
-      }
-    }
-
-    const fragmentShader = gl.createShader(gl.FRAGMENT_SHADER)!;
-    gl.shaderSource(fragmentShader, fragmentShaderStr);
-    gl.compileShader(fragmentShader);
-    if (isDebugMode) {
-      this.__checkShaderCompileStatus(engine, material.materialTypeName, fragmentShader, fragmentShaderStr, onError);
-    }
-
-    const shaderProgram = gl.createProgram()! as RnWebGLProgram;
-    shaderProgram._engine = engine;
-    shaderProgram._gl = gl;
-    shaderProgram._materialTypeName = material.materialTypeName;
-    if (isDebugMode) {
-      shaderProgram._vertexShaderStr = vertexShaderStr;
-      shaderProgram._fragmentShaderStr = fragmentShaderStr;
-    }
-    shaderProgram._shaderSemanticsInfoMap = new Map();
-    shaderProgram._material = new WeakRef(material);
-    shaderProgram._primitive = new WeakRef(primitive);
-
-    gl.attachShader(shaderProgram, vertexShader);
-    gl.attachShader(shaderProgram, fragmentShader);
-
-    const maxVertexAttribs = gl.getParameter(gl.MAX_VERTEX_ATTRIBS) as number;
-    const bindAttribLocation = (index: number, name: string) => {
-      // Skipping invalid slots avoids INVALID_VALUE on contexts whose MAX_VERTEX_ATTRIBS is
-      // smaller than the engine's fixed slots (e.g. WebGL1 or custom contexts).
-      if (index >= 0 && index < maxVertexAttribs) {
-        gl.bindAttribLocation(shaderProgram, index, name);
-      }
-    };
-    attributeNames.forEach((attributeName: string, i: number) => {
-      bindAttribLocation(attributeSemantics[i].getAttributeSlot(), attributeName);
+    return this.__shaderPrograms.createShaderProgram({
+      config,
+      engine,
+      material,
+      primitive,
+      vertexShaderStr,
+      fragmentShaderStr,
+      attributeNames,
+      attributeSemantics,
+      onError,
     });
-    // The instance attribute is not part of the primitive's attributes, so bind it explicitly.
-    // Only one of the two names exists in a given shader; binding an absent name is a no-op.
-    bindAttribLocation(VertexAttribute.Instance.getAttributeSlot(), 'a_instanceBase');
-    bindAttribLocation(VertexAttribute.Instance.getAttributeSlot(), 'a_instanceIds');
-    // Per-vertex materialSID used by cross-material multi-draw batching.
-    bindAttribLocation(VertexAttribute.MaterialSid.getAttributeSlot(), 'a_materialSid');
-
-    gl.linkProgram(shaderProgram);
-
-    if (isDebugMode) {
-      const result = this.__checkShaderProgramLinkStatus(
-        engine,
-        material.materialTypeName,
-        shaderProgram,
-        vertexShaderStr,
-        fragmentShaderStr
-      );
-
-      if (!result) {
-        return CGAPIResourceRepository.InvalidCGAPIResourceUid;
-      }
-    }
-
-    shaderProgram.__SPECTOR_rebuildProgram = this.rebuildProgramBySpector.bind(shaderProgram);
-
-    const resourceHandle = this.__registerResource(shaderProgram);
-
-    gl.deleteShader(vertexShader);
-    gl.deleteShader(fragmentShader);
-
-    return resourceHandle;
-  }
-
-  /**
-   * Validates shader compilation status and logs errors if compilation fails.
-   *
-   * @param engine - The engine instance for logging
-   * @param materialTypeName - The name of the material type for error context
-   * @param shader - The compiled shader object to check
-   * @param shaderText - The shader source code for error reporting
-   * @param onError - Optional error callback function
-   * @returns True if compilation succeeded, false otherwise
-   */
-  private __checkShaderCompileStatus(
-    engine: Engine,
-    materialTypeName: string,
-    shader: WebGLShader,
-    shaderText: string,
-    onError?: (message: string) => void
-  ): boolean {
-    const glw = this.__glw!;
-    const gl = glw!.getRawContext();
-    if (Is.false(gl.getShaderParameter(shader, gl.COMPILE_STATUS)) && Is.false(gl.isContextLost())) {
-      engine.logger.info(`MaterialTypeName: ${materialTypeName}`);
-      const lineNumberedShaderText = MiscUtil.addLineNumberToCode(shaderText);
-      engine.logger.info(lineNumberedShaderText);
-      const log = gl.getShaderInfoLog(shader);
-      if (onError === undefined) {
-        engine.logger.error(`An error occurred compiling the shaders:${log}`);
-        return false;
-      }
-      onError(log!);
-      return false;
-    }
-    return true;
-  }
-
-  /**
-   * Validates shader program linking status and logs errors if linking fails.
-   *
-   * @param engine - The engine instance for logging
-   * @param materialTypeName - The name of the material type for error context
-   * @param shaderProgram - The linked shader program to check
-   * @param vertexShaderText - The vertex shader source code for error reporting
-   * @param fragmentShaderText - The fragment shader source code for error reporting
-   * @returns True if linking succeeded, false otherwise
-   */
-  private __checkShaderProgramLinkStatus(
-    engine: Engine,
-    materialTypeName: string,
-    shaderProgram: WebGLProgram,
-    vertexShaderText: string,
-    fragmentShaderText: string
-  ): boolean {
-    const glw = this.__glw!;
-    const gl = glw!.getRawContext();
-
-    // If creating the shader program failed, alert
-    if (Is.false(gl.getProgramParameter(shaderProgram, gl.LINK_STATUS)) && Is.false(gl.isContextLost())) {
-      engine.logger.info(`MaterialTypeName: ${materialTypeName}`);
-      engine.logger.info(MiscUtil.addLineNumberToCode('Vertex Shader:'));
-      engine.logger.info(MiscUtil.addLineNumberToCode(vertexShaderText));
-      engine.logger.info(MiscUtil.addLineNumberToCode('Fragment Shader:'));
-      engine.logger.info(MiscUtil.addLineNumberToCode(fragmentShaderText));
-      const log = gl.getProgramInfoLog(shaderProgram);
-      engine.logger.error(`Unable to initialize the shader program: ${log}`);
-      return false;
-    }
-
-    return true;
   }
 
   /**
@@ -1899,53 +1754,6 @@ vec4 fetchVec4FromVec4Block(int vec4Idx) {
     } else {
       gl.disable(gl.DEPTH_TEST);
     }
-  }
-
-  rebuildProgramBySpector(
-    this: RnWebGLProgram,
-    engine: Engine,
-    updatedVertexSourceCode: string, // The new vertex shader source
-    updatedFragmentSourceCode: string, // The new fragment shader source
-    onCompiled: (program: WebGLProgram) => void, // Callback triggered by your engine when the compilation is successful. It needs to send back the new linked program.
-    onError: (message: string) => void
-  ): boolean {
-    // Callback triggered by your engine in case of error. It needs to send the WebGL error to allow the editor to display the error in the gutter.
-
-    const material = this._material.deref();
-    if (Is.not.exist(material)) {
-      const warn = 'Material Not found';
-      Logger.default.warn(warn);
-      onError(warn);
-      return false;
-    }
-
-    const processApproach = engine.engineState.currentProcessApproach;
-    const renderingStrategy = getRenderingStrategy(this._engine, processApproach);
-
-    const modifiedVertexSourceCode = updatedVertexSourceCode.replace(/! =/g, '!=');
-    const modifiedPixelSourceCode = updatedFragmentSourceCode.replace(/! =/g, '!=');
-
-    const programUid = renderingStrategy._reSetupShaderForMaterialBySpector(
-      material,
-      this._primitive.deref()!,
-      {
-        vertex: modifiedVertexSourceCode,
-        pixel: modifiedPixelSourceCode,
-      },
-      onError
-    );
-    if (programUid < 0) {
-      return false;
-    }
-
-    const webglResourceRepository = this._engine.webglResourceRepository;
-    const program = webglResourceRepository.getWebGLResource(programUid) as RnWebGLProgram;
-
-    if (programUid > 0) {
-      onCompiled(program);
-    }
-
-    return true;
   }
 
   /**
