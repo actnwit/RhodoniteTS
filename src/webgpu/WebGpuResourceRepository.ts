@@ -44,7 +44,7 @@ import { TextureArray } from '../foundation/textures/TextureArray';
 import type { BasisFile } from '../types/BasisTexture';
 import type { Count, Index, Size, TypedArray, WebGLResourceHandle, WebGPUResourceHandle } from '../types/CommonTypes';
 import { assertArrayBufferView } from './assertArrayBufferView';
-import { WebGpuBufferArena, type WebGpuBufferRange } from './WebGpuBufferArena';
+import type { WebGpuBufferRange } from './WebGpuBufferArena';
 import { WebGpuCompressedTextures } from './WebGpuCompressedTextures';
 import { WebGpuCubeTextures } from './WebGpuCubeTextures';
 import type { WebGpuDeviceWrapper } from './WebGpuDeviceWrapper';
@@ -53,6 +53,7 @@ import { WebGpuGpuTimer } from './WebGpuGpuTimer';
 import { WebGpuMipmapGenerator } from './WebGpuMipmapGenerator';
 import { WebGpuTextureReadback } from './WebGpuTextureReadback';
 import { WebGpuTextures } from './WebGpuTextures';
+import { getVertexFormat, WebGpuVertexBuffers } from './WebGpuVertexBuffers';
 
 export type WebGpuResource =
   | GPUTexture
@@ -131,6 +132,11 @@ export class WebGpuResourceRepository extends CGAPIResourceRepository implements
     registerResource: obj => this.__registerResource(obj),
     getResource: handle => this.__webGpuResources.get(handle),
     getMipmapGenerator: () => this.__mipmapGenerator,
+  });
+  private __vertexBuffers = new WebGpuVertexBuffers({
+    getDeviceWrapper: () => this.__webGpuDeviceWrapper,
+    getResourceNumber: () => this.getResourceNumber(),
+    clearRenderBundleCache: () => this.__clearRenderBundleCache(),
   });
   private __textureReadback = new WebGpuTextureReadback({
     getDeviceWrapper: () => this.__webGpuDeviceWrapper,
@@ -212,8 +218,6 @@ export class WebGpuResourceRepository extends CGAPIResourceRepository implements
    * Vertex and index data of all primitives (and the per-mesh instance buffers), packed into a few
    * large GPU buffers. Each handle maps to a range of one of them.
    */
-  private __vertexBufferArena?: WebGpuBufferArena;
-  private __vertexBufferRanges: Map<WebGPUResourceHandle, WebGpuBufferRange> = new Map();
   /** Measures the GPU time of frames; created on first use (see Engine.gpuTimerEnabled). */
   private __gpuTimer?: WebGpuGpuTimer;
   private __bundleIndexFormat?: GPUIndexFormat;
@@ -593,7 +597,7 @@ export class WebGpuResourceRepository extends CGAPIResourceRepository implements
    * @returns Handle to the created vertex buffer
    */
   public createVertexBuffer(accessor: Accessor): WebGPUResourceHandle {
-    return this.__allocateVertexBufferRange(accessor.getUint8Array());
+    return this.__vertexBuffers.createVertexBuffer(accessor);
   }
 
   /**
@@ -604,9 +608,7 @@ export class WebGpuResourceRepository extends CGAPIResourceRepository implements
    * @returns Handle to the created vertex buffer resource
    */
   createVertexBufferFromTypedArray(typedArray: TypedArray): WebGPUResourceHandle {
-    return this.__allocateVertexBufferRange(
-      new Uint8Array(typedArray.buffer, typedArray.byteOffset, typedArray.byteLength)
-    );
+    return this.__vertexBuffers.createVertexBufferFromTypedArray(typedArray);
   }
 
   /**
@@ -663,43 +665,7 @@ export class WebGpuResourceRepository extends CGAPIResourceRepository implements
    * @returns Handle to the created index buffer resource
    */
   public createIndexBuffer(accessor: Accessor): WebGPUResourceHandle {
-    return this.__allocateVertexBufferRange(WebGpuResourceRepository.__getIndexData(accessor));
-  }
-
-  /**
-   * Returns the index data of an accessor in a format WebGPU accepts.
-   * WebGPU does not support 8-bit indices, so they are widened to 16 bits.
-   */
-  private static __getIndexData(accessor: Accessor): Uint8Array {
-    if (accessor.componentType !== ComponentType.UnsignedByte) {
-      return accessor.getUint8Array();
-    }
-    const typedArray = accessor.getTypedArray();
-    const uint16Array = new Uint16Array(typedArray.length);
-    for (let i = 0; i < typedArray.length; i++) {
-      uint16Array[i] = typedArray[i];
-    }
-    return new Uint8Array(uint16Array.buffer);
-  }
-
-  private __getVertexBufferArena(): WebGpuBufferArena {
-    if (this.__vertexBufferArena == null) {
-      this.__vertexBufferArena = new WebGpuBufferArena(
-        this.__webGpuDeviceWrapper!.gpuDevice,
-        GPUBufferUsage.VERTEX | GPUBufferUsage.INDEX
-      );
-    }
-    return this.__vertexBufferArena;
-  }
-
-  /**
-   * Uploads vertex or index data into the shared vertex buffer arena and returns a handle to the range.
-   */
-  private __allocateVertexBufferRange(data: Uint8Array): WebGPUResourceHandle {
-    const range = this.__getVertexBufferArena().allocate(data);
-    const handle = this.getResourceNumber();
-    this.__vertexBufferRanges.set(handle, range);
-    return handle;
+    return this.__vertexBuffers.createIndexBuffer(accessor);
   }
 
   /**
@@ -707,21 +673,7 @@ export class WebGpuResourceRepository extends CGAPIResourceRepository implements
    * @internal
    */
   _getVertexBufferRange(resourceHandle: WebGPUResourceHandle): WebGpuBufferRange | undefined {
-    return this.__vertexBufferRanges.get(resourceHandle);
-  }
-
-  private __releaseVertexBufferRange(resourceHandle: WebGPUResourceHandle): boolean {
-    const range = this.__vertexBufferRanges.get(resourceHandle);
-    if (range == null) {
-      return false;
-    }
-    this.__vertexBufferArena!.release(range);
-    this.__vertexBufferRanges.delete(resourceHandle);
-    // A released range can be reused for other data right away. Recorded render bundles may still bind
-    // it, so drop them; they are re-recorded on the next frame. Releases are rare (meshes or instances
-    // being replaced), so this does not affect static scenes.
-    this.__clearRenderBundleCache();
-    return true;
+    return this.__vertexBuffers._getVertexBufferRange(resourceHandle);
   }
 
   /**
@@ -733,11 +685,7 @@ export class WebGpuResourceRepository extends CGAPIResourceRepository implements
    * @throws Error if the vertex buffer is not found
    */
   updateVertexBuffer(accessor: Accessor, resourceHandle: WebGPUResourceHandle) {
-    const range = this.__vertexBufferRanges.get(resourceHandle);
-    if (Is.not.exist(range)) {
-      throw new Error('Not found VBO.');
-    }
-    this.__vertexBufferArena!.write(range, accessor.getUint8Array());
+    this.__vertexBuffers.updateVertexBuffer(accessor, resourceHandle);
   }
 
   /**
@@ -749,11 +697,7 @@ export class WebGpuResourceRepository extends CGAPIResourceRepository implements
    * @throws Error if the index buffer is not found
    */
   updateIndexBuffer(accessor: Accessor, resourceHandle: WebGPUResourceHandle) {
-    const range = this.__vertexBufferRanges.get(resourceHandle);
-    if (Is.not.exist(range)) {
-      throw new Error('Not found IBO.');
-    }
-    this.__vertexBufferArena!.write(range, WebGpuResourceRepository.__getIndexData(accessor));
+    this.__vertexBuffers.updateIndexBuffer(accessor, resourceHandle);
   }
 
   /**
@@ -763,9 +707,7 @@ export class WebGpuResourceRepository extends CGAPIResourceRepository implements
    * @throws Error if the vertex buffer is not found
    */
   deleteVertexBuffer(resourceHandle: WebGPUResourceHandle) {
-    if (!this.__releaseVertexBufferRange(resourceHandle)) {
-      throw new Error('Not found VBO.');
-    }
+    this.__vertexBuffers.deleteVertexBuffer(resourceHandle);
   }
 
   /**
@@ -777,30 +719,7 @@ export class WebGpuResourceRepository extends CGAPIResourceRepository implements
    * @returns Object containing buffer handles and attribute flags
    */
   createVertexBufferAndIndexBuffer(primitive: Primitive): VertexHandles {
-    let iboHandle: WebGPUResourceHandle;
-    if (primitive.hasIndices()) {
-      iboHandle = this.createIndexBuffer(primitive.indicesAccessor!);
-    }
-
-    const attributesFlags: boolean[] = [];
-    for (let i = 0; i < VertexAttribute.AttributeTypeNumber; i++) {
-      attributesFlags[i] = false;
-    }
-    const vboHandles: Array<WebGLResourceHandle> = [];
-    primitive.attributeAccessors.forEach((accessor: Accessor, i: number) => {
-      const vboHandle = this.createVertexBuffer(accessor);
-      const slotIdx = VertexAttribute.toAttributeSlotFromJoinedString(primitive.attributeSemantics[i]);
-      attributesFlags[slotIdx] = true;
-      vboHandles.push(vboHandle);
-    });
-
-    return {
-      vaoHandle: -1,
-      iboHandle: iboHandle!,
-      vboHandles: vboHandles,
-      attributesFlags: attributesFlags,
-      setComplete: false,
-    };
+    return this.__vertexBuffers.createVertexBufferAndIndexBuffer(primitive);
   }
 
   /**
@@ -811,14 +730,7 @@ export class WebGpuResourceRepository extends CGAPIResourceRepository implements
    * @param vertexHandles - Object containing the handles to the buffers to update
    */
   updateVertexBufferAndIndexBuffer(primitive: Primitive, vertexHandles: VertexHandles) {
-    if (vertexHandles.iboHandle) {
-      this.updateIndexBuffer(primitive.indicesAccessor as Accessor, vertexHandles.iboHandle);
-    }
-
-    const attributeAccessors = primitive.attributeAccessors;
-    for (let i = 0; i < attributeAccessors.length; i++) {
-      this.updateVertexBuffer(attributeAccessors[i], vertexHandles.vboHandles[i]);
-    }
+    this.__vertexBuffers.updateVertexBufferAndIndexBuffer(primitive, vertexHandles);
   }
 
   /**
@@ -828,13 +740,7 @@ export class WebGpuResourceRepository extends CGAPIResourceRepository implements
    * @param vertexHandles - Object containing handles to the vertex data resources to delete
    */
   deleteVertexDataResources(vertexHandles: VertexHandles) {
-    if (Is.exist(vertexHandles.iboHandle)) {
-      this.__releaseVertexBufferRange(vertexHandles.iboHandle);
-    }
-
-    for (const vboHandle of vertexHandles.vboHandles) {
-      this.__releaseVertexBufferRange(vboHandle);
-    }
+    this.__vertexBuffers.deleteVertexDataResources(vertexHandles);
   }
 
   /**
@@ -853,39 +759,7 @@ export class WebGpuResourceRepository extends CGAPIResourceRepository implements
     },
     primitive: Primitive
   ) {
-    const buffers: GPUVertexBufferLayout[] = [];
-
-    // Vertex Buffer Settings
-    /// Each vertex attributes
-    const attributes: GPUVertexAttribute[] = [];
-    for (let i = 0; i < vboHandles.length; i++) {
-      const shaderLocation = VertexAttribute.toAttributeSlotFromJoinedString(primitive.attributeSemantics[i]);
-
-      const gpuVertexFormat = WebGpuResourceRepository.__getVertexFormat(primitive.attributeAccessors[i]);
-      attributes.push({
-        shaderLocation,
-        offset: primitive.attributeAccessors[i].byteOffsetInBufferView,
-        format: gpuVertexFormat,
-      });
-    }
-    buffers[0] = {
-      stepMode: 'vertex',
-      attributes,
-      arrayStride: primitive.attributeAccessors[0].byteStride,
-    };
-
-    /// Instance Buffer
-    buffers[1] = {
-      stepMode: 'instance',
-      attributes: [
-        {
-          shaderLocation: VertexAttribute.Instance.getAttributeSlot(),
-          offset: 0,
-          format: 'uint32x4',
-        },
-      ],
-      arrayStride: 4 * 4,
-    };
+    this.__vertexBuffers.setVertexDataToPipeline({ vboHandles }, primitive);
   }
 
   /**
@@ -1258,16 +1132,16 @@ export class WebGpuResourceRepository extends CGAPIResourceRepository implements
     } else {
       const mesh = primitive.mesh as Mesh;
       // Vertex and index data are ranges of a few shared buffers (see WebGpuBufferArena).
-      const vertexBufferRanges = this.__vertexBufferRanges;
+      const getVertexBufferRange = (handle: WebGPUResourceHandle) => this.__vertexBuffers._getVertexBufferRange(handle);
       const boundVertexBuffers = this.__bundleVertexBuffers;
-      const instanceBuffer = culledDraw?.instanceVertexBuffer ?? vertexBufferRanges.get(mesh._variationVBOUid)!;
+      const instanceBuffer = culledDraw?.instanceVertexBuffer ?? getVertexBufferRange(mesh._variationVBOUid)!;
       if (boundVertexBuffers[0] !== instanceBuffer) {
         renderBundleEncoder.setVertexBuffer(0, instanceBuffer.buffer, instanceBuffer.offset, instanceBuffer.size);
         boundVertexBuffers[0] = instanceBuffer;
       }
       const vboHandles = VertexHandles!.vboHandles;
       for (let i = 0; i < vboHandles.length; i++) {
-        const vertexBuffer = vertexBufferRanges.get(vboHandles[i])!;
+        const vertexBuffer = getVertexBufferRange(vboHandles[i])!;
         if (boundVertexBuffers[i + 1] !== vertexBuffer) {
           renderBundleEncoder.setVertexBuffer(i + 1, vertexBuffer.buffer, vertexBuffer.offset, vertexBuffer.size);
           boundVertexBuffers[i + 1] = vertexBuffer;
@@ -1275,7 +1149,7 @@ export class WebGpuResourceRepository extends CGAPIResourceRepository implements
       }
 
       if (primitive.hasIndices()) {
-        const indicesBuffer = vertexBufferRanges.get(VertexHandles!.iboHandle!)!;
+        const indicesBuffer = getVertexBufferRange(VertexHandles!.iboHandle!)!;
         const indexBitSize = primitive.getIndexBitSize();
         if (this.__bundleIndexBuffer !== indicesBuffer || this.__bundleIndexFormat !== indexBitSize) {
           renderBundleEncoder.setIndexBuffer(
@@ -2318,7 +2192,7 @@ export class WebGpuResourceRepository extends CGAPIResourceRepository implements
       const attribute = {
         shaderLocation: slotIdx,
         offset: 0,
-        format: WebGpuResourceRepository.__getVertexFormat(accessor),
+        format: getVertexFormat(accessor),
       };
       gpuVertexBufferLayouts.push({
         stepMode: 'vertex',
