@@ -437,41 +437,29 @@ export class WebGpuResourceRepository extends CGAPIResourceRepository implements
   }
 
   /**
-   * Generates mipmaps for a 2D texture using the specified dimensions.
-   * This method creates all mipmap levels from the base texture.
+   * Generates the mip levels of a 2D texture from its base level.
+   * The levels generated are those the texture was allocated with; a single-level texture is left unchanged.
    *
    * @param textureHandle - Handle to the texture resource
-   * @param width - Width of the base texture level
-   * @param height - Height of the base texture level
+   * @param _width - Unused; the size and level count come from the texture
+   * @param _height - Unused; the size and level count come from the texture
    */
-  generateMipmaps2d(textureHandle: WebGPUResourceHandle, width: number, height: number): void {
+  generateMipmaps2d(textureHandle: WebGPUResourceHandle, _width: number, _height: number): void {
     const gpuTexture = this.__webGpuResources.get(textureHandle) as GPUTexture;
-    const textureDescriptor: GPUTextureDescriptor = {
-      size: [width, height, 1],
-      format: gpuTexture.format,
-      usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST | GPUTextureUsage.RENDER_ATTACHMENT,
-      mipLevelCount: Math.floor(Math.log2(Math.max(width, height))) + 1,
-    };
-    this.generateMipmaps(gpuTexture, textureDescriptor);
+    this.__mipmapGenerator.generateMipmaps(gpuTexture);
   }
 
   /**
-   * Generates mipmaps for a cube texture using the specified dimensions.
-   * This method creates all mipmap levels for all 6 faces of the cube texture.
+   * Generates the mip levels of all 6 faces of a cube texture from their base levels.
+   * The levels generated are those the texture was allocated with; a single-level texture is left unchanged.
    *
    * @param textureHandle - Handle to the cube texture resource
-   * @param width - Width of the base texture level
-   * @param height - Height of the base texture level
+   * @param _width - Unused; the size and level count come from the texture
+   * @param _height - Unused; the size and level count come from the texture
    */
-  generateMipmapsCube(textureHandle: WebGPUResourceHandle, width: number, height: number): void {
+  generateMipmapsCube(textureHandle: WebGPUResourceHandle, _width: number, _height: number): void {
     const gpuTexture = this.__webGpuResources.get(textureHandle) as GPUTexture;
-    const textureDescriptor: GPUTextureDescriptor = {
-      size: [width, height, 6],
-      format: gpuTexture.format,
-      usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST | GPUTextureUsage.RENDER_ATTACHMENT,
-      mipLevelCount: Math.floor(Math.log2(Math.max(width, height))) + 1,
-    };
-    this.generateMipmaps(gpuTexture, textureDescriptor);
+    this.__mipmapGenerator.generateMipmaps(gpuTexture);
   }
 
   /**
@@ -707,11 +695,14 @@ export class WebGpuResourceRepository extends CGAPIResourceRepository implements
    *
    * @remarks
    * Adapted from: https://toji.dev/webgpu-best-practices/img-textures#generating-mipmaps
+   *
+   * The levels and the format are taken from the texture, so a single-level texture is left unchanged.
+   *
    * @param texture - The GPU texture to generate mipmaps for
-   * @param textureDescriptor - Descriptor containing texture format and dimensions
+   * @param _textureDescriptor - Unused; kept for compatibility. The level count and the format come from the texture
    */
-  generateMipmaps(texture: GPUTexture, textureDescriptor: GPUTextureDescriptor) {
-    this.__mipmapGenerator.generateMipmaps(texture, textureDescriptor);
+  generateMipmaps(texture: GPUTexture, _textureDescriptor?: GPUTextureDescriptor) {
+    this.__mipmapGenerator.generateMipmaps(texture);
   }
 
   /**
