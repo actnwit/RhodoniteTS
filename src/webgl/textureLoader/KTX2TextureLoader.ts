@@ -52,6 +52,9 @@ const CompressedTextureFormat = {
 } as const;
 type CompressedTextureFormat = (typeof CompressedTextureFormat)[keyof typeof CompressedTextureFormat];
 
+/** Bytes per 4x4 block of UASTC. */
+const UASTC_BLOCK_BYTE_LENGTH = 16;
+
 const TranscodeTarget = {
   ETC1_RGB: 'ETC1_RGB',
   BC1_RGB: 'BC1_RGB',
@@ -400,7 +403,10 @@ export class KTX2TextureLoader {
 
       let levelBuffer: Uint8Array<ArrayBuffer> = ktx2Container.levels[level].levelData;
       const levelUncompressedByteLength = ktx2Container.levels[level].uncompressedByteLength;
-      const levelBufferByteLength = imageInfo.numBlocksX * imageInfo.numBlocksY * dfd.bytesPlane[0];
+      // The byte length of one face of this level, used only for UASTC (ETC1S takes the slices from imageDescs).
+      // It is not computed from dfd.bytesPlane[0]: the KTX2 specification requires bytesPlane to be 0 for
+      // supercompressed data, and UASTC textures are usually Zstandard supercompressed.
+      const levelBufferByteLength = imageInfo.numBlocksX * imageInfo.numBlocksY * UASTC_BLOCK_BYTE_LENGTH;
 
       if (ktx2Container.supercompressionScheme === KHR_SUPERCOMPRESSION_ZSTD) {
         levelBuffer = new Uint8Array(
