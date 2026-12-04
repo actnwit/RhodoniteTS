@@ -39,3 +39,13 @@ test('isUniformScale uses a relative tolerance of 1e-3 and ignores the signs', (
   expect(MathUtil.isUniformScale(1, 1, 1.01)).toBe(false);
   expect(MathUtil.isUniformScale(0, 0, 0)).toBe(true);
 });
+
+test('getMipLevelCount returns the full mip chain down to 1 x 1', () => {
+  expect(MathUtil.getMipLevelCount(1, 1)).toBe(1);
+  expect(MathUtil.getMipLevelCount(2, 2)).toBe(2);
+  expect(MathUtil.getMipLevelCount(1, 8)).toBe(4);
+  expect(MathUtil.getMipLevelCount(3, 5)).toBe(3);
+  expect(MathUtil.getMipLevelCount(100, 50)).toBe(7);
+  expect(MathUtil.getMipLevelCount(100, 100)).toBe(7);
+  expect(MathUtil.getMipLevelCount(512, 512)).toBe(10);
+});
