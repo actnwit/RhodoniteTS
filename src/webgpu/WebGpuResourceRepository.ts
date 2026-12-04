@@ -30,7 +30,6 @@ import {
   type ImageBitmapData,
 } from '../foundation/renderer/CGAPIResourceRepository';
 import type { FrameBuffer } from '../foundation/renderer/FrameBuffer';
-import { subtractByteRanges } from '../foundation/renderer/lightCluster/LightClusterLayout';
 import type { RenderPass } from '../foundation/renderer/RenderPass';
 import type { Engine } from '../foundation/system/Engine';
 import type { AbstractTexture } from '../foundation/textures/AbstractTexture';
@@ -43,7 +42,6 @@ import type { Sampler } from '../foundation/textures/Sampler';
 import { TextureArray } from '../foundation/textures/TextureArray';
 import type { BasisFile } from '../types/BasisTexture';
 import type { Count, Index, Size, TypedArray, WebGLResourceHandle, WebGPUResourceHandle } from '../types/CommonTypes';
-import { assertArrayBufferView } from './assertArrayBufferView';
 import type { WebGpuBufferRange } from './WebGpuBufferArena';
 import { WebGpuCompressedTextures } from './WebGpuCompressedTextures';
 import { WebGpuCubeTextures } from './WebGpuCubeTextures';
@@ -51,6 +49,7 @@ import type { WebGpuDeviceWrapper } from './WebGpuDeviceWrapper';
 import { type GpuCulledDraw, WebGpuGpuCulling } from './WebGpuGpuCulling';
 import { WebGpuGpuTimer } from './WebGpuGpuTimer';
 import { WebGpuMipmapGenerator } from './WebGpuMipmapGenerator';
+import { WebGpuStorageBuffers } from './WebGpuStorageBuffers';
 import { WebGpuTextureReadback } from './WebGpuTextureReadback';
 import { WebGpuTextures } from './WebGpuTextures';
 import { getVertexFormat, WebGpuVertexBuffers } from './WebGpuVertexBuffers';
@@ -133,6 +132,12 @@ export class WebGpuResourceRepository extends CGAPIResourceRepository implements
     getResource: handle => this.__webGpuResources.get(handle),
     getMipmapGenerator: () => this.__mipmapGenerator,
   });
+  private __storageBuffers = new WebGpuStorageBuffers({
+    getDeviceWrapper: () => this.__webGpuDeviceWrapper,
+    registerResource: obj => this.__registerResource(obj),
+    getResource: handle => this.__webGpuResources.get(handle),
+    deleteResource: handle => this.__webGpuResources.delete(handle),
+  });
   private __vertexBuffers = new WebGpuVertexBuffers({
     getDeviceWrapper: () => this.__webGpuDeviceWrapper,
     getResourceNumber: () => this.getResourceNumber(),
@@ -148,8 +153,6 @@ export class WebGpuResourceRepository extends CGAPIResourceRepository implements
     flushRenderPassWork: () => this.__flushRenderPassWork(),
     getCommandEncoder: () => this.__commandEncoder,
   });
-  private __storageBuffer?: GPUBuffer;
-  private __storageBlendShapeBuffer?: GPUBuffer;
   // Bind groups and pipelines are cached independently of each other:
   // - Bind group layouts and pipeline layouts are keyed by their descriptors, so every pipeline and
   //   bind group with the same layout shares one object.
@@ -242,8 +245,6 @@ export class WebGpuResourceRepository extends CGAPIResourceRepository implements
   private __renderBundleEncoderKey?: string;
   private __systemDepthTexture?: GPUTexture;
   private __systemDepthTextureView?: GPUTextureView;
-  private __uniformMorphOffsetsBuffer?: GPUBuffer;
-  private __uniformMorphWeightsBuffer?: GPUBuffer;
   private __renderPassEncoder?: GPURenderPassEncoder;
   /**
    * The render pass encoder is kept open after a render pass has been recorded so that following
@@ -2000,10 +2001,10 @@ export class WebGpuResourceRepository extends CGAPIResourceRepository implements
     const storageBindGroupBuffers = this.__storageBindGroupBuffers;
     if (
       this.__bindGroupStorageBuffer != null &&
-      (storageBindGroupBuffers[0] !== this.__storageBuffer ||
-        storageBindGroupBuffers[1] !== this.__storageBlendShapeBuffer ||
-        storageBindGroupBuffers[2] !== this.__uniformMorphOffsetsBuffer ||
-        storageBindGroupBuffers[3] !== this.__uniformMorphWeightsBuffer ||
+      (storageBindGroupBuffers[0] !== this.__storageBuffers.getStorageBuffer() ||
+        storageBindGroupBuffers[1] !== this.__storageBuffers.getStorageBlendShapeBuffer() ||
+        storageBindGroupBuffers[2] !== this.__storageBuffers.getUniformMorphOffsetsBuffer() ||
+        storageBindGroupBuffers[3] !== this.__storageBuffers.getUniformMorphWeightsBuffer() ||
         storageBindGroupBuffers[4] !== this.__getDeformedVerticesBuffer())
     ) {
       this.__clearRenderBundleCache();
@@ -2319,10 +2320,10 @@ export class WebGpuResourceRepository extends CGAPIResourceRepository implements
     const gpuCulling = this.__gpuCulling;
     // The culling is recorded after the render commands (their draws register what to cull while the bundles are
     // recorded), but it is submitted before them.
-    const cullingCommands = gpuCulling?.encode(this.__storageBuffer, gpuTimer, {
-      blendShapeData: this.__storageBlendShapeBuffer,
-      morphOffsets: this.__uniformMorphOffsetsBuffer,
-      morphWeights: this.__uniformMorphWeightsBuffer,
+    const cullingCommands = gpuCulling?.encode(this.__storageBuffers.getStorageBuffer(), gpuTimer, {
+      blendShapeData: this.__storageBuffers.getStorageBlendShapeBuffer(),
+      morphOffsets: this.__storageBuffers.getUniformMorphOffsetsBuffer(),
+      morphWeights: this.__storageBuffers.getUniformMorphWeightsBuffer(),
     });
     gpuTimer?.encodeResolve(this.__commandEncoder!);
     const commands = this.__commandEncoder!.finish();
@@ -2440,26 +2441,7 @@ export class WebGpuResourceRepository extends CGAPIResourceRepository implements
    * @returns Handle to the created storage buffer resource
    */
   createStorageBuffer(gpuInstanceDataBuffers: Buffer[]) {
-    const gpuDevice = this.__webGpuDeviceWrapper!.gpuDevice;
-    const storageBuffer = gpuDevice.createBuffer({
-      size: gpuInstanceDataBuffers.reduce((acc, buffer) => acc + buffer.byteLength, 0),
-      usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC,
-    });
-    let offset = 0;
-    for (let i = 0; i < gpuInstanceDataBuffers.length; i++) {
-      const buffer = gpuInstanceDataBuffers[i];
-      const inputArray = new Float32Array(buffer.getArrayBuffer());
-      assertArrayBufferView(inputArray);
-      const copySize = i === gpuInstanceDataBuffers.length - 1 ? buffer.takenSizeInByte : buffer.byteLength;
-      gpuDevice.queue.writeBuffer(storageBuffer, offset, inputArray, 0, copySize / 4);
-      offset += copySize;
-    }
-
-    this.__storageBuffer = storageBuffer;
-
-    const storageBufferHandle = this.__registerResource(storageBuffer);
-
-    return storageBufferHandle;
+    return this.__storageBuffers.createStorageBuffer(gpuInstanceDataBuffers);
   }
 
   /**
@@ -2474,20 +2456,7 @@ export class WebGpuResourceRepository extends CGAPIResourceRepository implements
     gpuInstanceDataBuffers: Buffer[],
     excludedByteRanges: readonly [number, number][] = []
   ) {
-    const gpuDevice = this.__webGpuDeviceWrapper!.gpuDevice;
-    const storageBuffer = this.__webGpuResources.get(storageBufferHandle) as GPUBuffer;
-    let offset = 0;
-    for (let i = 0; i < gpuInstanceDataBuffers.length; i++) {
-      const buffer = gpuInstanceDataBuffers[i];
-      const inputArray = new Float32Array(buffer.getArrayBuffer());
-      assertArrayBufferView(inputArray);
-      const copySize = i === gpuInstanceDataBuffers.length - 1 ? buffer.takenSizeInByte : buffer.byteLength;
-      // The excluded ranges (e.g. the light cluster lists) are written separately, so they are skipped here.
-      for (const [start, end] of subtractByteRanges(offset, offset + copySize, excludedByteRanges)) {
-        gpuDevice.queue.writeBuffer(storageBuffer, start, inputArray, (start - offset) / 4, (end - start) / 4);
-      }
-      offset += buffer.byteLength;
-    }
+    this.__storageBuffers.updateStorageBuffer(storageBufferHandle, gpuInstanceDataBuffers, excludedByteRanges);
   }
 
   /**
@@ -2502,20 +2471,7 @@ export class WebGpuResourceRepository extends CGAPIResourceRepository implements
     gpuInstanceDataBuffers: Buffer[],
     byteRanges: readonly [number, number][]
   ) {
-    const gpuDevice = this.__webGpuDeviceWrapper!.gpuDevice;
-    const storageBuffer = this.__webGpuResources.get(storageBufferHandle) as GPUBuffer;
-    for (const [start, end] of byteRanges) {
-      let layerStart = 0;
-      for (const buffer of gpuInstanceDataBuffers) {
-        const layerEnd = layerStart + buffer.byteLength;
-        if (start >= layerStart && end <= layerEnd) {
-          const inputArray = new Float32Array(buffer.getArrayBuffer());
-          gpuDevice.queue.writeBuffer(storageBuffer, start, inputArray, (start - layerStart) / 4, (end - start) / 4);
-          break;
-        }
-        layerStart = layerEnd;
-      }
-    }
+    this.__storageBuffers.updateStorageBufferRanges(storageBufferHandle, gpuInstanceDataBuffers, byteRanges);
   }
 
   /**
@@ -2524,41 +2480,19 @@ export class WebGpuResourceRepository extends CGAPIResourceRepository implements
    * @internal
    */
   _getStorageBuffer(): GPUBuffer | undefined {
-    return this.__storageBuffer;
+    return this.__storageBuffers.getStorageBuffer();
   }
 
   destroyStorageBuffer(storageBufferHandle: WebGPUResourceHandle) {
-    const storageBuffer = this.__webGpuResources.get(storageBufferHandle) as GPUBuffer;
-    if (storageBuffer == null) {
-      return;
-    }
-    storageBuffer.destroy();
-    this.__webGpuResources.delete(storageBufferHandle);
+    this.__storageBuffers.destroyStorageBuffer(storageBufferHandle);
   }
 
   createStorageBlendShapeBuffer(inputArray: Float32Array) {
-    const gpuDevice = this.__webGpuDeviceWrapper!.gpuDevice;
-    const storageBuffer = gpuDevice.createBuffer({
-      size: inputArray.byteLength,
-      usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.STORAGE,
-    });
-    assertArrayBufferView(inputArray);
-    gpuDevice.queue.writeBuffer(storageBuffer, 0, inputArray);
-
-    this.__storageBlendShapeBuffer = storageBuffer;
-
-    const storageBufferHandle = this.__registerResource(storageBuffer);
-
-    return storageBufferHandle;
+    return this.__storageBuffers.createStorageBlendShapeBuffer(inputArray);
   }
 
   deleteStorageBlendShapeBuffer(storageBufferHandle: WebGPUResourceHandle) {
-    const storageBuffer = this.__webGpuResources.get(storageBufferHandle) as GPUBuffer;
-    if (storageBuffer == null) {
-      return;
-    }
-    storageBuffer.destroy();
-    this.__webGpuResources.delete(storageBufferHandle);
+    this.__storageBuffers.deleteStorageBlendShapeBuffer(storageBufferHandle);
   }
 
   updateStorageBlendShapeBuffer(
@@ -2566,10 +2500,7 @@ export class WebGpuResourceRepository extends CGAPIResourceRepository implements
     inputArray: Float32Array,
     updateComponentSize: Count
   ) {
-    const gpuDevice = this.__webGpuDeviceWrapper!.gpuDevice;
-    const storageBuffer = this.__webGpuResources.get(storageBufferHandle) as GPUBuffer;
-    assertArrayBufferView(inputArray);
-    gpuDevice.queue.writeBuffer(storageBuffer, 0, inputArray, 0, updateComponentSize);
+    this.__storageBuffers.updateStorageBlendShapeBuffer(storageBufferHandle, inputArray, updateComponentSize);
   }
 
   createBindGroupLayoutForDrawParameters() {
@@ -2670,60 +2601,23 @@ export class WebGpuResourceRepository extends CGAPIResourceRepository implements
   }
 
   createUniformMorphOffsetsBuffer(sizeInByte: Count) {
-    const gpuDevice = this.__webGpuDeviceWrapper!.gpuDevice;
-    const uniformBuffer = gpuDevice.createBuffer({
-      size: sizeInByte,
-      // STORAGE: also read by the vertex deformation compute shader (WebGpuVertexDeformer).
-      usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.UNIFORM | GPUBufferUsage.STORAGE,
-    });
-
-    this.__uniformMorphOffsetsBuffer = uniformBuffer;
-
-    const uniformBufferHandle = this.__registerResource(uniformBuffer);
-
-    return uniformBufferHandle;
+    return this.__storageBuffers.createUniformMorphOffsetsBuffer(sizeInByte);
   }
 
   updateUniformMorphOffsetsBuffer(inputArray: Uint32Array, elementNum: Count) {
-    const gpuDevice = this.__webGpuDeviceWrapper!.gpuDevice;
-    if (this.__uniformMorphOffsetsBuffer == null) {
-      throw new Error('Not found uniform morph buffer.');
-    }
-    assertArrayBufferView(inputArray);
-    gpuDevice.queue.writeBuffer(this.__uniformMorphOffsetsBuffer, 0, inputArray, 0, elementNum);
+    this.__storageBuffers.updateUniformMorphOffsetsBuffer(inputArray, elementNum);
   }
 
   createUniformMorphWeightsBuffer(sizeInByte: Count) {
-    const gpuDevice = this.__webGpuDeviceWrapper!.gpuDevice;
-    const uniformBuffer = gpuDevice.createBuffer({
-      size: sizeInByte,
-      // STORAGE: also read by the vertex deformation compute shader (WebGpuVertexDeformer).
-      usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.UNIFORM | GPUBufferUsage.STORAGE,
-    });
-
-    this.__uniformMorphWeightsBuffer = uniformBuffer;
-
-    const uniformBufferHandle = this.__registerResource(uniformBuffer);
-
-    return uniformBufferHandle;
+    return this.__storageBuffers.createUniformMorphWeightsBuffer(sizeInByte);
   }
 
   updateUniformMorphWeightsBuffer(inputArray: Float32Array, elementNum: Count) {
-    const gpuDevice = this.__webGpuDeviceWrapper!.gpuDevice;
-    if (this.__uniformMorphWeightsBuffer == null) {
-      throw new Error('Not found uniform morph buffer.');
-    }
-    assertArrayBufferView(inputArray);
-    gpuDevice.queue.writeBuffer(this.__uniformMorphWeightsBuffer, 0, inputArray, 0, elementNum);
+    this.__storageBuffers.updateUniformMorphWeightsBuffer(inputArray, elementNum);
   }
 
   deleteUniformBuffer(uniformBufferHandle: WebGPUResourceHandle) {
-    const uniformBuffer = this.__webGpuResources.get(uniformBufferHandle) as GPUBuffer;
-    if (uniformBuffer == null) {
-      return;
-    }
-    uniformBuffer.destroy();
-    this.__webGpuResources.delete(uniformBufferHandle);
+    this.__storageBuffers.deleteUniformBuffer(uniformBufferHandle);
   }
 
   /**
@@ -2791,18 +2685,18 @@ export class WebGpuResourceRepository extends CGAPIResourceRepository implements
     const buffers = this.__storageBindGroupBuffers;
     if (
       this.__bindGroupStorageBuffer != null &&
-      buffers[0] === this.__storageBuffer &&
-      buffers[1] === this.__storageBlendShapeBuffer &&
-      buffers[2] === this.__uniformMorphOffsetsBuffer &&
-      buffers[3] === this.__uniformMorphWeightsBuffer &&
+      buffers[0] === this.__storageBuffers.getStorageBuffer() &&
+      buffers[1] === this.__storageBuffers.getStorageBlendShapeBuffer() &&
+      buffers[2] === this.__storageBuffers.getUniformMorphOffsetsBuffer() &&
+      buffers[3] === this.__storageBuffers.getUniformMorphWeightsBuffer() &&
       buffers[4] === this.__getDeformedVerticesBuffer()
     ) {
       return this.__bindGroupStorageBuffer;
     }
-    buffers[0] = this.__storageBuffer;
-    buffers[1] = this.__storageBlendShapeBuffer;
-    buffers[2] = this.__uniformMorphOffsetsBuffer;
-    buffers[3] = this.__uniformMorphWeightsBuffer;
+    buffers[0] = this.__storageBuffers.getStorageBuffer();
+    buffers[1] = this.__storageBuffers.getStorageBlendShapeBuffer();
+    buffers[2] = this.__storageBuffers.getUniformMorphOffsetsBuffer();
+    buffers[3] = this.__storageBuffers.getUniformMorphWeightsBuffer();
     buffers[4] = this.__getDeformedVerticesBuffer();
 
     const gpuDevice = this.__webGpuDeviceWrapper!.gpuDevice;
@@ -2810,12 +2704,13 @@ export class WebGpuResourceRepository extends CGAPIResourceRepository implements
     const entries: GPUBindGroupEntry[] = [];
     const layoutEntries: GPUBindGroupLayoutEntry[] = [];
     let layoutKey = '';
-    if (this.__storageBuffer != null) {
-      entries.push({ binding: 0, resource: { buffer: this.__storageBuffer } });
+    const storageBuffer = this.__storageBuffers.getStorageBuffer();
+    if (storageBuffer != null) {
+      entries.push({ binding: 0, resource: { buffer: storageBuffer } });
       layoutEntries.push({ binding: 0, buffer: { type: 'read-only-storage' }, visibility });
       layoutKey += 's';
     }
-    let blendShapeBuffer = this.__storageBlendShapeBuffer;
+    let blendShapeBuffer = this.__storageBuffers.getStorageBlendShapeBuffer();
     if (blendShapeBuffer == null) {
       this.__dummyBlendShapeBuffer ??= gpuDevice.createBuffer({
         size: 16,
@@ -2826,13 +2721,15 @@ export class WebGpuResourceRepository extends CGAPIResourceRepository implements
     entries.push({ binding: 1, resource: { buffer: blendShapeBuffer } });
     layoutEntries.push({ binding: 1, buffer: { type: 'read-only-storage' }, visibility });
     layoutKey += 'b';
-    if (this.__uniformMorphOffsetsBuffer != null) {
-      entries.push({ binding: 2, resource: { buffer: this.__uniformMorphOffsetsBuffer } });
+    const morphOffsetsBuffer = this.__storageBuffers.getUniformMorphOffsetsBuffer();
+    if (morphOffsetsBuffer != null) {
+      entries.push({ binding: 2, resource: { buffer: morphOffsetsBuffer } });
       layoutEntries.push({ binding: 2, buffer: { type: 'uniform' }, visibility });
       layoutKey += 'o';
     }
-    if (this.__uniformMorphWeightsBuffer != null) {
-      entries.push({ binding: 3, resource: { buffer: this.__uniformMorphWeightsBuffer } });
+    const morphWeightsBuffer = this.__storageBuffers.getUniformMorphWeightsBuffer();
+    if (morphWeightsBuffer != null) {
+      entries.push({ binding: 3, resource: { buffer: morphWeightsBuffer } });
       layoutEntries.push({ binding: 3, buffer: { type: 'uniform' }, visibility });
       layoutKey += 'w';
     }
