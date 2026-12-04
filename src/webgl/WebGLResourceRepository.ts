@@ -57,6 +57,7 @@ import getRenderingStrategy from './getRenderingStrategy';
 import { InstanceSidTable } from './InstanceSidTable';
 import type { MultiDrawGroup } from './MultiDraw';
 import { MultiDrawRepository } from './MultiDrawRepository';
+import { readColorAttachmentAsRgba8, withReadFramebuffer } from './readColorAttachmentAsRgba8';
 import type { AttributeNames } from './types';
 import { WebGLContextWrapper } from './WebGLContextWrapper';
 import { WebGLCubeTextures } from './WebGLCubeTextures';
@@ -2430,6 +2431,18 @@ export class WebGLResourceRepository extends CGAPIResourceRepository implements 
     this.__glw!.unbindTextureCube(15);
   }
 
+  /**
+   * Reads the pixels of a render target texture as RGBA8, from the frame buffer object it is attached to.
+   * Normalized fixed-point buffers are read as stored; floating-point buffers are clamped to [0, 1] and converted
+   * to 8 bits, as the WebGPU backend does.
+   *
+   * @param _textureHandle - Not used: the texture is read through its frame buffer object
+   * @param width - Width of the region to read
+   * @param height - Height of the region to read
+   * @param frameBufferUid - Handle to the frame buffer object the texture is attached to
+   * @param colorAttachmentIndex - Index of the color attachment of the texture
+   * @returns Promise that resolves to the pixel data, `width * 4` bytes per row, starting from the bottom row
+   */
   async getTexturePixelData(
     _textureHandle: WebGLResourceHandle,
     width: number,
@@ -2437,22 +2450,18 @@ export class WebGLResourceRepository extends CGAPIResourceRepository implements 
     frameBufferUid: WebGLResourceHandle,
     colorAttachmentIndex: number
   ): Promise<Uint8Array> {
-    const gl = this.__glw!.getRawContext();
-
-    // Create a framebuffer backed by the texture
-    const fbo = this.getWebGLResource(frameBufferUid) as WebGLFramebuffer;
-    gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
-
-    // Read the contents of the framebuffer (data stores the pixel data)
-    const data = new Uint8Array(width * height * 4);
-    if ((gl as WebGL2RenderingContext).readBuffer != null) {
-      (gl as WebGL2RenderingContext).readBuffer(36064 + colorAttachmentIndex); // 36064 means gl.COLOR_ATTACHMENT0
+    const gl = this.__glw!.getRawContextAsWebGL2();
+    const fbo = this.getWebGLResource(frameBufferUid) as WebGLFramebuffer | null;
+    if (fbo == null) {
+      throw new Error('getTexturePixelData: the texture is not attached to a frame buffer object.');
     }
-    gl.readPixels(0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, data);
-
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-
-    return data;
+    if (colorAttachmentIndex < 0) {
+      throw new Error('getTexturePixelData: only a color attachment can be read back, not a depth or stencil one.');
+    }
+    const attachment = gl.COLOR_ATTACHMENT0 + colorAttachmentIndex;
+    return withReadFramebuffer(gl, fbo, attachment, () =>
+      readColorAttachmentAsRgba8(gl, attachment, 0, 0, width, height)
+    );
   }
 
   /**
@@ -2879,17 +2888,40 @@ vec4 fetchVec4FromVec4Block(int vec4Idx) {
     return true;
   }
 
+  /**
+   * Reads a region of mip level 0 of a 2D texture as RGBA8, through a temporary frame buffer object.
+   * Normalized fixed-point textures are read as stored; floating-point textures are clamped to [0, 1] and converted
+   * to 8 bits, as the WebGPU backend does. Texels outside the texture are returned as zero.
+   *
+   * @param texUid - Handle to the texture to read from
+   * @param x - X offset of the region, in texels from the left
+   * @param y - Y offset of the region, in texels from the first row
+   * @param width - Width of the region to read
+   * @param height - Height of the region to read
+   * @returns The pixel data, `width * 4` bytes per row, or an empty array for a missing texture or an empty region
+   * @throws When the texture cannot be attached as a color buffer (e.g. a depth, compressed or RGB float texture)
+   */
   getPixelDataFromTexture(texUid: WebGLResourceHandle, x: number, y: number, width: number, height: number) {
-    const gl = this.__glw!.getRawContext();
-    const pixels = new Uint8Array((width - x) * (height - y) * 4);
-    const texture = this.getWebGLResource(texUid) as WebGLTexture;
-    const fbo = gl.createFramebuffer();
-    gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
-    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, texture, 0);
-    gl.readPixels(x, y, width, height, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-    gl.deleteFramebuffer(fbo);
-    return pixels;
+    const gl = this.__glw!.getRawContextAsWebGL2();
+    const texture = this.getWebGLResource(texUid) as WebGLTexture | null;
+    if (texture == null || width <= 0 || height <= 0) {
+      return new Uint8Array(0);
+    }
+    const fbo = gl.createFramebuffer()!;
+    try {
+      return withReadFramebuffer(gl, fbo, gl.COLOR_ATTACHMENT0, () => {
+        gl.framebufferTexture2D(gl.READ_FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, texture, 0);
+        const status = gl.checkFramebufferStatus(gl.READ_FRAMEBUFFER);
+        if (status !== gl.FRAMEBUFFER_COMPLETE) {
+          throw new Error(
+            `getPixelDataFromTexture: the texture cannot be read back (framebuffer status 0x${status.toString(16)}).`
+          );
+        }
+        return readColorAttachmentAsRgba8(gl, gl.COLOR_ATTACHMENT0, x, y, width, height);
+      });
+    } finally {
+      gl.deleteFramebuffer(fbo);
+    }
   }
 
   /**
