@@ -17,7 +17,6 @@ import { ModuleManager } from '../foundation/system/ModuleManager';
 import type { Index } from '../types/CommonTypes';
 import type { WebGLContextWrapper } from '../webgl/WebGLContextWrapper';
 import type { WebGLResourceRepository } from '../webgl/WebGLResourceRepository';
-import type { WebGLStereoUtil } from '../webgl/WebGLStereoUtil';
 import { createMotionController, getMotionController, updateGamePad, updateMotionControllerModel } from './WebXRInput';
 
 declare const window: any;
@@ -64,9 +63,6 @@ export class WebXRSystem {
   private __viewerAzimuthAngle = MutableScalar.zero();
   private __viewerOrientation = MutableQuaternion.identity();
   private __viewerScale = MutableVector3.one();
-  private __multiviewFramebufferHandle = -1;
-  private __multiviewColorTextureHandle = -1;
-  private __webglStereoUtil?: WebGLStereoUtil;
   private __xrGpuBinding?: any;
   private __xrProjectionLayerWebGPU?: XRLayer;
   /**
@@ -387,14 +383,6 @@ export class WebXRSystem {
    * @returns The WebGL framebuffer provided by the XR system, or undefined if not available.
    */
   get framebuffer() {
-    // if (this.__multiviewFramebufferHandle > 0) {
-    //   const webglResourceRepository = CGAPIResourceRepository.getWebGLResourceRepository();
-    //   const framebuffer = webglResourceRepository.getWebGLResource(
-    //     this.__multiviewFramebufferHandle
-    //   );
-    //   return framebuffer as WebGLFramebuffer | undefined;
-    // }
-
     return this.__xrSession?.renderState.baseLayer?.framebuffer;
   }
 
@@ -638,35 +626,12 @@ export class WebXRSystem {
 
   /**
    * Performs post-rendering cleanup for WebXR.
-   * Currently handles multiview framebuffer operations when enabled.
    * Called once per frame after rendering is complete.
    *
    * @internal
    */
   _postRender() {
-    if (this.__isWebXRMode) {
-      // const gl = this.__glw!.getRawContextAsWebGL2()!;
-      // if (this.__multiviewFramebufferHandle > 0) {
-      //   const webglResourceRepository = CGAPIResourceRepository.getWebGLResourceRepository();
-      //   gl.invalidateFramebuffer(gl.DRAW_FRAMEBUFFER, [gl.DEPTH_STENCIL_ATTACHMENT]);
-      //   gl.bindFramebuffer(
-      //     gl.DRAW_FRAMEBUFFER,
-      //     this.__xrSession!.renderState.baseLayer!.framebuffer!
-      //   );
-      //   const colorTexture = webglResourceRepository.getWebGLResource(
-      //     this.__multiviewColorTextureHandle
-      //   ) as WebGLTexture;
-      //   this.__webglStereoUtil!.blit(
-      //     colorTexture!,
-      //     0,
-      //     0,
-      //     1,
-      //     1,
-      //     this.__canvasWidthForVR,
-      //     this.__canvasHeightForVR
-      //   );
-      // }
-    }
+    // Nothing to do: the multiview render targets are blitted by the render pipeline.
   }
 
   /// Private Methods
@@ -804,17 +769,6 @@ export class WebXRSystem {
       this.__canvasHeightForVR = webglLayer.framebufferHeight;
       Logger.default.info(this.__canvasWidthForVR.toString());
       Logger.default.info(this.__canvasHeightForVR.toString());
-
-      // if (this.__multiviewFramebufferHandle === -1) {
-      // const webglResourceRepository = CGAPIResourceRepository.getWebGLResourceRepository();
-      // [this.__multiviewFramebufferHandle, this.__multiviewColorTextureHandle] =
-      //   webglResourceRepository.createMultiviewFramebuffer(
-      //     webglLayer.framebufferWidth,
-      //     webglLayer.framebufferHeight,
-      //     4
-      //   );
-      // this.__webglStereoUtil = new WebGLStereoUtil(gl);
-      // }
 
       this.__engine.materialRepository._makeShaderInvalidateToAllMaterials();
 

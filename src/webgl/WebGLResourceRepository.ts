@@ -2143,14 +2143,6 @@ vec4 fetchVec4FromVec4Block(int vec4Idx) {
     return `const int dataUBOVec4Size = ${alignedMaxUniformBlockSize / 4 / 4};`;
   }
 
-  createMultiviewFramebuffer(
-    width: number,
-    height: number,
-    samples: number
-  ): [WebGLResourceHandle, WebGLResourceHandle] {
-    return this.__framebuffers.createMultiviewFramebuffer(width, height, samples);
-  }
-
   createTransformFeedback() {
     const gl = this.__glw!.getRawContextAsWebGL2();
     const transformFeedback = gl.createTransformFeedback();
