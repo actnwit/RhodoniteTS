@@ -33,7 +33,6 @@ import type { FrameBuffer } from '../foundation/renderer/FrameBuffer';
 import type { RenderPass } from '../foundation/renderer/RenderPass';
 import type { Engine } from '../foundation/system/Engine.js';
 import type { AbstractTexture } from '../foundation/textures/AbstractTexture';
-import type { CubeTexture } from '../foundation/textures/CubeTexture';
 import { decodeBasisImage } from '../foundation/textures/decodeBasisImage';
 import type { IRenderable } from '../foundation/textures/IRenderable';
 import type { RenderBuffer } from '../foundation/textures/RenderBuffer';
@@ -63,6 +62,7 @@ import { WebGLContextWrapper } from './WebGLContextWrapper';
 import { WebGLCubeTextures } from './WebGLCubeTextures';
 import type { RnWebGLProgram, RnWebGLTexture } from './WebGLExtendedTypes';
 import { WebGLStereoUtil } from './WebGLStereoUtil';
+import { WebGLUniforms } from './WebGLUniforms';
 
 // Defined with the backend-neutral repository interface; re-exported for compatibility.
 export type { TextureData, VertexHandles } from '../foundation/renderer/CGAPIResourceRepository';
@@ -196,6 +196,7 @@ export class WebGLResourceRepository extends CGAPIResourceRepository implements 
   private __samplerRepeatNearestUid: WebGLResourceHandle = CGAPIResourceRepository.InvalidCGAPIResourceUid;
   private __samplerShadowUid: WebGLResourceHandle = CGAPIResourceRepository.InvalidCGAPIResourceUid;
   private __samplerRepeatTriLinearUid: WebGLResourceHandle = CGAPIResourceRepository.InvalidCGAPIResourceUid;
+  private __uniforms = new WebGLUniforms(this);
   private __cubeTextures = new WebGLCubeTextures({
     getContextWrapper: () => this.__glw,
     registerResource: obj => this.__registerResource(obj),
@@ -850,39 +851,7 @@ export class WebGLResourceRepository extends CGAPIResourceRepository implements 
     shaderProgramUid: WebGLResourceHandle,
     infoArray: ShaderSemanticsInfo[]
   ): WebGLProgram {
-    const glw = this.__glw!;
-    const gl = glw.getRawContext();
-    const shaderProgram = this.getWebGLResource(shaderProgramUid) as RnWebGLProgram;
-
-    const infoArrayLen = infoArray.length;
-    for (let i = 0; i < infoArrayLen; i++) {
-      const info = infoArray[i];
-      shaderProgram._shaderSemanticsInfoMap.set(info.semantic, info);
-    }
-
-    for (let i = 0; i < infoArrayLen; i++) {
-      const info = infoArray[i];
-      const isUniformExist = info.needUniformInDataTextureMode || CompositionType.isTexture(info.compositionType);
-
-      if (isUniformExist) {
-        const semanticSingular = info.semantic;
-
-        const identifier = semanticSingular;
-
-        const shaderVarName = `u_${info.semantic}`;
-
-        const location = gl.getUniformLocation(shaderProgram, shaderVarName);
-        const _shaderProgram = shaderProgram as any;
-        _shaderProgram[identifier] = location;
-        if (location == null && config.cgApiDebugConsoleOutput) {
-          Logger.default.info(
-            `Can not get the uniform location: ${shaderVarName}. The uniform may be unused by other code so implicitly removed.`
-          );
-        }
-      }
-    }
-
-    return shaderProgram;
+    return this.__uniforms.setupUniformLocations(config, shaderProgramUid, infoArray);
   }
 
   /**
@@ -891,11 +860,7 @@ export class WebGLResourceRepository extends CGAPIResourceRepository implements 
    * @param shaderProgramUid - The handle of the shader program to configure
    */
   setupBasicUniformLocations(shaderProgramUid: WebGLResourceHandle) {
-    const shaderProgram = this.getWebGLResource(shaderProgramUid) as RnWebGLProgram;
-    const gl = this.currentWebGLContextWrapper!.getRawContext();
-    (shaderProgram as any).dataTexture = gl.getUniformLocation(shaderProgram, 'u_dataTexture');
-    (shaderProgram as any).currentComponentSIDs = gl.getUniformLocation(shaderProgram, 'u_currentComponentSIDs');
-    (shaderProgram as any).lightClusterView = gl.getUniformLocation(shaderProgram, 'u_lightClusterView');
+    this.__uniforms.setupBasicUniformLocations(shaderProgramUid);
   }
 
   /**
@@ -906,27 +871,7 @@ export class WebGLResourceRepository extends CGAPIResourceRepository implements 
    * @param value - The value array containing texture slot index and texture data
    */
   setUniform1iForTexture(shaderProgram_: WebGLProgram, semanticStr: string, value: any) {
-    const shaderProgram = shaderProgram_ as RnWebGLProgram;
-    const info = shaderProgram._shaderSemanticsInfoMap.get(semanticStr);
-    if (info == null) {
-      return;
-    }
-    // Sampler uniforms keep their value in the program object, and materials sharing a program
-    // usually use the same texture unit, so skip the GL call when the unit is unchanged.
-    // With thousands of materials this call was issued for every texture of every material per frame.
-    let textureUnits = shaderProgram._textureUnitsOfSamplers;
-    if (textureUnits == null) {
-      textureUnits = new Map();
-      shaderProgram._textureUnitsOfSamplers = textureUnits;
-    }
-    const textureUnit = value[0];
-    if (textureUnits.get(semanticStr) !== textureUnit) {
-      const gl = this.__glw!.getRawContext();
-      const loc: WebGLUniformLocation = (shaderProgram as any)[semanticStr];
-      gl.uniform1i(loc, textureUnit);
-      textureUnits.set(semanticStr, textureUnit);
-    }
-    this.bindTexture(info, value);
+    this.__uniforms.setUniform1iForTexture(shaderProgram_, semanticStr, value);
   }
 
   /**
@@ -940,76 +885,7 @@ export class WebGLResourceRepository extends CGAPIResourceRepository implements 
    * @returns True if the uniform was successfully set, false otherwise
    */
   setUniformValue(shaderProgram_: WebGLProgram, semanticStr: string, _firstTime: boolean, value: any) {
-    const shaderProgram = shaderProgram_ as RnWebGLProgram;
-    const info = shaderProgram._shaderSemanticsInfoMap.get(semanticStr);
-    if (info == null) {
-      return false;
-    }
-
-    let setAsMatrix = false;
-    let componentNumber = 0;
-    if (info.compositionType === CompositionType.Mat3) {
-      setAsMatrix = true;
-      componentNumber = 3;
-    } else if (info.compositionType === CompositionType.Mat4) {
-      setAsMatrix = true;
-      componentNumber = 4;
-    } else if (info.compositionType === CompositionType.Mat3Array) {
-      setAsMatrix = true;
-      componentNumber = 3;
-    } else if (info.compositionType === CompositionType.Mat4Array) {
-      setAsMatrix = true;
-      componentNumber = 4;
-    } else {
-      componentNumber = info.compositionType!.getNumberOfComponents();
-    }
-
-    const isCompositionTypeArray =
-      info.compositionType === CompositionType.ScalarArray ||
-      info.compositionType === CompositionType.Vec4Array ||
-      info.compositionType === CompositionType.Vec3Array ||
-      info.compositionType === CompositionType.Vec2Array;
-    const isCompositionTypeTexture = CompositionType.isTexture(info.compositionType);
-    const key = semanticStr;
-
-    let updated = false;
-    if (isCompositionTypeTexture) {
-      updated = this.setUniformValueInner(shaderProgram_, key, info, setAsMatrix, componentNumber, false, {
-        x: value[0],
-      });
-      this.bindTexture(info, value);
-    } else if (isCompositionTypeArray) {
-      if (value._v == null) {
-        updated = this.setUniformValueInner(shaderProgram_, key, info, setAsMatrix, componentNumber, true, {
-          x: value,
-        });
-      } else {
-        updated = this.setUniformValueInner(shaderProgram_, key, info, setAsMatrix, componentNumber, true, {
-          x: value._v,
-        });
-      }
-    } else if (info.compositionType === CompositionType.Scalar) {
-      if (value._v == null) {
-        updated = this.setUniformValueInner(shaderProgram_, key, info, setAsMatrix, componentNumber, false, {
-          x: value,
-        });
-      } else {
-        updated = this.setUniformValueInner(shaderProgram_, key, info, setAsMatrix, componentNumber, true, {
-          x: value._v,
-        });
-      }
-    } else {
-      // if CompositionType.Vec*|Mat*, then...
-      if (value._v == null) {
-        updated = this.setUniformValueInner(shaderProgram_, key, info, setAsMatrix, componentNumber, false, value);
-      } else {
-        updated = this.setUniformValueInner(shaderProgram_, key, info, setAsMatrix, componentNumber, true, {
-          x: value._v,
-        });
-      }
-    }
-
-    return updated;
+    return this.__uniforms.setUniformValue(shaderProgram_, semanticStr, _firstTime, value);
   }
 
   /**
@@ -1020,64 +896,14 @@ export class WebGLResourceRepository extends CGAPIResourceRepository implements 
    * @param value - Array containing texture slot, texture object, and sampler
    */
   bindTexture(info: ShaderSemanticsInfo, value: [number, AbstractTexture, Sampler]) {
-    if (
-      info.compositionType === CompositionType.Texture2D ||
-      info.compositionType === CompositionType.Texture2DShadow
-    ) {
-      this.bindTexture2D(value[0], value[1]._textureResourceUid);
-      if (value[2] != null) {
-        // value[2] must be Sampler object
-        this.bindTextureSampler(value[0], value[2]._samplerResourceUid);
-        // } else {
-        //   this.bindTextureSampler(value[0], -1);
-        // }
-      } else {
-        if (info.compositionType === CompositionType.Texture2D) {
-          const samplerUid = this.createOrGetTextureSamplerClampToEdgeLinear();
-          this.bindTextureSampler(value[0], samplerUid);
-        } else if (info.compositionType === CompositionType.Texture2DShadow) {
-          const samplerUid = this.createOrGetTextureSamplerShadow();
-          this.bindTextureSampler(value[0], samplerUid);
-        }
-      }
-    } else if (info.compositionType === CompositionType.TextureCube) {
-      this.bindTextureCube(value[0], value[1]._textureResourceUid);
-      if (value[2] != null) {
-        // value[2] must be Sampler object
-        this.bindTextureSampler(value[0], value[2]._samplerResourceUid);
-      } else {
-        // this.bindTextureSampler(value[0], -1);
-        const textureCube = value[1] as CubeTexture;
-        // const samplerUid = this.createOrGetTextureSamplerRepeatTriLinear();
-        this.bindTextureSampler(value[0], textureCube._recommendedTextureSampler?._samplerResourceUid ?? -1);
-      }
-    } else if (info.compositionType === CompositionType.Texture2DArray) {
-      this.bindTexture2DArray(value[0], value[1]._textureResourceUid);
-      if (value[2] != null) {
-        // value[2] must be Sampler object
-        this.bindTextureSampler(value[0], value[2]._samplerResourceUid);
-      } else {
-        const samplerUid = this.createOrGetTextureSamplerClampToEdgeLinear();
-        this.bindTextureSampler(value[0], samplerUid);
-      }
-    }
+    this.__uniforms.bindTexture(info, value);
   }
 
   /**
    * Internal method for setting uniform values with proper WebGL calls based on data type.
    * This method handles the actual WebGL uniform* calls with appropriate type conversion.
    *
-   * @param shaderProgram - The shader program to set the uniform for
-   * @param semanticStr - The semantic string identifying the uniform
-   * @param info - The shader semantics information
-   * @param isMatrix - Whether the value is a matrix
-   * @param componentNumber - Number of components in the value
-   * @param isVector - Whether the value is a vector/array
-   * @param param6 - Object containing the value components
-   * @param param6.x - Primary value component
-   * @param param6.y - Second value component (optional)
-   * @param param6.z - Third value component (optional)
-   * @param param6.w - Fourth value component (optional)
+   * @see WebGLUniforms.setUniformValueInner
    * @returns True if the uniform was successfully set, false if location not found
    */
   setUniformValueInner(
@@ -1087,96 +913,22 @@ export class WebGLResourceRepository extends CGAPIResourceRepository implements 
     isMatrix: boolean,
     componentNumber: number,
     isVector: boolean,
-    {
-      x,
-      y,
-      z,
-      w,
-    }: {
+    value: {
       x: number | ArrayType | boolean;
       y?: number | boolean;
       z?: number | boolean;
       w?: number | boolean;
     }
   ) {
-    const identifier = semanticStr;
-    const loc: WebGLUniformLocation = (shaderProgram as any)[identifier];
-    if (loc == null) {
-      return false;
-    }
-    const uLocation: WebGLUniformLocation = loc;
-
-    const gl = this.__glw!.getRawContext() as any;
-
-    if (isMatrix) {
-      if (componentNumber === 4) {
-        gl.uniformMatrix4fv(uLocation, false, x);
-      } else {
-        gl.uniformMatrix3fv(uLocation, false, x);
-      }
-    } else if (isVector) {
-      const componentType =
-        info.componentType === ComponentType.Int ||
-        info.componentType === ComponentType.Short ||
-        info.componentType === ComponentType.Byte;
-      if (componentNumber === 1) {
-        if (componentType) {
-          gl.uniform1iv(uLocation, x);
-        } else {
-          gl.uniform1fv(uLocation, x);
-        }
-      } else if (componentNumber === 2) {
-        if (componentType) {
-          gl.uniform2iv(uLocation, x);
-        } else {
-          gl.uniform2fv(uLocation, x);
-        }
-      } else if (componentNumber === 3) {
-        if (componentType) {
-          gl.uniform3iv(uLocation, x);
-        } else {
-          gl.uniform3fv(uLocation, x);
-        }
-      } else if (componentNumber === 4) {
-        if (componentType) {
-          gl.uniform4iv(uLocation, x);
-        } else {
-          gl.uniform4fv(uLocation, x);
-        }
-      }
-    } else {
-      const componentType =
-        info.componentType === ComponentType.Int ||
-        info.componentType === ComponentType.Short ||
-        info.componentType === ComponentType.Byte;
-      if (componentNumber === 1) {
-        if (componentType) {
-          gl.uniform1i(uLocation, x);
-        } else {
-          gl.uniform1f(uLocation, x);
-        }
-      } else if (componentNumber === 2) {
-        if (componentType) {
-          gl.uniform2i(uLocation, x, y);
-        } else {
-          gl.uniform2f(uLocation, x, y);
-        }
-      } else if (componentNumber === 3) {
-        if (componentType) {
-          gl.uniform3i(uLocation, x, y, z);
-        } else {
-          gl.uniform3f(uLocation, x, y, z);
-        }
-      } else if (componentNumber === 4) {
-        if (componentType) {
-          gl.uniform4i(uLocation, x, y, z, w);
-        } else {
-          gl.uniform4f(uLocation, x, y, z, w);
-        }
-      }
-    }
-
-    return true;
+    return this.__uniforms.setUniformValueInner(
+      shaderProgram,
+      semanticStr,
+      info,
+      isMatrix,
+      componentNumber,
+      isVector,
+      value
+    );
   }
 
   /**
