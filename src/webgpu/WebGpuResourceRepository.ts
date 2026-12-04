@@ -46,6 +46,7 @@ import type { WebGpuBufferRange } from './WebGpuBufferArena';
 import { WebGpuCompressedTextures } from './WebGpuCompressedTextures';
 import { WebGpuCubeTextures } from './WebGpuCubeTextures';
 import type { WebGpuDeviceWrapper } from './WebGpuDeviceWrapper';
+import { WebGpuDrawParameters } from './WebGpuDrawParameters';
 import { type GpuCulledDraw, WebGpuGpuCulling } from './WebGpuGpuCulling';
 import { WebGpuGpuTimer } from './WebGpuGpuTimer';
 import { WebGpuMipmapGenerator } from './WebGpuMipmapGenerator';
@@ -132,6 +133,9 @@ export class WebGpuResourceRepository extends CGAPIResourceRepository implements
     getResource: handle => this.__webGpuResources.get(handle),
     getMipmapGenerator: () => this.__mipmapGenerator,
   });
+  private __drawParameters = new WebGpuDrawParameters({
+    getDeviceWrapper: () => this.__webGpuDeviceWrapper,
+  });
   private __storageBuffers = new WebGpuStorageBuffers({
     getDeviceWrapper: () => this.__webGpuDeviceWrapper,
     registerResource: obj => this.__registerResource(obj),
@@ -180,24 +184,6 @@ export class WebGpuResourceRepository extends CGAPIResourceRepository implements
   private __textureBindGroupCache: Map<string, GPUBindGroup> = new Map();
   /** Group 2 (samplers), keyed by layout and bound samplers. */
   private __samplerBindGroupCache: Map<string, GPUBindGroup> = new Map();
-  /** Group 3 (draw parameters), keyed by the parameter values. The uniform buffers are immutable. */
-  private __drawParametersBindGroupCache: Map<string, GPUBindGroup> = new Map();
-  /**
-   * Uniform buffers holding the draw parameters. Each buffer holds many entries at the uniform offset
-   * alignment: the browser's GPU process and the driver track every distinct buffer referenced by a
-   * frame, so one small buffer per entry costs much more than offsets into a few large buffers.
-   */
-  private __drawParametersBuffers: GPUBuffer[] = [];
-  private __drawParametersEntryCountInLastBuffer = 0;
-  private static readonly __drawParametersEntriesPerBuffer = 1024;
-  /** The byte size of UniformDrawParameters (prerequisites.wgsl). */
-  private static readonly __drawParametersByteSize = 32;
-  private static __drawParametersValues = new Uint32Array(WebGpuResourceRepository.__drawParametersByteSize / 4);
-  /** The arguments of the last setDrawParameters() call (without the deformed vertex offset). */
-  private __lastDrawParameters = [0, 0, 0, 0];
-  private __bindGroupLayoutUniformDrawParameters?: GPUBindGroupLayout;
-  /** The group 3 bind group selected by setDrawParameters() for the next draw(). */
-  private __currentDrawParametersBindGroup?: GPUBindGroup;
   /** Views created for dummy textures when a texture has no view yet, by texture and dimension. */
   private __dummyTextureViews: WeakMap<GPUTexture, Map<GPUTextureViewDimension, GPUTextureView>> = new WeakMap();
   /** Identifiers of GPU objects used to build cache keys. */
@@ -1121,9 +1107,9 @@ export class WebGpuResourceRepository extends CGAPIResourceRepository implements
       : this.__registerGpuCulledDraw(engine, primitive, primitive.mesh as Mesh, renderPass, cameraId);
     if (culledDraw?.deformedVertexOffset !== undefined) {
       // The vertex shader reads the vertices deformed by the compute shader at this offset (processGeometry).
-      this.__selectDeformedVertexOffset(culledDraw.deformedVertexOffset);
+      this.__drawParameters.selectDeformedVertexOffset(culledDraw.deformedVertexOffset);
     }
-    const drawParametersBindGroup = this.__currentDrawParametersBindGroup!;
+    const drawParametersBindGroup = this.__drawParameters.getCurrentDrawParametersBindGroup()!;
     if (boundBindGroups[3] !== drawParametersBindGroup) {
       renderBundleEncoder.setBindGroup(3, drawParametersBindGroup);
       boundBindGroups[3] = drawParametersBindGroup;
@@ -2504,22 +2490,7 @@ export class WebGpuResourceRepository extends CGAPIResourceRepository implements
   }
 
   createBindGroupLayoutForDrawParameters() {
-    const gpuDevice = this.__webGpuDeviceWrapper!.gpuDevice;
-    {
-      const bindGroupLayoutDesc: GPUBindGroupLayoutDescriptor = {
-        entries: [
-          {
-            binding: 0,
-            buffer: {
-              type: 'uniform',
-            },
-            visibility: GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT,
-          },
-        ],
-      };
-      const bindGroupLayout = gpuDevice.createBindGroupLayout(bindGroupLayoutDesc);
-      this.__bindGroupLayoutUniformDrawParameters = bindGroupLayout;
-    }
+    this.__drawParameters.createBindGroupLayoutForDrawParameters();
   }
 
   /**
@@ -2542,62 +2513,13 @@ export class WebGpuResourceRepository extends CGAPIResourceRepository implements
     morphTargetNumber: Count,
     deformedVertexOffset: Index = 0
   ) {
-    const lastDrawParameters = this.__lastDrawParameters;
-    lastDrawParameters[0] = materialSid;
-    lastDrawParameters[1] = cameraSID;
-    lastDrawParameters[2] = currentPrimitiveIdx;
-    lastDrawParameters[3] = morphTargetNumber;
-    const key = `${materialSid},${cameraSID},${currentPrimitiveIdx},${morphTargetNumber},${deformedVertexOffset}`;
-    let bindGroup = this.__drawParametersBindGroupCache.get(key);
-    if (bindGroup == null) {
-      const gpuDevice = this.__webGpuDeviceWrapper!.gpuDevice;
-      const entriesPerBuffer = WebGpuResourceRepository.__drawParametersEntriesPerBuffer;
-      const stride = Math.max(
-        gpuDevice.limits.minUniformBufferOffsetAlignment,
-        WebGpuResourceRepository.__drawParametersByteSize
-      );
-      let uniformBuffer = this.__drawParametersBuffers[this.__drawParametersBuffers.length - 1];
-      if (uniformBuffer == null || this.__drawParametersEntryCountInLastBuffer >= entriesPerBuffer) {
-        uniformBuffer = gpuDevice.createBuffer({
-          size: stride * entriesPerBuffer,
-          usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.UNIFORM,
-        });
-        this.__drawParametersBuffers.push(uniformBuffer);
-        this.__drawParametersEntryCountInLastBuffer = 0;
-      }
-      const offset = stride * this.__drawParametersEntryCountInLastBuffer++;
-      const values = WebGpuResourceRepository.__drawParametersValues;
-      values[0] = materialSid;
-      values[1] = cameraSID;
-      values[2] = currentPrimitiveIdx;
-      values[3] = morphTargetNumber;
-      values[4] = deformedVertexOffset;
-      gpuDevice.queue.writeBuffer(uniformBuffer, offset, values);
-
-      bindGroup = gpuDevice.createBindGroup({
-        layout: this.__bindGroupLayoutUniformDrawParameters!,
-        entries: [
-          {
-            binding: 0,
-            resource: {
-              buffer: uniformBuffer,
-              offset,
-              size: WebGpuResourceRepository.__drawParametersByteSize,
-            },
-          },
-        ],
-      });
-      this.__drawParametersBindGroupCache.set(key, bindGroup);
-    }
-    this.__currentDrawParametersBindGroup = bindGroup;
-  }
-
-  /**
-   * Selects the draw parameters of the last setDrawParameters() call with another deformed vertex offset.
-   */
-  private __selectDeformedVertexOffset(deformedVertexOffset: Index) {
-    const p = this.__lastDrawParameters;
-    this.setDrawParameters(p[0], p[1], p[2], p[3], deformedVertexOffset);
+    this.__drawParameters.setDrawParameters(
+      materialSid,
+      cameraSID,
+      currentPrimitiveIdx,
+      morphTargetNumber,
+      deformedVertexOffset
+    );
   }
 
   createUniformMorphOffsetsBuffer(sizeInByte: Count) {
@@ -2943,7 +2865,7 @@ export class WebGpuResourceRepository extends CGAPIResourceRepository implements
           this.__bindGroupLayoutStorageBuffer!,
           textureLayout,
           samplerLayout,
-          this.__bindGroupLayoutUniformDrawParameters!,
+          this.__drawParameters.getBindGroupLayout()!,
         ],
       });
       this.__pipelineLayoutCache.set(pipelineLayoutKey, pipelineLayout);
