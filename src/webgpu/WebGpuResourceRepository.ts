@@ -49,6 +49,7 @@ import { WebGpuCubeTextures } from './WebGpuCubeTextures';
 import type { WebGpuDeviceWrapper } from './WebGpuDeviceWrapper';
 import { type GpuCulledDraw, WebGpuGpuCulling } from './WebGpuGpuCulling';
 import { WebGpuGpuTimer } from './WebGpuGpuTimer';
+import { WebGpuMipmapGenerator } from './WebGpuMipmapGenerator';
 
 export type WebGpuResource =
   | GPUTexture
@@ -117,6 +118,11 @@ export class WebGpuResourceRepository extends CGAPIResourceRepository implements
     getDeviceWrapper: () => this.__webGpuDeviceWrapper,
     registerResource: obj => this.__registerResource(obj),
     getResource: handle => this.__webGpuResources.get(handle),
+  });
+  private __mipmapGenerator = new WebGpuMipmapGenerator({
+    getDeviceWrapper: () => this.__webGpuDeviceWrapper,
+    flushRenderPassWork: () => this.__flushRenderPassWork(),
+    getCommandEncoder: () => this.__commandEncoder,
   });
   private __storageBuffer?: GPUBuffer;
   private __storageBlendShapeBuffer?: GPUBuffer;
@@ -253,11 +259,6 @@ export class WebGpuResourceRepository extends CGAPIResourceRepository implements
   /** The render pass (and display) the pending render bundle encoder is recording for. */
   private __renderBundleEncoderOwner?: RenderPass;
   private __renderBundleEncoderDisplayIdx = -1;
-  private __generateMipmapsShaderModule?: GPUShaderModule;
-  private __generateMipmapsPipeline?: GPURenderPipeline;
-  private __generateMipmapsFormat?: GPUTextureFormat;
-  private __generateMipmapsSampler?: GPUSampler;
-  private __generateMipmapsBindGroupLayout?: GPUBindGroupLayout;
   private __contextCurrentTextureView?: GPUTextureView;
 
   private __lastBindingStateVersion = -1;
@@ -265,10 +266,6 @@ export class WebGpuResourceRepository extends CGAPIResourceRepository implements
   private __lastEntityRepositoryUpdateCount = -1;
   private __lastPrimitivesMaterialVariantUpdateCount = -1;
   private __lastMeshRendererComponentsUpdateCount = -1;
-
-  private __srcTextureViewsForGeneratingMipmaps: Map<GPUTexture, Array<GPUTextureView>> = new Map();
-  private __dstTextureViewsForGeneratingMipmaps: Map<GPUTexture, Array<Array<GPUTextureView>>> = new Map();
-  private __bindGroupsForGeneratingMipmaps: Map<GPUTexture, Array<Array<GPUBindGroup>>> = new Map();
 
   private constructor() {
     super();
@@ -714,177 +711,7 @@ export class WebGpuResourceRepository extends CGAPIResourceRepository implements
    * @param textureDescriptor - Descriptor containing texture format and dimensions
    */
   generateMipmaps(texture: GPUTexture, textureDescriptor: GPUTextureDescriptor) {
-    const gpuDevice = this.__webGpuDeviceWrapper!.gpuDevice;
-
-    if (this.__generateMipmapsShaderModule == null) {
-      this.__generateMipmapsShaderModule = gpuDevice.createShaderModule({
-        code: /* wgsl */ `
-          var<private> pos : array<vec2f, 4> = array<vec2f, 4>(
-            vec2f(-1, 1), vec2f(1, 1),
-            vec2f(-1, -1), vec2f(1, -1));
-
-          struct VertexOutput {
-            @builtin(position) position : vec4f,
-            @location(0) texCoord : vec2f,
-          };
-
-          @vertex
-          fn vertexMain(@builtin(vertex_index) vertexIndex : u32) -> VertexOutput {
-            var output : VertexOutput;
-            output.texCoord = pos[vertexIndex] * vec2f(0.5, -0.5) + vec2f(0.5);
-            output.position = vec4f(pos[vertexIndex], 0, 1);
-            return output;
-          }
-
-          @group(0) @binding(0) var imgSampler : sampler;
-          @group(0) @binding(1) var img : texture_2d<f32>;
-
-          @fragment
-          fn fragmentMain(@location(0) texCoord : vec2f) -> @location(0) vec4f {
-            return textureSample(img, imgSampler, texCoord);
-          }
-        `,
-      });
-    }
-
-    if (this.__generateMipmapsPipeline != null && textureDescriptor.format !== this.__generateMipmapsFormat) {
-      this.__generateMipmapsPipeline = undefined;
-    }
-    if (this.__generateMipmapsPipeline == null) {
-      this.__generateMipmapsBindGroupLayout = gpuDevice.createBindGroupLayout({
-        entries: [
-          {
-            binding: 0,
-            visibility: GPUShaderStage.FRAGMENT,
-            sampler: {
-              type: 'filtering',
-            },
-          },
-          {
-            binding: 1,
-            visibility: GPUShaderStage.FRAGMENT,
-            texture: {
-              viewDimension: '2d',
-            },
-          },
-        ],
-      });
-      const pipelineLayout = gpuDevice.createPipelineLayout({
-        bindGroupLayouts: [this.__generateMipmapsBindGroupLayout],
-      });
-      this.__generateMipmapsPipeline = gpuDevice.createRenderPipeline({
-        layout: pipelineLayout,
-        vertex: {
-          module: this.__generateMipmapsShaderModule,
-          entryPoint: 'vertexMain',
-        },
-        fragment: {
-          module: this.__generateMipmapsShaderModule,
-          entryPoint: 'fragmentMain',
-          targets: [
-            {
-              format: textureDescriptor.format,
-            },
-          ],
-        },
-        primitive: {
-          topology: 'triangle-strip',
-          stripIndexFormat: 'uint32',
-        },
-      });
-      this.__generateMipmapsFormat = textureDescriptor.format;
-    }
-
-    if (this.__generateMipmapsSampler == null) {
-      this.__generateMipmapsSampler = gpuDevice.createSampler({ minFilter: 'linear' });
-    }
-
-    this.__flushRenderPassWork();
-    const isCubemap = texture.dimension === '2d' && texture.depthOrArrayLayers === 6;
-    const layerCount = isCubemap ? 6 : 1;
-
-    for (let layer = 0; layer < layerCount; ++layer) {
-      const srcTextureViewsMap = this.__srcTextureViewsForGeneratingMipmaps.get(texture);
-      if (srcTextureViewsMap == null || srcTextureViewsMap[layer] == null) {
-        const srcView = texture.createView({
-          dimension: '2d',
-          baseMipLevel: 0,
-          mipLevelCount: 1,
-          baseArrayLayer: layer,
-          arrayLayerCount: 1,
-        });
-        if (srcTextureViewsMap == null) {
-          this.__srcTextureViewsForGeneratingMipmaps.set(texture, []);
-        }
-        this.__srcTextureViewsForGeneratingMipmaps.get(texture)![layer] = srcView;
-      }
-      let srcView = this.__srcTextureViewsForGeneratingMipmaps.get(texture)![layer];
-
-      for (let i = 1; i < textureDescriptor.mipLevelCount!; ++i) {
-        const dstTextureViewsMap = this.__dstTextureViewsForGeneratingMipmaps.get(texture);
-        if (dstTextureViewsMap == null || dstTextureViewsMap[layer] == null || dstTextureViewsMap[layer][i] == null) {
-          const dstView = texture.createView({
-            dimension: '2d',
-            baseMipLevel: i,
-            mipLevelCount: 1,
-            baseArrayLayer: layer,
-            arrayLayerCount: 1,
-          });
-
-          if (dstTextureViewsMap == null) {
-            this.__dstTextureViewsForGeneratingMipmaps.set(texture, []);
-          }
-          if (this.__dstTextureViewsForGeneratingMipmaps.get(texture)![layer] == null) {
-            this.__dstTextureViewsForGeneratingMipmaps.get(texture)![layer] = [];
-          }
-          this.__dstTextureViewsForGeneratingMipmaps.get(texture)![layer][i] = dstView;
-        }
-        const dstView = this.__dstTextureViewsForGeneratingMipmaps.get(texture)![layer][i];
-
-        const passEncoder = this.__commandEncoder!.beginRenderPass({
-          colorAttachments: [
-            {
-              view: dstView,
-              loadOp: 'load',
-              storeOp: 'store',
-            },
-          ],
-        });
-
-        const bindGroupsMap = this.__bindGroupsForGeneratingMipmaps.get(texture);
-        if (bindGroupsMap == null || bindGroupsMap[layer] == null || bindGroupsMap[layer][i] == null) {
-          const bindGroup = gpuDevice.createBindGroup({
-            layout: this.__generateMipmapsBindGroupLayout!,
-            entries: [
-              {
-                binding: 0,
-                resource: this.__generateMipmapsSampler,
-              },
-              {
-                binding: 1,
-                resource: srcView,
-              },
-            ],
-          });
-
-          if (bindGroupsMap == null) {
-            this.__bindGroupsForGeneratingMipmaps.set(texture, []);
-          }
-          if (this.__bindGroupsForGeneratingMipmaps.get(texture)![layer] == null) {
-            this.__bindGroupsForGeneratingMipmaps.get(texture)![layer] = [];
-          }
-          this.__bindGroupsForGeneratingMipmaps.get(texture)![layer][i] = bindGroup;
-        }
-        const bindGroup = this.__bindGroupsForGeneratingMipmaps.get(texture)![layer][i];
-        // Render
-        passEncoder.setPipeline(this.__generateMipmapsPipeline);
-        passEncoder.setBindGroup(0, bindGroup);
-        passEncoder.draw(4);
-        passEncoder.end();
-
-        srcView = dstView;
-      }
-    }
+    this.__mipmapGenerator.generateMipmaps(texture, textureDescriptor);
   }
 
   /**
@@ -4459,10 +4286,8 @@ export class WebGpuResourceRepository extends CGAPIResourceRepository implements
     if (texture == null) {
       return;
     }
-    // delete the texture view for generating mipmaps
-    this.__srcTextureViewsForGeneratingMipmaps.delete(texture);
-    this.__dstTextureViewsForGeneratingMipmaps.delete(texture);
-    this.__bindGroupsForGeneratingMipmaps.delete(texture);
+    // delete the texture views and bind groups cached for generating mipmaps
+    this.__mipmapGenerator.forgetTexture(texture);
 
     texture.destroy();
     this.__webGpuResources.delete(textureHandle);
