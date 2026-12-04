@@ -1,14 +1,11 @@
-import type { Index, Size } from '../../types/CommonTypes';
+import type { Index } from '../../types/CommonTypes';
 import { HdriFormat } from '../definitions/HdriFormat';
 import { TextureFormat, type TextureFormatEnum } from '../definitions/TextureFormat';
-import { CGAPIResourceRepository } from '../renderer/CGAPIResourceRepository';
-import type { FrameBuffer } from '../renderer/FrameBuffer';
-import { AbstractTexture } from './AbstractTexture';
-import type { IRenderable } from './IRenderable';
+import { AbstractRenderTargetTexture } from './AbstractRenderTargetTexture';
 
 /**
  * A cube texture that can be used as a render target for rendering operations.
- * This class extends AbstractTexture and implements IRenderable to provide
+ * This class extends AbstractRenderTargetTexture and implements IRenderable to provide
  * cube map rendering capabilities with support for multiple mip levels.
  *
  * @example
@@ -21,10 +18,8 @@ import type { IRenderable } from './IRenderable';
  * });
  * ```
  */
-export class RenderTargetTextureCube extends AbstractTexture implements IRenderable {
-  private __fbo?: FrameBuffer;
+export class RenderTargetTextureCube extends AbstractRenderTargetTexture {
   public hdriFormat = HdriFormat.HDR_LINEAR;
-  public _textureViewAsRenderTargetResourceUid = -1;
   /**
    * The number of lowest specular IBL mip levels the runtime does not sample.
    * The default is 0 (sample the whole chain); set this to the value used by the prefilter bake
@@ -83,7 +78,7 @@ export class RenderTargetTextureCube extends AbstractTexture implements IRendera
    *
    * @private
    */
-  private __createRenderTargetTexture() {
+  protected __createRenderTargetTexture() {
     const cgApiResourceRepository = this.__engine.cgApiResourceRepository;
     const texture = cgApiResourceRepository.createRenderTargetTextureCube({
       width: this.__width,
@@ -116,43 +111,6 @@ export class RenderTargetTextureCube extends AbstractTexture implements IRendera
   }
 
   /**
-   * Resizes the cube texture to new dimensions.
-   * This method destroys the current texture resources and recreates them
-   * with the specified width and height.
-   *
-   * @param width - New width for each cube face in pixels
-   * @param height - New height for each cube face in pixels
-   *
-   * @remarks
-   * All existing texture content will be lost during the resize operation.
-   * The mip level count will be recalculated based on the new dimensions.
-   */
-  resize(width: Size, height: Size) {
-    this.destroy3DAPIResources();
-    this.__width = width;
-    this.__height = height;
-    this.__createRenderTargetTexture();
-  }
-
-  /**
-   * Destroys all 3D API resources associated with this texture.
-   * This method releases GPU memory and invalidates the texture resource UID.
-   *
-   * @returns Always returns true to indicate successful cleanup
-   *
-   * @remarks
-   * After calling this method, the texture cannot be used until recreated.
-   * This is automatically called during resize operations.
-   */
-  destroy3DAPIResources() {
-    const cgApiResourceRepository = this.__engine.cgApiResourceRepository;
-    cgApiResourceRepository.deleteTexture(this._textureResourceUid);
-    this._textureResourceUid = CGAPIResourceRepository.InvalidCGAPIResourceUid;
-
-    return true;
-  }
-
-  /**
    * Creates a texture view for a specific cube face and mip level that can be used as a render target.
    * This allows rendering to individual faces of the cube texture on WebGPU.
    *
@@ -170,26 +128,6 @@ export class RenderTargetTextureCube extends AbstractTexture implements IRendera
         faceIdx,
         mipLevel
       );
-  }
-
-  /**
-   * Sets the framebuffer object associated with this render target texture.
-   *
-   * @param fbo - The framebuffer object to associate with this texture
-   *
-   * @internal
-   */
-  set _fbo(fbo: FrameBuffer) {
-    this.__fbo = fbo;
-  }
-
-  /**
-   * Gets the framebuffer object associated with this render target texture.
-   *
-   * @returns The associated framebuffer object, or undefined if none is set
-   */
-  get fbo() {
-    return this.__fbo;
   }
 
   /**
