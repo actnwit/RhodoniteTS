@@ -15,6 +15,7 @@ import { VertexAttribute } from '../foundation/definitions/VertexAttribute';
 import type { Mesh } from '../foundation/geometry/Mesh';
 import { Primitive } from '../foundation/geometry/Primitive';
 import type { Material } from '../foundation/materials/core/Material';
+import { MathUtil } from '../foundation/math/MathUtil';
 import type { Vector4 } from '../foundation/math/Vector4';
 import type { Accessor } from '../foundation/memory/Accessor';
 import type { Buffer } from '../foundation/memory/Buffer';
@@ -3509,7 +3510,7 @@ export class WebGpuResourceRepository extends CGAPIResourceRepository implements
     };
 
     if (generateMipmap) {
-      textureDescriptor.mipLevelCount = Math.floor(Math.log2(Math.max(width, height))) + 1;
+      textureDescriptor.mipLevelCount = MathUtil.getMipLevelCount(width, height);
     }
 
     const gpuTexture = gpuDevice.createTexture(textureDescriptor);
@@ -3741,7 +3742,7 @@ export class WebGpuResourceRepository extends CGAPIResourceRepository implements
         height: texture.height,
         depthOrArrayLayers: texture.depthOrArrayLayers,
       },
-      mipLevelCount: Math.floor(Math.log2(Math.max(texture.width, texture.height))) + 1,
+      mipLevelCount: MathUtil.getMipLevelCount(texture.width, texture.height),
       format: texture.format,
       usage: texture.usage,
     };

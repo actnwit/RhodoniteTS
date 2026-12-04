@@ -187,6 +187,19 @@ function isPowerOfTwoTexture(width: Size, height: Size): boolean {
 }
 
 /**
+ * Returns the number of levels of the full mip chain of a texture of the given size,
+ * including the base level (e.g. 512 x 512 -> 10, 100 x 50 -> 7, 3 x 5 -> 3).
+ * Every level halves both dimensions (rounded down, never below 1), and the chain ends
+ * at the 1 x 1 level.
+ * @param width - The width of the texture
+ * @param height - The height of the texture
+ * @returns The number of levels from the base level down to 1 x 1
+ */
+function getMipLevelCount(width: Size, height: Size): number {
+  return Math.floor(Math.log2(Math.max(width, height))) + 1;
+}
+
+/**
  * Packs a normalized 4D vector into a 2D vector using a specific encoding scheme.
  * All input values must be in the range [-1, 1].
  * @param x - The x component of the vector (range: [-1, 1])
@@ -620,6 +633,7 @@ export const MathUtil = Object.freeze({
   toHalfFloat,
   isPowerOfTwo,
   isPowerOfTwoTexture,
+  getMipLevelCount,
   packNormalizedVec4ToVec2,
   packSnormVec4ToUVec2,
   isUniformScale,

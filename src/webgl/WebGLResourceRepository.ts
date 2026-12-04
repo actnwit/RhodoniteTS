@@ -1056,7 +1056,7 @@ export class WebGLResourceRepository extends CGAPIResourceRepository implements 
     const textureHandle = this.__registerResource(texture);
 
     this.__glw!.bindTexture2D(15, texture);
-    const levels = Math.floor(Math.log2(Math.max(finalWidth, finalHeight))) + 1;
+    const levels = generateMipmap ? MathUtil.getMipLevelCount(finalWidth, finalHeight) : 1;
     gl.texStorage2D(GL_TEXTURE_2D, levels, internalFormat.index, finalWidth, finalHeight);
     gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, format.index, type.index, finalImageData);
 
@@ -1152,7 +1152,7 @@ export class WebGLResourceRepository extends CGAPIResourceRepository implements 
     const resourceHandle = this.__registerResource(texture);
 
     this.__glw!.bindTexture2D(15, texture);
-    const levels = generateMipmap ? Math.max(Math.log2(finalWidth), Math.log2(finalHeight)) : 1;
+    const levels = generateMipmap ? MathUtil.getMipLevelCount(finalWidth, finalHeight) : 1;
     gl.texStorage2D(GL_TEXTURE_2D, levels, internalFormat.index, finalWidth, finalHeight);
     gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, format.index, type.index, finalImageData);
 
@@ -1355,7 +1355,7 @@ export class WebGLResourceRepository extends CGAPIResourceRepository implements 
     const resourceHandle = this.__registerResource(texture);
 
     this.__glw!.bindTexture2D(15, texture);
-    const levels = generateMipmap ? Math.max(Math.log2(width), Math.log2(height)) : 1;
+    const levels = generateMipmap ? MathUtil.getMipLevelCount(width, height) : 1;
     gl.texStorage2D(GL_TEXTURE_2D, levels, internalFormat.index, width, height);
     gl.texSubImage2D(
       gl.TEXTURE_2D,
