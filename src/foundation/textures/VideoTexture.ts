@@ -93,6 +93,42 @@ export class VideoTexture extends AbstractTexture {
   }
 
   /**
+   * Uploads the current frame of a video element and makes the texture ready.
+   *
+   * @param video - The video element that provides the frame
+   * @param options - Upload options
+   * @param options.internalFormat - Internal format of the texture
+   * @param options.format - Pixel format of the frame data
+   * @param options.type - Component type of the frame data
+   * @param options.generateMipmap - Whether to generate mipmaps
+   */
+  private async __createTextureFromVideoElement(
+    video: HTMLVideoElement,
+    {
+      internalFormat = TextureFormat.RGBA8,
+      format = PixelFormat.RGBA,
+      type = ComponentType.UnsignedByte,
+      generateMipmap = false,
+    } = {}
+  ) {
+    this.__width = video.videoWidth;
+    this.__height = video.videoHeight;
+
+    const webGLResourceRepository = this.__engine.webglResourceRepository;
+    const textureHandle = await webGLResourceRepository.createTextureFromImageBitmapData(video, {
+      internalFormat,
+      width: this.__width,
+      height: this.__height,
+      format,
+      type,
+      generateMipmap,
+    });
+
+    this._textureResourceUid = textureHandle;
+    this.__isTextureReady = true;
+  }
+
+  /**
    * Generates a texture from an existing HTMLVideoElement.
    * Sets up the video element for playback and creates the corresponding WebGL texture.
    *
@@ -131,25 +167,7 @@ export class VideoTexture extends AbstractTexture {
       video.autoplay = true;
       video.muted = true;
     }
-    const img = video;
-
-    this.__width = img.videoWidth;
-    this.__height = img.videoHeight;
-
-    const webGLResourceRepository = this.__engine.webglResourceRepository;
-    const textureHandle = await webGLResourceRepository.createTextureFromImageBitmapData(img, {
-      // level: level,
-      internalFormat: internalFormat,
-      width: this.__width,
-      height: this.__height,
-      // border: 0,
-      format: format,
-      type: type,
-      generateMipmap: generateMipmap,
-    });
-
-    this._textureResourceUid = textureHandle;
-    this.__isTextureReady = true;
+    await this.__createTextureFromVideoElement(video, { internalFormat, format, type, generateMipmap });
     this.__uri = video.src;
   }
 
@@ -196,24 +214,7 @@ export class VideoTexture extends AbstractTexture {
       const button = playButtonDomElement as HTMLButtonElement | undefined;
 
       const setupTexture = async () => {
-        this.__width = video.videoWidth;
-        this.__height = video.videoHeight;
-
-        const webGLResourceRepository = this.__engine.webglResourceRepository;
-        const textureHandle = await webGLResourceRepository.createTextureFromImageBitmapData(video, {
-          // level: level,
-          internalFormat: internalFormat,
-          width: this.__width,
-          height: this.__height,
-          // border: 0,
-          format: format,
-          type: type,
-          generateMipmap: generateMipmap,
-        });
-
-        this._textureResourceUid = textureHandle;
-        this.__isTextureReady = true;
-
+        await this.__createTextureFromVideoElement(video, { internalFormat, format, type, generateMipmap });
         resolve();
       };
 
