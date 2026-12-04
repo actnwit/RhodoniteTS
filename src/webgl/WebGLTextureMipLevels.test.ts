@@ -4,6 +4,7 @@ import { PixelFormat } from '../foundation/definitions/PixelFormat';
 import { TextureFormat } from '../foundation/definitions/TextureFormat';
 import type { WebGLContextWrapper } from './WebGLContextWrapper';
 import { WebGLResourceRepository } from './WebGLResourceRepository';
+import { WebGLTextures } from './WebGLTextures';
 
 const GL = { TEXTURE_2D: 0x0de1 };
 
@@ -27,7 +28,12 @@ function setup() {
   } as unknown as WebGLContextWrapper;
   const repository = Object.create(WebGLResourceRepository.prototype) as WebGLResourceRepository;
   (repository as any).__glw = glw;
-  (repository as any).__registerResource = vi.fn(() => 7);
+  (repository as any).__textures = new WebGLTextures({
+    getContextWrapper: () => glw,
+    registerResource: vi.fn(() => 7),
+    getWebGLResource: () => null,
+    deleteWebGLResource: vi.fn(),
+  });
   const texStorage2DArguments = () => calls.find(call => call[0] === 'texStorage2D')?.slice(1);
   return { repository, texStorage2DArguments };
 }

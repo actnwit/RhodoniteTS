@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { WebGLResourceRepository } from '../../webgl/WebGLResourceRepository';
+import { WebGLTextures } from '../../webgl/WebGLTextures';
 import { ComponentType } from '../definitions/ComponentType';
 import { PixelFormat } from '../definitions/PixelFormat';
 import { TextureFormat } from '../definitions/TextureFormat';
@@ -125,6 +126,12 @@ describe('texture views', () => {
   test('the WebGL repository has no texture views', () => {
     // The view methods do not touch the WebGL context, so they can be called without one.
     const repository = Object.create(WebGLResourceRepository.prototype) as WebGLResourceRepository;
+    (repository as any).__textures = new WebGLTextures({
+      getContextWrapper: () => undefined,
+      registerResource: () => TEXTURE_HANDLE,
+      getWebGLResource: () => null,
+      deleteWebGLResource: () => {},
+    });
 
     expect(repository.createTextureView2d(TEXTURE_HANDLE)).toBe(-1);
     expect(repository.createTextureViewAsRenderTarget(TEXTURE_HANDLE)).toBe(-1);
