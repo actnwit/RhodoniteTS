@@ -464,15 +464,15 @@ export class WebGpuResourceRepository extends CGAPIResourceRepository implements
   }
 
   /**
-   * Reads pixel data from a texture and returns it as a Uint8Array.
-   * This method is useful for debugging or post-processing texture data.
+   * Reads the pixels of a texture (typically a render target) as RGBA8.
+   * rgba8unorm textures are copied as they are stored; other color formats are converted to rgba8unorm.
    *
    * @param textureHandle - Handle to the texture resource
    * @param width - Width of the texture region to read
    * @param height - Height of the texture region to read
-   * @param frameBufferUid - Handle to the framebuffer (if applicable)
-   * @param colorAttachmentIndex - Index of the color attachment to read from
-   * @returns Promise that resolves to the pixel data as Uint8Array
+   * @param frameBufferUid - Not used by WebGPU
+   * @param colorAttachmentIndex - Not used by WebGPU
+   * @returns Promise that resolves to the pixel data, `width * 4` bytes per row
    */
   getTexturePixelData(
     textureHandle: WebGPUResourceHandle,
@@ -506,16 +506,16 @@ export class WebGpuResourceRepository extends CGAPIResourceRepository implements
   }
 
   /**
-   * Reads pixel data directly from a 2D texture asynchronously.
-   * This method uses a render-based approach to avoid requiring COPY_SRC usage on the source texture.
-   * It renders the texture to a temporary render target with COPY_SRC, then reads from that.
+   * Reads a region of mip level 0 of a 2D texture as RGBA8.
+   * The texels are copied through a draw, so the texture does not need COPY_SRC usage and any color format can be
+   * read; floating-point values are clamped to [0, 1]. Texels outside the texture are returned as zero.
    *
    * @param textureHandle - Handle to the texture to read from
-   * @param x - X offset to start reading from (currently ignored, reads from 0)
-   * @param y - Y offset to start reading from (currently ignored, reads from 0)
+   * @param x - X offset of the region, in texels from the left
+   * @param y - Y offset of the region, in texels from the first row
    * @param width - Width of the region to read
    * @param height - Height of the region to read
-   * @returns Promise resolving to the pixel data as a Uint8Array in RGBA format
+   * @returns Promise resolving to the pixel data, `width * 4` bytes per row
    */
   getPixelDataFromTextureAsync(
     textureHandle: WebGPUResourceHandle,

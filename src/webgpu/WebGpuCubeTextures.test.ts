@@ -513,6 +513,8 @@ describe('WebGpuCubeTextures.getCubeTexturePixelData', () => {
     const data = await cubeTextures.getCubeTexturePixelData(7, 3, 2, 4);
 
     const [uniformBuffer, readbackBuffer] = buffers;
+    // The ids count textures and buffers together: the uniform buffer is #1, the render texture #2.
+    const renderTextureId = 'texture#2';
     expect(uniformBuffer.desc).toEqual({ size: 16, usage: 64 | 8 });
     expect(callsNamed(calls, 'writeBuffer')).toEqual([['writeBuffer', uniformBuffer, 0, new Int32Array([4, 0])]]);
     expect(callsNamed(calls, 'createView')[0]).toEqual(['createView', 'cube', { dimension: 'cube' }]);
@@ -538,9 +540,10 @@ describe('WebGpuCubeTextures.getCubeTexturePixelData', () => {
       ['end'],
     ]);
     expect(readbackBuffer.desc).toEqual({ size: 512, usage: 8 | 1 });
-    expect(callsNamed(calls, 'copyTextureToBuffer')[0].slice(2)).toEqual([
+    expect(callsNamed(calls, 'copyTextureToBuffer')[0].slice(1)).toEqual([
+      { texture: expect.objectContaining({ id: renderTextureId }) },
       { buffer: readbackBuffer, bytesPerRow: 256 },
-      { width: 3, height: 2 },
+      { width: 3, height: 2, depthOrArrayLayers: 1 },
     ]);
     expect(callsNamed(calls, 'mapAsync')).toEqual([['mapAsync', readbackBuffer.id, 1]]);
 
@@ -549,8 +552,8 @@ describe('WebGpuCubeTextures.getCubeTexturePixelData', () => {
 
     expect(callsNamed(calls, 'destroy').map(call => call[1])).toEqual([
       readbackBuffer.id,
+      renderTextureId,
       uniformBuffer.id,
-      'texture#1',
     ]);
   });
 
