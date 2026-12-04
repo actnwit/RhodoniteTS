@@ -2326,10 +2326,12 @@ vec4 fetchVec4FromVec4Block(int vec4Idx) {
    *
    * @param texUid - Handle to the texture to read from
    * @param x - X offset of the region, in texels from the left
-   * @param y - Y offset of the region, in texels from the first row
+   * @param y - Y offset of the region, in texels from texel row 0 (the bottom row of a render target, the first row of
+   * the uploaded image or data of another texture)
    * @param width - Width of the region to read
    * @param height - Height of the region to read
-   * @returns The pixel data, `width * 4` bytes per row, or an empty array for a missing texture or an empty region
+   * @returns The pixel data, `width * 4` bytes per row from texel row `y`, or an empty array for a missing texture or
+   * an empty region
    * @throws When the texture cannot be attached as a color buffer (e.g. a depth, compressed or RGB float texture)
    */
   getPixelDataFromTexture(texUid: WebGLResourceHandle, x: number, y: number, width: number, height: number) {

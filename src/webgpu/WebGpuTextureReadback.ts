@@ -11,14 +11,24 @@ export interface WebGpuTextureReadbackResources {
   getDeviceWrapper(): WebGpuDeviceWrapper | undefined;
   /** Returns the WebGPU object of a resource handle. */
   getResource(handle: WebGPUResourceHandle): WebGpuResource | undefined;
+  /** Whether the texture was created as a render target, which the engine renders into with row 0 at the top. */
+  isRenderTarget(texture: GPUTexture): boolean;
 }
 
 /** Bytes per texel of the rgba8unorm data that every readback returns. */
 const RGBA8_BYTES_PER_TEXEL = 4;
 
+/** How `copyRgba8TextureToCpu` reads the rows. */
+export interface RowReadOptions {
+  /** The first texel row to read (row 0 is the first row of the texture). */
+  originY?: number;
+  /** Return the last row read first. */
+  bottomRowFirst?: boolean;
+}
+
 /**
- * Copies the top-left region of an rgba8unorm (or rgba8unorm-srgb) texture into a mapped buffer and returns it
- * tightly packed.
+ * Copies `height` rows of an rgba8unorm (or rgba8unorm-srgb) texture, starting at row `originY`, into a mapped
+ * buffer and returns them tightly packed.
  *
  * The rows are copied at the 256-byte aligned `bytesPerRow` WebGPU requires, and the padding is removed afterwards.
  * The texture needs COPY_SRC usage. The commands recorded in `commandEncoder` are submitted with the copy.
@@ -28,6 +38,7 @@ const RGBA8_BYTES_PER_TEXEL = 4;
  * @param texture - The texture to read
  * @param width - Width of the region to read
  * @param height - Height of the region to read
+ * @param options - The first row to read and the order of the returned rows
  * @returns The texels, `width * 4` bytes per row
  */
 export async function copyRgba8TextureToCpu(
@@ -35,7 +46,8 @@ export async function copyRgba8TextureToCpu(
   commandEncoder: GPUCommandEncoder,
   texture: GPUTexture,
   width: number,
-  height: number
+  height: number,
+  { originY = 0, bottomRowFirst = false }: RowReadOptions = {}
 ): Promise<Uint8Array> {
   const rowByteLength = width * RGBA8_BYTES_PER_TEXEL;
   const bytesPerRow = alignBytesPerRow(rowByteLength);
@@ -43,12 +55,22 @@ export async function copyRgba8TextureToCpu(
     size: bytesPerRow * height,
     usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ,
   });
-  commandEncoder.copyTextureToBuffer({ texture }, { buffer, bytesPerRow }, { width, height, depthOrArrayLayers: 1 });
+  commandEncoder.copyTextureToBuffer(
+    { texture, origin: { x: 0, y: originY } },
+    { buffer, bytesPerRow },
+    { width, height, depthOrArrayLayers: 1 }
+  );
   gpuDevice.queue.submit([commandEncoder.finish()]);
 
   try {
     await buffer.mapAsync(GPUMapMode.READ);
-    const data = removeRowPadding(new Uint8Array(buffer.getMappedRange()), rowByteLength, height, bytesPerRow);
+    const data = removeRowPadding(
+      new Uint8Array(buffer.getMappedRange()),
+      rowByteLength,
+      height,
+      bytesPerRow,
+      bottomRowFirst
+    );
     buffer.unmap();
     return data;
   } finally {
@@ -68,6 +90,7 @@ export async function copyRgba8TextureToCpu(
  * @param width - Width of the image to draw and read
  * @param height - Height of the image to draw and read
  * @param bindGroupEntries - The entries of bind group 0
+ * @param bottomRowFirst - Return the last row of the drawn image (the bottom of the framebuffer) first
  * @returns The drawn texels, `width * 4` bytes per row
  */
 export async function drawRgba8AndReadBack(
@@ -75,7 +98,8 @@ export async function drawRgba8AndReadBack(
   shaderCode: string,
   width: number,
   height: number,
-  bindGroupEntries: GPUBindGroupEntry[]
+  bindGroupEntries: GPUBindGroupEntry[],
+  bottomRowFirst = false
 ): Promise<Uint8Array> {
   const shaderModule = gpuDevice.createShaderModule({ code: shaderCode });
   const pipeline = gpuDevice.createRenderPipeline({
@@ -122,7 +146,7 @@ export async function drawRgba8AndReadBack(
     renderPass.draw(4);
     renderPass.end();
 
-    return await copyRgba8TextureToCpu(gpuDevice, commandEncoder, renderTexture, width, height);
+    return await copyRgba8TextureToCpu(gpuDevice, commandEncoder, renderTexture, width, height, { bottomRowFirst });
   } finally {
     renderTexture.destroy();
   }
@@ -171,6 +195,11 @@ const COPY_REGION_SHADER = /* wgsl */ `
 /**
  * Reads the pixels of 2D textures of the WebGPU backend back to the CPU.
  *
+ * The rows come back in the order of the WebGL backend. The engine renders into a WebGPU render target with row 0 at
+ * the top of the image, and into a WebGL one with row 0 at the bottom (readPixels returns the bottom row first). So
+ * a render target is read bottom row first, and `y` counts from its bottom row. Other textures are read from texel
+ * row 0 (the first row of the uploaded image or data), as on WebGL.
+ *
  * Owned by `WebGpuResourceRepository`, which exposes these operations through its public methods.
  */
 export class WebGpuTextureReadback {
@@ -189,17 +218,34 @@ export class WebGpuTextureReadback {
   }
 
   /**
+   * Converts a region given in the row order of the WebGL backend into texel rows of the texture.
+   *
+   * @param texture - The texture to read
+   * @param y - Y offset of the region: from the bottom row of a render target, from texel row 0 otherwise
+   * @param height - Height of the region
+   * @returns The first texel row to read and whether the rows must be returned in reverse order
+   */
+  private __rowsToRead(texture: GPUTexture, y: number, height: number): Required<RowReadOptions> {
+    if (this.__resources.isRenderTarget(texture)) {
+      return { originY: texture.height - y - height, bottomRowFirst: true };
+    }
+    return { originY: y, bottomRowFirst: false };
+  }
+
+  /**
    * Reads the pixels of a texture (typically a render target) as RGBA8.
    *
    * rgba8unorm and rgba8unorm-srgb textures with COPY_SRC usage are copied as they are stored. Other color formats
-   * are converted to rgba8unorm through a draw, so floating-point values are clamped to [0, 1].
+   * are converted to rgba8unorm through a draw, so floating-point values are clamped to [0, 1]. Reads the region at
+   * (0, 0) in the row order of the WebGL backend (see the class description).
    *
    * @param textureHandle - Handle to the texture resource
    * @param width - Width of the texture region to read
    * @param height - Height of the texture region to read
    * @param _frameBufferUid - Not used by WebGPU
    * @param _colorAttachmentIndex - Not used by WebGPU
-   * @returns Promise that resolves to the pixel data, `width * 4` bytes per row
+   * @returns Promise that resolves to the pixel data, `width * 4` bytes per row, starting from the bottom row for a
+   * render target
    */
   async getTexturePixelData(
     textureHandle: WebGPUResourceHandle,
@@ -213,11 +259,12 @@ export class WebGpuTextureReadback {
       return new Uint8Array(0);
     }
     const isRgba8 = gpuTexture.format === 'rgba8unorm' || gpuTexture.format === 'rgba8unorm-srgb';
-    if (!isRgba8 || (gpuTexture.usage & GPUTextureUsage.COPY_SRC) === 0) {
+    const rows = this.__rowsToRead(gpuTexture, 0, height);
+    if (!isRgba8 || (gpuTexture.usage & GPUTextureUsage.COPY_SRC) === 0 || rows.originY < 0) {
       return this.getPixelDataFromTextureAsync(textureHandle, 0, 0, width, height);
     }
     const gpuDevice = this.__webGpuDeviceWrapper!.gpuDevice;
-    return copyRgba8TextureToCpu(gpuDevice, gpuDevice.createCommandEncoder(), gpuTexture, width, height);
+    return copyRgba8TextureToCpu(gpuDevice, gpuDevice.createCommandEncoder(), gpuTexture, width, height, rows);
   }
 
   /**
@@ -225,14 +272,16 @@ export class WebGpuTextureReadback {
    *
    * The texels are copied through a draw into a temporary rgba8unorm texture, so the source texture does not need
    * COPY_SRC usage and any color format can be read; floating-point values are clamped to [0, 1]. Texels outside the
-   * texture are returned as zero.
+   * texture are returned as zero. The rows come in the order of the WebGL backend (see the class description).
    *
    * @param textureHandle - Handle to the texture to read from
    * @param x - X offset of the region, in texels from the left
-   * @param y - Y offset of the region, in texels from the first row
+   * @param y - Y offset of the region, in texels from the bottom row of a render target, or from texel row 0 of
+   * another texture
    * @param width - Width of the region to read
    * @param height - Height of the region to read
-   * @returns Promise resolving to the pixel data, `width * 4` bytes per row
+   * @returns Promise resolving to the pixel data, `width * 4` bytes per row, starting from the bottom row for a
+   * render target
    */
   async getPixelDataFromTextureAsync(
     textureHandle: WebGPUResourceHandle,
@@ -254,12 +303,20 @@ export class WebGpuTextureReadback {
       size: 8,
       usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
     });
-    gpuDevice.queue.writeBuffer(originBuffer, 0, new Int32Array([x, y]));
+    const { originY, bottomRowFirst } = this.__rowsToRead(gpuTexture, y, height);
+    gpuDevice.queue.writeBuffer(originBuffer, 0, new Int32Array([x, originY]));
     try {
-      return await drawRgba8AndReadBack(gpuDevice, COPY_REGION_SHADER, width, height, [
-        { binding: 0, resource: gpuTexture.createView({ dimension: '2d', baseMipLevel: 0, mipLevelCount: 1 }) },
-        { binding: 1, resource: { buffer: originBuffer } },
-      ]);
+      return await drawRgba8AndReadBack(
+        gpuDevice,
+        COPY_REGION_SHADER,
+        width,
+        height,
+        [
+          { binding: 0, resource: gpuTexture.createView({ dimension: '2d', baseMipLevel: 0, mipLevelCount: 1 }) },
+          { binding: 1, resource: { buffer: originBuffer } },
+        ],
+        bottomRowFirst
+      );
     } finally {
       originBuffer.destroy();
     }

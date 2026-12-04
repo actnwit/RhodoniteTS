@@ -787,13 +787,14 @@ export interface ICGAPIResourceRepository {
   /**
    * Reads pixel data from a texture attached to a framebuffer.
    * This allows CPU access to rendered texture data for analysis or processing.
+   * The rows start from the bottom of the rendered image on every backend (as WebGL readPixels returns them).
    *
    * @param textureHandle - Handle to the texture to read from
    * @param width - Width of the region to read
    * @param height - Height of the region to read
    * @param frameBufferUid - Handle to the framebuffer containing the texture
    * @param colorAttachmentIndex - Index of the color attachment to read from
-   * @returns Promise resolving to the pixel data as a Uint8Array
+   * @returns Promise resolving to the pixel data as a Uint8Array, `width * 4` bytes per row, bottom row first
    */
   getTexturePixelData(
     textureHandle: CGAPIResourceHandle,
@@ -827,6 +828,9 @@ export interface ICGAPIResourceRepository {
    * Reads pixel data directly from a 2D texture asynchronously.
    * This method works with both WebGL and WebGPU backends.
    * Creates a temporary framebuffer internally to read the texture data.
+   * The rows are in the same order on every backend: for a render target, `y` counts from the bottom of the rendered
+   * image and the bottom row comes first; for another texture, `y` counts from the first row of the uploaded image
+   * or data and that row comes first.
    *
    * @param textureHandle - Handle to the texture to read from
    * @param x - X offset to start reading from
