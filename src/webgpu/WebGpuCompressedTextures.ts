@@ -5,6 +5,7 @@ import { decodeBasisImage } from '../foundation/textures/decodeBasisImage';
 import type { BasisFile } from '../types/BasisTexture';
 import type { WebGPUResourceHandle } from '../types/CommonTypes';
 import { assertArrayBufferView } from './assertArrayBufferView';
+import { padCompressedRowsForUpload } from './padCompressedRowsForUpload';
 import type { WebGpuDeviceWrapper } from './WebGpuDeviceWrapper';
 import type { WebGpuResource } from './WebGpuResourceRepository';
 
@@ -105,33 +106,12 @@ export class WebGpuCompressedTextures {
       const blocksHigh = Math.max(1, Math.ceil(mipHeight / blockInfo.height));
 
       // For compressed textures in WebGPU, bytesPerRow must be a multiple of 256 bytes
-      const unalignedBytesPerRow = blocksWide * blockInfo.byteSize;
-      const bytesPerRow = Math.ceil(unalignedBytesPerRow / 256) * 256;
-
-      // Check if data needs to be padded
-      let compressedTextureData: Uint8Array;
-      const expectedDataSize = bytesPerRow * blocksHigh;
-
-      if (bytesPerRow !== unalignedBytesPerRow || textureSource.length < expectedDataSize) {
-        // If padding is needed or the actual data size is smaller than expected
-        const paddedData = new Uint8Array(expectedDataSize);
-
-        if (textureSource.length > 0) {
-          // If actual data exists, copy it row by row
-          const actualRowsAvailable = Math.floor(textureSource.length / unalignedBytesPerRow);
-          for (let row = 0; row < Math.min(blocksHigh, actualRowsAvailable); row++) {
-            const srcOffset = row * unalignedBytesPerRow;
-            const dstOffset = row * bytesPerRow;
-            const copyLength = Math.min(unalignedBytesPerRow, textureSource.length - srcOffset);
-            if (copyLength > 0) {
-              paddedData.set(textureSource.subarray(srcOffset, srcOffset + copyLength), dstOffset);
-            }
-          }
-        }
-        compressedTextureData = paddedData;
-      } else {
-        compressedTextureData = textureSource;
-      }
+      const { data: compressedTextureData, bytesPerRow } = padCompressedRowsForUpload(
+        textureSource,
+        blocksWide,
+        blocksHigh,
+        blockInfo.byteSize
+      );
 
       assertArrayBufferView(compressedTextureData);
       gpuDevice.queue.writeTexture(
@@ -192,40 +172,19 @@ export class WebGpuCompressedTextures {
       const blocksWide = Math.max(1, Math.ceil(mipWidth / blockInfo.width));
       const blocksHigh = Math.max(1, Math.ceil(mipHeight / blockInfo.height));
 
-      // For compressed textures in WebGPU, bytesPerRow must be a multiple of 256 bytes
-      const unalignedBytesPerRow = blocksWide * blockInfo.byteSize;
-      const bytesPerRow = Math.ceil(unalignedBytesPerRow / 256) * 256;
-
       // Retrieve the appropriate Uint8Array from ArrayBufferView
       const originalData =
         textureData.buffer instanceof Uint8Array
           ? textureData.buffer
           : new Uint8Array(textureData.buffer.buffer, textureData.buffer.byteOffset, textureData.buffer.byteLength);
 
-      // If bytesPerRow is not aligned, data needs to be padded
-      let compressedTextureData: Uint8Array;
-      const expectedDataSize = bytesPerRow * blocksHigh;
-
-      if (bytesPerRow !== unalignedBytesPerRow || originalData.length < expectedDataSize) {
-        // Padding is needed, or the actual data size is smaller than expected
-        const paddedData = new Uint8Array(expectedDataSize);
-
-        if (originalData.length > 0) {
-          // If there is actual data, copy it row by row
-          const actualRowsAvailable = Math.floor(originalData.length / unalignedBytesPerRow);
-          for (let row = 0; row < Math.min(blocksHigh, actualRowsAvailable); row++) {
-            const srcOffset = row * unalignedBytesPerRow;
-            const dstOffset = row * bytesPerRow;
-            const copyLength = Math.min(unalignedBytesPerRow, originalData.length - srcOffset);
-            if (copyLength > 0) {
-              paddedData.set(originalData.subarray(srcOffset, srcOffset + copyLength), dstOffset);
-            }
-          }
-        }
-        compressedTextureData = paddedData;
-      } else {
-        compressedTextureData = originalData;
-      }
+      // For compressed textures in WebGPU, bytesPerRow must be a multiple of 256 bytes
+      const { data: compressedTextureData, bytesPerRow } = padCompressedRowsForUpload(
+        originalData,
+        blocksWide,
+        blocksHigh,
+        blockInfo.byteSize
+      );
 
       assertArrayBufferView(compressedTextureData);
       gpuDevice.queue.writeTexture(
