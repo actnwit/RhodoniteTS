@@ -483,6 +483,11 @@ export class KTX2TextureLoader {
             buffer: transcodedTextureBuffer,
           } as TextureData;
           mipmapData.push(mipmap);
+        } else {
+          const formatName = compressedTextureFormat === CompressedTextureFormat.UASTC4x4 ? 'UASTC' : 'ETC1S';
+          Logger.default.warn(
+            `KTX2TextureLoader: failed to transcode level ${level} (face ${faceIndex}, ${levelWidth}x${levelHeight}) of a ${formatName} texture to ${transcodeTargetStr}. The level is skipped.`
+          );
         }
       }
     }

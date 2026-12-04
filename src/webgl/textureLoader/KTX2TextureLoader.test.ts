@@ -1,6 +1,7 @@
 import { createDefaultContainer, KHR_SUPERCOMPRESSION_NONE, KHR_SUPERCOMPRESSION_ZSTD, write } from 'ktx-parse';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { ProcessApproach } from '../../foundation/definitions/ProcessApproach';
+import { Logger } from '../../foundation/misc/Logger';
 import type { Engine } from '../../foundation/system/Engine';
 import { KTX2TextureLoader } from './KTX2TextureLoader';
 
@@ -10,8 +11,9 @@ const UASTC_BLOCK_BYTE_LENGTH = 16;
 /**
  * A transcoder module that records the data it is given. Like the real transcoder, `transcodeImage` fails (returns
  * no image) when the data is shorter than the blocks of the image, and otherwise returns the data as the image.
+ * It also fails for the levels in `failingLevels`.
  */
-function createTranscoderModule() {
+function createTranscoderModule(failingLevels: number[] = []) {
   const transcoded: { level: number; width: number; height: number; byteLength: number }[] = [];
   class ImageInfo {
     numBlocksX: number;
@@ -29,7 +31,10 @@ function createTranscoderModule() {
   class UastcImageTranscoder {
     transcodeImage(_target: unknown, data: Uint8Array, info: ImageInfo) {
       transcoded.push({ level: info.level, width: info.width, height: info.height, byteLength: data.byteLength });
-      if (data.byteLength < info.numBlocksX * info.numBlocksY * UASTC_BLOCK_BYTE_LENGTH) {
+      if (
+        failingLevels.includes(info.level) ||
+        data.byteLength < info.numBlocksX * info.numBlocksY * UASTC_BLOCK_BYTE_LENGTH
+      ) {
         return { transcodedImage: null };
       }
       return { transcodedImage: { get_typed_memory_view: () => data, delete: () => {} } };
@@ -96,8 +101,8 @@ function createEngine() {
 }
 
 /** A fresh loader that uses the fake transcoder and, for Zstandard, a decoder that returns its input. */
-function setup() {
-  const { transcoderModule, transcoded } = createTranscoderModule();
+function setup({ failingLevels = [] as number[] } = {}) {
+  const { transcoderModule, transcoded } = createTranscoderModule(failingLevels);
   vi.stubGlobal('MSC_TRANSCODER', () => Promise.resolve(transcoderModule));
   const statics = KTX2TextureLoader as unknown as Record<string, unknown>;
   statics.__instance = undefined;
@@ -113,6 +118,7 @@ function setup() {
 }
 
 afterEach(() => {
+  vi.restoreAllMocks();
   vi.unstubAllGlobals();
   const statics = KTX2TextureLoader as unknown as Record<string, unknown>;
   statics.__instance = undefined;
@@ -145,5 +151,27 @@ describe('KTX2TextureLoader.transcode for UASTC', () => {
       { level: 3, width: 2, height: 1 },
     ]);
     expect(Array.from(result.mipmapData[1].buffer.subarray(0, 4))).toEqual([1, 2, 3, 4]);
+  });
+
+  test('warns about a level that fails to transcode and skips it', async () => {
+    const warn = vi.spyOn(Logger.default, 'warn').mockImplementation(() => {});
+    const { loader } = setup({ failingLevels: [1] });
+
+    const result = await loader.transcode(createEngine(), createUastcKtx2(20, 8, 3, KHR_SUPERCOMPRESSION_ZSTD));
+
+    expect(result.mipmapData.map(({ level }) => level)).toEqual([0, 2]);
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn.mock.calls[0][0]).toBe(
+      'KTX2TextureLoader: failed to transcode level 1 (face 0, 10x4) of a UASTC texture to ASTC_4x4_RGBA. The level is skipped.'
+    );
+  });
+
+  test('does not warn when every level transcodes', async () => {
+    const warn = vi.spyOn(Logger.default, 'warn').mockImplementation(() => {});
+    const { loader } = setup();
+
+    await loader.transcode(createEngine(), createUastcKtx2(20, 8, 3, KHR_SUPERCOMPRESSION_ZSTD));
+
+    expect(warn).not.toHaveBeenCalled();
   });
 });
