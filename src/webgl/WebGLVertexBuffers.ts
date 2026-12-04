@@ -1,14 +1,90 @@
 import { ComponentType } from '../foundation/definitions/ComponentType';
 import { CompositionType } from '../foundation/definitions/CompositionType';
-import { VertexAttribute } from '../foundation/definitions/VertexAttribute';
+import { VertexAttribute, type VertexAttributeSemanticsJoinedString } from '../foundation/definitions/VertexAttribute';
 import type { Primitive } from '../foundation/geometry/Primitive';
 import type { Accessor } from '../foundation/memory/Accessor';
-import { Is } from '../foundation/misc/Is';
 import { CGAPIResourceRepository, type VertexHandles } from '../foundation/renderer/CGAPIResourceRepository';
-import type { TypedArray, WebGLResourceHandle } from '../types/CommonTypes';
+import type { Index, TypedArray, WebGLResourceHandle } from '../types/CommonTypes';
 import type { MultiDrawGroup } from './MultiDraw';
 import type { WebGLContextWrapper } from './WebGLContextWrapper';
 import type { WebGLResource } from './WebGLResourceRepository';
+
+/** How one vertex attribute reads its vertex buffer. */
+type VertexAttributeLayout = {
+  slot: Index;
+  componentCount: number;
+  componentType: GLenum;
+  normalized: boolean;
+  byteStride: number;
+  /**
+   * Whether the shader input is an integer type. The binding kind follows the shader input type, not the accessor
+   * storage type: normalized integer accessors (e.g. COLOR_0 as UNSIGNED_BYTE normalized) feed a floating-point
+   * shader input and must use vertexAttribPointer.
+   */
+  isInteger: boolean;
+};
+
+/** A tightly packed uint32 per-vertex attribute. */
+const PER_VERTEX_UINT_ATTRIBUTE = (slot: Index): VertexAttributeLayout => ({
+  slot,
+  componentCount: 1,
+  componentType: ComponentType.UnsignedInt.index,
+  normalized: false,
+  byteStride: 4,
+  isInteger: true,
+});
+
+/** Whether a resource handle refers to a resource. Handles start at 0, so 0 is a valid handle. */
+function isValidHandle(handle: WebGLResourceHandle | undefined): handle is WebGLResourceHandle {
+  return handle != null && handle >= 0;
+}
+
+/** Enables a vertex attribute and points it at offset 0 of the bound ARRAY_BUFFER. */
+function enableVertexAttribute(gl: WebGL2RenderingContext, layout: VertexAttributeLayout) {
+  gl.enableVertexAttribArray(layout.slot);
+  if (layout.isInteger) {
+    gl.vertexAttribIPointer(layout.slot, layout.componentCount, layout.componentType, layout.byteStride, 0);
+  } else {
+    gl.vertexAttribPointer(
+      layout.slot,
+      layout.componentCount,
+      layout.componentType,
+      layout.normalized,
+      layout.byteStride,
+      0
+    );
+  }
+}
+
+/**
+ * Sets the generic value (0, 0, 0, 0) for the integer attributes that are not in `semantics`.
+ *
+ * This is necessary because WebGL's default generic vertex attribute is float type, which causes a type mismatch
+ * with integer shader inputs (uvec4, ivec4). disableVertexAttribArray alone does not avoid the type check.
+ *
+ * @param semantics - The joined semantics of the attributes that have a vertex buffer
+ * @param skipInstanceAndMaterialSid - Leave the instance and materialSID slots alone, because the caller sets them
+ */
+function setDefaultIntegerAttributes(
+  gl: WebGL2RenderingContext,
+  semantics: readonly VertexAttributeSemanticsJoinedString[],
+  skipInstanceAndMaterialSid: boolean
+) {
+  for (const intAttr of VertexAttribute.integerTypeAttributes) {
+    const slot = intAttr.getAttributeSlot();
+    if (
+      skipInstanceAndMaterialSid &&
+      (intAttr === VertexAttribute.Instance || intAttr === VertexAttribute.MaterialSid)
+    ) {
+      continue;
+    }
+    const hasAttribute = semantics.some(semantic => VertexAttribute.toAttributeSlotFromJoinedString(semantic) === slot);
+    if (!hasAttribute) {
+      gl.disableVertexAttribArray(slot);
+      gl.vertexAttribI4ui(slot, 0, 0, 0, 0);
+    }
+  }
+}
 
 /**
  * What `WebGLVertexBuffers` needs from the resource repository that owns it.
@@ -37,8 +113,13 @@ export class WebGLVertexBuffers {
     this.__resources = resources;
   }
 
-  private get __glw(): WebGLContextWrapper | undefined {
-    return this.__resources.getContextWrapper();
+  /** The current context wrapper; throws when no context has been added. */
+  private get __glw(): WebGLContextWrapper {
+    const glw = this.__resources.getContextWrapper();
+    if (glw == null) {
+      throw new Error('No WebGLRenderingContext set as Default.');
+    }
+    return glw;
   }
 
   private __registerResource(obj: WebGLResource): WebGLResourceHandle {
@@ -49,8 +130,61 @@ export class WebGLVertexBuffers {
     return this.__resources.getWebGLResource(handle);
   }
 
-  private __deleteWebGLResource(handle: WebGLResourceHandle): void {
-    this.__resources.deleteWebGLResource(handle);
+  /**
+   * Creates a buffer object for `target` with STATIC_DRAW data and registers it.
+   *
+   * The vertex array is unbound first, so that binding an ELEMENT_ARRAY_BUFFER does not change the VAO bound by
+   * the caller.
+   */
+  private __createBuffer(target: GLenum, data: AllowSharedBufferSource): WebGLResourceHandle {
+    const glw = this.__glw;
+    const gl = glw.getRawContext();
+
+    glw.bindVertexArray(null);
+    const buffer = gl.createBuffer();
+    const resourceHandle = this.__registerResource(buffer!);
+
+    gl.bindBuffer(target, buffer);
+    gl.bufferData(target, data, gl.STATIC_DRAW);
+    gl.bindBuffer(target, null);
+
+    return resourceHandle;
+  }
+
+  /**
+   * Overwrites the beginning of a registered buffer object with `data`.
+   *
+   * @param unbindVertexArray - Whether to unbind the vertex array first. An ELEMENT_ARRAY_BUFFER binding is part of
+   *   the VAO state, so updating an index buffer must unbind it; an ARRAY_BUFFER binding is not.
+   */
+  private __updateBuffer(
+    target: GLenum,
+    resourceHandle: WebGLResourceHandle,
+    data: AllowSharedBufferSource,
+    unbindVertexArray: boolean,
+    bufferName: 'IBO' | 'VBO'
+  ) {
+    const glw = this.__glw;
+    const gl = glw.getRawContext();
+
+    const buffer = this.getWebGLResource(resourceHandle) as WebGLBuffer | null;
+    if (buffer == null) {
+      throw new Error(`Not found ${bufferName}.`);
+    }
+
+    if (unbindVertexArray) {
+      glw.bindVertexArray(null);
+    }
+    gl.bindBuffer(target, buffer);
+    gl.bufferSubData(target, 0, data);
+    gl.bindBuffer(target, null);
+  }
+
+  /** Deletes a registered buffer object and forgets its handle. */
+  private __deleteBuffer(resourceHandle: WebGLResourceHandle) {
+    const buffer = this.getWebGLResource(resourceHandle) as WebGLBuffer;
+    this.__glw.getRawContext().deleteBuffer(buffer);
+    this.__resources.deleteWebGLResource(resourceHandle);
   }
 
   /**
@@ -61,22 +195,8 @@ export class WebGLVertexBuffers {
    * @throws Error if no WebGL context is available
    */
   createIndexBuffer(accessor: Accessor) {
-    const gl = this.__glw!.getRawContext();
-
-    if (gl == null) {
-      throw new Error('No WebGLRenderingContext set as Default.');
-    }
-
-    this.__glw!.bindVertexArray(null);
-    const ibo = gl.createBuffer();
-    const resourceHandle = this.__registerResource(ibo!);
-
-    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ibo);
-    //    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, accessor.bufferView.buffer.getArrayBuffer(), gl.STATIC_DRAW);
-    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, accessor.getTypedArray(), gl.STATIC_DRAW);
-    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, null);
-
-    return resourceHandle;
+    const gl = this.__glw.getRawContext();
+    return this.__createBuffer(gl.ELEMENT_ARRAY_BUFFER, accessor.getTypedArray());
   }
 
   /**
@@ -87,22 +207,8 @@ export class WebGLVertexBuffers {
    * @throws Error if no WebGL context is available or IBO not found
    */
   updateIndexBuffer(accessor: Accessor, resourceHandle: number) {
-    const glw = this.__glw as WebGLContextWrapper;
-    const gl = glw?.getRawContext() as WebGLRenderingContext | WebGL2RenderingContext;
-    if (Is.not.exist(gl)) {
-      throw new Error('No WebGLRenderingContext set as Default.');
-    }
-
-    const ibo = this.getWebGLResource(resourceHandle) as WebGLBuffer;
-    if (Is.not.exist(ibo)) {
-      throw new Error('Not found IBO.');
-    }
-
-    glw.bindVertexArray(null);
-
-    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ibo);
-    gl.bufferSubData(gl.ELEMENT_ARRAY_BUFFER, 0, accessor.getTypedArray());
-    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, null);
+    const gl = this.__glw.getRawContext();
+    this.__updateBuffer(gl.ELEMENT_ARRAY_BUFFER, resourceHandle, accessor.getTypedArray(), true, 'IBO');
   }
 
   /**
@@ -113,22 +219,8 @@ export class WebGLVertexBuffers {
    * @throws Error if no WebGL context is available
    */
   createVertexBuffer(accessor: Accessor) {
-    const gl = this.__glw!.getRawContext();
-
-    if (gl == null) {
-      throw new Error('No WebGLRenderingContext set as Default.');
-    }
-
-    this.__glw!.bindVertexArray(null);
-    const vbo = gl.createBuffer();
-    const resourceHandle = this.__registerResource(vbo!);
-
-    gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
-    gl.bufferData(gl.ARRAY_BUFFER, accessor.getUint8Array(), gl.STATIC_DRAW);
-    //    gl.bufferData(gl.ARRAY_BUFFER, accessor.getTypedArray(), gl.STATIC_DRAW);
-    gl.bindBuffer(gl.ARRAY_BUFFER, null);
-
-    return resourceHandle;
+    const gl = this.__glw.getRawContext();
+    return this.__createBuffer(gl.ARRAY_BUFFER, accessor.getUint8Array());
   }
 
   /**
@@ -139,21 +231,8 @@ export class WebGLVertexBuffers {
    * @throws Error if no WebGL context is available
    */
   createVertexBufferFromTypedArray(typedArray: TypedArray) {
-    const gl = this.__glw!.getRawContext();
-
-    if (gl == null) {
-      throw new Error('No WebGLRenderingContext set as Default.');
-    }
-
-    this.__glw!.bindVertexArray(null);
-    const vbo = gl.createBuffer();
-    const resourceHandle = this.__registerResource(vbo!);
-
-    gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
-    gl.bufferData(gl.ARRAY_BUFFER, typedArray, gl.STATIC_DRAW);
-    gl.bindBuffer(gl.ARRAY_BUFFER, null);
-
-    return resourceHandle;
+    const gl = this.__glw.getRawContext();
+    return this.__createBuffer(gl.ARRAY_BUFFER, typedArray);
   }
 
   /**
@@ -163,21 +242,8 @@ export class WebGLVertexBuffers {
    * @returns The handle of the created index buffer
    */
   createIndexBufferFromTypedArray(typedArray: TypedArray) {
-    const gl = this.__glw!.getRawContext();
-
-    if (gl == null) {
-      throw new Error('No WebGLRenderingContext set as Default.');
-    }
-
-    this.__glw!.bindVertexArray(null);
-    const ibo = gl.createBuffer();
-    const resourceHandle = this.__registerResource(ibo!);
-
-    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ibo);
-    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, typedArray, gl.STATIC_DRAW);
-    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, null);
-
-    return resourceHandle;
+    const gl = this.__glw.getRawContext();
+    return this.__createBuffer(gl.ELEMENT_ARRAY_BUFFER, typedArray);
   }
 
   /**
@@ -188,24 +254,11 @@ export class WebGLVertexBuffers {
    * @throws Error if no WebGL context is available or VBO not found
    */
   updateVertexBuffer(accessor: Accessor, resourceHandle: number) {
-    const glw = this.__glw as WebGLContextWrapper;
-    const gl = glw?.getRawContext() as WebGLRenderingContext | WebGL2RenderingContext;
-    if (!Is.exist(gl)) {
-      throw new Error('No WebGLRenderingContext set as Default.');
-    }
-
-    const vbo = this.getWebGLResource(resourceHandle) as WebGLBuffer;
-    if (!Is.exist(vbo)) {
-      throw new Error('Not found VBO.');
-    }
-
-    glw.bindVertexArray(null);
-    gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
+    const gl = this.__glw.getRawContext();
     // The GPU buffer was created from the accessor's data, not from the whole buffer view.
     // Using the buffer view here could write past the end of the buffer when the view is
     // shared with other accessors (or is otherwise larger than the accessor).
-    gl.bufferSubData(gl.ARRAY_BUFFER, 0, accessor.getUint8Array());
-    gl.bindBuffer(gl.ARRAY_BUFFER, null);
+    this.__updateBuffer(gl.ARRAY_BUFFER, resourceHandle, accessor.getUint8Array(), true, 'VBO');
   }
 
   /**
@@ -219,19 +272,8 @@ export class WebGLVertexBuffers {
    * @throws Error if no WebGL context is available or VBO not found
    */
   updateVertexBufferWithTypedArray(resourceHandle: WebGLResourceHandle, typedArray: TypedArray) {
-    const gl = this.__glw?.getRawContext();
-    if (!Is.exist(gl)) {
-      throw new Error('No WebGLRenderingContext set as Default.');
-    }
-
-    const vbo = this.getWebGLResource(resourceHandle) as WebGLBuffer;
-    if (!Is.exist(vbo)) {
-      throw new Error('Not found VBO.');
-    }
-
-    gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
-    gl.bufferSubData(gl.ARRAY_BUFFER, 0, typedArray);
-    gl.bindBuffer(gl.ARRAY_BUFFER, null);
+    const gl = this.__glw.getRawContext();
+    this.__updateBuffer(gl.ARRAY_BUFFER, resourceHandle, typedArray, false, 'VBO');
   }
 
   /**
@@ -241,20 +283,11 @@ export class WebGLVertexBuffers {
    * @throws Error if no WebGL context is available
    */
   createVertexArray() {
-    const gl = this.__glw;
-
-    if (gl == null) {
-      throw new Error('No WebGLRenderingContext set as Default.');
-    }
-
-    const vao = this.__glw!.createVertexArray();
-    if (Is.not.exist(vao)) {
+    const vao = this.__glw.createVertexArray();
+    if (vao == null) {
       return undefined;
     }
-
-    const resourceHandle = this.__registerResource(vao);
-
-    return resourceHandle;
+    return this.__registerResource(vao);
   }
 
   /**
@@ -265,15 +298,9 @@ export class WebGLVertexBuffers {
    * @returns VertexHandles object containing all created buffer handles and metadata
    */
   createVertexBufferAndIndexBuffer(primitive: Primitive): VertexHandles {
-    let iboHandle: WebGLResourceHandle;
-    if (primitive.hasIndices()) {
-      iboHandle = this.createIndexBuffer(primitive.indicesAccessor!);
-    }
+    const iboHandle = primitive.hasIndices() ? this.createIndexBuffer(primitive.indicesAccessor!) : undefined;
 
-    const attributesFlags: boolean[] = [];
-    for (let i = 0; i < VertexAttribute.AttributeTypeNumber; i++) {
-      attributesFlags[i] = false;
-    }
+    const attributesFlags: boolean[] = new Array(VertexAttribute.AttributeTypeNumber).fill(false);
     const vboHandles: Array<WebGLResourceHandle> = [];
     primitive.attributeAccessors.forEach((accessor: Accessor, i: number) => {
       const vboHandle = this.createVertexBuffer(accessor);
@@ -284,9 +311,9 @@ export class WebGLVertexBuffers {
 
     return {
       vaoHandle: -1,
-      iboHandle: iboHandle!,
-      vboHandles: vboHandles,
-      attributesFlags: attributesFlags,
+      iboHandle,
+      vboHandles,
+      attributesFlags,
       setComplete: false,
     };
   }
@@ -298,7 +325,7 @@ export class WebGLVertexBuffers {
    * @param vertexHandles - The handles of the buffers to update
    */
   updateVertexBufferAndIndexBuffer(primitive: Primitive, vertexHandles: VertexHandles) {
-    if (vertexHandles.iboHandle) {
+    if (isValidHandle(vertexHandles.iboHandle)) {
       this.updateIndexBuffer(primitive.indicesAccessor as Accessor, vertexHandles.iboHandle);
     }
 
@@ -333,95 +360,59 @@ export class WebGLVertexBuffers {
     primitive: Primitive,
     instanceIDBufferUid: WebGLResourceHandle = CGAPIResourceRepository.InvalidCGAPIResourceUid
   ) {
-    const gl = this.__glw!.getRawContextAsWebGL2();
+    const glw = this.__glw;
+    const gl = glw.getRawContextAsWebGL2();
 
-    const vao = this.getWebGLResource(vaoHandle) as WebGLVertexArrayObjectOES;
+    glw.bindVertexArray(this.getWebGLResource(vaoHandle) as WebGLVertexArrayObject);
 
-    // VAO bind
-    this.__glw!.bindVertexArray(vao!);
-
-    // IBO bind
     if (iboHandle != null) {
-      const ibo = this.getWebGLResource(iboHandle) as WebGLBuffer;
-      if (ibo != null) {
-        gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ibo);
-      } else {
+      const ibo = this.getWebGLResource(iboHandle) as WebGLBuffer | null;
+      if (ibo == null) {
         throw new Error('Nothing Element Array Buffer!');
       }
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ibo);
     }
 
-    // bind vertex attributes to VBO's
     vboHandles.forEach((vboHandle, i) => {
-      const vbo = this.getWebGLResource(vboHandle) as WebGLBuffer;
-      if (vbo != null) {
-        gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
-      } else {
+      const vbo = this.getWebGLResource(vboHandle) as WebGLBuffer | null;
+      if (vbo == null) {
         throw new Error(`Nothing Element Array Buffer at index ${i}`);
       }
-      gl.enableVertexAttribArray(VertexAttribute.toAttributeSlotFromJoinedString(primitive.attributeSemantics[i]));
-      // The binding kind follows the shader input type, not the accessor storage type.
-      // Normalized integer accessors (e.g. COLOR_0 as UNSIGNED_BYTE normalized) feed a
-      // floating-point shader input and must use vertexAttribPointer.
-      const isIntegerShaderAttribute = VertexAttribute.fromString(
-        primitive.attributeSemantics[i].split('.')[0]
-      ).isIntegerType;
-      if (isIntegerShaderAttribute) {
-        gl.vertexAttribIPointer(
-          VertexAttribute.toAttributeSlotFromJoinedString(primitive.attributeSemantics[i]),
-          primitive.attributeCompositionTypes[i].getNumberOfComponents(),
-          primitive.attributeComponentTypes[i].index,
-          primitive.attributeAccessors[i].byteStride,
-          0
-        );
-      } else {
-        gl.vertexAttribPointer(
-          VertexAttribute.toAttributeSlotFromJoinedString(primitive.attributeSemantics[i]),
-          primitive.attributeCompositionTypes[i].getNumberOfComponents(),
-          primitive.attributeComponentTypes[i].index,
-          primitive.attributeAccessors[i].normalized,
-          primitive.attributeAccessors[i].byteStride,
-          0
-        );
-      }
+      gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
+      const semantic = primitive.attributeSemantics[i];
+      const accessor = primitive.attributeAccessors[i];
+      enableVertexAttribute(gl, {
+        slot: VertexAttribute.toAttributeSlotFromJoinedString(semantic),
+        componentCount: primitive.attributeCompositionTypes[i].getNumberOfComponents(),
+        componentType: primitive.attributeComponentTypes[i].index,
+        normalized: accessor.normalized,
+        byteStride: accessor.byteStride,
+        isInteger: VertexAttribute.fromString(semantic.split('.')[0]).isIntegerType,
+      });
     });
 
-    // Set default integer values for integer attributes not present in the primitive.
-    // This is necessary because WebGL's default generic vertex attribute is float type,
-    // which causes type mismatch with integer shader inputs (uvec4, ivec4).
-    // Note: disableVertexAttribArray alone does not avoid the type check.
-    for (const intAttr of VertexAttribute.integerTypeAttributes) {
-      const slot = intAttr.getAttributeSlot();
-      const hasAttribute = primitive.attributeSemantics.some(
-        semantic => VertexAttribute.toAttributeSlotFromJoinedString(semantic) === slot
-      );
-      if (!hasAttribute) {
-        gl.disableVertexAttribArray(slot);
-        gl.vertexAttribI4ui(slot, 0, 0, 0, 0);
-      }
-    }
+    setDefaultIntegerAttributes(gl, primitive.attributeSemantics, false);
 
-    /// for InstanceIDBuffer
     if (instanceIDBufferUid !== CGAPIResourceRepository.InvalidCGAPIResourceUid) {
-      const instanceIDBuffer = this.getWebGLResource(instanceIDBufferUid) as WebGLBuffer;
-      if (instanceIDBuffer != null) {
-        gl.bindBuffer(gl.ARRAY_BUFFER, instanceIDBuffer);
-      } else {
+      const instanceIDBuffer = this.getWebGLResource(instanceIDBufferUid) as WebGLBuffer | null;
+      if (instanceIDBuffer == null) {
         throw new Error('Nothing Element Array Buffer at index');
       }
-      gl.enableVertexAttribArray(VertexAttribute.Instance.getAttributeSlot());
-      gl.vertexAttribIPointer(
-        VertexAttribute.Instance.getAttributeSlot(),
-        CompositionType.Vec4.getNumberOfComponents(),
-        ComponentType.UnsignedInt.index,
-        0,
-        0
-      );
-      this.__glw!.vertexAttribDivisor(VertexAttribute.Instance.getAttributeSlot(), 1);
+      gl.bindBuffer(gl.ARRAY_BUFFER, instanceIDBuffer);
+      const instanceSlot = VertexAttribute.Instance.getAttributeSlot();
+      enableVertexAttribute(gl, {
+        slot: instanceSlot,
+        componentCount: CompositionType.Vec4.getNumberOfComponents(),
+        componentType: ComponentType.UnsignedInt.index,
+        normalized: false,
+        byteStride: 0,
+        isInteger: true,
+      });
+      glw.vertexAttribDivisor(instanceSlot, 1);
     }
 
     gl.bindBuffer(gl.ARRAY_BUFFER, null);
-    this.__glw!.bindVertexArray(null);
-
+    glw.bindVertexArray(null);
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, null);
   }
 
@@ -440,118 +431,89 @@ export class WebGLVertexBuffers {
     if (handles == null) {
       return;
     }
-    const gl = this.__glw!.getRawContextAsWebGL2();
-    const vao = this.getWebGLResource(vaoHandle) as WebGLVertexArrayObject;
-    this.__glw!.bindVertexArray(vao);
+    const glw = this.__glw;
+    const gl = glw.getRawContextAsWebGL2();
+    glw.bindVertexArray(this.getWebGLResource(vaoHandle) as WebGLVertexArrayObject);
 
     if (handles.iboHandle != null) {
-      const ibo = this.getWebGLResource(handles.iboHandle) as WebGLBuffer;
-      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ibo);
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, this.getWebGLResource(handles.iboHandle) as WebGLBuffer);
     }
 
     for (let i = 0; i < group.attributes.length; i++) {
       const attribute = group.attributes[i];
-      const vbo = this.getWebGLResource(handles.vboHandles[i]) as WebGLBuffer;
-      gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
-      const slot = VertexAttribute.toAttributeSlotFromJoinedString(attribute.semantic);
-      gl.enableVertexAttribArray(slot);
-      // See setVertexDataToPipeline: the binding kind follows the shader input type so
-      // normalized integer accessors can feed floating-point shader inputs.
-      if (attribute.isIntegerType) {
-        gl.vertexAttribIPointer(
-          slot,
-          attribute.compositionType.getNumberOfComponents(),
-          attribute.componentType.index,
-          attribute.byteStride,
-          0
-        );
-      } else {
-        gl.vertexAttribPointer(
-          slot,
-          attribute.compositionType.getNumberOfComponents(),
-          attribute.componentType.index,
-          attribute.normalized,
-          attribute.byteStride,
-          0
-        );
-      }
+      gl.bindBuffer(gl.ARRAY_BUFFER, this.getWebGLResource(handles.vboHandles[i]) as WebGLBuffer);
+      enableVertexAttribute(gl, {
+        slot: VertexAttribute.toAttributeSlotFromJoinedString(attribute.semantic),
+        componentCount: attribute.compositionType.getNumberOfComponents(),
+        componentType: attribute.componentType.index,
+        normalized: attribute.normalized,
+        byteStride: attribute.byteStride,
+        isInteger: attribute.isIntegerType,
+      });
     }
 
-    // Set default integer values for integer attributes not present in this layout.
-    for (const intAttr of VertexAttribute.integerTypeAttributes) {
-      const slot = intAttr.getAttributeSlot();
-      if (intAttr === VertexAttribute.Instance || intAttr === VertexAttribute.MaterialSid) {
-        continue;
-      }
-      const hasAttribute = group.attributes.some(
-        attribute => VertexAttribute.toAttributeSlotFromJoinedString(attribute.semantic) === slot
-      );
-      if (!hasAttribute) {
-        gl.disableVertexAttribArray(slot);
-        gl.vertexAttribI4ui(slot, 0, 0, 0, 0);
-      }
-    }
+    // The instanceBase and materialSID slots are set below.
+    setDefaultIntegerAttributes(
+      gl,
+      group.attributes.map(attribute => attribute.semantic),
+      true
+    );
 
     // Per-vertex instance base (uint32, divisor 0).
-    const instanceBaseVbo = this.getWebGLResource(group.instanceBaseVboHandle!) as WebGLBuffer;
-    gl.bindBuffer(gl.ARRAY_BUFFER, instanceBaseVbo);
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.getWebGLResource(group.instanceBaseVboHandle!) as WebGLBuffer);
     const instanceSlot = VertexAttribute.Instance.getAttributeSlot();
-    gl.enableVertexAttribArray(instanceSlot);
-    gl.vertexAttribIPointer(instanceSlot, 1, ComponentType.UnsignedInt.index, 4, 0);
-    this.__glw!.vertexAttribDivisor(instanceSlot, 0);
+    enableVertexAttribute(gl, PER_VERTEX_UINT_ATTRIBUTE(instanceSlot));
+    glw.vertexAttribDivisor(instanceSlot, 0);
 
     // Per-vertex materialSID (uint32, divisor 0) or a disabled generic slot for
     // material-override passes.
     const materialSidSlot = VertexAttribute.MaterialSid.getAttributeSlot();
     if (useMaterialSidAttribute) {
-      const materialSidVbo = this.getWebGLResource(group.materialSidVboHandle!) as WebGLBuffer;
-      gl.bindBuffer(gl.ARRAY_BUFFER, materialSidVbo);
-      gl.enableVertexAttribArray(materialSidSlot);
-      gl.vertexAttribIPointer(materialSidSlot, 1, ComponentType.UnsignedInt.index, 4, 0);
-      this.__glw!.vertexAttribDivisor(materialSidSlot, 0);
+      gl.bindBuffer(gl.ARRAY_BUFFER, this.getWebGLResource(group.materialSidVboHandle!) as WebGLBuffer);
+      enableVertexAttribute(gl, PER_VERTEX_UINT_ATTRIBUTE(materialSidSlot));
+      glw.vertexAttribDivisor(materialSidSlot, 0);
     } else {
       gl.disableVertexAttribArray(materialSidSlot);
       gl.vertexAttribI4ui(materialSidSlot, 0, 0, 0, 0);
     }
 
     gl.bindBuffer(gl.ARRAY_BUFFER, null);
-    this.__glw!.bindVertexArray(null);
+    glw.bindVertexArray(null);
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, null);
   }
 
+  /**
+   * Deletes the index buffer, the vertex buffers and the vertex array object of a primitive.
+   *
+   * @param vertexHandles - The handles created by createVertexBufferAndIndexBuffer and createVertexArray
+   */
   deleteVertexDataResources(vertexHandles: VertexHandles) {
-    const gl = this.__glw!.getRawContext();
-
-    const iboHandle = vertexHandles.iboHandle;
-    if (iboHandle) {
-      const ibo = this.getWebGLResource(iboHandle) as WebGLBuffer;
-      gl.deleteBuffer(ibo);
-      this.__deleteWebGLResource(iboHandle);
+    if (isValidHandle(vertexHandles.iboHandle)) {
+      this.__deleteBuffer(vertexHandles.iboHandle);
     }
-
-    const vboHandles = vertexHandles.vboHandles;
-    for (const vboHandle of vboHandles) {
-      const vbo = this.getWebGLResource(vboHandle) as WebGLBuffer;
-      gl.deleteBuffer(vbo);
-      this.__deleteWebGLResource(vboHandle);
+    for (const vboHandle of vertexHandles.vboHandles) {
+      this.__deleteBuffer(vboHandle);
     }
-
-    const vaoHandle = vertexHandles.vaoHandle;
-    const vao = this.getWebGLResource(vaoHandle) as WebGLVertexArrayObject;
-    this.__glw!.deleteVertexArray(vao);
-    this.__deleteWebGLResource(vaoHandle);
+    this.deleteVertexArray(vertexHandles.vaoHandle);
   }
 
+  /**
+   * Deletes a vertex array object and forgets its handle.
+   *
+   * @param vaoHandle - The handle of the vertex array object
+   */
   deleteVertexArray(vaoHandle: WebGLResourceHandle) {
     const vao = this.getWebGLResource(vaoHandle) as WebGLVertexArrayObject;
-    this.__glw!.deleteVertexArray(vao);
-    this.__deleteWebGLResource(vaoHandle);
+    this.__glw.deleteVertexArray(vao);
+    this.__resources.deleteWebGLResource(vaoHandle);
   }
 
+  /**
+   * Deletes a vertex buffer object and forgets its handle.
+   *
+   * @param vboUid - The handle of the vertex buffer object
+   */
   deleteVertexBuffer(vboUid: WebGLResourceHandle) {
-    const gl = this.__glw!.getRawContext();
-    const vbo = this.getWebGLResource(vboUid) as WebGLBuffer;
-    gl.deleteBuffer(vbo);
-    this.__deleteWebGLResource(vboUid);
+    this.__deleteBuffer(vboUid);
   }
 }
