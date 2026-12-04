@@ -10,6 +10,7 @@ import type { Count, Size, WebGPUResourceHandle } from '../types/CommonTypes';
 import { packRgbaRowsForUpload } from './packRgbaRowsForUpload';
 import type { WebGpuDeviceWrapper } from './WebGpuDeviceWrapper';
 import type { WebGpuResource } from './WebGpuResourceRepository';
+import { drawRgba8AndReadBack } from './WebGpuTextureReadback';
 
 /**
  * What `WebGpuCubeTextures` needs from the resource repository that owns it.
@@ -426,9 +427,8 @@ export class WebGpuCubeTextures {
     // Note: Do NOT match integer formats like rgba16uint, rgba16sint, rgba32uint, rgba32sint
     const isHdrFormat = textureFormat.includes('float') || textureFormat === 'rgb10a2unorm';
 
-    // Create shader module for sampling cubemap
-    const shaderModule = gpuDevice.createShaderModule({
-      code: /* wgsl */ `
+    // Shader that samples one face of the cubemap
+    const shaderCode = /* wgsl */ `
         struct VertexOutput {
           @builtin(position) position: vec4f,
           @location(0) texCoord: vec2f,
@@ -487,32 +487,7 @@ export class WebGpuCubeTextures {
 
           return vec4f(color, 1.0);
         }
-      `,
-    });
-
-    // Create render pipeline
-    const pipeline = gpuDevice.createRenderPipeline({
-      layout: 'auto',
-      vertex: {
-        module: shaderModule,
-        entryPoint: 'vertexMain',
-      },
-      fragment: {
-        module: shaderModule,
-        entryPoint: 'fragmentMain',
-        targets: [{ format: 'rgba8unorm' }],
-      },
-      primitive: {
-        topology: 'triangle-strip',
-      },
-    });
-
-    // Create render target texture with CopySrc usage
-    const renderTexture = gpuDevice.createTexture({
-      size: [width, height],
-      format: 'rgba8unorm',
-      usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.COPY_SRC,
-    });
+      `;
 
     // Create sampler
     const sampler = gpuDevice.createSampler({
@@ -527,69 +502,14 @@ export class WebGpuCubeTextures {
     });
     gpuDevice.queue.writeBuffer(uniformBuffer, 0, new Int32Array([faceIndex, isHdrFormat ? 1 : 0]));
 
-    // Create texture view for cubemap
-    const cubeTextureView = gpuTexture.createView({
-      dimension: 'cube',
-    });
-
-    // Create bind group
-    const bindGroup = gpuDevice.createBindGroup({
-      layout: pipeline.getBindGroupLayout(0),
-      entries: [
-        { binding: 0, resource: cubeTextureView },
+    try {
+      return await drawRgba8AndReadBack(gpuDevice, shaderCode, width, height, [
+        { binding: 0, resource: gpuTexture.createView({ dimension: 'cube' }) },
         { binding: 1, resource: sampler },
         { binding: 2, resource: { buffer: uniformBuffer } },
-      ],
-    });
-
-    // Render
-    const commandEncoder = gpuDevice.createCommandEncoder();
-    const renderPass = commandEncoder.beginRenderPass({
-      colorAttachments: [
-        {
-          view: renderTexture.createView(),
-          clearValue: { r: 0, g: 0, b: 0, a: 1 },
-          loadOp: 'clear',
-          storeOp: 'store',
-        },
-      ],
-    });
-
-    renderPass.setPipeline(pipeline);
-    renderPass.setBindGroup(0, bindGroup);
-    renderPass.draw(4);
-    renderPass.end();
-
-    // Copy render texture to buffer
-    const bytesPerRow = Math.ceil((width * 4) / 256) * 256;
-    const buffer = gpuDevice.createBuffer({
-      size: bytesPerRow * height,
-      usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ,
-    });
-
-    commandEncoder.copyTextureToBuffer({ texture: renderTexture }, { buffer, bytesPerRow }, { width, height });
-
-    gpuDevice.queue.submit([commandEncoder.finish()]);
-
-    // Read back data
-    await buffer.mapAsync(GPUMapMode.READ);
-    const arrayBuffer = buffer.getMappedRange();
-
-    const textureData = new Uint8Array(width * height * 4);
-    const srcArray = new Uint8Array(arrayBuffer);
-    for (let y = 0; y < height; y++) {
-      const srcOffset = y * bytesPerRow;
-      const dstOffset = y * width * 4;
-      textureData.set(srcArray.slice(srcOffset, srcOffset + width * 4), dstOffset);
+      ]);
+    } finally {
+      uniformBuffer.destroy();
     }
-
-    buffer.unmap();
-
-    // Cleanup
-    buffer.destroy();
-    uniformBuffer.destroy();
-    renderTexture.destroy();
-
-    return textureData;
   }
 }

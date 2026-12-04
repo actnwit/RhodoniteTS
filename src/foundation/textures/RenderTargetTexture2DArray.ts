@@ -158,12 +158,13 @@ export class RenderTargetTexture2DArray extends AbstractTexture implements IRend
    */
   async getTexturePixelData() {
     const cgApiResourceRepository = this.__engine.cgApiResourceRepository;
+    // The WebGPU backend reads the texture itself and does not attach it to a frame buffer object (no __fbo).
     const data = cgApiResourceRepository.getTexturePixelData(
       this._textureResourceUid,
       this.__width,
       this.__height,
-      this.__fbo!.framebufferUID,
-      this.__fbo!.whichColorAttachment(this)
+      this.__fbo?.framebufferUID ?? -1,
+      this.__fbo?.whichColorAttachment(this) ?? -1
     );
 
     return data;
