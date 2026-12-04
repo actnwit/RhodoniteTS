@@ -7,10 +7,10 @@ import { ComponentType, type ComponentTypeEnum } from '../foundation/definitions
 import { CompositionType } from '../foundation/definitions/CompositionType';
 import type { CompressionTextureTypeEnum } from '../foundation/definitions/CompressionTextureType';
 import type { HdriFormatEnum } from '../foundation/definitions/HdriFormat';
-import { PixelFormat, type PixelFormatEnum } from '../foundation/definitions/PixelFormat';
+import type { PixelFormatEnum } from '../foundation/definitions/PixelFormat';
 import { ShaderSemantics } from '../foundation/definitions/ShaderSemantics';
-import { TextureFormat, type TextureFormatEnum } from '../foundation/definitions/TextureFormat';
-import { TextureParameter, type TextureParameterEnum } from '../foundation/definitions/TextureParameter';
+import type { TextureFormatEnum } from '../foundation/definitions/TextureFormat';
+import type { TextureParameterEnum } from '../foundation/definitions/TextureParameter';
 import { VertexAttribute } from '../foundation/definitions/VertexAttribute';
 import type { Mesh } from '../foundation/geometry/Mesh';
 import { Primitive } from '../foundation/geometry/Primitive';
@@ -52,6 +52,7 @@ import { type GpuCulledDraw, WebGpuGpuCulling } from './WebGpuGpuCulling';
 import { WebGpuGpuTimer } from './WebGpuGpuTimer';
 import { WebGpuMipmapGenerator } from './WebGpuMipmapGenerator';
 import { WebGpuTextureReadback } from './WebGpuTextureReadback';
+import { WebGpuTextures } from './WebGpuTextures';
 
 export type WebGpuResource =
   | GPUTexture
@@ -125,12 +126,16 @@ export class WebGpuResourceRepository extends CGAPIResourceRepository implements
     getDeviceWrapper: () => this.__webGpuDeviceWrapper,
     registerResource: obj => this.__registerResource(obj),
   });
-  /** The textures created as render targets, which the readback reads in the row order of the WebGL backend. */
-  private __renderTargetTextures = new WeakSet<GPUTexture>();
+  private __textures = new WebGpuTextures({
+    getDeviceWrapper: () => this.__webGpuDeviceWrapper,
+    registerResource: obj => this.__registerResource(obj),
+    getResource: handle => this.__webGpuResources.get(handle),
+    getMipmapGenerator: () => this.__mipmapGenerator,
+  });
   private __textureReadback = new WebGpuTextureReadback({
     getDeviceWrapper: () => this.__webGpuDeviceWrapper,
     getResource: handle => this.__webGpuResources.get(handle),
-    isRenderTarget: texture => this.__renderTargetTextures.has(texture),
+    isRenderTarget: texture => this.__textures.isRenderTarget(texture),
   });
   private __mipmapGenerator = new WebGpuMipmapGenerator({
     getDeviceWrapper: () => this.__webGpuDeviceWrapper,
@@ -393,9 +398,12 @@ export class WebGpuResourceRepository extends CGAPIResourceRepository implements
       generateMipmap: boolean;
     }
   ): Promise<WebGPUResourceHandle> {
-    const textureHandle = await this.__createTextureInner(width, height, internalFormat, generateMipmap, imageData);
-
-    return textureHandle;
+    return this.__textures.createTextureFromImageBitmapData(imageData, {
+      internalFormat,
+      width,
+      height,
+      generateMipmap,
+    });
   }
 
   /**
@@ -418,27 +426,7 @@ export class WebGpuResourceRepository extends CGAPIResourceRepository implements
       generateMipmap: boolean;
     }
   ): Promise<WebGPUResourceHandle> {
-    return new Promise<WebGPUResourceHandle>(resolve => {
-      const img = new Image();
-      if (!dataUri.match(/^data:/)) {
-        img.crossOrigin = 'Anonymous';
-      }
-      img.onload = async () => {
-        const width = img.width;
-        const height = img.height;
-
-        const texture = await this.createTextureFromHTMLImageElement(img, {
-          internalFormat,
-          width,
-          height,
-          generateMipmap,
-        });
-
-        resolve(texture);
-      };
-
-      img.src = dataUri;
-    });
+    return this.__textures.createTextureFromDataUri(dataUri, { internalFormat, generateMipmap });
   }
 
   /**
@@ -450,8 +438,7 @@ export class WebGpuResourceRepository extends CGAPIResourceRepository implements
    * @param _height - Unused; the size and level count come from the texture
    */
   generateMipmaps2d(textureHandle: WebGPUResourceHandle, _width: number, _height: number): void {
-    const gpuTexture = this.__webGpuResources.get(textureHandle) as GPUTexture;
-    this.__mipmapGenerator.generateMipmaps(gpuTexture);
+    this.__textures.generateMipmaps2d(textureHandle, _width, _height);
   }
 
   /**
@@ -463,8 +450,7 @@ export class WebGpuResourceRepository extends CGAPIResourceRepository implements
    * @param _height - Unused; the size and level count come from the texture
    */
   generateMipmapsCube(textureHandle: WebGPUResourceHandle, _width: number, _height: number): void {
-    const gpuTexture = this.__webGpuResources.get(textureHandle) as GPUTexture;
-    this.__mipmapGenerator.generateMipmaps(gpuTexture);
+    this.__textures.generateMipmapsCube(textureHandle, _width, _height);
   }
 
   /**
@@ -565,7 +551,7 @@ export class WebGpuResourceRepository extends CGAPIResourceRepository implements
    * @param _textureDescriptor - Unused; kept for compatibility. The level count and the format come from the texture
    */
   generateMipmaps(texture: GPUTexture, _textureDescriptor?: GPUTextureDescriptor) {
-    this.__mipmapGenerator.generateMipmaps(texture);
+    this.__textures.generateMipmaps(texture, _textureDescriptor);
   }
 
   /**
@@ -596,33 +582,7 @@ export class WebGpuResourceRepository extends CGAPIResourceRepository implements
     wrapR: TextureParameterEnum;
     anisotropy: boolean;
   }): WebGPUResourceHandle {
-    const gpuDevice = this.__webGpuDeviceWrapper!.gpuDevice;
-    const maxAnisotropy = anisotropy ? 4 : 1;
-
-    const desc = {
-      magFilter: magFilter.webgpu as GPUFilterMode,
-      minFilter: minFilter.webgpu as GPUFilterMode,
-      mipmapFilter:
-        minFilter === TextureParameter.LinearMipmapLinear || minFilter === TextureParameter.NearestMipmapLinear
-          ? 'linear'
-          : 'nearest',
-      addressModeU: wrapS.webgpu as GPUAddressMode,
-      addressModeV: wrapT.webgpu as GPUAddressMode,
-      addressModeW: wrapR.webgpu as GPUAddressMode,
-      // lodMinClamp: 0,
-      // lodMaxClamp: 32,
-      maxAnisotropy,
-    } as GPUSamplerDescriptor;
-
-    if (desc.magFilter === 'nearest' || desc.minFilter === 'nearest' || desc.mipmapFilter === 'nearest') {
-      desc.maxAnisotropy = 1;
-    }
-
-    const sampler = gpuDevice.createSampler(desc);
-
-    const samplerHandle = this.__registerResource(sampler);
-
-    return samplerHandle;
+    return this.__textures.createTextureSampler({ magFilter, minFilter, wrapS, wrapT, wrapR, anisotropy });
   }
 
   /**
@@ -2586,54 +2546,16 @@ export class WebGpuResourceRepository extends CGAPIResourceRepository implements
     _type: ComponentTypeEnum,
     imageData: TypedArray
   ): WebGPUResourceHandle {
-    const gpuDevice = this.__webGpuDeviceWrapper!.gpuDevice;
-    const textureDescriptor: GPUTextureDescriptor = {
-      size: [width, height, arrayLength],
-      format: internalFormat.webgpu as GPUTextureFormat,
-      usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST | GPUTextureUsage.RENDER_ATTACHMENT,
-      dimension: '2d',
-      mipLevelCount: mipLevelCount,
-    };
-
-    const gpuTexture = gpuDevice.createTexture(textureDescriptor);
-
-    if (!(imageData.buffer instanceof ArrayBuffer)) {
-      throw new Error('SharedArrayBuffer is not supported in this code path.');
-    }
-    const pixelData =
-      imageData instanceof Uint8ClampedArray
-        ? (imageData as Uint8ClampedArray<ArrayBuffer>)
-        : new Uint8ClampedArray(
-            imageData.buffer as ArrayBuffer,
-            imageData.byteOffset,
-            imageData.byteLength / Uint8ClampedArray.BYTES_PER_ELEMENT
-          );
-
-    // Upload the bytes with writeTexture instead of copyExternalImageToTexture: not every browser's
-    // WebGPU implementation accepts ImageData as a copy source (Firefox rejects it).
-    const bytesPerRow = width * 4;
-    let uploadData: Uint8ClampedArray = pixelData;
-    let uploadBytesPerRow = bytesPerRow;
-    if (height > 1 && bytesPerRow % 256 !== 0) {
-      // writeTexture requires each row of a multi-row copy to be 256-byte aligned.
-      uploadBytesPerRow = Math.ceil(bytesPerRow / 256) * 256;
-      uploadData = new Uint8ClampedArray(uploadBytesPerRow * height);
-      for (let y = 0; y < height; y++) {
-        uploadData.set(pixelData.subarray(y * bytesPerRow, (y + 1) * bytesPerRow), y * uploadBytesPerRow);
-      }
-    }
-
-    for (let i = 0; i < arrayLength; i++) {
-      gpuDevice.queue.writeTexture(
-        { texture: gpuTexture, origin: [0, 0, i] },
-        uploadData,
-        { bytesPerRow: uploadBytesPerRow, rowsPerImage: height },
-        [width, height, 1]
-      );
-    }
-
-    const textureHandle = this.__registerResource(gpuTexture);
-    return textureHandle;
+    return this.__textures.createTextureArray(
+      width,
+      height,
+      arrayLength,
+      mipLevelCount,
+      internalFormat,
+      _format,
+      _type,
+      imageData
+    );
   }
 
   /**
@@ -3324,26 +3246,12 @@ export class WebGpuResourceRepository extends CGAPIResourceRepository implements
       generateMipmap: boolean;
     }
   ): Promise<WebGPUResourceHandle> {
-    imageData.crossOrigin = 'Anonymous';
-
-    // Wait for the image to be fully loaded if it's not already
-    if (!imageData.complete || imageData.naturalWidth === 0) {
-      await new Promise<void>((resolve, reject) => {
-        imageData.onload = () => resolve();
-        imageData.onerror = () => reject(new Error('Failed to load image'));
-      });
-    }
-
-    // Ensure the image is fully decoded before creating WebGPU texture
-    // HTMLImageElement may not be ready for copyExternalImageToTexture
-    await imageData.decode();
-
-    // Using createImageBitmap ensures the image is properly prepared for WebGPU
-    const imageBitmap = await createImageBitmap(imageData);
-
-    const textureHandle = await this.__createTextureInner(width, height, internalFormat, generateMipmap, imageBitmap);
-
-    return textureHandle;
+    return this.__textures.createTextureFromHTMLImageElement(imageData, {
+      internalFormat,
+      width,
+      height,
+      generateMipmap,
+    });
   }
 
   /**
@@ -3386,19 +3294,7 @@ export class WebGpuResourceRepository extends CGAPIResourceRepository implements
     height: Size;
     mipLevelCount: Count;
   }): WebGPUResourceHandle {
-    const gpuDevice = this.__webGpuDeviceWrapper!.gpuDevice;
-
-    const textureDescriptor: GPUTextureDescriptor = {
-      size: [width, height, 1],
-      mipLevelCount: mipLevelCount,
-      format: format.webgpu as GPUTextureFormat,
-      usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST | GPUTextureUsage.RENDER_ATTACHMENT,
-    };
-
-    const gpuTexture = gpuDevice.createTexture(textureDescriptor);
-
-    const textureHandle = this.__registerResource(gpuTexture);
-    return textureHandle;
+    return this.__textures.allocateTexture({ format, width, height, mipLevelCount });
   }
 
   /**
@@ -3436,95 +3332,18 @@ export class WebGpuResourceRepository extends CGAPIResourceRepository implements
     rowSizeByPixel: number;
     data: TypedArray;
   }) {
-    const gpuDevice = this.__webGpuDeviceWrapper!.gpuDevice;
-    const texture = this.__webGpuResources.get(textureUid) as GPUTexture;
-    const pixelFormat = TextureFormat.getPixelFormatFromTextureFormat(format);
-    const compositionNum = PixelFormat.getCompositionNumFromPixelFormat(pixelFormat);
-
-    const bytesPerRow = rowSizeByPixel * compositionNum * type.getSizeInBytes();
-
-    // Align the row data size to multiple of 256 bytes due to the WebGPU spec
-    const paddedBytesPerRow = Math.ceil(bytesPerRow / 256) * 256;
-
-    // Copy data to padded buffer
-    const paddedData = new Uint8Array(paddedBytesPerRow * height);
-    for (let row = 0; row < height; row++) {
-      const srcOffset = row * bytesPerRow;
-      const dstOffset = row * paddedBytesPerRow;
-      paddedData.set(new Uint8Array(data.buffer, srcOffset, bytesPerRow), dstOffset);
-    }
-
-    // バッファの作成
-    const buffer = gpuDevice.createBuffer({
-      size: paddedData.byteLength,
-      usage: GPUBufferUsage.COPY_SRC,
-      mappedAtCreation: true,
+    return this.__textures.loadImageToMipLevelOfTexture2D({
+      mipLevel,
+      textureUid,
+      format,
+      type,
+      xOffset,
+      yOffset,
+      width,
+      height,
+      rowSizeByPixel,
+      data,
     });
-
-    new Uint8Array(buffer.getMappedRange()).set(paddedData);
-    buffer.unmap();
-
-    const commandEncoder = gpuDevice.createCommandEncoder();
-
-    commandEncoder.copyBufferToTexture(
-      {
-        buffer,
-        offset: 0,
-        bytesPerRow: paddedBytesPerRow,
-        rowsPerImage: height,
-      },
-      {
-        texture,
-        mipLevel,
-        origin: { x: xOffset, y: yOffset, z: 0 },
-      },
-      {
-        width: width,
-        height: height,
-        depthOrArrayLayers: 1,
-      }
-    );
-
-    const commandBuffer = commandEncoder.finish();
-    gpuDevice.queue.submit([commandBuffer]);
-
-    try {
-      await gpuDevice.queue.onSubmittedWorkDone();
-    } catch (e) {
-      Logger.default.error(e as string);
-    }
-  }
-
-  private async __createTextureInner(
-    width: number,
-    height: number,
-    internalFormat: TextureParameterEnum,
-    generateMipmap: boolean,
-    imageData: ImageBitmapData
-  ) {
-    const gpuDevice = this.__webGpuDeviceWrapper!.gpuDevice;
-    const textureDescriptor: GPUTextureDescriptor = {
-      size: [width, height, 1],
-      format: internalFormat.webgpu as GPUTextureFormat,
-      usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST | GPUTextureUsage.RENDER_ATTACHMENT,
-    };
-
-    if (generateMipmap) {
-      textureDescriptor.mipLevelCount = MathUtil.getMipLevelCount(width, height);
-    }
-
-    const gpuTexture = gpuDevice.createTexture(textureDescriptor);
-
-    gpuDevice.queue.copyExternalImageToTexture({ source: imageData }, { texture: gpuTexture }, [width, height]);
-
-    if (generateMipmap) {
-      this.generateMipmaps(gpuTexture, textureDescriptor);
-    }
-
-    await gpuDevice.queue.onSubmittedWorkDone();
-
-    const textureHandle = this.__registerResource(gpuTexture);
-    return textureHandle;
   }
 
   /**
@@ -3549,24 +3368,7 @@ export class WebGpuResourceRepository extends CGAPIResourceRepository implements
     mipLevelCount: Count;
     format: TextureParameterEnum;
   }): WebGPUResourceHandle {
-    const gpuDevice = this.__webGpuDeviceWrapper!.gpuDevice;
-    const textureDescriptor: GPUTextureDescriptor = {
-      size: [width, height, 1],
-      format: format.webgpu as GPUTextureFormat,
-      mipLevelCount,
-      usage:
-        GPUTextureUsage.TEXTURE_BINDING |
-        GPUTextureUsage.COPY_SRC |
-        GPUTextureUsage.COPY_DST |
-        GPUTextureUsage.RENDER_ATTACHMENT,
-    };
-
-    const gpuTexture = gpuDevice.createTexture(textureDescriptor);
-    this.__renderTargetTextures.add(gpuTexture);
-
-    const textureHandle = this.__registerResource(gpuTexture);
-
-    return textureHandle;
+    return this.__textures.createRenderTargetTexture({ width, height, mipLevelCount, format });
   }
 
   /**
@@ -3591,25 +3393,7 @@ export class WebGpuResourceRepository extends CGAPIResourceRepository implements
     internalFormat: TextureParameterEnum;
     arrayLength: Count;
   }): WebGPUResourceHandle {
-    const gpuDevice = this.__webGpuDeviceWrapper!.gpuDevice;
-    const textureDescriptor: GPUTextureDescriptor = {
-      dimension: '2d',
-      size: [width, height, arrayLength],
-      format: internalFormat.webgpu as GPUTextureFormat,
-      mipLevelCount: 1,
-      usage:
-        GPUTextureUsage.TEXTURE_BINDING |
-        GPUTextureUsage.COPY_SRC |
-        GPUTextureUsage.COPY_DST |
-        GPUTextureUsage.RENDER_ATTACHMENT,
-    };
-
-    const gpuTexture = gpuDevice.createTexture(textureDescriptor);
-    this.__renderTargetTextures.add(gpuTexture);
-
-    const textureHandle = this.__registerResource(gpuTexture);
-
-    return textureHandle;
+    return this.__textures.createRenderTargetTextureArray({ width, height, internalFormat, arrayLength });
   }
 
   /**
@@ -3634,24 +3418,7 @@ export class WebGpuResourceRepository extends CGAPIResourceRepository implements
     mipLevelCount: Count;
     format: TextureParameterEnum;
   }): WebGPUResourceHandle {
-    const gpuDevice = this.__webGpuDeviceWrapper!.gpuDevice;
-    const textureDescriptor: GPUTextureDescriptor = {
-      dimension: '2d',
-      size: [width, height, 6],
-      format: format.webgpu as GPUTextureFormat,
-      mipLevelCount,
-      usage:
-        GPUTextureUsage.TEXTURE_BINDING |
-        GPUTextureUsage.COPY_SRC |
-        GPUTextureUsage.COPY_DST |
-        GPUTextureUsage.RENDER_ATTACHMENT,
-    };
-
-    const gpuTexture = gpuDevice.createTexture(textureDescriptor);
-
-    const textureHandle = this.__registerResource(gpuTexture);
-
-    return textureHandle;
+    return this.__textures.createRenderTargetTextureCube({ width, height, mipLevelCount, format });
   }
 
   /**
@@ -3850,11 +3617,7 @@ export class WebGpuResourceRepository extends CGAPIResourceRepository implements
    * @returns Handle to the created texture view
    */
   createTextureView2d(textureHandle: WebGPUResourceHandle): WebGPUResourceHandle {
-    const texture = this.__webGpuResources.get(textureHandle) as GPUTexture;
-    const textureView = texture.createView();
-    const textureViewHandle = this.__registerResource(textureView);
-
-    return textureViewHandle;
+    return this.__textures.createTextureView2d(textureHandle);
   }
 
   /**
@@ -3865,15 +3628,7 @@ export class WebGpuResourceRepository extends CGAPIResourceRepository implements
    * @returns Handle to the created render target texture view
    */
   createTextureViewAsRenderTarget(textureHandle: WebGPUResourceHandle): WebGPUResourceHandle {
-    const texture = this.__webGpuResources.get(textureHandle) as GPUTexture;
-    const textureView = texture.createView({
-      baseMipLevel: 0,
-      mipLevelCount: 1,
-      arrayLayerCount: 1,
-    });
-    const textureViewHandle = this.__registerResource(textureView);
-
-    return textureViewHandle;
+    return this.__textures.createTextureViewAsRenderTarget(textureHandle);
   }
 
   /**
@@ -3884,23 +3639,11 @@ export class WebGpuResourceRepository extends CGAPIResourceRepository implements
    * @returns Handle to the created cube texture view
    */
   createTextureViewCube(textureHandle: WebGPUResourceHandle): WebGPUResourceHandle {
-    const texture = this.__webGpuResources.get(textureHandle) as GPUTexture;
-    const textureView = texture.createView({ dimension: 'cube' });
-    const textureViewHandle = this.__registerResource(textureView);
-
-    return textureViewHandle;
+    return this.__textures.createTextureViewCube(textureHandle);
   }
 
   createTextureView2dArray(textureHandle: WebGPUResourceHandle, arrayLayerCount: Count): WebGPUResourceHandle {
-    const texture = this.__webGpuResources.get(textureHandle) as GPUTexture;
-    const textureView = texture.createView({
-      dimension: '2d-array',
-      baseArrayLayer: 0,
-      arrayLayerCount: arrayLayerCount,
-    });
-    const textureViewHandle = this.__registerResource(textureView);
-
-    return textureViewHandle;
+    return this.__textures.createTextureView2dArray(textureHandle, arrayLayerCount);
   }
 
   createTextureView2dArrayAsRenderTarget(
@@ -3908,18 +3651,7 @@ export class WebGpuResourceRepository extends CGAPIResourceRepository implements
     arrayIdx: Index,
     mipLevel: Index
   ): WebGPUResourceHandle {
-    const texture = this.__webGpuResources.get(textureHandle) as GPUTexture;
-    const textureView = texture.createView({
-      dimension: '2d',
-      arrayLayerCount: 1,
-      baseArrayLayer: arrayIdx,
-      baseMipLevel: mipLevel,
-      mipLevelCount: 1,
-      aspect: 'all',
-    });
-    const textureViewHandle = this.__registerResource(textureView);
-
-    return textureViewHandle;
+    return this.__textures.createTextureView2dArrayAsRenderTarget(textureHandle, arrayIdx, mipLevel);
   }
 
   createCubeTextureViewAsRenderTarget(
@@ -3927,18 +3659,7 @@ export class WebGpuResourceRepository extends CGAPIResourceRepository implements
     faceIdx: Index,
     mipLevel: Index
   ): WebGPUResourceHandle {
-    const texture = this.__webGpuResources.get(textureHandle) as GPUTexture;
-    const textureView = texture.createView({
-      dimension: '2d',
-      arrayLayerCount: 1,
-      baseArrayLayer: faceIdx,
-      baseMipLevel: mipLevel,
-      mipLevelCount: 1,
-      aspect: 'all',
-    });
-    const textureViewHandle = this.__registerResource(textureView);
-
-    return textureViewHandle;
+    return this.__textures.createCubeTextureViewAsRenderTarget(textureHandle, faceIdx, mipLevel);
   }
 
   deleteTexture(textureHandle: WebGLResourceHandle) {
