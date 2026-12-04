@@ -22,10 +22,11 @@ export interface WebGpuMipmapGeneratorResources {
 export class WebGpuMipmapGenerator {
   private __resources: WebGpuMipmapGeneratorResources;
   private __generateMipmapsShaderModule?: GPUShaderModule;
-  private __generateMipmapsPipeline?: GPURenderPipeline;
-  private __generateMipmapsFormat?: GPUTextureFormat;
+  /** One pipeline per render target format. They share the bind group layout and the pipeline layout. */
+  private __generateMipmapsPipelines: Map<GPUTextureFormat, GPURenderPipeline> = new Map();
   private __generateMipmapsSampler?: GPUSampler;
   private __generateMipmapsBindGroupLayout?: GPUBindGroupLayout;
+  private __generateMipmapsPipelineLayout?: GPUPipelineLayout;
 
   private __srcTextureViewsForGeneratingMipmaps: Map<GPUTexture, Array<GPUTextureView>> = new Map();
   private __dstTextureViewsForGeneratingMipmaps: Map<GPUTexture, Array<Array<GPUTextureView>>> = new Map();
@@ -54,10 +55,17 @@ export class WebGpuMipmapGenerator {
    *
    * @remarks
    * Adapted from: https://toji.dev/webgpu-best-practices/img-textures#generating-mipmaps
+   *
+   * The levels and the format are those of the texture itself, so a texture allocated with a single level is left
+   * unchanged (as `gl.generateMipmap` does in WebGL), instead of creating views of levels it does not have.
+   *
    * @param texture - The GPU texture to generate mipmaps for
-   * @param textureDescriptor - Descriptor containing texture format and dimensions
    */
-  generateMipmaps(texture: GPUTexture, textureDescriptor: GPUTextureDescriptor) {
+  generateMipmaps(texture: GPUTexture) {
+    const mipLevelCount = texture.mipLevelCount;
+    if (mipLevelCount <= 1) {
+      return;
+    }
     const gpuDevice = this.__webGpuDeviceWrapper!.gpuDevice;
 
     if (this.__generateMipmapsShaderModule == null) {
@@ -91,10 +99,7 @@ export class WebGpuMipmapGenerator {
       });
     }
 
-    if (this.__generateMipmapsPipeline != null && textureDescriptor.format !== this.__generateMipmapsFormat) {
-      this.__generateMipmapsPipeline = undefined;
-    }
-    if (this.__generateMipmapsPipeline == null) {
+    if (this.__generateMipmapsBindGroupLayout == null) {
       this.__generateMipmapsBindGroupLayout = gpuDevice.createBindGroupLayout({
         entries: [
           {
@@ -113,11 +118,14 @@ export class WebGpuMipmapGenerator {
           },
         ],
       });
-      const pipelineLayout = gpuDevice.createPipelineLayout({
+      this.__generateMipmapsPipelineLayout = gpuDevice.createPipelineLayout({
         bindGroupLayouts: [this.__generateMipmapsBindGroupLayout],
       });
-      this.__generateMipmapsPipeline = gpuDevice.createRenderPipeline({
-        layout: pipelineLayout,
+    }
+    let pipeline = this.__generateMipmapsPipelines.get(texture.format);
+    if (pipeline == null) {
+      pipeline = gpuDevice.createRenderPipeline({
+        layout: this.__generateMipmapsPipelineLayout!,
         vertex: {
           module: this.__generateMipmapsShaderModule,
           entryPoint: 'vertexMain',
@@ -127,7 +135,7 @@ export class WebGpuMipmapGenerator {
           entryPoint: 'fragmentMain',
           targets: [
             {
-              format: textureDescriptor.format,
+              format: texture.format,
             },
           ],
         },
@@ -136,7 +144,7 @@ export class WebGpuMipmapGenerator {
           stripIndexFormat: 'uint32',
         },
       });
-      this.__generateMipmapsFormat = textureDescriptor.format;
+      this.__generateMipmapsPipelines.set(texture.format, pipeline);
     }
 
     if (this.__generateMipmapsSampler == null) {
@@ -164,7 +172,7 @@ export class WebGpuMipmapGenerator {
       }
       let srcView = this.__srcTextureViewsForGeneratingMipmaps.get(texture)![layer];
 
-      for (let i = 1; i < textureDescriptor.mipLevelCount!; ++i) {
+      for (let i = 1; i < mipLevelCount; ++i) {
         const dstTextureViewsMap = this.__dstTextureViewsForGeneratingMipmaps.get(texture);
         if (dstTextureViewsMap == null || dstTextureViewsMap[layer] == null || dstTextureViewsMap[layer][i] == null) {
           const dstView = texture.createView({
@@ -221,7 +229,7 @@ export class WebGpuMipmapGenerator {
         }
         const bindGroup = this.__bindGroupsForGeneratingMipmaps.get(texture)![layer][i];
         // Render
-        passEncoder.setPipeline(this.__generateMipmapsPipeline);
+        passEncoder.setPipeline(pipeline);
         passEncoder.setBindGroup(0, bindGroup);
         passEncoder.draw(4);
         passEncoder.end();
