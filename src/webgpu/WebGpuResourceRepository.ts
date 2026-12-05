@@ -43,6 +43,7 @@ import { WebGpuDrawParameters } from './WebGpuDrawParameters';
 import { type GpuCulledDraw, WebGpuGpuCulling } from './WebGpuGpuCulling';
 import { WebGpuGpuTimer } from './WebGpuGpuTimer';
 import { WebGpuMipmapGenerator } from './WebGpuMipmapGenerator';
+import { WebGpuRenderBundles } from './WebGpuRenderBundles';
 import { WebGpuRenderPipelines } from './WebGpuRenderPipelines';
 import { WebGpuStorageBuffers } from './WebGpuStorageBuffers';
 import { WebGpuTextureReadback } from './WebGpuTextureReadback';
@@ -106,6 +107,18 @@ export class WebGpuResourceRepository extends CGAPIResourceRepository implements
     getResource: handle => this.__webGpuResources.get(handle),
     getMipmapGenerator: () => this.__mipmapGenerator,
   });
+  private __renderBundles = new WebGpuRenderBundles({
+    getDeviceWrapper: () => this.__webGpuDeviceWrapper,
+    getResource: handle => this.__webGpuResources.get(handle),
+    getSystemDepthTexture: () => this.__systemDepthTexture,
+    getGpuCulling: () => this.__gpuCulling,
+    ensureGpuCulling: () => (this.__gpuCulling ??= new WebGpuGpuCulling(this.__webGpuDeviceWrapper!.gpuDevice)),
+    getRenderPassEncoder: () => this.__renderPassEncoder,
+    ensureRenderPassEncoder: (engine, renderPass, displayIdx) =>
+      this.createRenderPassEncoder(engine, renderPass, displayIdx),
+    prepareRenderBundles: engine => this.__toClearRenderBundles(engine),
+    clearRenderBundleCache: () => this.__clearRenderBundleCache(),
+  });
   private __renderPipelines = new WebGpuRenderPipelines({
     getDeviceWrapper: () => this.__webGpuDeviceWrapper,
     registerResource: obj => this.__registerResource(obj),
@@ -143,22 +156,15 @@ export class WebGpuResourceRepository extends CGAPIResourceRepository implements
     flushRenderPassWork: () => this.__flushRenderPassWork(),
     getCommandEncoder: () => this.__commandEncoder,
   });
-  /** State last recorded into the current render bundle encoder, used to skip redundant commands. */
-  private __bundlePipeline?: GPURenderPipeline;
-  private __bundleBindGroups: (GPUBindGroup | undefined)[] = [];
-  private __bundleVertexBuffers: ({ buffer: GPUBuffer; offset: number; size: number } | undefined)[] = [];
-  private __bundleIndexBuffer?: WebGpuBufferRange;
   /**
    * Vertex and index data of all primitives (and the per-mesh instance buffers), packed into a few
    * large GPU buffers. Each handle maps to a range of one of them.
    */
   /** Measures the GPU time of frames; created on first use (see Engine.gpuTimerEnabled). */
   private __gpuTimer?: WebGpuGpuTimer;
-  private __bundleIndexFormat?: GPUIndexFormat;
   private __commandEncoder?: GPUCommandEncoder;
   /** Cached `gpuDevice.queue` ([SameObject]), read on every frame by flush(). */
   private __gpuQueue?: GPUQueue;
-  private __renderBundles: Map<string, GPURenderBundle> = new Map();
   /**
    * The GPU frustum culling of the instances (Config.isGpuCullingEnabled), created on first use. Its allocations
    * are owned by the render bundles in `__renderBundles`, so every change of that map is reported to it
@@ -171,8 +177,6 @@ export class WebGpuResourceRepository extends CGAPIResourceRepository implements
   private __lastIsComputeSkinningEnabled?: boolean;
   private __lastIsFrustumCullingEnabled?: boolean;
   /** Fragment module of the depth prepass pipelines (it writes nothing; the color targets use writeMask 0). */
-  private __renderBundleEncoder?: GPURenderBundleEncoder;
-  private __renderBundleEncoderKey?: string;
   private __systemDepthTexture?: GPUTexture;
   private __systemDepthTextureView?: GPUTextureView;
   private __renderPassEncoder?: GPURenderPassEncoder;
@@ -189,8 +193,6 @@ export class WebGpuResourceRepository extends CGAPIResourceRepository implements
   private __renderPassEncoderTargetViews: (GPUTextureView | undefined)[] = [];
   /** Scratch array swapped with `__renderPassEncoderTargetViews` to avoid per-pass allocations. */
   private __candidateRenderPassTargetViews: (GPUTextureView | undefined)[] = [];
-  /** Render bundles waiting to be executed in the open render pass. See __executeRenderBundle(). */
-  private __pendingRenderBundles: GPURenderBundle[] = [];
   /**
    * The clear of a render pass that draws nothing, not encoded yet. See clearFrameBuffer().
    * The object is reused to keep the per-frame path free of allocations.
@@ -210,8 +212,6 @@ export class WebGpuResourceRepository extends CGAPIResourceRepository implements
   /** A depth clear of the system depth texture deferred to the next render pass attaching it. See flush(). */
   private __deferredSystemDepthClearValue: number | undefined;
   /** The render pass (and display) the pending render bundle encoder is recording for. */
-  private __renderBundleEncoderOwner?: RenderPass;
-  private __renderBundleEncoderDisplayIdx = -1;
   private __contextCurrentTextureView?: GPUTextureView;
 
   private __lastBindingStateVersion = -1;
@@ -967,27 +967,11 @@ export class WebGpuResourceRepository extends CGAPIResourceRepository implements
       options
     );
 
-    // The commands below are recorded into a render bundle that is replayed on every frame, and the
-    // browser processes each recorded command again on every replay. Skip commands that would set the
-    // state already set by the previous draw of the same bundle encoder.
-    const renderBundleEncoder = this.__renderBundleEncoder!;
-    const boundBindGroups = this.__bundleBindGroups;
-    if (boundBindGroups[0] !== bindGroups.storage) {
-      renderBundleEncoder.setBindGroup(0, bindGroups.storage);
-      boundBindGroups[0] = bindGroups.storage;
-    }
-    if (this.__bundlePipeline !== pipeline) {
-      renderBundleEncoder.setPipeline(pipeline);
-      this.__bundlePipeline = pipeline;
-    }
-    if (boundBindGroups[1] !== bindGroups.texture) {
-      renderBundleEncoder.setBindGroup(1, bindGroups.texture);
-      boundBindGroups[1] = bindGroups.texture;
-    }
-    if (boundBindGroups[2] !== bindGroups.sampler) {
-      renderBundleEncoder.setBindGroup(2, bindGroups.sampler);
-      boundBindGroups[2] = bindGroups.sampler;
-    }
+    const renderBundles = this.__renderBundles;
+    renderBundles.setBindGroup(0, bindGroups.storage);
+    renderBundles.setPipeline(pipeline);
+    renderBundles.setBindGroup(1, bindGroups.texture);
+    renderBundles.setBindGroup(2, bindGroups.sampler);
     // With GPU culling, the instance vertex buffer is the range of the visible instances written by the culling
     // compute pass (same layout as the variation VBO), and the instance count comes from an indirect buffer.
     const culledDraw = isBufferLessRendering
@@ -997,58 +981,36 @@ export class WebGpuResourceRepository extends CGAPIResourceRepository implements
       // The vertex shader reads the vertices deformed by the compute shader at this offset (processGeometry).
       this.__drawParameters.selectDeformedVertexOffset(culledDraw.deformedVertexOffset);
     }
-    const drawParametersBindGroup = this.__drawParameters.getCurrentDrawParametersBindGroup()!;
-    if (boundBindGroups[3] !== drawParametersBindGroup) {
-      renderBundleEncoder.setBindGroup(3, drawParametersBindGroup);
-      boundBindGroups[3] = drawParametersBindGroup;
-    }
+    renderBundles.setBindGroup(3, this.__drawParameters.getCurrentDrawParametersBindGroup()!);
     if (isBufferLessRendering) {
-      renderBundleEncoder.draw(renderPass._drawVertexNumberForBufferLessRendering);
+      renderBundles.draw(renderPass._drawVertexNumberForBufferLessRendering);
     } else {
       const mesh = primitive.mesh as Mesh;
       // Vertex and index data are ranges of a few shared buffers (see WebGpuBufferArena).
       const getVertexBufferRange = (handle: WebGPUResourceHandle) => this.__vertexBuffers._getVertexBufferRange(handle);
-      const boundVertexBuffers = this.__bundleVertexBuffers;
       const instanceBuffer = culledDraw?.instanceVertexBuffer ?? getVertexBufferRange(mesh._variationVBOUid)!;
-      if (boundVertexBuffers[0] !== instanceBuffer) {
-        renderBundleEncoder.setVertexBuffer(0, instanceBuffer.buffer, instanceBuffer.offset, instanceBuffer.size);
-        boundVertexBuffers[0] = instanceBuffer;
-      }
+      renderBundles.setVertexBuffer(0, instanceBuffer);
       const vboHandles = VertexHandles!.vboHandles;
       for (let i = 0; i < vboHandles.length; i++) {
-        const vertexBuffer = getVertexBufferRange(vboHandles[i])!;
-        if (boundVertexBuffers[i + 1] !== vertexBuffer) {
-          renderBundleEncoder.setVertexBuffer(i + 1, vertexBuffer.buffer, vertexBuffer.offset, vertexBuffer.size);
-          boundVertexBuffers[i + 1] = vertexBuffer;
-        }
+        renderBundles.setVertexBuffer(i + 1, getVertexBufferRange(vboHandles[i])!);
       }
 
       if (primitive.hasIndices()) {
         const indicesBuffer = getVertexBufferRange(VertexHandles!.iboHandle!)!;
-        const indexBitSize = primitive.getIndexBitSize();
-        if (this.__bundleIndexBuffer !== indicesBuffer || this.__bundleIndexFormat !== indexBitSize) {
-          renderBundleEncoder.setIndexBuffer(
-            indicesBuffer.buffer,
-            indexBitSize,
-            indicesBuffer.offset,
-            indicesBuffer.size
-          );
-          this.__bundleIndexBuffer = indicesBuffer;
-          this.__bundleIndexFormat = indexBitSize;
-        }
+        renderBundles.setIndexBuffer(indicesBuffer, primitive.getIndexBitSize());
         if (culledDraw != null) {
-          renderBundleEncoder.drawIndexedIndirect(culledDraw.indirectBuffer, culledDraw.indirectOffset);
+          renderBundles.drawIndexedIndirect(culledDraw.indirectBuffer, culledDraw.indirectOffset);
         } else {
           const indicesAccessor = primitive.indicesAccessor!;
           // The instance count has to match the variation data, not the entities that share the
           // mesh: an entity that joined it after the last Load stage is not in the data yet.
-          renderBundleEncoder.drawIndexed(indicesAccessor.elementCount, mesh._variationInstanceCount);
+          renderBundles.drawIndexed(indicesAccessor.elementCount, mesh._variationInstanceCount);
         }
       } else if (culledDraw != null) {
-        renderBundleEncoder.drawIndirect(culledDraw.indirectBuffer, culledDraw.indirectOffset);
+        renderBundles.drawIndirect(culledDraw.indirectBuffer, culledDraw.indirectOffset);
       } else {
         const vertexCount = primitive.attributeAccessors[0].elementCount;
-        renderBundleEncoder.draw(vertexCount, mesh._variationInstanceCount);
+        renderBundles.draw(vertexCount, mesh._variationInstanceCount);
       }
     }
   }
@@ -1113,85 +1075,6 @@ export class WebGpuResourceRepository extends CGAPIResourceRepository implements
     this.__gpuCulling = undefined;
   }
 
-  /**
-   * Creates a render bundle encoder for efficient rendering.
-   * Render bundles allow pre-recording of rendering commands for better performance.
-   *
-   * @param renderPass - The render pass that will use this render bundle encoder
-   */
-  private __getRenderBundleDescriptor(
-    engine: Engine,
-    renderPass: RenderPass,
-    displayIdx: number
-  ): GPURenderBundleEncoderDescriptor {
-    const framebuffer = renderPass.getFramebuffer();
-    const resolveFramebuffer = renderPass.getResolveFramebuffer();
-    let colorFormats: GPUTextureFormat[] = [];
-    let depthStencilFormat: GPUTextureFormat | undefined;
-    let sampleCount = 1;
-    const webxrSystem = engine._webXRSystemIfEnabled;
-    if (framebuffer != null) {
-      for (const colorAttachment of framebuffer.colorAttachments) {
-        if (colorAttachment == null) {
-          continue;
-        }
-        const textureResourceUid = (colorAttachment as { _textureResourceUid?: WebGLResourceHandle })
-          ._textureResourceUid;
-        if (textureResourceUid == null || textureResourceUid < 0) {
-          continue;
-        }
-        const texture = this.__webGpuResources.get(textureResourceUid) as GPUTexture | undefined;
-        if (texture != null) {
-          colorFormats.push(texture.format);
-        }
-      }
-
-      if (resolveFramebuffer != null && framebuffer.colorAttachments.length > 0) {
-        const msaaAttachment = framebuffer.colorAttachments[0] as RenderBuffer | undefined;
-        const sampledCount = msaaAttachment?.sampleCount;
-        if (typeof sampledCount === 'number' && sampledCount > 0) {
-          sampleCount = sampledCount;
-        }
-      }
-
-      if (framebuffer.depthAttachment != null) {
-        const depthTextureUid = (framebuffer.depthAttachment as { _textureResourceUid?: WebGLResourceHandle })
-          ._textureResourceUid;
-        if (depthTextureUid != null && depthTextureUid >= 0) {
-          const depthTexture = this.__webGpuResources.get(depthTextureUid) as GPUTexture | undefined;
-          depthStencilFormat = depthTexture?.format;
-        } else {
-          depthStencilFormat = undefined;
-        }
-      } else {
-        depthStencilFormat = undefined;
-      }
-    } else if (webxrSystem?.isWebXRMode && renderPass.isOutputForVr) {
-      const view = engine.engineState.xrPoseWebGPU!.views[displayIdx];
-      const subImage = engine.engineState.xrGpuBinding.getViewSubImage(
-        engine.engineState.xrProjectionLayerWebGPU!,
-        view
-      );
-      colorFormats = [subImage.colorTexture.format];
-      depthStencilFormat = subImage.depthStencilTexture.format;
-    } else {
-      colorFormats = [navigator.gpu.getPreferredCanvasFormat()];
-      depthStencilFormat = this.__systemDepthTexture != null ? this.__systemDepthTexture.format : DEFAULT_DEPTH_FORMAT;
-    }
-
-    if (colorFormats.length === 0) {
-      colorFormats = [navigator.gpu.getPreferredCanvasFormat()];
-    }
-
-    const descriptor = {
-      colorFormats,
-      depthStencilFormat,
-      sampleCount,
-    };
-
-    return descriptor;
-  }
-
   getEffekseerRenderPassOptions(
     engine: Engine,
     renderPass?: RenderPass,
@@ -1249,9 +1132,7 @@ export class WebGpuResourceRepository extends CGAPIResourceRepository implements
   ): GPURenderPassEncoder | undefined {
     // Executes a pending bundle of the same render pass into the open pass, as before.
     this.__flushRenderPassWork();
-    if (this.__renderBundleEncoder != null) {
-      this.__clearRenderBundleEncoder();
-    }
+    this.__renderBundles.clearRenderBundleEncoder();
 
     const framebuffer = renderPass.getFramebuffer();
     const resolveFramebuffer = renderPass.getResolveFramebuffer();
@@ -1312,40 +1193,7 @@ export class WebGpuResourceRepository extends CGAPIResourceRepository implements
   }
 
   createRenderBundleEncoder(engine: Engine, renderPass: RenderPass, displayIdx: number) {
-    const gpuDevice = this.__webGpuDeviceWrapper!.gpuDevice;
-    const renderBundleDescriptor = this.__getRenderBundleDescriptor(engine, renderPass, displayIdx);
-    const descriptorKey = JSON.stringify({
-      colorFormats: renderBundleDescriptor.colorFormats,
-      depthStencilFormat: renderBundleDescriptor.depthStencilFormat ?? null,
-      sampleCount: renderBundleDescriptor.sampleCount,
-    });
-
-    this.__renderBundleEncoderOwner = renderPass;
-    this.__renderBundleEncoderDisplayIdx = displayIdx;
-    if (this.__renderBundleEncoder != null && this.__renderBundleEncoderKey === descriptorKey) {
-      return;
-    }
-
-    this.__renderBundleEncoder = gpuDevice.createRenderBundleEncoder(renderBundleDescriptor);
-    this.__renderBundleEncoderKey = descriptorKey;
-    this.__resetBundleEncoderState();
-    // The GPU culling allocations made by the draws of this encoder belong to the bundle it produces.
-    if (engine.config.isGpuCullingEnabled) {
-      this.__gpuCulling ??= new WebGpuGpuCulling(gpuDevice);
-    }
-    this.__gpuCulling?.beginRecording();
-  }
-
-  /**
-   * Forgets the state recorded into the render bundle encoder. A new encoder starts without any
-   * pipeline, bind group or buffer set.
-   */
-  private __resetBundleEncoderState() {
-    this.__bundlePipeline = undefined;
-    this.__bundleBindGroups.length = 0;
-    this.__bundleVertexBuffers.length = 0;
-    this.__bundleIndexBuffer = undefined;
-    this.__bundleIndexFormat = undefined;
+    this.__renderBundles.createRenderBundleEncoder(engine, renderPass, displayIdx);
   }
 
   /**
@@ -1602,23 +1450,6 @@ export class WebGpuResourceRepository extends CGAPIResourceRepository implements
     this.__endRenderPassEncoder();
   }
 
-  /**
-   * Executes a render bundle in the open render pass. Bundles are batched and executed with a
-   * single executeBundles() call when the pass is ended or handed out for direct drawing.
-   */
-  private __executeRenderBundle(renderBundle: GPURenderBundle) {
-    this.__pendingRenderBundles.push(renderBundle);
-  }
-
-  private __executePendingRenderBundles() {
-    const pendingRenderBundles = this.__pendingRenderBundles;
-    if (pendingRenderBundles.length === 0 || this.__renderPassEncoder == null) {
-      return;
-    }
-    this.__renderPassEncoder.executeBundles(pendingRenderBundles);
-    pendingRenderBundles.length = 0;
-  }
-
   private static __isSameTargetViews(a: (GPUTextureView | undefined)[], b: (GPUTextureView | undefined)[]) {
     if (a.length !== b.length) {
       return false;
@@ -1643,31 +1474,17 @@ export class WebGpuResourceRepository extends CGAPIResourceRepository implements
     if (renderPassEncoder == null) {
       return;
     }
-    this.__executePendingRenderBundles();
-    if (
-      this.__renderBundleEncoder != null &&
-      this.__renderBundleEncoderOwner === this.__renderPassEncoderOwner &&
-      this.__renderBundleEncoderDisplayIdx === this.__renderPassEncoderDisplayIdx
-    ) {
-      renderPassEncoder.executeBundles([this.__renderBundleEncoder.finish()]);
-      this.__clearRenderBundleEncoder();
-    }
+    this.__renderBundles.executePendingBundles();
+    this.__renderBundles.finishIntoPass(
+      renderPassEncoder,
+      this.__renderPassEncoderOwner,
+      this.__renderPassEncoderDisplayIdx
+    );
     renderPassEncoder.end();
     this.__renderPassEncoder = undefined;
     this.__renderPassEncoderOwner = undefined;
     this.__renderPassEncoderDisplayIdx = -1;
     this.__renderPassEncoderTargetKind = RENDER_PASS_TARGET_KIND_NONE;
-  }
-
-  private __clearRenderBundleEncoder() {
-    // The bundle of the encoder is either dropped or executed once without being cached: in both cases the GPU
-    // culling allocations of its draws are released after the frame.
-    this.__gpuCulling?.abortRecording();
-    this.__renderBundleEncoder = undefined;
-    this.__resetBundleEncoderState();
-    this.__renderBundleEncoderKey = undefined;
-    this.__renderBundleEncoderOwner = undefined;
-    this.__renderBundleEncoderDisplayIdx = -1;
   }
 
   /**
@@ -1838,21 +1655,8 @@ export class WebGpuResourceRepository extends CGAPIResourceRepository implements
    * frame (a dropped bundle may already have been executed in it).
    */
   private __clearRenderBundleCache() {
-    this.__renderBundles.clear();
+    this.__renderBundles.clearCache();
     this.__gpuCulling?.retireAllBundles();
-  }
-
-  /**
-   * Caches a recorded render bundle, or drops the cache when caching is disabled.
-   */
-  private __cacheRenderBundle(engine: Engine, renderBundleKey: string, renderBundle: GPURenderBundle) {
-    if (engine.config.cacheWebGpuRenderBundles) {
-      this.__gpuCulling?.finishRecording(renderBundleKey);
-      this.__renderBundles.set(renderBundleKey, renderBundle);
-    } else {
-      this.__gpuCulling?.finishRecording(undefined);
-      this.__clearRenderBundleCache();
-    }
   }
 
   private __toClearRenderBundles(engine: Engine) {
@@ -1894,25 +1698,7 @@ export class WebGpuResourceRepository extends CGAPIResourceRepository implements
   }
 
   renderWithRenderBundle(engine: Engine, renderPass: RenderPass, displayIdx: number) {
-    this.__toClearRenderBundles(engine);
-    if (renderPass._isChangedSortRenderResult || !engine.config.cacheWebGpuRenderBundles) {
-      this.__clearRenderBundleCache();
-    }
-
-    const renderBundleKey = `${renderPass.renderPassUID}-${displayIdx}`;
-    let renderBundle = this.__renderBundles.get(renderBundleKey);
-    if (renderBundle != null) {
-      this.createRenderPassEncoder(engine, renderPass, displayIdx);
-
-      if (this.__renderPassEncoder != null) {
-        this.__executeRenderBundle(renderBundle);
-        // The pass is intentionally left open so that following render passes targeting the same
-        // attachments can be merged into it. It is ended on demand or in flush().
-        return true;
-      }
-    }
-
-    return false;
+    return this.__renderBundles.renderWithRenderBundle(engine, renderPass, displayIdx);
   }
 
   renderWithRenderBundleAndKeepRenderPass(
@@ -1920,40 +1706,11 @@ export class WebGpuResourceRepository extends CGAPIResourceRepository implements
     renderPass: RenderPass,
     displayIdx: number
   ): GPURenderPassEncoder | undefined {
-    this.__toClearRenderBundles(engine);
-    if (renderPass._isChangedSortRenderResult || !engine.config.cacheWebGpuRenderBundles) {
-      this.__clearRenderBundleCache();
-    }
-
-    const renderBundleKey = `${renderPass.renderPassUID}-${displayIdx}`;
-    const renderBundle = this.__renderBundles.get(renderBundleKey);
-    if (renderBundle != null) {
-      this.createRenderPassEncoder(engine, renderPass, displayIdx);
-
-      if (this.__renderPassEncoder != null) {
-        this.__executeRenderBundle(renderBundle);
-        // The encoder is handed out for direct drawing, so the batched bundles must be executed now.
-        this.__executePendingRenderBundles();
-        this.__clearRenderBundleEncoder();
-        return this.__renderPassEncoder;
-      }
-    }
-
-    return undefined;
+    return this.__renderBundles.renderWithRenderBundleAndKeepRenderPass(engine, renderPass, displayIdx);
   }
 
   finishRenderBundleEncoder(engine: Engine, renderPass: RenderPass, displayIdx: number) {
-    this.createRenderPassEncoder(engine, renderPass, displayIdx);
-
-    if (this.__renderPassEncoder != null && this.__renderBundleEncoder != null) {
-      const renderBundle = this.__renderBundleEncoder.finish();
-      this.__cacheRenderBundle(engine, `${renderPass.renderPassUID}-${displayIdx}`, renderBundle);
-      this.__executeRenderBundle(renderBundle);
-      // Left open for merging. See renderWithRenderBundle().
-      this.__clearRenderBundleEncoder();
-    } else {
-      console.log('renderPassEncoder is null');
-    }
+    this.__renderBundles.finishRenderBundleEncoder(engine, renderPass, displayIdx);
   }
 
   finishRenderBundleEncoderAndKeepRenderPass(
@@ -1961,28 +1718,17 @@ export class WebGpuResourceRepository extends CGAPIResourceRepository implements
     renderPass: RenderPass,
     displayIdx: number
   ): GPURenderPassEncoder | undefined {
-    this.createRenderPassEncoder(engine, renderPass, displayIdx);
-
-    if (this.__renderPassEncoder != null && this.__renderBundleEncoder != null) {
-      const renderBundle = this.__renderBundleEncoder.finish();
-      this.__cacheRenderBundle(engine, `${renderPass.renderPassUID}-${displayIdx}`, renderBundle);
-      this.__executeRenderBundle(renderBundle);
-      this.__clearRenderBundleEncoder();
-    }
-    // The encoder is handed out for direct drawing, so the batched bundles must be executed now.
-    this.__executePendingRenderBundles();
-
-    return this.__renderPassEncoder;
+    return this.__renderBundles.finishRenderBundleEncoderAndKeepRenderPass(engine, renderPass, displayIdx);
   }
 
   endRenderPassEncoderForExternalRendering() {
     if (this.__renderPassEncoder == null) {
       return;
     }
-    this.__executePendingRenderBundles();
-    if (this.__renderBundleEncoder != null) {
-      this.__renderPassEncoder.executeBundles([this.__renderBundleEncoder.finish()]);
-      this.__clearRenderBundleEncoder();
+    const renderPassEncoder = this.__renderPassEncoder;
+    this.__renderBundles.executePendingBundles();
+    if (renderPassEncoder != null) {
+      this.__renderBundles.finishIntoPass(renderPassEncoder, undefined, -1, false);
     }
     this.__endRenderPassEncoder();
   }
