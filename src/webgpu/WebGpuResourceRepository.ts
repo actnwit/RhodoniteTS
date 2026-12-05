@@ -2,7 +2,6 @@ import { CameraComponent } from '../foundation/components/Camera/CameraComponent
 import { MeshRendererComponent } from '../foundation/components/MeshRenderer/MeshRendererComponent';
 import type { Config } from '../foundation/core/Config';
 import { EntityRepository } from '../foundation/core/EntityRepository';
-import { AlphaMode } from '../foundation/definitions/AlphaMode';
 import { ComponentType, type ComponentTypeEnum } from '../foundation/definitions/ComponentType';
 import type { CompressionTextureTypeEnum } from '../foundation/definitions/CompressionTextureType';
 import type { HdriFormatEnum } from '../foundation/definitions/HdriFormat';
@@ -10,7 +9,6 @@ import type { PixelFormatEnum } from '../foundation/definitions/PixelFormat';
 import { ShaderSemantics } from '../foundation/definitions/ShaderSemantics';
 import type { TextureFormatEnum } from '../foundation/definitions/TextureFormat';
 import type { TextureParameterEnum } from '../foundation/definitions/TextureParameter';
-import { VertexAttribute } from '../foundation/definitions/VertexAttribute';
 import type { Mesh } from '../foundation/geometry/Mesh';
 import { Primitive } from '../foundation/geometry/Primitive';
 import type { Material } from '../foundation/materials/core/Material';
@@ -19,7 +17,6 @@ import type { Vector4 } from '../foundation/math/Vector4';
 import type { Accessor } from '../foundation/memory/Accessor';
 import type { Buffer } from '../foundation/memory/Buffer';
 import { Logger } from '../foundation/misc/Logger';
-import { MiscUtil } from '../foundation/misc/MiscUtil';
 import type { TextureData, VertexHandles } from '../foundation/renderer/CGAPIResourceRepository';
 import {
   CGAPIResourceRepository,
@@ -46,10 +43,11 @@ import { WebGpuDrawParameters } from './WebGpuDrawParameters';
 import { type GpuCulledDraw, WebGpuGpuCulling } from './WebGpuGpuCulling';
 import { WebGpuGpuTimer } from './WebGpuGpuTimer';
 import { WebGpuMipmapGenerator } from './WebGpuMipmapGenerator';
+import { WebGpuRenderPipelines } from './WebGpuRenderPipelines';
 import { WebGpuStorageBuffers } from './WebGpuStorageBuffers';
 import { WebGpuTextureReadback } from './WebGpuTextureReadback';
 import { WebGpuTextures } from './WebGpuTextures';
-import { getVertexFormat, WebGpuVertexBuffers } from './WebGpuVertexBuffers';
+import { WebGpuVertexBuffers } from './WebGpuVertexBuffers';
 
 export type WebGpuResource =
   | GPUTexture
@@ -69,8 +67,6 @@ export type WebGpuResource =
   | GPURenderPipeline
   | GPUQuerySet
   | object;
-
-type RenderPipelineId = string;
 
 const _IBL_DIFFUSE_CUBE_TEXTURE_BINDING_SLOT = 16;
 const _IBL_SPECULAR_CUBE_TEXTURE_BINDING_SLOT = 17;
@@ -110,6 +106,11 @@ export class WebGpuResourceRepository extends CGAPIResourceRepository implements
     getResource: handle => this.__webGpuResources.get(handle),
     getMipmapGenerator: () => this.__mipmapGenerator,
   });
+  private __renderPipelines = new WebGpuRenderPipelines({
+    getDeviceWrapper: () => this.__webGpuDeviceWrapper,
+    registerResource: obj => this.__registerResource(obj),
+    getResource: handle => this.__webGpuResources.get(handle),
+  });
   private __bindGroups = new WebGpuBindGroups({
     getDeviceWrapper: () => this.__webGpuDeviceWrapper,
     getResource: handle => this.__webGpuResources.get(handle),
@@ -142,8 +143,6 @@ export class WebGpuResourceRepository extends CGAPIResourceRepository implements
     flushRenderPassWork: () => this.__flushRenderPassWork(),
     getCommandEncoder: () => this.__commandEncoder,
   });
-  private __webGpuRenderPipelineMap: Map<RenderPipelineId, GPURenderPipeline> = new Map();
-  private __materialStateVersionMap: Map<RenderPipelineId, number> = new Map();
   /** State last recorded into the current render bundle encoder, used to skip redundant commands. */
   private __bundlePipeline?: GPURenderPipeline;
   private __bundleBindGroups: (GPUBindGroup | undefined)[] = [];
@@ -172,7 +171,6 @@ export class WebGpuResourceRepository extends CGAPIResourceRepository implements
   private __lastIsComputeSkinningEnabled?: boolean;
   private __lastIsFrustumCullingEnabled?: boolean;
   /** Fragment module of the depth prepass pipelines (it writes nothing; the color targets use writeMask 0). */
-  private __depthOnlyFragmentModule?: GPUShaderModule;
   private __renderBundleEncoder?: GPURenderBundleEncoder;
   private __renderBundleEncoderKey?: string;
   private __systemDepthTexture?: GPUTexture;
@@ -231,8 +229,7 @@ export class WebGpuResourceRepository extends CGAPIResourceRepository implements
    * This method should be called when resources need to be recreated or when the rendering context changes.
    */
   clearCache() {
-    this.__webGpuRenderPipelineMap.clear();
-    this.__materialStateVersionMap.clear();
+    this.__renderPipelines.clearCache();
     // Called when textures are deleted, so drop every bind group that may bind one of them.
     this.__bindGroups.clearCache();
     this.__clearRenderBundleCache();
@@ -693,34 +690,6 @@ export class WebGpuResourceRepository extends CGAPIResourceRepository implements
   }
 
   /**
-   * Checks and logs shader compilation status and error messages.
-   * This method provides detailed debugging information when shader compilation fails.
-   *
-   * @param engine - The engine instance for logging
-   * @param materialTypeName - Name of the material type for debugging
-   * @param shaderText - The shader source code that was compiled
-   * @param info - WebGPU compilation info containing messages and errors
-   * @returns True if compilation was successful, false otherwise
-   */
-  private __checkShaderCompileStatus(
-    engine: Engine,
-    materialTypeName: string,
-    shaderText: string,
-    info: GPUCompilationInfo
-  ): boolean {
-    engine.logger.info(`MaterialTypeName: ${materialTypeName}`);
-    const lineNumberedShaderText = MiscUtil.addLineNumberToCode(shaderText);
-    engine.logger.info(lineNumberedShaderText);
-    let isOk = true;
-    for (let i = 0; i < info.messages.length; i++) {
-      engine.logger.info(info.messages[i].message);
-      isOk = false;
-    }
-
-    return isOk;
-  }
-
-  /**
    * Creates shader modules (vertex and fragment) from shader source code.
    * This method compiles both vertex and fragment shaders and returns their handles.
    *
@@ -744,37 +713,7 @@ export class WebGpuResourceRepository extends CGAPIResourceRepository implements
     vertexShaderStr: string;
     fragmentShaderStr: string;
   }) {
-    const gpuDevice = this.__webGpuDeviceWrapper!.gpuDevice;
-    const vsModule = gpuDevice.createShaderModule({
-      code: vertexShaderStr,
-      label: `${material.materialTypeName} vertex shader`,
-    });
-    if (config.cgApiDebugConsoleOutput) {
-      vsModule.getCompilationInfo().then(info => {
-        if (info.messages.length > 0) {
-          this.__checkShaderCompileStatus(engine, material.materialTypeName, vertexShaderStr, info);
-        }
-      });
-    }
-    const fsModule = gpuDevice.createShaderModule({
-      code: fragmentShaderStr,
-      label: `${material.materialTypeName} fragment shader`,
-    });
-    if (config.cgApiDebugConsoleOutput) {
-      fsModule.getCompilationInfo().then(info => {
-        if (info.messages.length > 0) {
-          this.__checkShaderCompileStatus(engine, material.materialTypeName, fragmentShaderStr, info);
-        }
-      });
-    }
-
-    const modules = {
-      vsModule,
-      fsModule,
-    };
-    const modulesHandle = this.__registerResource(modules);
-
-    return modulesHandle;
+    return this.__renderPipelines.createShaderProgram({ config, engine, material, vertexShaderStr, fragmentShaderStr });
   }
 
   /**
@@ -2048,16 +1987,6 @@ export class WebGpuResourceRepository extends CGAPIResourceRepository implements
     this.__endRenderPassEncoder();
   }
 
-  private __getDepthOnlyFragmentModule(): GPUShaderModule {
-    if (this.__depthOnlyFragmentModule == null) {
-      this.__depthOnlyFragmentModule = this.__webGpuDeviceWrapper!.gpuDevice.createShaderModule({
-        label: 'DepthPrepass',
-        code: '@fragment\nfn main() {}\n',
-      });
-    }
-    return this.__depthOnlyFragmentModule;
-  }
-
   getOrCreateRenderPipeline(
     renderPipelineId: string,
     pipelineLayoutKey: string,
@@ -2068,158 +1997,16 @@ export class WebGpuResourceRepository extends CGAPIResourceRepository implements
     zWrite: boolean,
     options: { depthOnly?: boolean; allowEqualDepth?: boolean } = {}
   ): [GPURenderPipeline, boolean] {
-    const depthOnly = options.depthOnly ?? false;
-    const allowEqualDepth = options.allowEqualDepth ?? false;
-    // The pipeline layout is part of the key: pipelines are independent of bind group objects and only
-    // depend on their layouts, which are shared by every bind group with the same layout.
-    const pipelineKey = `${renderPipelineId}|${pipelineLayoutKey}|${depthOnly ? 'depthOnly' : 'color'}|${
-      allowEqualDepth ? 'equal' : 'less'
-    }`;
-    const cachedPipeline = this.__webGpuRenderPipelineMap.get(pipelineKey);
-    if (cachedPipeline != null && this.__materialStateVersionMap.get(pipelineKey) === material.pipelineStateVersion) {
-      return [cachedPipeline, false];
-    }
-
-    // const width = this.__webGpuDeviceWrapper!.canvas.width;
-    // const height = this.__webGpuDeviceWrapper!.canvas.height;
-    // const backBufferTextureSize = GlobalDataRepository.getInstance().getValue(
-    //   ShaderSemantics.BackBufferTextureSize,
-    //   0
-    // ) as Vector2;
-    // backBufferTextureSize._v[0] = width;
-    // backBufferTextureSize._v[1] = height;
-
-    const gpuDevice = this.__webGpuDeviceWrapper!.gpuDevice;
-    const presentationFormat = navigator.gpu.getPreferredCanvasFormat();
-
-    const modules = this.__webGpuResources.get(material.getShaderProgramUid(primitive)) as {
-      vsModule: GPUShaderModule;
-      fsModule: GPUShaderModule;
-    };
-
-    if (modules != null) {
-      new Error('Shader Modules is not found');
-    }
-
-    const gpuVertexBufferLayouts: GPUVertexBufferLayout[] = [];
-    if (!renderPass.isBufferLessRenderingMode()) {
-      gpuVertexBufferLayouts.push({
-        stepMode: 'instance',
-        attributes: [
-          {
-            shaderLocation: VertexAttribute.Instance.getAttributeSlot(),
-            offset: 0,
-            format: 'uint32x4',
-          },
-        ],
-        arrayStride: 4 * 4,
-      });
-    }
-    primitive.attributeAccessors.forEach((accessor: Accessor, i: number) => {
-      const slotIdx = VertexAttribute.toAttributeSlotFromJoinedString(primitive.attributeSemantics[i]);
-      const attribute = {
-        shaderLocation: slotIdx,
-        offset: 0,
-        format: getVertexFormat(accessor),
-      };
-      gpuVertexBufferLayouts.push({
-        stepMode: 'vertex',
-        arrayStride: primitive.attributeAccessors[i].actualByteStride,
-        attributes: [attribute],
-      });
-    });
-
-    let blend: GPUBlendState | undefined;
-    if (material.isBlend()) {
-      if (material.alphaMode === AlphaMode.Blend) {
-        blend = {
-          color: {
-            srcFactor: material.blendFuncSrcFactor.webgpu as GPUBlendFactor,
-            dstFactor: material.blendFuncDstFactor.webgpu as GPUBlendFactor,
-            operation: material.blendEquationMode.webgpu as GPUBlendOperation,
-          },
-          alpha: {
-            srcFactor: material.blendFuncAlphaSrcFactor.webgpu as GPUBlendFactor,
-            dstFactor: material.blendFuncAlphaDstFactor.webgpu as GPUBlendFactor,
-            operation: material.blendEquationModeAlpha.webgpu as GPUBlendOperation,
-          },
-        };
-      }
-    }
-
-    const mode = renderPass.isBufferLessRenderingMode()
-      ? renderPass._primitiveModeForBufferLessRendering
-      : primitive.primitiveMode;
-    const topology = mode.getWebGPUTypeStr();
-    let stripIndexFormat;
-    if (primitive.hasIndices() && (topology === 'triangle-strip' || topology === 'line-strip')) {
-      stripIndexFormat = primitive.getIndexBitSize();
-    }
-    const framebuffer = renderPass.getFramebuffer();
-    let targets: GPUColorTargetState[] = [
-      {
-        // @location(0) in fragment shader
-        format: presentationFormat,
-        blend,
-      },
-    ];
-    let depthStencilFormat: GPUTextureFormat | undefined = DEFAULT_DEPTH_FORMAT;
-    if (framebuffer != null) {
-      targets = [];
-      for (let colorAttachment of framebuffer.colorAttachments) {
-        const texture = this.__webGpuResources.get(colorAttachment._textureResourceUid) as GPUTexture;
-        targets.push({
-          format: texture.format,
-          blend,
-          writeMask: this.setColorWriteMask(material),
-        });
-      }
-      if (framebuffer.depthAttachment != null) {
-        const depthTexture = this.__webGpuResources.get(framebuffer.depthAttachment._textureResourceUid) as GPUTexture;
-        depthStencilFormat = depthTexture.format;
-      } else {
-        depthStencilFormat = undefined;
-      }
-    }
-
-    const pipeline = gpuDevice.createRenderPipeline({
-      layout: pipelineLayout,
-      vertex: {
-        module: modules.vsModule,
-        entryPoint: 'main',
-        buffers: gpuVertexBufferLayouts,
-      },
-      fragment: {
-        module: depthOnly ? this.__getDepthOnlyFragmentModule() : modules.fsModule,
-        entryPoint: 'main',
-        targets: depthOnly ? targets.map(target => ({ format: target.format, writeMask: 0 })) : targets,
-      },
-      primitive: {
-        topology: topology as GPUPrimitiveTopology,
-        stripIndexFormat: stripIndexFormat,
-        frontFace: material.cullFrontFaceCCW ? 'ccw' : 'cw',
-        cullMode: material.cullFace ? (material.cullFaceBack ? 'back' : 'front') : 'none',
-      },
-      depthStencil:
-        depthStencilFormat == null
-          ? undefined
-          : {
-              depthWriteEnabled: depthOnly ? true : zWrite,
-              depthCompare: depthOnly || allowEqualDepth ? 'less-equal' : renderPass.isDepthTest ? 'less' : 'always',
-              format: depthStencilFormat,
-            },
-      multisample: {
-        count:
-          renderPass.getResolveFramebuffer() != null
-            ? (renderPass.getFramebuffer()!.colorAttachments[0] as RenderBuffer).sampleCount
-            : 1,
-      },
-    });
-
-    this.__webGpuRenderPipelineMap.set(pipelineKey, pipeline);
-    this.__materialStateVersionMap.set(pipelineKey, material.pipelineStateVersion);
-
-    return [pipeline, true];
+    return this.__renderPipelines.getOrCreateRenderPipeline(
+      renderPipelineId,
+      pipelineLayoutKey,
+      pipelineLayout,
+      primitive,
+      material,
+      renderPass,
+      zWrite,
+      options
+    );
   }
 
   /**
@@ -2269,20 +2056,7 @@ export class WebGpuResourceRepository extends CGAPIResourceRepository implements
   }
 
   setColorWriteMask(material: Material): GPUColorWriteFlags {
-    let flags = 0;
-    if (material.colorWriteMask[0]) {
-      flags |= 0x01;
-    }
-    if (material.colorWriteMask[1]) {
-      flags |= 0x02;
-    }
-    if (material.colorWriteMask[2]) {
-      flags |= 0x04;
-    }
-    if (material.colorWriteMask[3]) {
-      flags |= 0x08;
-    }
-    return flags;
+    return this.__renderPipelines.setColorWriteMask(material);
   }
 
   /**
