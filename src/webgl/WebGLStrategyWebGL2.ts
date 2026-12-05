@@ -6,16 +6,12 @@ import { MeshComponent } from '../foundation/components/Mesh/MeshComponent';
 import { MeshRendererComponent } from '../foundation/components/MeshRenderer/MeshRendererComponent';
 import { SceneGraphComponent } from '../foundation/components/SceneGraph/SceneGraphComponent';
 import { TransformComponent } from '../foundation/components/Transform/TransformComponent';
-import { WellKnownComponentTIDs } from '../foundation/components/WellKnownComponentTIDs';
-import { BufferUse } from '../foundation/definitions/BufferUse';
 import { ShaderType } from '../foundation/definitions/ShaderType';
 import { VertexAttribute } from '../foundation/definitions/VertexAttribute';
 import type { Mesh } from '../foundation/geometry/Mesh';
 import { Primitive } from '../foundation/geometry/Primitive';
 import type { Material } from '../foundation/materials/core/Material';
 import type { Vector2 } from '../foundation/math/Vector2';
-import type { VectorN } from '../foundation/math/VectorN';
-import type { Buffer } from '../foundation/memory/Buffer';
 import { CGAPIResourceRepository } from '../foundation/renderer/CGAPIResourceRepository';
 import type { CGAPIStrategy } from '../foundation/renderer/CGAPIStrategy';
 import { isSkipDrawing } from '../foundation/renderer/RenderingCommonMethods';
@@ -33,7 +29,6 @@ import {
 import { getGlslGlobalPropertyAccessor, getGlslMaterialPropertyAccessor } from './ShaderPropertyAccessorGLSL';
 import type { RenderingArgWebGL } from './types/CommonTypes';
 import type { WebGLContextWrapper } from './WebGLContextWrapper';
-import { WebGLDataTexture } from './WebGLDataTexture';
 import {
   _setMaterialParametersToGpuWebGL,
   _setMaterialParametersToGpuWebGLWithoutInternalSetting,
@@ -43,6 +38,7 @@ import { WebGLMorphUniformBuffers } from './WebGLMorphUniformBuffers';
 import { _createWebGLShaderProgram, _createWebGLShaderProgramFromSources } from './WebGLShaderProgramBuilder';
 import type { ShaderSources, WebGLStrategy } from './WebGLStrategy';
 import WebGLStrategyCommonMethod, { setupShaderProgram } from './WebGLStrategyCommonMethod';
+import { WebGLStrategyDataUploader } from './WebGLStrategyDataUploader';
 
 declare const spector: any;
 
@@ -58,19 +54,13 @@ declare const spector: any;
  */
 export class WebGLStrategyWebGL2 implements CGAPIStrategy, WebGLStrategy {
   private __engine: Engine;
-  private __dataTexture: WebGLDataTexture;
-  private __dataUBOUid: CGAPIResourceHandle = CGAPIResourceRepository.InvalidCGAPIResourceUid;
+  private __uploader: WebGLStrategyDataUploader;
   private __morphUniformBuffers: WebGLMorphUniformBuffers;
   private __lastShader: CGAPIResourceHandle = CGAPIResourceRepository.InvalidCGAPIResourceUid;
   private __lastMaterial?: WeakRef<Material>;
   private __lastMaterialStateVersion = -1;
   private __shaderProgram?: WebGLProgram;
   private __lastRenderPassTickCount = -1;
-  /**
-   * 1 when every mesh drawn in the current pass shows all of its instances, which lets the
-   * vertex shader skip the remap texture fetch and read the SID texel directly.
-   */
-  private __instanceRemapIdentity = 1;
   /** Reused numeric run plan of the current bucket (no per-frame allocation). */
   private __runPlan: MultiDrawRunPlan = {
     starts: new Int32Array(0),
@@ -79,10 +69,6 @@ export class WebGLStrategyWebGL2 implements CGAPIStrategy, WebGLStrategy {
     count: 0,
   };
   private __lightComponents?: LightComponent[];
-  private __currentComponentSIDs?: VectorN;
-  /** Program and values of the last currentComponentSIDs upload, used to skip redundant uploads. */
-  private __lastComponentSIDsProgram?: WebGLProgram;
-  private __lastUploadedComponentSIDs?: Float32Array;
   public _totalSizeOfGPUShaderDataStorageExceptMorphData = 0;
 
   private __lastMaterialsUpdateCount = -1;
@@ -96,20 +82,17 @@ export class WebGLStrategyWebGL2 implements CGAPIStrategy, WebGLStrategy {
 
   /**
    * Private constructor to enforce singleton pattern.
-   * Immediately initializes __currentComponentSIDs from the engine's GlobalDataRepository
-   * to avoid null reference errors during rendering.
+   * Creates the data uploader, which initializes the current component SIDs from the engine's
+   * GlobalDataRepository to avoid null reference errors during rendering.
    */
   private constructor(engine: Engine) {
     this.__engine = engine;
     this.__morphUniformBuffers = new WebGLMorphUniformBuffers(engine);
-    this.__dataTexture = new WebGLDataTexture(engine, () => {
+    this.__uploader = new WebGLStrategyDataUploader(engine, () => {
       // The old texture object is gone, so the next draw must bind the program and the
       // data texture again even if the same shader program is still current.
       this.__lastShader = CGAPIResourceRepository.InvalidCGAPIResourceUid;
     });
-    // Initialize __currentComponentSIDs immediately to prevent null reference errors
-    // This must be done after GlobalDataRepository.initialize() has been called in Engine.init()
-    this.__currentComponentSIDs = this.__engine.globalDataRepository.getValue('currentComponentSIDs', 0);
   }
 
   /**
@@ -225,12 +208,12 @@ export class WebGLStrategyWebGL2 implements CGAPIStrategy, WebGLStrategy {
       return false;
     }
 
-    this.__currentComponentSIDs = this.__engine.globalDataRepository.getValue('currentComponentSIDs', 0);
+    this.__uploader.resetCurrentComponentSIDs();
 
     // update VBO and VAO
     if (!mesh.isSetUpDone()) {
       mesh._updateVBOAndVAO();
-      this.__dataTexture.recreateIfMorphDataGrew();
+      this.__uploader.recreateIfMorphDataGrew();
     }
 
     return true;
@@ -250,7 +233,7 @@ export class WebGLStrategyWebGL2 implements CGAPIStrategy, WebGLStrategy {
    * and a new data texture will be created on the next rendering cycle.
    */
   deleteDataTexture(): void {
-    this.__dataTexture.delete();
+    this.__uploader.deleteDataTexture();
   }
 
   /**
@@ -270,7 +253,7 @@ export class WebGLStrategyWebGL2 implements CGAPIStrategy, WebGLStrategy {
   prerender(): void {
     // The instance SID / remap regions are appended to the data texture. Recreate it
     // when the number of stable instance slots outgrows the currently reserved rows.
-    this.__dataTexture.recreateIfInstanceSidCapacityExceeded();
+    this.__uploader.recreateIfInstanceSidCapacityExceeded();
 
     // Re-upload the GPU instance data when any of its sources changed. The light cluster system is one of them:
     // it writes the all-light list and the cluster tables into the same data, so its `dataVersion` has to be
@@ -286,11 +269,11 @@ export class WebGLStrategyWebGL2 implements CGAPIStrategy, WebGLStrategy {
       this.__engine.lightClusterSystem.dataVersion !== this.__lastLightClusterDataVersion ||
       LightComponent.getUpdateCount(this.__engine) !== this.__lastLightComponentsUpdateCount ||
       this.__engine._gpuInstanceDataVersion !== this.__lastGpuInstanceDataVersion ||
-      this.__dataTexture.textureUid === CGAPIResourceRepository.InvalidCGAPIResourceUid
+      this.__uploader.isDataTextureInvalid()
     ) {
       // Setup GPU Storage (Data Texture & UBO)
-      this.__dataTexture.update();
-      this.__createAndUpdateUBO();
+      this.__uploader.updateDataTexture();
+      this.__uploader.createAndUpdateUBO();
       this.__lastTransformComponentsUpdateCount = TransformComponent.getUpdateCount(this.__engine);
       this.__lastSceneGraphComponentsUpdateCount = SceneGraphComponent.getUpdateCount(this.__engine);
       this.__lastCameraComponentsUpdateCount = CameraComponent.getCurrentCameraUpdateCount(this.__engine);
@@ -306,56 +289,6 @@ export class WebGLStrategyWebGL2 implements CGAPIStrategy, WebGLStrategy {
     this.__lightComponents = this.__engine.componentRepository.getComponentsWithType(LightComponent) as
       | LightComponent[]
       | undefined;
-  }
-
-  /**
-   * Determines whether Uniform Buffer Objects (UBO) should be used for data storage.
-   * UBOs are only used when both WebGL 2.0 is available and UBO usage is enabled in configuration.
-   *
-   * @returns true if UBOs should be used, false otherwise
-   *
-   * @remarks
-   * UBOs provide more efficient uniform data transfer for WebGL 2.0 contexts
-   * and can store larger amounts of uniform data compared to individual uniforms.
-   */
-  private __isUboUse() {
-    return (
-      this.__engine.webglResourceRepository.currentWebGLContextWrapper!.isWebGL2 && this.__engine.config.isUboEnabled
-    );
-  }
-
-  /**
-   * Creates and updates the Uniform Buffer Object (UBO) with current shader data.
-   * This method is only active when UBO usage is enabled and WebGL 2.0 is available.
-   *
-   * @remarks
-   * The UBO stores the same data as the data texture but in a different format
-   * optimized for uniform buffer access. This method handles:
-   * - Initial UBO creation with proper size allocation
-   * - Updating existing UBO with new data from GPU instance buffer
-   * - Respecting alignment requirements for uniform buffer layouts
-   */
-  private __createAndUpdateUBO() {
-    if (this.__isUboUse()) {
-      const glw = this.__engine.webglResourceRepository.currentWebGLContextWrapper;
-      const alignedMaxUniformBlockSize = glw!.getAlignedMaxUniformBlockSize();
-      const maxConventionBlocks = glw!.getMaxConventionUniformBlocks();
-      const memoryManager = this.__engine.memoryManager;
-      const buffer: Buffer | undefined = memoryManager.getBuffer(BufferUse.GPUInstanceData);
-      if (this.__dataUBOUid === CGAPIResourceRepository.InvalidCGAPIResourceUid) {
-        this.__dataUBOUid = this.__engine.webglResourceRepository.setupUniformBufferDataArea(
-          new Float32Array(buffer!.getArrayBuffer())
-        );
-      } else {
-        const array = new Float32Array(buffer!.getArrayBuffer());
-        this.__engine.webglResourceRepository.updateUniformBuffer(
-          this.__dataUBOUid,
-          array,
-          0,
-          (alignedMaxUniformBlockSize * maxConventionBlocks) / 4 // (4 bytes unit)
-        );
-      }
-    }
   }
 
   /**
@@ -460,136 +393,6 @@ export class WebGLStrategyWebGL2 implements CGAPIStrategy, WebGLStrategy {
   }
 
   /**
-   * Sets the current component SIDs for each display index in VR/non-VR rendering.
-   * This method configures camera component SIDs based on the rendering mode
-   * and display configuration.
-   *
-   * @param renderPass - The current render pass being processed
-   * @param displayIdx - The display index (0 or 1 for stereo rendering)
-   * @param isVRMainPass - Whether this is a VR main rendering pass
-   *
-   * @remarks
-   * For VR rendering:
-   * - Uses WebXR system to get appropriate camera component SID
-   * - Handles both multiview and separate eye rendering
-   * For non-VR rendering:
-   * - Uses the render pass camera or falls back to current camera
-   * - Sets camera component SID to -1 if no camera is available
-   */
-  private __setCurrentComponentSIDsForEachDisplayIdx(renderPass: RenderPass, displayIdx: 0 | 1, isVRMainPass: boolean) {
-    if (isVRMainPass) {
-      let cameraComponentSid = -1;
-      const webxrSystem = this.__engine._webXRSystemIfEnabled;
-      if (webxrSystem?.isWebXRMode) {
-        if (webxrSystem.isMultiView()) {
-          cameraComponentSid = webxrSystem._getCameraComponentSIDAt(0);
-        } else {
-          cameraComponentSid = webxrSystem._getCameraComponentSIDAt(displayIdx);
-        }
-      }
-      this.__currentComponentSIDs!._v[WellKnownComponentTIDs.CameraComponentTID] = cameraComponentSid;
-    } else {
-      // Non-VR Rendering
-      let cameraComponent = renderPass.cameraComponent;
-      if (cameraComponent == null) {
-        // if the renderPass has no cameraComponent, try to get the current cameraComponent
-        cameraComponent = this.__engine.componentRepository.getComponent(
-          CameraComponent,
-          CameraComponent.getCurrent(this.__engine)
-        ) as CameraComponent;
-      }
-      if (cameraComponent) {
-        this.__currentComponentSIDs!._v[WellKnownComponentTIDs.CameraComponentTID] = cameraComponent.componentSID;
-      } else {
-        this.__currentComponentSIDs!._v[WellKnownComponentTIDs.CameraComponentTID] = -1;
-      }
-    }
-  }
-
-  /**
-   * Sets the current component SIDs for each primitive being rendered.
-   * This method updates the global component SID array with material-specific information.
-   *
-   * @param gl - The WebGL rendering context
-   * @param material - The material being used for rendering
-   * @param shaderProgram - The active shader program
-   *
-   * @remarks
-   * This method ensures the shader has access to the correct material SID
-   * and initializes the component SID array if it hasn't been set up yet.
-   * The material SID is stored at index 0 of the component SID array.
-   */
-  private __setCurrentComponentSIDsForEachPrimitive(
-    _gl: WebGLRenderingContext,
-    material: Material,
-    _shaderProgram: WebGLProgram
-  ) {
-    if (this.__currentComponentSIDs == null) {
-      this.__currentComponentSIDs = this.__engine.globalDataRepository.getValue('currentComponentSIDs', 0);
-    }
-
-    this.__currentComponentSIDs!._v[0] = material.materialSID;
-  }
-
-  /**
-   * Packs the visible instances of every mesh drawn in this pass into the engine-wide
-   * remap table and uploads the instance SID / remap textures once before drawing.
-   * This must happen before any draw so that a multi-draw batch spanning several meshes
-   * sees the remap entries of all its meshes.
-   */
-  private __uploadInstanceTables(
-    primitiveUids: PrimitiveUID[],
-    renderPass: RenderPass,
-    primitives: Primitive[] | null
-  ): void {
-    if (!this.__engine.config.isMultiDrawEnabled) {
-      return;
-    }
-    const webglResourceRepository = this.__engine.webglResourceRepository;
-    const glw = webglResourceRepository.currentWebGLContextWrapper;
-    if (glw == null || glw.webgl2ExtMD == null) {
-      return;
-    }
-    const table = webglResourceRepository.instanceSidTable;
-    if (!table.isSupported) {
-      return;
-    }
-
-    const cullingState = MeshRendererComponent._getInstanceCullingState(renderPass);
-    const anyCulled = cullingState != null && cullingState.culledEntityCount > 0;
-    // Every mesh shows all of its instances: the remap table is the identity, so the
-    // vertex shader can index the SID texel directly and skip a dependent fetch.
-    this.__instanceRemapIdentity = anyCulled ? 0 : 1;
-    if (!anyCulled) {
-      // Remap entries are unused and every drawn mesh's SID records are already written,
-      // so nothing has to be packed for this pass.
-      this.__dataTexture.uploadInstanceSidTables(table, this.__instanceRemapIdentity);
-      return;
-    }
-
-    const culledEntityStamp = cullingState!.culledEntityStamp;
-    const cullTick = cullingState!.cullTick;
-    const cullingId = cullingState!.cullingId;
-    for (let i = 0; i < primitiveUids.length; i++) {
-      const primitiveUid = primitiveUids[i];
-      if (primitiveUid === -1) {
-        continue;
-      }
-      const primitive = primitives != null ? primitives[i] : Primitive.getPrimitive(primitiveUid);
-      if (primitive == null) {
-        continue;
-      }
-      const mesh = primitive.mesh as Mesh;
-      if (mesh == null || mesh._webglResources.remapPrepassId === cullingId) {
-        continue;
-      }
-      mesh._webglResources.remapPrepassId = cullingId;
-      mesh._webglResources.packVisibleInstancesToVariationVBO(culledEntityStamp, cullTick);
-    }
-    this.__dataTexture.uploadInstanceSidTables(table, this.__instanceRemapIdentity);
-  }
-
-  /**
    * Main rendering method that processes all primitives in a render pass.
    * This method handles different primitive types (opaque, translucent, blend)
    * and manages VR/non-VR rendering modes.
@@ -635,7 +438,7 @@ export class WebGLStrategyWebGL2 implements CGAPIStrategy, WebGLStrategy {
       return true;
     }
 
-    this.__uploadInstanceTables(primitiveUids, renderPass, primitives);
+    this.__uploader.uploadInstanceTables(primitiveUids, renderPass, primitives);
 
     let renderedSomething = false;
 
@@ -751,9 +554,9 @@ export class WebGLStrategyWebGL2 implements CGAPIStrategy, WebGLStrategy {
     this.__lastShader = shaderProgramUid;
 
     // Bind DataTexture
-    this.bindDataTexture(gl, shaderProgram);
+    this.__uploader.bindDataTexture(gl, shaderProgram);
 
-    this.__setCurrentComponentSIDsForEachPrimitive(gl, material, shaderProgram);
+    this.__uploader.setCurrentComponentSIDsForEachPrimitive(gl, material, shaderProgram);
 
     // The regular draws loop over the eyes of a stereo VR pass themselves (the engine does not
     // split the pass for WebGL). The buffer-less pass has to do the same: drawing once with the
@@ -782,8 +585,8 @@ export class WebGLStrategyWebGL2 implements CGAPIStrategy, WebGLStrategy {
       gl.bindVertexArray(null);
       gl.vertexAttribI4ui(VertexAttribute.MaterialSid.getAttributeSlot(), material.materialSID, 0, 0, 0);
       gl.vertexAttribI4ui(VertexAttribute.Instance.getAttributeSlot(), 0, 0, 0, 0);
-      this.__setInstanceRemapIdentity(gl, shaderProgram);
-      this.__setInstanceSidDataTextureIndices(gl, shaderProgram);
+      this.__uploader.setInstanceRemapIdentity(gl, shaderProgram);
+      this.__uploader.setInstanceSidDataTextureIndices(gl, shaderProgram);
     }
 
     for (let displayIdx = 0; displayIdx < displayCount; displayIdx++) {
@@ -792,10 +595,10 @@ export class WebGLStrategyWebGL2 implements CGAPIStrategy, WebGLStrategy {
       } else {
         this.__engine.webglResourceRepository.setViewport(this.__engine, renderPass.getViewport());
       }
-      this.__setCurrentComponentSIDsForEachDisplayIdx(renderPass, displayIdx as 0 | 1, isVRMainPass);
+      this.__uploader.setCurrentComponentSIDsForEachDisplayIdx(renderPass, displayIdx as 0 | 1, isVRMainPass);
 
-      this.__uploadCurrentComponentSIDs(gl, shaderProgram);
-      this.__uploadLightClusterView(gl, shaderProgram);
+      this.__uploader.uploadCurrentComponentSIDs(gl, shaderProgram);
+      this.__uploader.uploadLightClusterView(gl, shaderProgram);
 
       if ((shaderProgram as any).vrState != null && isVRMainPass) {
         const vrState = this.__engine.globalDataRepository.getValue('vrState', 0) as Vector2;
@@ -1162,7 +965,7 @@ export class WebGLStrategyWebGL2 implements CGAPIStrategy, WebGLStrategy {
       gl.useProgram(shaderProgram);
       (gl as any).__changedProgram = false;
       // Bind DataTexture
-      this.bindDataTexture(gl, shaderProgram);
+      this.__uploader.bindDataTexture(gl, shaderProgram);
 
       // gl.uniform1i((shaderProgram as any).isMainVr, isVRMainPass ? 1 : 0); // VR MultiView is not supported yet
 
@@ -1180,8 +983,8 @@ export class WebGLStrategyWebGL2 implements CGAPIStrategy, WebGLStrategy {
     }
 
     if (this.__useMaterialSidAttribute(glw) && this.__shaderProgram != null) {
-      this.__setInstanceRemapIdentity(gl, this.__shaderProgram);
-      this.__setInstanceSidDataTextureIndices(gl, this.__shaderProgram);
+      this.__uploader.setInstanceRemapIdentity(gl, this.__shaderProgram);
+      this.__uploader.setInstanceSidDataTextureIndices(gl, this.__shaderProgram);
     }
 
     const renderingArg: RenderingArgWebGL = {
@@ -1212,7 +1015,7 @@ export class WebGLStrategyWebGL2 implements CGAPIStrategy, WebGLStrategy {
     }
 
     if (firstTimeForMaterial) {
-      this.__setCurrentComponentSIDsForEachPrimitive(gl, material, this.__shaderProgram!);
+      this.__uploader.setCurrentComponentSIDsForEachPrimitive(gl, material, this.__shaderProgram!);
 
       WebGLStrategyCommonMethod.setWebGLParameters(this.__engine, material, gl);
 
@@ -1236,10 +1039,10 @@ export class WebGLStrategyWebGL2 implements CGAPIStrategy, WebGLStrategy {
       if (isVRMainPass) {
         WebGLStrategyCommonMethod.setVRViewport(this.__engine, renderPass, displayIdx);
       }
-      this.__setCurrentComponentSIDsForEachDisplayIdx(renderPass, displayIdx as 0 | 1, isVRMainPass);
+      this.__uploader.setCurrentComponentSIDsForEachDisplayIdx(renderPass, displayIdx as 0 | 1, isVRMainPass);
 
-      this.__uploadCurrentComponentSIDs(gl, this.__shaderProgram!);
-      this.__uploadLightClusterView(gl, this.__shaderProgram!);
+      this.__uploader.uploadCurrentComponentSIDs(gl, this.__shaderProgram!);
+      this.__uploader.uploadLightClusterView(gl, this.__shaderProgram!);
 
       if ((this.__shaderProgram as any).vrState != null && isVRMainPass && displayCount > 1) {
         const vrState = this.__engine.globalDataRepository.getValue('vrState', 0) as Vector2;
@@ -1309,189 +1112,11 @@ export class WebGLStrategyWebGL2 implements CGAPIStrategy, WebGLStrategy {
   }
 
   /**
-   * Uploads the light cluster view of the camera of the draw (`u_lightClusterView`) when the program uses it and
-   * the camera or the light cluster data changed since the last upload to the program.
-   *
-   * The 7 vec4 are [header (6 vec4)][(view vec4 index, 0, 0, 0)], or a view index of -1 when the camera has no
-   * clusters. Uniform values persist in the program object, so consecutive draws of the same camera skip the
-   * upload; the check keeps the per-draw cost to a comparison in the common case.
-   */
-  private __uploadLightClusterView(gl: WebGLRenderingContext | WebGL2RenderingContext, shaderProgram: WebGLProgram) {
-    const program = shaderProgram as any;
-    const location = program.lightClusterView as WebGLUniformLocation | null | undefined;
-    if (location == null) {
-      return;
-    }
-    const cameraSid = this.__currentComponentSIDs!._v[WellKnownComponentTIDs.CameraComponentTID];
-    const lightClusterSystem = this.__engine.lightClusterSystem;
-    const version = lightClusterSystem.dataVersion;
-    if (program._lightClusterViewCameraSid === cameraSid && program._lightClusterViewVersion === version) {
-      return;
-    }
-    gl.uniform4fv(location, lightClusterSystem._getViewUniformData(cameraSid));
-    program._lightClusterViewCameraSid = cameraSid;
-    program._lightClusterViewVersion = version;
-  }
-
-  /**
-   * Uploads the currentComponentSIDs uniform unless the same values were already uploaded to the
-   * same program by the previous upload. Uniform values persist in the program object, so
-   * consecutive draws of the same material (e.g. a shadow pass) do not need to upload again.
-   */
-  private __uploadCurrentComponentSIDs(
-    gl: WebGLRenderingContext | WebGL2RenderingContext,
-    shaderProgram: WebGLProgram
-  ) {
-    const values = this.__currentComponentSIDs!._v as Float32Array;
-    let lastValues = this.__lastUploadedComponentSIDs;
-    if (
-      this.__lastComponentSIDsProgram === shaderProgram &&
-      lastValues != null &&
-      lastValues.length === values.length
-    ) {
-      let isSame = true;
-      for (let i = 0; i < values.length; i++) {
-        if (lastValues[i] !== values[i]) {
-          isSame = false;
-          break;
-        }
-      }
-      if (isSame) {
-        return;
-      }
-    }
-    gl.uniform1fv((shaderProgram as any).currentComponentSIDs, values);
-    if (lastValues == null || lastValues.length !== values.length) {
-      lastValues = new Float32Array(values.length);
-      this.__lastUploadedComponentSIDs = lastValues;
-    }
-    lastValues.set(values);
-    this.__lastComponentSIDsProgram = shaderProgram;
-  }
-
-  /**
-   * Binds the data texture to the WebGL context for shader access.
-   * This method sets up the texture binding and sampler configuration
-   * that allows shaders to access the data texture.
-   *
-   * @param gl - The WebGL rendering context
-   * @param shaderProgram - The shader program that will access the data texture
-   *
-   * @remarks
-   * This method performs the following operations:
-   * - Sets the data texture uniform to texture unit 0
-   * - Binds the data texture to texture unit 0
-   * - Creates and binds a repeat/nearest sampler for optimal data texture access
-   *
-   * Texture unit 0 is used as a dedicated slot for data texture access.
-   * Other material textures should start from texture unit 1.
-   */
-  private bindDataTexture(gl: WebGLRenderingContext | WebGL2RenderingContext, shaderProgram: WebGLProgram) {
-    gl.uniform1i((shaderProgram as any).dataTexture, 0);
-    this.__engine.webglResourceRepository.bindTexture2D(0, this.__dataTexture.textureUid);
-    const samplerUid = this.__engine.webglResourceRepository.createOrGetTextureSamplerRepeatNearest();
-    this.__engine.webglResourceRepository.bindTextureSampler(0, samplerUid);
-    this.bindInstanceSidTextures(gl, shaderProgram);
-  }
-
-  /**
-   * Binds the engine-wide instance SID / remap textures used by multi-draw rendering.
-   * The textures are declared in the common vertex shader include and are only used
-   * when RN_USE_INSTANCE_SID_TEXTURE is defined.
-   */
-  private bindInstanceSidTextures(
-    gl: WebGLRenderingContext | WebGL2RenderingContext,
-    shaderProgram: WebGLProgram
-  ): void {
-    const webglResourceRepository = this.__engine.webglResourceRepository;
-    const glw = webglResourceRepository.currentWebGLContextWrapper;
-    if (glw == null || glw.webgl2ExtMD == null || !this.__engine.config.isMultiDrawEnabled) {
-      return;
-    }
-    const table = webglResourceRepository.instanceSidTable;
-    if (!table.isSupported) {
-      return;
-    }
-
-    const program = shaderProgram as any;
-    if (program.__instanceSidTextureLocation === undefined) {
-      program.__instanceSidDataTextureIndexLocation = gl.getUniformLocation(
-        shaderProgram,
-        'u_instanceSidDataTextureIndex'
-      );
-      program.__instanceRemapDataTextureIndexLocation = gl.getUniformLocation(
-        shaderProgram,
-        'u_instanceRemapDataTextureIndex'
-      );
-      program.__instanceRemapIdentityLocation = gl.getUniformLocation(shaderProgram, 'u_instanceRemapIdentity');
-      // Keep the old property name defined so the one-time location lookup is not repeated.
-      program.__instanceSidTextureLocation = null;
-    }
-    if (program.__instanceSidDataTextureIndexLocation != null) {
-      gl.uniform1i(program.__instanceSidDataTextureIndexLocation, this.__dataTexture.instanceSidBaseVec4);
-      program.__instanceSidDataTextureIndexValue = this.__dataTexture.instanceSidBaseVec4;
-    }
-    if (program.__instanceRemapDataTextureIndexLocation != null) {
-      gl.uniform1i(program.__instanceRemapDataTextureIndexLocation, this.__dataTexture.instanceRemapBaseVec4);
-      program.__instanceRemapDataTextureIndexValue = this.__dataTexture.instanceRemapBaseVec4;
-    }
-    if (program.__instanceRemapIdentityLocation != null) {
-      gl.uniform1i(program.__instanceRemapIdentityLocation, this.__instanceRemapIdentity);
-      program.__instanceRemapIdentityValue = this.__instanceRemapIdentity;
-    }
-  }
-
-  /**
-   * Keeps the data-texture base indices of the instance tables in sync with the
-   * current texture layout. The indices change when the data texture is recreated
-   * (e.g. the instance slot capacity grew) while the same program stays bound.
-   */
-  private __setInstanceSidDataTextureIndices(gl: WebGL2RenderingContext, shaderProgram: WebGLProgram): void {
-    const program = shaderProgram as any;
-    if (program.__instanceSidDataTextureIndexLocation == null) {
-      return;
-    }
-    const sidBase = this.__dataTexture.instanceSidBaseVec4;
-    if (program.__instanceSidDataTextureIndexValue !== sidBase) {
-      gl.uniform1i(program.__instanceSidDataTextureIndexLocation, sidBase);
-      program.__instanceSidDataTextureIndexValue = sidBase;
-    }
-    const remapBase = this.__dataTexture.instanceRemapBaseVec4;
-    if (program.__instanceRemapDataTextureIndexValue !== remapBase) {
-      gl.uniform1i(program.__instanceRemapDataTextureIndexLocation, remapBase);
-      program.__instanceRemapDataTextureIndexValue = remapBase;
-    }
-  }
-
-  /**
-   * Keeps the remap-identity uniform in sync with the current render pass. The culling
-   * state can change between passes while the same shader program stays bound, so this
-   * is checked before every draw (a cheap property comparison when unchanged).
-   */
-  private __setInstanceRemapIdentity(gl: WebGL2RenderingContext, shaderProgram: WebGLProgram): void {
-    const program = shaderProgram as any;
-    if (program.__instanceRemapIdentityLocation == null) {
-      return;
-    }
-    const identity = this.__instanceRemapIdentity;
-    if (program.__instanceRemapIdentityValue === identity) {
-      return;
-    }
-    gl.uniform1i(program.__instanceRemapIdentityLocation, identity);
-    program.__instanceRemapIdentityValue = identity;
-  }
-
-  /**
    * Destroys all GPU resources held by this strategy.
    * Should be called when the engine is being destroyed.
    */
   destroy(): void {
-    const webglResourceRepository = this.__engine.webglResourceRepository;
-    this.__dataTexture.destroy();
-    if (this.__dataUBOUid !== CGAPIResourceRepository.InvalidCGAPIResourceUid) {
-      webglResourceRepository.deleteUniformBuffer(this.__dataUBOUid);
-      this.__dataUBOUid = CGAPIResourceRepository.InvalidCGAPIResourceUid;
-    }
+    this.__uploader.destroy();
     this.__morphUniformBuffers.destroy();
   }
 
