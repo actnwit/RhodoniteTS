@@ -42,11 +42,11 @@ import type {
 import { InstanceSidTable } from './InstanceSidTable';
 import type { MultiDrawGroup } from './MultiDraw';
 import { MultiDrawRepository } from './MultiDrawRepository';
-import { readColorAttachmentAsRgba8, withReadFramebuffer } from './readColorAttachmentAsRgba8';
 import type { AttributeNames } from './types';
 import { WebGLContextWrapper } from './WebGLContextWrapper';
 import { WebGLCubeTextures } from './WebGLCubeTextures';
 import { WebGLDrawState } from './WebGLDrawState';
+import { WebGLExternalState } from './WebGLExternalState';
 import { WebGLFramebuffers } from './WebGLFramebuffers';
 import { WebGLShaderPrograms } from './WebGLShaderPrograms';
 import { WebGLStereoUtil } from './WebGLStereoUtil';
@@ -193,6 +193,9 @@ export class WebGLResourceRepository extends CGAPIResourceRepository implements 
     registerResource: obj => this.__registerResource(obj),
     getWebGLResource: handle => this.getWebGLResource(handle),
     deleteWebGLResource: handle => this.__webglResources.delete(handle),
+  });
+  private __externalState = new WebGLExternalState({
+    getContextWrapper: () => this.__glw,
   });
   private __uniformBuffers = new WebGLUniformBuffers({
     getContextWrapper: () => this.__glw,
@@ -1539,46 +1542,15 @@ export class WebGLResourceRepository extends CGAPIResourceRepository implements 
   }
 
   getGlslRenderTargetBeginString(renderTargetNumber: number) {
-    let text = '';
-    for (let i = 0; i < renderTargetNumber; i++) {
-      text += `layout(location = ${i}) out vec4 rt${i};`;
-    }
-
-    return text;
+    return this.__shaderPrograms.getGlslRenderTargetBeginString(renderTargetNumber);
   }
 
   getGlslDataUBODefinitionString(): string {
-    let text = '';
-    const maxConventionblocks = this.__glw!.getMaxConventionUniformBlocks();
-    const alignedMaxUniformBlockSize = this.__glw!.getAlignedMaxUniformBlockSize();
-    for (let i = 0; i < maxConventionblocks; i++) {
-      text += `
-layout (std140) uniform Vec4Block${i} {
-  vec4 vec4Block${i}[${alignedMaxUniformBlockSize / 4 / 4}];
-};
-`;
-    }
-
-    text += `
-vec4 fetchVec4FromVec4Block(int vec4Idx) {
-  int vec4IdxForEachBlock = vec4Idx % dataUBOVec4Size;
-  if (vec4Idx < dataUBOVec4Size) {
-    return vec4Block0[vec4IdxForEachBlock];
-  }`;
-    for (let i = 1; i < maxConventionblocks; i++) {
-      text += `
- else if (vec4Idx < dataUBOVec4Size * ${i + 1}) {
-    return vec4Block${i}[vec4IdxForEachBlock];
-}`;
-    }
-    text += '}\n';
-
-    return text;
+    return this.__shaderPrograms.getGlslDataUBODefinitionString();
   }
 
   getGlslDataUBOVec4SizeString(): string {
-    const alignedMaxUniformBlockSize = this.__glw!.getAlignedMaxUniformBlockSize();
-    return `const int dataUBOVec4Size = ${alignedMaxUniformBlockSize / 4 / 4};`;
+    return this.__shaderPrograms.getGlslDataUBOVec4SizeString();
   }
 
   createTransformFeedback() {
@@ -1650,26 +1622,7 @@ vec4 fetchVec4FromVec4Block(int vec4Idx) {
    * @throws When the texture cannot be attached as a color buffer (e.g. a depth, compressed or RGB float texture)
    */
   getPixelDataFromTexture(texUid: WebGLResourceHandle, x: number, y: number, width: number, height: number) {
-    const gl = this.__glw!.getRawContextAsWebGL2();
-    const texture = this.getWebGLResource(texUid) as WebGLTexture | null;
-    if (texture == null || width <= 0 || height <= 0) {
-      return new Uint8Array(0);
-    }
-    const fbo = gl.createFramebuffer()!;
-    try {
-      return withReadFramebuffer(gl, fbo, gl.COLOR_ATTACHMENT0, () => {
-        gl.framebufferTexture2D(gl.READ_FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, texture, 0);
-        const status = gl.checkFramebufferStatus(gl.READ_FRAMEBUFFER);
-        if (status !== gl.FRAMEBUFFER_COMPLETE) {
-          throw new Error(
-            `getPixelDataFromTexture: the texture cannot be read back (framebuffer status 0x${status.toString(16)}).`
-          );
-        }
-        return readColorAttachmentAsRgba8(gl, gl.COLOR_ATTACHMENT0, x, y, width, height);
-      });
-    } finally {
-      gl.deleteFramebuffer(fbo);
-    }
+    return this.__textures.getPixelDataFromTexture(texUid, x, y, width, height);
   }
 
   /**
@@ -1690,8 +1643,7 @@ vec4 fetchVec4FromVec4Block(int vec4Idx) {
     width: number,
     height: number
   ): Promise<Uint8Array> {
-    // WebGL readPixels is synchronous, so we just wrap the sync version
-    return this.getPixelDataFromTexture(texUid, x, y, width, height);
+    return this.__textures.getPixelDataFromTextureAsync(texUid, x, y, width, height);
   }
 
   getCurrentTexture2DBindingsForEffekseer(): {
@@ -1705,35 +1657,7 @@ vec4 fetchVec4FromVec4Block(int vec4Idx) {
     elementArrayBuffer: WebGLBuffer | null;
     currentProgram: WebGLProgram | null;
   } {
-    const gl = this.__glw!.getRawContextAsWebGL2();
-    const maxTextureUnits = gl.getParameter(gl.MAX_COMBINED_TEXTURE_IMAGE_UNITS) as number;
-    const textureBindings: Array<{
-      texture2D: WebGLTexture | null;
-      sampler: WebGLSampler | null;
-    }> = [];
-    for (let i = 0; i < maxTextureUnits; i++) {
-      gl.activeTexture(gl.TEXTURE0 + i);
-      const texture2D = gl.getParameter(gl.TEXTURE_BINDING_2D) as WebGLTexture | null;
-      const sampler = gl.getParameter(gl.SAMPLER_BINDING) as WebGLSampler | null;
-      textureBindings.push({
-        texture2D,
-        sampler,
-      });
-    }
-
-    const currentActiveTexture = gl.getParameter(gl.ACTIVE_TEXTURE) as number;
-    const vertexArray = gl.getParameter(gl.VERTEX_ARRAY_BINDING) as WebGLVertexArrayObject | null;
-    const arrayBuffer = gl.getParameter(gl.ARRAY_BUFFER_BINDING) as WebGLBuffer | null;
-    const elementArrayBuffer = gl.getParameter(gl.ELEMENT_ARRAY_BUFFER_BINDING) as WebGLBuffer | null;
-    const currentProgram = gl.getParameter(gl.CURRENT_PROGRAM) as WebGLProgram | null;
-    return {
-      textureBindings: textureBindings,
-      activeTexture: currentActiveTexture,
-      vertexArray,
-      arrayBuffer,
-      elementArrayBuffer,
-      currentProgram,
-    };
+    return this.__externalState.getCurrentTexture2DBindingsForEffekseer();
   }
 
   restoreTexture2DBindingsForEffekseer({
@@ -1754,31 +1678,22 @@ vec4 fetchVec4FromVec4Block(int vec4Idx) {
     elementArrayBuffer: WebGLBuffer | null;
     currentProgram: WebGLProgram | null;
   }) {
-    const gl = this.__glw!.getRawContextAsWebGL2();
-    for (let i = 0; i < textureBindings.length; i++) {
-      gl.activeTexture(gl.TEXTURE0 + i);
-      gl.bindTexture(gl.TEXTURE_2D, textureBindings[i].texture2D);
-      gl.bindSampler(i, textureBindings[i].sampler);
-    }
-    gl.activeTexture(activeTexture);
-    gl.bindVertexArray(vertexArray);
-    gl.bindBuffer(gl.ARRAY_BUFFER, arrayBuffer);
-    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, elementArrayBuffer);
-    gl.useProgram(currentProgram);
-    (gl as any).__changedProgram = true;
+    this.__externalState.restoreTexture2DBindingsForEffekseer({
+      textureBindings,
+      activeTexture,
+      vertexArray,
+      arrayBuffer,
+      elementArrayBuffer,
+      currentProgram,
+    });
   }
 
   setWebGLStateToDefaultForEffekseer() {
-    // Do not mutate raw WebGL state before Effekseer rendering. Effekseer keeps
-    // its own GL state cache, so pre-clearing Rhodonite bindings can desync it.
+    this.__externalState.setWebGLStateToDefaultForEffekseer();
   }
 
   unbindTextureSamplers() {
-    const gl = this.__glw!.getRawContextAsWebGL2();
-    const maxTextureUnits = gl.getParameter(gl.MAX_COMBINED_TEXTURE_IMAGE_UNITS) as number;
-    for (let i = 0; i < maxTextureUnits; i++) {
-      gl.bindSampler(i, null);
-    }
+    this.__externalState.unbindTextureSamplers();
   }
 
   isSupportMultiViewVRRendering(engine: Engine): boolean {

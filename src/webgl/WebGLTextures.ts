@@ -1035,4 +1035,64 @@ export class WebGLTextures {
 
     this.__glw!.unbindTexture2D(15);
   }
+
+  /**
+   * Reads a region of mip level 0 of a 2D texture as RGBA8, through a temporary frame buffer object.
+   * Normalized fixed-point textures are read as stored; floating-point textures are clamped to [0, 1] and converted
+   * to 8 bits, as the WebGPU backend does. Texels outside the texture are returned as zero.
+   *
+   * @param texUid - Handle to the texture to read from
+   * @param x - X offset of the region, in texels from the left
+   * @param y - Y offset of the region, in texels from texel row 0 (the bottom row of a render target, the first row of
+   * the uploaded image or data of another texture)
+   * @param width - Width of the region to read
+   * @param height - Height of the region to read
+   * @returns The pixel data, `width * 4` bytes per row from texel row `y`, or an empty array for a missing texture or
+   * an empty region
+   * @throws When the texture cannot be attached as a color buffer (e.g. a depth, compressed or RGB float texture)
+   */
+  getPixelDataFromTexture(texUid: WebGLResourceHandle, x: number, y: number, width: number, height: number) {
+    const gl = this.__glw!.getRawContextAsWebGL2();
+    const texture = this.getWebGLResource(texUid) as WebGLTexture | null;
+    if (texture == null || width <= 0 || height <= 0) {
+      return new Uint8Array(0);
+    }
+    const fbo = gl.createFramebuffer()!;
+    try {
+      return withReadFramebuffer(gl, fbo, gl.COLOR_ATTACHMENT0, () => {
+        gl.framebufferTexture2D(gl.READ_FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, texture, 0);
+        const status = gl.checkFramebufferStatus(gl.READ_FRAMEBUFFER);
+        if (status !== gl.FRAMEBUFFER_COMPLETE) {
+          throw new Error(
+            `getPixelDataFromTexture: the texture cannot be read back (framebuffer status 0x${status.toString(16)}).`
+          );
+        }
+        return readColorAttachmentAsRgba8(gl, gl.COLOR_ATTACHMENT0, x, y, width, height);
+      });
+    } finally {
+      gl.deleteFramebuffer(fbo);
+    }
+  }
+
+  /**
+   * Reads pixel data directly from a 2D texture asynchronously.
+   * This is the async version of getPixelDataFromTexture for API consistency with WebGPU.
+   *
+   * @param texUid - Handle to the texture to read from
+   * @param x - X offset to start reading from
+   * @param y - Y offset to start reading from
+   * @param width - Width of the region to read
+   * @param height - Height of the region to read
+   * @returns Promise resolving to the pixel data as a Uint8Array in RGBA format
+   */
+  async getPixelDataFromTextureAsync(
+    texUid: WebGLResourceHandle,
+    x: number,
+    y: number,
+    width: number,
+    height: number
+  ): Promise<Uint8Array> {
+    // WebGL readPixels is synchronous, so we just wrap the sync version
+    return this.getPixelDataFromTexture(texUid, x, y, width, height);
+  }
 }

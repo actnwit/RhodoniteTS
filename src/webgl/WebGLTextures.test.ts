@@ -18,6 +18,7 @@ const GL = {
   TEXTURE_WRAP_R: 0x8072,
   TEXTURE_COMPARE_MODE: 0x884c,
   TEXTURE_COMPARE_FUNC: 0x884e,
+  FRAMEBUFFER_COMPLETE: 0x8cd5,
   COMPARE_REF_TO_TEXTURE: 0x884d,
   LESS: 0x0201,
   LINEAR: 0x2601,
@@ -30,13 +31,14 @@ const GL = {
 const TFA = { TEXTURE_MAX_ANISOTROPY_EXT: 0x84fe };
 
 /** Creates the module over a fake WebGL2 context that records its calls. */
-function setup() {
+function setup({ framebufferStatus }: { framebufferStatus?: number } = {}) {
   const calls: { method: string; args: unknown[] }[] = [];
   let nextObject = 0;
   const gl = new Proxy(
     {
       ...GL,
       createTexture: () => ({ id: `texture#${++nextObject}` }),
+      ...(framebufferStatus != null ? { checkFramebufferStatus: () => framebufferStatus } : {}),
       createSampler: () => {
         calls.push({ method: 'createSampler', args: [] });
         return { id: `sampler#${++nextObject}` };
@@ -318,5 +320,45 @@ describe('WebGLTextures', () => {
     const handle = textures.setWebGLTextureDirectly(texture);
 
     expect(resource(handle)).toBe(texture);
+  });
+});
+
+describe('WebGLTextures.getPixelDataFromTexture', () => {
+  test('returns an empty array for a missing texture or an empty region', () => {
+    const { textures, calls } = setup();
+    const handle = textures.createRenderTargetTexture({
+      width: 4,
+      height: 4,
+      mipLevelCount: 1,
+      format: TextureFormat.RGBA8,
+    });
+
+    expect(textures.getPixelDataFromTexture(999, 0, 0, 4, 4)).toEqual(new Uint8Array(0));
+    expect(textures.getPixelDataFromTexture(handle, 0, 0, 0, 4)).toEqual(new Uint8Array(0));
+    // Only the texture creation touched the context.
+    expect(calls.filter(call => call.method === 'createFramebuffer')).toHaveLength(0);
+  });
+
+  test('throws when the temporary framebuffer cannot read the texture back', () => {
+    const { textures, methods } = setup({ framebufferStatus: 0x8cd6 });
+    const handle = textures.createRenderTargetTexture({
+      width: 4,
+      height: 4,
+      mipLevelCount: 1,
+      format: TextureFormat.RGBA8,
+    });
+
+    expect(() => textures.getPixelDataFromTexture(handle, 0, 0, 4, 4)).toThrow('cannot be read back');
+    // The temporary framebuffer is deleted even when the read fails.
+    expect(methods('deleteFramebuffer')).toHaveLength(1);
+  });
+
+  test('getPixelDataFromTextureAsync wraps the synchronous read', async () => {
+    const { textures } = setup();
+    const data = new Uint8Array([1, 2, 3, 4]);
+    const spy = vi.spyOn(textures, 'getPixelDataFromTexture').mockReturnValue(data);
+
+    expect(await textures.getPixelDataFromTextureAsync(1, 2, 3, 4, 5)).toBe(data);
+    expect(spy).toHaveBeenCalledWith(1, 2, 3, 4, 5);
   });
 });

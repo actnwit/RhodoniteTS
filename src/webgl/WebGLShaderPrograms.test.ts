@@ -52,7 +52,11 @@ function setup({ compileStatus = true, linkStatus = true, contextLost = false, m
             },
     }
   );
-  const glw = { getRawContext: () => gl } as unknown as WebGLContextWrapper;
+  const glw = {
+    getRawContext: () => gl,
+    getMaxConventionUniformBlocks: () => 2,
+    getAlignedMaxUniformBlockSize: () => 64,
+  } as unknown as WebGLContextWrapper;
 
   let nextHandle = 0;
   const registerResource = vi.fn((_resource: WebGLResource) => ++nextHandle);
@@ -180,5 +184,26 @@ describe('WebGLShaderPrograms.createShaderProgram', () => {
     const handle = create(context, { debug: true });
 
     expect(handle).toBe(1);
+  });
+});
+
+describe('WebGLShaderPrograms GLSL helpers', () => {
+  test('builds the render target output declarations', () => {
+    const { shaderPrograms } = setup();
+
+    expect(shaderPrograms.getGlslRenderTargetBeginString(2)).toBe(
+      'layout(location = 0) out vec4 rt0;layout(location = 1) out vec4 rt1;'
+    );
+  });
+
+  test('builds the shared data UBO declarations and its fetch function', () => {
+    const { shaderPrograms } = setup();
+
+    expect(shaderPrograms.getGlslDataUBOVec4SizeString()).toBe('const int dataUBOVec4Size = 4;');
+    const text = shaderPrograms.getGlslDataUBODefinitionString();
+    expect(text).toContain('uniform Vec4Block0');
+    expect(text).toContain('uniform Vec4Block1');
+    expect(text).toContain('vec4 fetchVec4FromVec4Block(int vec4Idx)');
+    expect(text).toContain('else if (vec4Idx < dataUBOVec4Size * 2)');
   });
 });
