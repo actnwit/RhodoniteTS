@@ -36,8 +36,9 @@ import { WebGpuCubeTextures } from './WebGpuCubeTextures';
 import type { WebGpuDeviceWrapper } from './WebGpuDeviceWrapper';
 import { WebGpuDraw } from './WebGpuDraw';
 import { WebGpuDrawParameters } from './WebGpuDrawParameters';
+import { WebGpuFrame } from './WebGpuFrame';
 import { WebGpuGpuCulling } from './WebGpuGpuCulling';
-import { WebGpuGpuTimer } from './WebGpuGpuTimer';
+import type { WebGpuGpuTimer } from './WebGpuGpuTimer';
 import { WebGpuMipmapGenerator } from './WebGpuMipmapGenerator';
 import { WebGpuRenderBundles } from './WebGpuRenderBundles';
 import { WebGpuRenderPassEncoders } from './WebGpuRenderPassEncoders';
@@ -68,7 +69,6 @@ export type WebGpuResource =
 
 const _IBL_DIFFUSE_CUBE_TEXTURE_BINDING_SLOT = 16;
 const _IBL_SPECULAR_CUBE_TEXTURE_BINDING_SLOT = 17;
-const DEFAULT_DEPTH_FORMAT = 'depth32float' as GPUTextureFormat;
 
 // Kinds of attachment sets a render pass encoder can target. Render passes are merged into an
 // open encoder only when both the kind and every attachment view match.
@@ -83,7 +83,9 @@ const DEFAULT_DEPTH_FORMAT = 'depth32float' as GPUTextureFormat;
 export class WebGpuResourceRepository extends CGAPIResourceRepository implements ICGAPIResourceRepository {
   private __webGpuResources: Map<WebGLResourceHandle, WebGpuResource> = new Map();
   private __resourceCounter: number = CGAPIResourceRepository.InvalidCGAPIResourceUid;
-  private __webGpuDeviceWrapper?: WebGpuDeviceWrapper;
+  private get __webGpuDeviceWrapper(): WebGpuDeviceWrapper | undefined {
+    return this.__frame.getDeviceWrapper();
+  }
   private __cubeTextures = new WebGpuCubeTextures({
     getDeviceWrapper: () => this.__webGpuDeviceWrapper,
     registerResource: obj => this.__registerResource(obj),
@@ -99,6 +101,15 @@ export class WebGpuResourceRepository extends CGAPIResourceRepository implements
     getResource: handle => this.__webGpuResources.get(handle),
     getMipmapGenerator: () => this.__mipmapGenerator,
   });
+  private __frame: WebGpuFrame = new WebGpuFrame({
+    getRenderPassEncoders: () => this.__renderPassEncoders,
+    getGpuCulling: () => this.__gpuCulling,
+    getStorageBuffers: () => this.__storageBuffers,
+    markGpuCullingResetPending: () => {
+      this.__isGpuCullingResetPending = true;
+    },
+    clearRenderBundleCache: () => this.__clearRenderBundleCache(),
+  });
   private __draw: WebGpuDraw = new WebGpuDraw({
     getBindGroups: () => this.__bindGroups,
     getRenderPipelines: () => this.__renderPipelines,
@@ -109,16 +120,16 @@ export class WebGpuResourceRepository extends CGAPIResourceRepository implements
   });
   private __renderPassEncoders: WebGpuRenderPassEncoders = new WebGpuRenderPassEncoders({
     getDeviceWrapper: () => this.__webGpuDeviceWrapper,
-    getCommandEncoder: () => this.__commandEncoder,
+    getCommandEncoder: () => this.__frame.getCommandEncoder(),
     getResource: handle => this.__webGpuResources.get(handle),
-    getSystemDepthTextureView: () => this.__systemDepthTextureView,
-    getGpuTimer: () => this.__gpuTimer,
+    getSystemDepthTextureView: () => this.__frame.getSystemDepthTextureView(),
+    getGpuTimer: () => this.__frame.getGpuTimer(),
     getRenderBundles: () => this.__renderBundles,
   });
   private __renderBundles: WebGpuRenderBundles = new WebGpuRenderBundles({
     getDeviceWrapper: () => this.__webGpuDeviceWrapper,
     getResource: handle => this.__webGpuResources.get(handle),
-    getSystemDepthTexture: () => this.__systemDepthTexture,
+    getSystemDepthTexture: () => this.__frame.getSystemDepthTexture(),
     getGpuCulling: () => this.__gpuCulling,
     ensureGpuCulling: () => (this.__gpuCulling ??= new WebGpuGpuCulling(this.__webGpuDeviceWrapper!.gpuDevice)),
     getRenderPassEncoder: () => this.__renderPassEncoders.getRenderPassEncoder(),
@@ -162,17 +173,14 @@ export class WebGpuResourceRepository extends CGAPIResourceRepository implements
   private __mipmapGenerator = new WebGpuMipmapGenerator({
     getDeviceWrapper: () => this.__webGpuDeviceWrapper,
     flushRenderPassWork: () => this.__flushRenderPassWork(),
-    getCommandEncoder: () => this.__commandEncoder,
+    getCommandEncoder: () => this.__frame.getCommandEncoder(),
   });
   /**
    * Vertex and index data of all primitives (and the per-mesh instance buffers), packed into a few
    * large GPU buffers. Each handle maps to a range of one of them.
    */
   /** Measures the GPU time of frames; created on first use (see Engine.gpuTimerEnabled). */
-  private __gpuTimer?: WebGpuGpuTimer;
-  private __commandEncoder?: GPUCommandEncoder;
   /** Cached `gpuDevice.queue` ([SameObject]), read on every frame by flush(). */
-  private __gpuQueue?: GPUQueue;
   /**
    * The GPU frustum culling of the instances (Config.isGpuCullingEnabled), created on first use. Its allocations
    * are owned by the render bundles in `__renderBundles`, so every change of that map is reported to it
@@ -185,8 +193,6 @@ export class WebGpuResourceRepository extends CGAPIResourceRepository implements
   private __lastIsComputeSkinningEnabled?: boolean;
   private __lastIsFrustumCullingEnabled?: boolean;
   /** Fragment module of the depth prepass pipelines (it writes nothing; the color targets use writeMask 0). */
-  private __systemDepthTexture?: GPUTexture;
-  private __systemDepthTextureView?: GPUTextureView;
 
   private __lastBindingStateVersion = -1;
   private __lastCurrentCameraComponentSid = -1;
@@ -216,9 +222,7 @@ export class WebGpuResourceRepository extends CGAPIResourceRepository implements
    * @param webGpuDeviceWrapper - The WebGPU device wrapper containing the device and context
    */
   addWebGpuDeviceWrapper(webGpuDeviceWrapper: WebGpuDeviceWrapper) {
-    this.__webGpuDeviceWrapper = webGpuDeviceWrapper;
-    this.__gpuQueue = webGpuDeviceWrapper.gpuDevice.queue;
-    this.__commandEncoder = this.__webGpuDeviceWrapper.gpuDevice.createCommandEncoder();
+    this.__frame.addDeviceWrapper(webGpuDeviceWrapper);
   }
 
   /**
@@ -228,7 +232,7 @@ export class WebGpuResourceRepository extends CGAPIResourceRepository implements
    * @throws Error if the device wrapper has not been initialized
    */
   getWebGpuDeviceWrapper(): WebGpuDeviceWrapper {
-    return this.__webGpuDeviceWrapper!;
+    return this.__frame.getDeviceWrapper()!;
   }
 
   /**
@@ -786,10 +790,7 @@ export class WebGpuResourceRepository extends CGAPIResourceRepository implements
    * @internal Use Engine.gpuTimerEnabled and Engine.gpuTimeMilliseconds instead.
    */
   _getGpuTimer(): WebGpuGpuTimer {
-    if (this.__gpuTimer == null) {
-      this.__gpuTimer = new WebGpuGpuTimer(this.__webGpuDeviceWrapper!.gpuDevice);
-    }
-    return this.__gpuTimer;
+    return this.__frame.getOrCreateGpuTimer();
   }
 
   /**
@@ -898,32 +899,7 @@ export class WebGpuResourceRepository extends CGAPIResourceRepository implements
    * This method must be called to execute any recorded rendering commands.
    */
   flush() {
-    const gpuDevice = this.__webGpuDeviceWrapper!.gpuDevice;
-    // A depth-only clear of the system depth texture with nothing drawn after it in this frame is
-    // deferred to the next render pass that attaches it instead of encoding a pass just for clearing.
-    this.__renderPassEncoders.deferPendingSystemDepthClearForFlush();
-    this.__flushRenderPassWork();
-    const gpuTimer = this.__gpuTimer;
-    const gpuCulling = this.__gpuCulling;
-    // The culling is recorded after the render commands (their draws register what to cull while the bundles are
-    // recorded), but it is submitted before them.
-    const cullingCommands = gpuCulling?.encode(this.__storageBuffers.getStorageBuffer(), gpuTimer, {
-      blendShapeData: this.__storageBuffers.getStorageBlendShapeBuffer(),
-      morphOffsets: this.__storageBuffers.getUniformMorphOffsetsBuffer(),
-      morphWeights: this.__storageBuffers.getUniformMorphWeightsBuffer(),
-    });
-    gpuTimer?.encodeResolve(this.__commandEncoder!);
-    const commands = this.__commandEncoder!.finish();
-    this.__gpuQueue!.submit(cullingCommands != null ? [cullingCommands, commands] : [commands]);
-    gpuTimer?.afterSubmit();
-    this.__commandEncoder = gpuDevice.createCommandEncoder();
-    if (gpuCulling?.afterSubmit()) {
-      // The culling buffers bound in the bundles were replaced: re-record every bundle on the next frame.
-      this.__clearRenderBundleCache();
-      this.__isGpuCullingResetPending = true;
-    }
-
-    this.__renderPassEncoders.resetContextTextureView();
+    this.__frame.flush();
   }
 
   setColorWriteMask(material: Material): GPUColorWriteFlags {
@@ -1381,7 +1357,7 @@ export class WebGpuResourceRepository extends CGAPIResourceRepository implements
     const from = this.__webGpuResources.get(fromTexture) as GPUTexture;
     const to = this.__webGpuResources.get(toTexture) as GPUTexture;
     this.__flushRenderPassWork();
-    this.__commandEncoder!.copyTextureToTexture(
+    this.__frame.getCommandEncoder()!.copyTextureToTexture(
       {
         texture: from,
       },
@@ -1420,11 +1396,13 @@ export class WebGpuResourceRepository extends CGAPIResourceRepository implements
     this.__flushRenderPassWork();
 
     // Copy the texture to the new texture
-    this.__commandEncoder!.copyTextureToTexture(
-      { texture: texture },
-      { texture: newTexture },
-      { width: texture.width, height: texture.height, depthOrArrayLayers: 1 }
-    );
+    this.__frame
+      .getCommandEncoder()!
+      .copyTextureToTexture(
+        { texture: texture },
+        { texture: newTexture },
+        { width: texture.width, height: texture.height, depthOrArrayLayers: 1 }
+      );
 
     const textureHandle = this.__registerResource(newTexture);
     const textureViewHandle = this.__registerResource(newTexture.createView());
@@ -1584,24 +1562,7 @@ export class WebGpuResourceRepository extends CGAPIResourceRepository implements
    * This is called when the canvas is resized or initialized.
    */
   recreateSystemDepthTexture() {
-    const gpuDevice = this.__webGpuDeviceWrapper!.gpuDevice;
-    const canvas = this.__webGpuDeviceWrapper!.canvas;
-
-    if (this.__systemDepthTexture != null) {
-      this.__systemDepthTexture.destroy();
-    }
-    // A new texture starts with its own (zero) contents, as it did before deferring the clear.
-    this.__renderPassEncoders.resetDeferredSystemDepthClear();
-    if (canvas.width <= 0 || canvas.height <= 0) {
-      Logger.default.warn('Skip recreating system depth texture because the canvas size is zero.');
-      return;
-    }
-    this.__systemDepthTexture = gpuDevice.createTexture({
-      size: [canvas.width, canvas.height],
-      format: DEFAULT_DEPTH_FORMAT,
-      usage: GPUTextureUsage.RENDER_ATTACHMENT,
-    });
-    this.__systemDepthTextureView = this.__systemDepthTexture.createView();
+    this.__frame.recreateSystemDepthTexture();
   }
 
   /**
