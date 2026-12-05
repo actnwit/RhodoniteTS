@@ -102,7 +102,7 @@ export class WebGpuResourceRepository extends CGAPIResourceRepository implements
     getResource: handle => this.__webGpuResources.get(handle),
     getMipmapGenerator: () => this.__mipmapGenerator,
   });
-  private __renderPassEncoders = new WebGpuRenderPassEncoders({
+  private __renderPassEncoders: WebGpuRenderPassEncoders = new WebGpuRenderPassEncoders({
     getDeviceWrapper: () => this.__webGpuDeviceWrapper,
     getCommandEncoder: () => this.__commandEncoder,
     getResource: handle => this.__webGpuResources.get(handle),
@@ -110,7 +110,7 @@ export class WebGpuResourceRepository extends CGAPIResourceRepository implements
     getGpuTimer: () => this.__gpuTimer,
     getRenderBundles: () => this.__renderBundles,
   });
-  private __renderBundles = new WebGpuRenderBundles({
+  private __renderBundles: WebGpuRenderBundles = new WebGpuRenderBundles({
     getDeviceWrapper: () => this.__webGpuDeviceWrapper,
     getResource: handle => this.__webGpuResources.get(handle),
     getSystemDepthTexture: () => this.__systemDepthTexture,
