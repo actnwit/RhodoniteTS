@@ -29,7 +29,6 @@ import type { RenderPass } from '../foundation/renderer/RenderPass';
 import type { Engine } from '../foundation/system/Engine';
 import type { CubeTexture } from '../foundation/textures/CubeTexture';
 import type { IRenderable } from '../foundation/textures/IRenderable';
-import type { RenderBuffer } from '../foundation/textures/RenderBuffer';
 import type { RenderTargetTextureCube } from '../foundation/textures/RenderTargetTextureCube';
 import type { Sampler } from '../foundation/textures/Sampler';
 import type { BasisFile } from '../types/BasisTexture';
@@ -44,6 +43,7 @@ import { type GpuCulledDraw, WebGpuGpuCulling } from './WebGpuGpuCulling';
 import { WebGpuGpuTimer } from './WebGpuGpuTimer';
 import { WebGpuMipmapGenerator } from './WebGpuMipmapGenerator';
 import { WebGpuRenderBundles } from './WebGpuRenderBundles';
+import { WebGpuRenderPassEncoders } from './WebGpuRenderPassEncoders';
 import { WebGpuRenderPipelines } from './WebGpuRenderPipelines';
 import { WebGpuStorageBuffers } from './WebGpuStorageBuffers';
 import { WebGpuTextureReadback } from './WebGpuTextureReadback';
@@ -75,11 +75,6 @@ const DEFAULT_DEPTH_FORMAT = 'depth32float' as GPUTextureFormat;
 
 // Kinds of attachment sets a render pass encoder can target. Render passes are merged into an
 // open encoder only when both the kind and every attachment view match.
-const RENDER_PASS_TARGET_KIND_NONE = 0; // not mergeable (e.g. WebXR sub-images, external rendering)
-const RENDER_PASS_TARGET_KIND_MSAA_RESOLVE = 1;
-const RENDER_PASS_TARGET_KIND_FRAMEBUFFER = 2;
-const RENDER_PASS_TARGET_KIND_CANVAS = 3;
-
 /**
  * WebGPU Resource Repository that manages WebGPU resources and provides rendering functionality.
  * This class serves as a central hub for creating, managing, and utilizing WebGPU resources
@@ -107,15 +102,23 @@ export class WebGpuResourceRepository extends CGAPIResourceRepository implements
     getResource: handle => this.__webGpuResources.get(handle),
     getMipmapGenerator: () => this.__mipmapGenerator,
   });
-  private __renderBundles = new WebGpuRenderBundles({
+  private __renderPassEncoders: WebGpuRenderPassEncoders = new WebGpuRenderPassEncoders({
+    getDeviceWrapper: () => this.__webGpuDeviceWrapper,
+    getCommandEncoder: () => this.__commandEncoder,
+    getResource: handle => this.__webGpuResources.get(handle),
+    getSystemDepthTextureView: () => this.__systemDepthTextureView,
+    getGpuTimer: () => this.__gpuTimer,
+    getRenderBundles: () => this.__renderBundles,
+  });
+  private __renderBundles: WebGpuRenderBundles = new WebGpuRenderBundles({
     getDeviceWrapper: () => this.__webGpuDeviceWrapper,
     getResource: handle => this.__webGpuResources.get(handle),
     getSystemDepthTexture: () => this.__systemDepthTexture,
     getGpuCulling: () => this.__gpuCulling,
     ensureGpuCulling: () => (this.__gpuCulling ??= new WebGpuGpuCulling(this.__webGpuDeviceWrapper!.gpuDevice)),
-    getRenderPassEncoder: () => this.__renderPassEncoder,
+    getRenderPassEncoder: () => this.__renderPassEncoders.getRenderPassEncoder(),
     ensureRenderPassEncoder: (engine, renderPass, displayIdx) =>
-      this.createRenderPassEncoder(engine, renderPass, displayIdx),
+      this.__renderPassEncoders.createRenderPassEncoder(engine, renderPass, displayIdx),
     prepareRenderBundles: engine => this.__toClearRenderBundles(engine),
     clearRenderBundleCache: () => this.__clearRenderBundleCache(),
   });
@@ -179,40 +182,6 @@ export class WebGpuResourceRepository extends CGAPIResourceRepository implements
   /** Fragment module of the depth prepass pipelines (it writes nothing; the color targets use writeMask 0). */
   private __systemDepthTexture?: GPUTexture;
   private __systemDepthTextureView?: GPUTextureView;
-  private __renderPassEncoder?: GPURenderPassEncoder;
-  /**
-   * The render pass encoder is kept open after a render pass has been recorded so that following
-   * render passes drawing into the same attachments (without clearing) can be merged into it.
-   * Every beginRenderPass/end pair is a comparatively expensive native call, and on tile-based GPUs
-   * each extra pass also costs a load/store of the attachments.
-   * These fields describe the currently open encoder.
-   */
-  private __renderPassEncoderOwner?: RenderPass;
-  private __renderPassEncoderDisplayIdx = -1;
-  private __renderPassEncoderTargetKind = RENDER_PASS_TARGET_KIND_NONE;
-  private __renderPassEncoderTargetViews: (GPUTextureView | undefined)[] = [];
-  /** Scratch array swapped with `__renderPassEncoderTargetViews` to avoid per-pass allocations. */
-  private __candidateRenderPassTargetViews: (GPUTextureView | undefined)[] = [];
-  /**
-   * The clear of a render pass that draws nothing, not encoded yet. See clearFrameBuffer().
-   * The object is reused to keep the per-frame path free of allocations.
-   */
-  private __pendingClear = {
-    active: false,
-    engine: undefined as Engine | undefined,
-    renderPass: undefined as RenderPass | undefined,
-    displayIdx: 0,
-    targetKind: RENDER_PASS_TARGET_KIND_NONE,
-    targetViews: [] as (GPUTextureView | undefined)[],
-    isColorClear: false,
-    clearColor: { r: 0, g: 0, b: 0, a: 0 },
-    isDepthClear: false,
-    clearDepth: 1,
-  };
-  /** A depth clear of the system depth texture deferred to the next render pass attaching it. See flush(). */
-  private __deferredSystemDepthClearValue: number | undefined;
-  /** The render pass (and display) the pending render bundle encoder is recording for. */
-  private __contextCurrentTextureView?: GPUTextureView;
 
   private __lastBindingStateVersion = -1;
   private __lastCurrentCameraComponentSid = -1;
@@ -724,156 +693,7 @@ export class WebGpuResourceRepository extends CGAPIResourceRepository implements
    * @param renderPass - The render pass containing clear settings and target framebuffer
    */
   clearFrameBuffer(engine: Engine, renderPass: RenderPass, displayIdx: number) {
-    if (renderPass.entities.length > 0) {
-      return;
-    }
-    // this method is executed when the renderPass has no entities.
-    // If the renderPass has entities, the clear operation is executed in the createRenderPassEncoder method.
-
-    if (!renderPass.toClearColorBuffer && !renderPass.toClearDepthBuffer) {
-      return;
-    }
-
-    const webXRSystem = engine._webXRSystemIfEnabled;
-    const isXrTarget = renderPass.getFramebuffer() == null && webXRSystem?.isWebXRMode && renderPass.isOutputForVr;
-    if (renderPass.getResolveFramebuffer() == null && !isXrTarget) {
-      // Nothing is drawn by this render pass, so beginning a render pass only to clear is deferred.
-      // The clear is folded into the load ops of the next render pass on the same attachments
-      // (see createRenderPassEncoder), or encoded on its own when something else comes first.
-      const targetViews = this.__candidateRenderPassTargetViews;
-      const targetKind = this.__collectRenderPassTargetViews(engine, renderPass, targetViews);
-      const pendingClear = this.__pendingClear;
-      if (pendingClear.active) {
-        if (
-          targetKind !== pendingClear.targetKind ||
-          !WebGpuResourceRepository.__isSameTargetViews(targetViews, pendingClear.targetViews)
-        ) {
-          this.__encodePendingClear();
-        }
-      }
-      if (!pendingClear.active) {
-        pendingClear.active = true;
-        pendingClear.engine = engine;
-        pendingClear.renderPass = renderPass;
-        pendingClear.displayIdx = displayIdx;
-        pendingClear.targetKind = targetKind;
-        // Swap the scratch arrays instead of copying the views.
-        this.__candidateRenderPassTargetViews = pendingClear.targetViews;
-        pendingClear.targetViews = targetViews;
-      }
-      // A later clear of the same attachment overrides an earlier one.
-      if (renderPass.toClearColorBuffer) {
-        const clearColor = renderPass.clearColor;
-        pendingClear.isColorClear = true;
-        pendingClear.clearColor.r = clearColor.x;
-        pendingClear.clearColor.g = clearColor.y;
-        pendingClear.clearColor.b = clearColor.z;
-        pendingClear.clearColor.a = clearColor.w;
-      }
-      if (renderPass.toClearDepthBuffer) {
-        pendingClear.isDepthClear = true;
-        pendingClear.clearDepth = renderPass.clearDepth;
-      }
-      return;
-    }
-    // A MSAA pass would resolve into its resolve target at the end of the pass, which the
-    // standalone clear below never did, so it is not merged.
-    this.__flushRenderPassWork();
-
-    const colorAttachments: GPURenderPassColorAttachment[] = [];
-    let depthStencilAttachment: GPURenderPassDepthStencilAttachment | undefined;
-    const webxrSystem = engine._webXRSystemIfEnabled;
-    if (renderPass.toClearColorBuffer) {
-      const framebuffer = renderPass.getFramebuffer();
-      if (framebuffer != null) {
-        for (let colorAttachment of framebuffer.colorAttachments) {
-          const textureView = this.__webGpuResources.get(
-            colorAttachment._textureViewAsRenderTargetResourceUid
-          ) as GPUTextureView;
-          colorAttachments.push({
-            view: textureView,
-            clearValue: {
-              r: renderPass.clearColor.x,
-              g: renderPass.clearColor.y,
-              b: renderPass.clearColor.z,
-              a: renderPass.clearColor.w,
-            },
-            loadOp: 'clear',
-            storeOp: 'store',
-          });
-        }
-      } else if (webxrSystem?.isWebXRMode && renderPass.isOutputForVr) {
-        const view = engine.engineState.xrPoseWebGPU!.views[displayIdx];
-        const subImage = engine.engineState.xrGpuBinding.getViewSubImage(
-          engine.engineState.xrProjectionLayerWebGPU!,
-          view
-        );
-        colorAttachments.push({
-          view: subImage.colorTexture.createView(subImage.getViewDescriptor()),
-          clearValue: {
-            r: renderPass.clearColor.x,
-            g: renderPass.clearColor.y,
-            b: renderPass.clearColor.z,
-            a: renderPass.clearColor.w,
-          },
-          loadOp: 'clear',
-          storeOp: 'store',
-        });
-      } else {
-        colorAttachments.push({
-          view: this.__getContextCurrentTextureView(),
-          clearValue: {
-            r: renderPass.clearColor.x,
-            g: renderPass.clearColor.y,
-            b: renderPass.clearColor.z,
-            a: renderPass.clearColor.w,
-          },
-          loadOp: 'clear',
-          storeOp: 'store',
-        });
-      }
-    }
-    if (renderPass.toClearDepthBuffer) {
-      const framebuffer = renderPass.getFramebuffer();
-      if (framebuffer != null && framebuffer.depthAttachment != null) {
-        const depthTextureView = this.__webGpuResources.get(
-          framebuffer.depthAttachment._textureViewAsRenderTargetResourceUid
-        ) as GPUTextureView;
-        depthStencilAttachment = {
-          view: depthTextureView,
-          depthClearValue: renderPass.clearDepth,
-          depthLoadOp: 'clear',
-          depthStoreOp: 'store',
-        };
-      } else if (webxrSystem?.isWebXRMode && renderPass.isOutputForVr) {
-        const view = engine.engineState.xrPoseWebGPU!.views[displayIdx];
-        const subImage = engine.engineState.xrGpuBinding.getViewSubImage(
-          engine.engineState.xrProjectionLayerWebGPU!,
-          view
-        );
-        depthStencilAttachment = {
-          view: subImage.depthStencilTexture.createView(subImage.getViewDescriptor()),
-          depthClearValue: renderPass.clearDepth,
-          depthLoadOp: 'clear',
-          depthStoreOp: 'store',
-        };
-      } else {
-        depthStencilAttachment = {
-          view: this.__systemDepthTextureView!,
-          depthClearValue: renderPass.clearDepth,
-          depthLoadOp: 'clear',
-          depthStoreOp: 'store',
-        };
-      }
-    }
-
-    const renderPassDescriptor: GPURenderPassDescriptor = {
-      colorAttachments: colorAttachments,
-      depthStencilAttachment: depthStencilAttachment,
-      label: renderPass.uniqueName,
-    };
-    const passEncoder = this.__beginRenderPass(renderPassDescriptor);
-    passEncoder.end();
+    this.__renderPassEncoders.clearFrameBuffer(engine, renderPass, displayIdx);
   }
 
   /**
@@ -1080,49 +900,7 @@ export class WebGpuResourceRepository extends CGAPIResourceRepository implements
     renderPass?: RenderPass,
     displayIdx = 0
   ): { colorFormat?: GPUTextureFormat; depthFormat?: GPUTextureFormat } {
-    if (renderPass == null) {
-      const options = {
-        colorFormat: navigator.gpu.getPreferredCanvasFormat(),
-        depthFormat: undefined,
-      };
-      return options;
-    }
-
-    const framebuffer = renderPass.getFramebuffer();
-    const resolveFramebuffer = renderPass.getResolveFramebuffer();
-    let colorFormat: GPUTextureFormat | undefined;
-    if (resolveFramebuffer != null && resolveFramebuffer.colorAttachments.length > 0) {
-      const textureResourceUid = (
-        resolveFramebuffer.colorAttachments[0] as { _textureResourceUid?: WebGLResourceHandle }
-      )._textureResourceUid;
-      const texture =
-        textureResourceUid != null
-          ? (this.__webGpuResources.get(textureResourceUid) as GPUTexture | undefined)
-          : undefined;
-      colorFormat = texture?.format;
-    } else if (framebuffer != null && framebuffer.colorAttachments.length > 0) {
-      const textureResourceUid = (framebuffer.colorAttachments[0] as { _textureResourceUid?: WebGLResourceHandle })
-        ._textureResourceUid;
-      const texture =
-        textureResourceUid != null
-          ? (this.__webGpuResources.get(textureResourceUid) as GPUTexture | undefined)
-          : undefined;
-      colorFormat = texture?.format;
-    } else if (engine._webXRSystemIfEnabled?.isWebXRMode && renderPass.isOutputForVr) {
-      const view = engine.engineState.xrPoseWebGPU!.views[displayIdx];
-      const subImage = engine.engineState.xrGpuBinding.getViewSubImage(
-        engine.engineState.xrProjectionLayerWebGPU!,
-        view
-      );
-      colorFormat = subImage.colorTexture.format;
-    } else {
-      colorFormat = navigator.gpu.getPreferredCanvasFormat();
-    }
-    const options = {
-      colorFormat,
-      depthFormat: undefined,
-    };
-    return options;
+    return this.__renderPassEncoders.getEffekseerRenderPassOptions(engine, renderPass, displayIdx);
   }
 
   getOrCreateRenderPassEncoderForEffekseerExternalRendering(
@@ -1130,276 +908,15 @@ export class WebGpuResourceRepository extends CGAPIResourceRepository implements
     renderPass: RenderPass,
     displayIdx: number
   ): GPURenderPassEncoder | undefined {
-    // Executes a pending bundle of the same render pass into the open pass, as before.
-    this.__flushRenderPassWork();
-    this.__renderBundles.clearRenderBundleEncoder();
-
-    const framebuffer = renderPass.getFramebuffer();
-    const resolveFramebuffer = renderPass.getResolveFramebuffer();
-    const webxrSystem = engine._webXRSystemIfEnabled;
-    const colorAttachments: GPURenderPassColorAttachment[] = [];
-    if (resolveFramebuffer != null) {
-      for (const colorAttachment of resolveFramebuffer.colorAttachments) {
-        const textureView = this.__webGpuResources.get(
-          colorAttachment._textureViewAsRenderTargetResourceUid
-        ) as GPUTextureView;
-        colorAttachments.push({
-          view: textureView,
-          loadOp: 'load',
-          storeOp: 'store',
-        });
-      }
-    } else if (framebuffer != null) {
-      for (const colorAttachment of framebuffer.colorAttachments) {
-        const textureView = this.__webGpuResources.get(
-          colorAttachment._textureViewAsRenderTargetResourceUid
-        ) as GPUTextureView;
-        colorAttachments.push({
-          view: textureView,
-          loadOp: 'load',
-          storeOp: 'store',
-        });
-      }
-    } else if (webxrSystem?.isWebXRMode && renderPass.isOutputForVr) {
-      const view = engine.engineState.xrPoseWebGPU!.views[displayIdx];
-      const subImage = engine.engineState.xrGpuBinding.getViewSubImage(
-        engine.engineState.xrProjectionLayerWebGPU!,
-        view
-      );
-      colorAttachments.push({
-        view: subImage.colorTexture.createView(subImage.getViewDescriptor()),
-        loadOp: 'load',
-        storeOp: 'store',
-      });
-    } else {
-      colorAttachments.push({
-        view: this.__getContextCurrentTextureView(),
-        loadOp: 'load',
-        storeOp: 'store',
-      });
-    }
-
-    if (colorAttachments.length === 0) {
-      return undefined;
-    }
-
-    const renderPassDescriptor: GPURenderPassDescriptor = {
-      colorAttachments,
-      label: `${renderPass.uniqueName}_EffekseerExternal`,
-    };
-    this.__addTimestampWrites(renderPassDescriptor);
-    this.__renderPassEncoder = this.__commandEncoder!.beginRenderPass(renderPassDescriptor);
-    return this.__renderPassEncoder;
+    return this.__renderPassEncoders.getOrCreateRenderPassEncoderForEffekseerExternalRendering(
+      engine,
+      renderPass,
+      displayIdx
+    );
   }
 
   createRenderBundleEncoder(engine: Engine, renderPass: RenderPass, displayIdx: number) {
     this.__renderBundles.createRenderBundleEncoder(engine, renderPass, displayIdx);
-  }
-
-  /**
-   * Creates a render pass encoder for immediate rendering commands.
-   * This encoder is used for recording rendering commands that will be executed immediately.
-   *
-   * @param engine - The engine instance
-   * @param renderPass - The render pass configuration including targets and clear values
-   * @param displayIdx - The display index for stereo rendering (0 for left eye, 1 for right eye)
-   */
-  private createRenderPassEncoder(engine: Engine, renderPass: RenderPass, displayIdx: number) {
-    if (
-      this.__renderPassEncoder != null &&
-      this.__renderPassEncoderOwner === renderPass &&
-      this.__renderPassEncoderDisplayIdx === displayIdx &&
-      !this.__pendingClear.active
-    ) {
-      return;
-    }
-    const targetViews = this.__candidateRenderPassTargetViews;
-    const targetKind = this.__collectRenderPassTargetViews(engine, renderPass, targetViews);
-
-    let mergePendingClear = false;
-    const pendingClear = this.__pendingClear;
-    if (pendingClear.active) {
-      if (
-        targetKind !== RENDER_PASS_TARGET_KIND_NONE &&
-        targetKind === pendingClear.targetKind &&
-        WebGpuResourceRepository.__isSameTargetViews(targetViews, pendingClear.targetViews)
-      ) {
-        // Nothing has been encoded between the pending clear and this render pass, so the clear
-        // can be folded into the load ops of the render pass that is begun below.
-        mergePendingClear = true;
-      } else {
-        this.__encodePendingClear();
-      }
-    }
-
-    if (this.__renderPassEncoder != null) {
-      if (
-        !mergePendingClear &&
-        targetKind !== RENDER_PASS_TARGET_KIND_NONE &&
-        targetKind === this.__renderPassEncoderTargetKind &&
-        !renderPass.toClearColorBuffer &&
-        !renderPass.toClearDepthBuffer &&
-        WebGpuResourceRepository.__isSameTargetViews(targetViews, this.__renderPassEncoderTargetViews)
-      ) {
-        // Same attachments and nothing to clear: keep drawing into the open render pass.
-        this.__renderPassEncoderOwner = renderPass;
-        this.__renderPassEncoderDisplayIdx = displayIdx;
-        return;
-      }
-      this.__endRenderPassEncoder();
-    }
-
-    this.__beginRenderPassEncoder(engine, renderPass, displayIdx, mergePendingClear);
-    if (mergePendingClear) {
-      this.__resetPendingClear();
-    }
-
-    if (this.__renderPassEncoder != null) {
-      this.__renderPassEncoderOwner = renderPass;
-      this.__renderPassEncoderDisplayIdx = displayIdx;
-      this.__renderPassEncoderTargetKind = targetKind;
-      // Swap the scratch arrays instead of copying the views.
-      this.__candidateRenderPassTargetViews = this.__renderPassEncoderTargetViews;
-      this.__renderPassEncoderTargetViews = targetViews;
-    }
-  }
-
-  /**
-   * Collects the attachment views `__beginRenderPassEncoder` would use for the render pass.
-   * Must be kept in sync with the attachment selection in `__beginRenderPassEncoder`.
-   *
-   * @returns The kind of the target, or `RENDER_PASS_TARGET_KIND_NONE` if the render pass must not be merged.
-   */
-  private __collectRenderPassTargetViews(
-    engine: Engine,
-    renderPass: RenderPass,
-    out: (GPUTextureView | undefined)[]
-  ): number {
-    out.length = 0;
-    const framebuffer = renderPass.getFramebuffer();
-    const resolveFramebuffer = renderPass.getResolveFramebuffer();
-    const webGpuResources = this.__webGpuResources;
-
-    if (resolveFramebuffer != null && framebuffer != null) {
-      for (let i = 0; i < resolveFramebuffer.colorAttachments.length; i++) {
-        const colorAttachment = framebuffer.colorAttachments[i] as RenderBuffer;
-        const resolveColorAttachment = resolveFramebuffer.colorAttachments[i] as RenderBuffer;
-        out.push(webGpuResources.get(colorAttachment._textureViewAsRenderTargetResourceUid) as GPUTextureView);
-        out.push(webGpuResources.get(resolveColorAttachment._textureViewAsRenderTargetResourceUid) as GPUTextureView);
-      }
-      let depthTextureView = this.__systemDepthTextureView;
-      const depthAttachment = framebuffer.depthAttachment;
-      if (depthAttachment != null && webGpuResources.get(depthAttachment._textureResourceUid) != null) {
-        depthTextureView = webGpuResources.get(depthAttachment._textureViewResourceUid) as GPUTextureView;
-      }
-      out.push(depthTextureView);
-      return RENDER_PASS_TARGET_KIND_MSAA_RESOLVE;
-    }
-
-    if (framebuffer != null) {
-      for (const colorAttachment of framebuffer.colorAttachments) {
-        out.push(webGpuResources.get(colorAttachment._textureViewAsRenderTargetResourceUid) as GPUTextureView);
-      }
-      let depthTextureView: GPUTextureView | undefined;
-      const depthAttachment = framebuffer.depthAttachment;
-      if (depthAttachment != null && webGpuResources.get(depthAttachment._textureResourceUid) != null) {
-        depthTextureView = webGpuResources.get(depthAttachment._textureViewAsRenderTargetResourceUid) as GPUTextureView;
-      }
-      out.push(depthTextureView);
-      return RENDER_PASS_TARGET_KIND_FRAMEBUFFER;
-    }
-
-    if (engine._webXRSystemIfEnabled?.isWebXRMode && renderPass.isOutputForVr) {
-      // WebXR sub-image views are created per render pass, so they are never merged.
-      return RENDER_PASS_TARGET_KIND_NONE;
-    }
-
-    out.push(this.__getContextCurrentTextureView());
-    out.push(this.__systemDepthTextureView);
-    return RENDER_PASS_TARGET_KIND_CANVAS;
-  }
-
-  /**
-   * Returns the attachment for the current canvas texture of this frame.
-   *
-   * When the browser accepts a GPUTexture where a GPUTextureView is expected (the texture's default
-   * view is used), the texture itself is returned. This saves a `createView()` call per frame.
-   */
-  private __getContextCurrentTextureView(): GPUTextureView {
-    let view = this.__contextCurrentTextureView;
-    if (view == null) {
-      const texture = this.__webGpuDeviceWrapper!.context.getCurrentTexture();
-      view = WebGpuResourceRepository.__isTextureAsAttachmentViewSupported(this.__webGpuDeviceWrapper!.gpuDevice)
-        ? (texture as unknown as GPUTextureView)
-        : texture.createView();
-      this.__contextCurrentTextureView = view;
-    }
-    return view;
-  }
-
-  private static __textureAsAttachmentViewSupport: boolean | undefined;
-
-  /**
-   * Detects once whether a GPUTexture can be passed as a render pass attachment view.
-   * Browsers that do not support it throw a TypeError while converting the descriptor.
-   */
-  private static __isTextureAsAttachmentViewSupported(gpuDevice: GPUDevice): boolean {
-    let supported = WebGpuResourceRepository.__textureAsAttachmentViewSupport;
-    if (supported !== undefined) {
-      return supported;
-    }
-    let texture: GPUTexture | undefined;
-    try {
-      texture = gpuDevice.createTexture({
-        size: [1, 1],
-        format: 'rgba8unorm',
-        usage: GPUTextureUsage.RENDER_ATTACHMENT,
-      });
-      // The encoder is never finished or submitted, so this has no side effect on the GPU.
-      const pass = gpuDevice.createCommandEncoder().beginRenderPass({
-        colorAttachments: [{ view: texture as unknown as GPUTextureView, loadOp: 'clear', storeOp: 'store' }],
-      });
-      pass.end();
-      supported = true;
-    } catch {
-      supported = false;
-    } finally {
-      texture?.destroy();
-    }
-    WebGpuResourceRepository.__textureAsAttachmentViewSupport = supported;
-    return supported;
-  }
-
-  /**
-   * Begins a render pass on the frame's command encoder. A deferred clear of the system depth
-   * texture (see flush()) is applied here to the first render pass that attaches it.
-   */
-  private __beginRenderPass(renderPassDescriptor: GPURenderPassDescriptor): GPURenderPassEncoder {
-    const deferredDepthClearValue = this.__deferredSystemDepthClearValue;
-    if (deferredDepthClearValue !== undefined) {
-      const depthStencilAttachment = renderPassDescriptor.depthStencilAttachment;
-      if (depthStencilAttachment != null && depthStencilAttachment.view === this.__systemDepthTextureView) {
-        if (depthStencilAttachment.depthLoadOp === 'load') {
-          depthStencilAttachment.depthLoadOp = 'clear';
-          depthStencilAttachment.depthClearValue = deferredDepthClearValue;
-        }
-        this.__deferredSystemDepthClearValue = undefined;
-      }
-    }
-    this.__addTimestampWrites(renderPassDescriptor);
-    return this.__commandEncoder!.beginRenderPass(renderPassDescriptor);
-  }
-
-  /** Lets the GPU timer measure the render pass while a frame is being measured. */
-  private __addTimestampWrites(renderPassDescriptor: GPURenderPassDescriptor) {
-    const gpuTimer = this.__gpuTimer;
-    if (gpuTimer == null || renderPassDescriptor.timestampWrites != null) {
-      return;
-    }
-    const timestampWrites = gpuTimer.getTimestampWrites(renderPassDescriptor.label ?? 'renderPass');
-    if (timestampWrites != null) {
-      renderPassDescriptor.timestampWrites = timestampWrites;
-    }
   }
 
   /**
@@ -1414,246 +931,13 @@ export class WebGpuResourceRepository extends CGAPIResourceRepository implements
   }
 
   /**
-   * Encodes the pending clear (see clearFrameBuffer) as a render pass of its own.
-   * Anything recorded in the open render pass happened before the clear, so it is ended first.
-   */
-  private __encodePendingClear() {
-    const pendingClear = this.__pendingClear;
-    if (!pendingClear.active) {
-      return;
-    }
-    this.__endRenderPassEncoder();
-    // The pending clear carries the (possibly merged) clear ops. The render pass is only used for
-    // its attachments, its own clears are already part of the pending clear.
-    this.__beginRenderPassEncoder(pendingClear.engine!, pendingClear.renderPass!, pendingClear.displayIdx, true, false);
-    this.__resetPendingClear();
-    this.__renderPassEncoder?.end();
-    this.__renderPassEncoder = undefined;
-  }
-
-  private __resetPendingClear() {
-    const pendingClear = this.__pendingClear;
-    pendingClear.active = false;
-    pendingClear.engine = undefined;
-    pendingClear.renderPass = undefined;
-    pendingClear.targetViews.length = 0;
-    pendingClear.isColorClear = false;
-    pendingClear.isDepthClear = false;
-  }
-
-  /**
-   * Ends the open render pass (if any) and encodes a pending clear, so that commands can be recorded
-   * directly on the command encoder (copies, mipmap generation, external rendering, submission).
-   */
-  private __flushRenderPassWork() {
-    this.__encodePendingClear();
-    this.__endRenderPassEncoder();
-  }
-
-  private static __isSameTargetViews(a: (GPUTextureView | undefined)[], b: (GPUTextureView | undefined)[]) {
-    if (a.length !== b.length) {
-      return false;
-    }
-    for (let i = 0; i < a.length; i++) {
-      if (a[i] !== b[i]) {
-        return false;
-      }
-    }
-    return true;
-  }
-
-  /**
-   * Ends the open render pass encoder, if any.
-   *
-   * A pending render bundle encoder is executed into the pass only when it was recorded for the
-   * same render pass. Otherwise it belongs to a render pass that is still being recorded (the open
-   * encoder is just being kept for merging) and must stay pending.
-   */
-  private __endRenderPassEncoder() {
-    const renderPassEncoder = this.__renderPassEncoder;
-    if (renderPassEncoder == null) {
-      return;
-    }
-    this.__renderBundles.executePendingBundles();
-    this.__renderBundles.finishIntoPass(
-      renderPassEncoder,
-      this.__renderPassEncoderOwner,
-      this.__renderPassEncoderDisplayIdx
-    );
-    renderPassEncoder.end();
-    this.__renderPassEncoder = undefined;
-    this.__renderPassEncoderOwner = undefined;
-    this.__renderPassEncoderDisplayIdx = -1;
-    this.__renderPassEncoderTargetKind = RENDER_PASS_TARGET_KIND_NONE;
-  }
-
-  /**
-   * Begins a new render pass encoder for the render pass. The caller must have ended any open encoder.
-   */
-  private __beginRenderPassEncoder(
-    engine: Engine,
-    renderPass: RenderPass,
-    displayIdx: number,
-    mergePendingClear: boolean,
-    useOwnClears = true
-  ) {
-    const framebuffer = renderPass.getFramebuffer();
-    const resolveFramebuffer = renderPass.getResolveFramebuffer();
-
-    // A pending clear for the same attachments (see clearFrameBuffer) is folded into the load ops.
-    // The render pass' own clears win because they would have been executed after the pending one.
-    const pendingClear = mergePendingClear ? this.__pendingClear : undefined;
-    let clearValue: GPUColorDict | undefined;
-    if (useOwnClears && renderPass.toClearColorBuffer) {
-      clearValue = {
-        r: renderPass.clearColor.x,
-        g: renderPass.clearColor.y,
-        b: renderPass.clearColor.z,
-        a: renderPass.clearColor.w,
-      };
-    } else if (pendingClear?.isColorClear) {
-      const c = pendingClear.clearColor;
-      clearValue = { r: c.r, g: c.g, b: c.b, a: c.a };
-    }
-    let depthClearValue: number | undefined;
-    if (useOwnClears && renderPass.toClearDepthBuffer) {
-      depthClearValue = renderPass.clearDepth;
-    } else if (pendingClear?.isDepthClear) {
-      depthClearValue = pendingClear.clearDepth;
-    }
-    const colorLoadOp: GPULoadOp = clearValue != null ? 'clear' : 'load';
-    const depthLoadOp: GPULoadOp = depthClearValue != null ? 'clear' : 'load';
-
-    const webxrSystem = engine._webXRSystemIfEnabled;
-
-    if (resolveFramebuffer != null && framebuffer != null) {
-      let depthTextureView = this.__systemDepthTextureView!;
-      if (framebuffer.depthAttachment != null) {
-        const depthTexture = this.__webGpuResources.get(framebuffer.depthAttachment._textureResourceUid) as GPUTexture;
-        if (depthTexture != null) {
-          depthTextureView = this.__webGpuResources.get(
-            framebuffer.depthAttachment._textureViewResourceUid
-          ) as GPUTextureView;
-        }
-      }
-      const renderPassDescriptor: GPURenderPassDescriptor = {
-        colorAttachments: [],
-        depthStencilAttachment: {
-          view: depthTextureView,
-          depthClearValue: depthClearValue,
-          depthLoadOp: depthLoadOp,
-          depthStoreOp: 'store',
-        },
-        label: renderPass.uniqueName,
-      };
-      const colorAttachments: GPURenderPassColorAttachment[] = [];
-      for (let i = 0; i < resolveFramebuffer.colorAttachments.length; i++) {
-        const colorAttachment = framebuffer.colorAttachments[i] as RenderBuffer;
-        const resolveColorAttachment = resolveFramebuffer.colorAttachments[i] as RenderBuffer;
-        const textureView = this.__webGpuResources.get(
-          colorAttachment._textureViewAsRenderTargetResourceUid
-        ) as GPUTextureView;
-        let resolveTextureView = this.__webGpuResources.get(
-          resolveColorAttachment._textureViewAsRenderTargetResourceUid
-        ) as GPUTextureView;
-        colorAttachments.push({
-          view: textureView,
-          resolveTarget: resolveTextureView,
-          clearValue: clearValue,
-          loadOp: colorLoadOp,
-          storeOp: 'store',
-        });
-      }
-      renderPassDescriptor.colorAttachments = colorAttachments as GPURenderPassColorAttachment[];
-      this.__renderPassEncoder = this.__beginRenderPass(renderPassDescriptor);
-    } else if (framebuffer != null) {
-      let depthTextureView: GPUTextureView | undefined;
-      if (framebuffer.depthAttachment != null) {
-        const depthTexture = this.__webGpuResources.get(framebuffer.depthAttachment._textureResourceUid) as GPUTexture;
-        if (depthTexture != null) {
-          depthTextureView = this.__webGpuResources.get(
-            framebuffer.depthAttachment._textureViewAsRenderTargetResourceUid
-          ) as GPUTextureView;
-        }
-      }
-      let depthStencilAttachment: GPURenderPassDepthStencilAttachment | undefined;
-      if (depthTextureView != null) {
-        depthStencilAttachment = {
-          view: depthTextureView,
-          depthClearValue: depthClearValue,
-          depthLoadOp: depthLoadOp,
-          depthStoreOp: 'store',
-        };
-      }
-      const renderPassDescriptor: GPURenderPassDescriptor = {
-        colorAttachments: [],
-        depthStencilAttachment: depthStencilAttachment,
-        label: renderPass.uniqueName,
-      };
-      const colorAttachments: GPURenderPassColorAttachment[] = [];
-      for (let colorAttachment of framebuffer.colorAttachments) {
-        const textureView = this.__webGpuResources.get(
-          colorAttachment._textureViewAsRenderTargetResourceUid
-        ) as GPUTextureView;
-        colorAttachments.push({
-          view: textureView,
-          clearValue: clearValue,
-          loadOp: colorLoadOp,
-          storeOp: 'store',
-        });
-      }
-      renderPassDescriptor.colorAttachments = colorAttachments as GPURenderPassColorAttachment[];
-      this.__renderPassEncoder = this.__beginRenderPass(renderPassDescriptor);
-    } else if (webxrSystem?.isWebXRMode && renderPass.isOutputForVr) {
-      const colorAttachments: GPURenderPassColorAttachment[] = [];
-      const view = engine.engineState.xrPoseWebGPU!.views[displayIdx];
-      const subImage = engine.engineState.xrGpuBinding.getViewSubImage(
-        engine.engineState.xrProjectionLayerWebGPU!,
-        view
-      );
-      colorAttachments.push({
-        view: subImage.colorTexture.createView(subImage.getViewDescriptor()),
-        clearValue: clearValue,
-        loadOp: colorLoadOp,
-        storeOp: 'store',
-      });
-      const depthStencilAttachment: GPURenderPassDepthStencilAttachment = {
-        view: subImage.depthStencilTexture.createView(subImage.getViewDescriptor()),
-        depthClearValue: depthClearValue,
-        depthLoadOp: depthLoadOp,
-        depthStoreOp: 'store',
-      };
-      const renderPassDescriptor: GPURenderPassDescriptor = {
-        colorAttachments: colorAttachments as GPURenderPassColorAttachment[],
-        depthStencilAttachment: depthStencilAttachment,
-      };
-      this.__renderPassEncoder = this.__beginRenderPass(renderPassDescriptor);
-    } else {
-      const renderPassDescriptor: GPURenderPassDescriptor = {
-        colorAttachments: [
-          {
-            view: this.__getContextCurrentTextureView(),
-            clearValue: clearValue,
-            loadOp: colorLoadOp,
-            storeOp: 'store',
-          },
-        ],
-        depthStencilAttachment: {
-          view: this.__systemDepthTextureView!,
-          depthClearValue: depthClearValue,
-          depthLoadOp: depthLoadOp,
-          depthStoreOp: 'store',
-        },
-        label: renderPass.uniqueName,
-      };
-      this.__renderPassEncoder = this.__beginRenderPass(renderPassDescriptor);
-    }
-  }
-
-  /**
    * Drops every cached render bundle. The GPU culling allocations of the dropped bundles are released after the
    * frame (a dropped bundle may already have been executed in it).
    */
+  private __flushRenderPassWork() {
+    this.__renderPassEncoders.flushRenderPassWork();
+  }
+
   private __clearRenderBundleCache() {
     this.__renderBundles.clearCache();
     this.__gpuCulling?.retireAllBundles();
@@ -1722,15 +1006,7 @@ export class WebGpuResourceRepository extends CGAPIResourceRepository implements
   }
 
   endRenderPassEncoderForExternalRendering() {
-    if (this.__renderPassEncoder == null) {
-      return;
-    }
-    const renderPassEncoder = this.__renderPassEncoder;
-    this.__renderBundles.executePendingBundles();
-    if (renderPassEncoder != null) {
-      this.__renderBundles.finishIntoPass(renderPassEncoder, undefined, -1, false);
-    }
-    this.__endRenderPassEncoder();
+    this.__renderPassEncoders.endRenderPassEncoderForExternalRendering();
   }
 
   getOrCreateRenderPipeline(
@@ -1761,20 +1037,9 @@ export class WebGpuResourceRepository extends CGAPIResourceRepository implements
    */
   flush() {
     const gpuDevice = this.__webGpuDeviceWrapper!.gpuDevice;
-    const pendingClear = this.__pendingClear;
-    if (
-      pendingClear.active &&
-      !pendingClear.isColorClear &&
-      pendingClear.targetKind === RENDER_PASS_TARGET_KIND_CANVAS &&
-      pendingClear.targetViews[pendingClear.targetViews.length - 1] === this.__systemDepthTextureView
-    ) {
-      // A depth-only clear of the system depth texture with nothing drawn after it in this frame.
-      // The texture is only a render attachment, so its contents can only be observed by later
-      // render passes: the clear is deferred to the next render pass that attaches it
-      // (see __beginRenderPass) instead of encoding a render pass just for clearing.
-      this.__deferredSystemDepthClearValue = pendingClear.clearDepth;
-      this.__resetPendingClear();
-    }
+    // A depth-only clear of the system depth texture with nothing drawn after it in this frame is
+    // deferred to the next render pass that attaches it instead of encoding a pass just for clearing.
+    this.__renderPassEncoders.deferPendingSystemDepthClearForFlush();
     this.__flushRenderPassWork();
     const gpuTimer = this.__gpuTimer;
     const gpuCulling = this.__gpuCulling;
@@ -1796,9 +1061,7 @@ export class WebGpuResourceRepository extends CGAPIResourceRepository implements
       this.__isGpuCullingResetPending = true;
     }
 
-    if (this.__contextCurrentTextureView != null) {
-      this.__contextCurrentTextureView = undefined;
-    }
+    this.__renderPassEncoders.resetContextTextureView();
   }
 
   setColorWriteMask(material: Material): GPUColorWriteFlags {
@@ -2466,7 +1729,7 @@ export class WebGpuResourceRepository extends CGAPIResourceRepository implements
       this.__systemDepthTexture.destroy();
     }
     // A new texture starts with its own (zero) contents, as it did before deferring the clear.
-    this.__deferredSystemDepthClearValue = undefined;
+    this.__renderPassEncoders.resetDeferredSystemDepthClear();
     if (canvas.width <= 0 || canvas.height <= 0) {
       Logger.default.warn('Skip recreating system depth texture because the canvas size is zero.');
       return;
