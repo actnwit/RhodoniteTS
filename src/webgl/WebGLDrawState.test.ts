@@ -44,6 +44,10 @@ function setup({ contextAttributes = { depth: true, stencil: false } as any } = 
     canvas,
     setViewport: vi.fn((...args: unknown[]) => calls.push({ method: 'setViewport', args })),
     setViewportAsVector4: vi.fn((...args: unknown[]) => calls.push({ method: 'setViewportAsVector4', args })),
+    bindTexture2D: vi.fn((...args: unknown[]) => calls.push({ method: 'bindTexture2D', args })),
+    bindTextureSampler: vi.fn((...args: unknown[]) => calls.push({ method: 'bindTextureSampler', args })),
+    bindTextureCube: vi.fn((...args: unknown[]) => calls.push({ method: 'bindTextureCube', args })),
+    bindTexture2DArray: vi.fn((...args: unknown[]) => calls.push({ method: 'bindTexture2DArray', args })),
   } as unknown as WebGLContextWrapper;
 
   const resources = new Map<number, WebGLResource>();
@@ -179,5 +183,37 @@ describe('WebGLDrawState other state', () => {
 
     expect(methods('enable')).toEqual([{ method: 'enable', args: [GL.DEPTH_TEST] }]);
     expect(methods('disable')).toEqual([{ method: 'disable', args: [GL.DEPTH_TEST] }]);
+  });
+});
+
+describe('WebGLDrawState texture bindings', () => {
+  test('binds the textures, the samplers and the arrays of the resource map', () => {
+    const { drawState, methods, resources } = setup();
+    const texture = { id: 'texture' };
+    const cube = { id: 'cube' };
+    const array = { id: 'array' };
+    const sampler = { id: 'sampler' };
+    resources.set(1, texture as WebGLResource);
+    resources.set(2, cube as WebGLResource);
+    resources.set(3, array as WebGLResource);
+    resources.set(4, sampler as WebGLResource);
+
+    drawState.bindTexture2D(0, 1);
+    drawState.bindTextureSampler(1, 4);
+    drawState.bindTextureCube(2, 2);
+    drawState.bindTexture2DArray(3, 3);
+
+    expect(methods('bindTexture2D')).toEqual([{ method: 'bindTexture2D', args: [0, texture] }]);
+    expect(methods('bindTextureSampler')).toEqual([{ method: 'bindTextureSampler', args: [1, sampler] }]);
+    expect(methods('bindTextureCube')).toEqual([{ method: 'bindTextureCube', args: [2, cube] }]);
+    expect(methods('bindTexture2DArray')).toEqual([{ method: 'bindTexture2DArray', args: [3, array] }]);
+  });
+
+  test('unbinds the sampler with a null sampler for the -1 handle', () => {
+    const { drawState, methods } = setup();
+
+    drawState.bindTextureSampler(2, -1);
+
+    expect(methods('bindTextureSampler')).toEqual([{ method: 'bindTextureSampler', args: [2, null] }]);
   });
 });

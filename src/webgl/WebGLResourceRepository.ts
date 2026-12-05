@@ -453,9 +453,7 @@ export class WebGLResourceRepository extends CGAPIResourceRepository implements 
    * @param textureUid - The handle of the texture to bind
    */
   bindTexture2D(textureSlotIndex: Index, textureUid: CGAPIResourceHandle) {
-    // const texture = this.getWebGLResource(textureUid) as WebGLTexture;
-    const texture = this.__webglResources.get(textureUid) as WebGLTexture;
-    this.__glw!.bindTexture2D(textureSlotIndex, texture);
+    this.__drawState.bindTexture2D(textureSlotIndex, textureUid);
   }
 
   /**
@@ -465,12 +463,7 @@ export class WebGLResourceRepository extends CGAPIResourceRepository implements 
    * @param samplerUid - The handle of the sampler to bind, or -1 to unbind
    */
   bindTextureSampler(textureSlotIndex: Index, samplerUid: CGAPIResourceHandle) {
-    if (samplerUid === -1) {
-      this.__glw!.bindTextureSampler(textureSlotIndex, null as any);
-    } else {
-      const sampler = this.getWebGLResource(samplerUid) as WebGLSampler;
-      this.__glw!.bindTextureSampler(textureSlotIndex, sampler);
-    }
+    this.__drawState.bindTextureSampler(textureSlotIndex, samplerUid);
   }
 
   /**
@@ -480,8 +473,7 @@ export class WebGLResourceRepository extends CGAPIResourceRepository implements 
    * @param textureUid - The handle of the cube texture to bind
    */
   bindTextureCube(textureSlotIndex: Index, textureUid: CGAPIResourceHandle) {
-    const texture = this.getWebGLResource(textureUid) as WebGLTexture;
-    this.__glw!.bindTextureCube(textureSlotIndex, texture);
+    this.__drawState.bindTextureCube(textureSlotIndex, textureUid);
   }
 
   /**
@@ -491,8 +483,7 @@ export class WebGLResourceRepository extends CGAPIResourceRepository implements 
    * @param textureUid - The handle of the 2D texture array to bind
    */
   bindTexture2DArray(textureSlotIndex: Index, textureUid: CGAPIResourceHandle) {
-    const texture = this.getWebGLResource(textureUid) as WebGLTexture;
-    this.__glw!.bindTexture2DArray(textureSlotIndex, texture);
+    this.__drawState.bindTexture2DArray(textureSlotIndex, textureUid);
   }
 
   /**

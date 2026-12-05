@@ -1,7 +1,7 @@
 import { Vector4 } from '../foundation/math/Vector4';
 import type { RenderPass } from '../foundation/renderer/RenderPass';
 import type { Engine } from '../foundation/system/Engine';
-import type { Size, WebGLResourceHandle } from '../types/CommonTypes';
+import type { CGAPIResourceHandle, Index, Size, WebGLResourceHandle } from '../types/CommonTypes';
 import type { WebGLContextWrapper } from './WebGLContextWrapper';
 import type { WebGLResource } from './WebGLResourceRepository';
 
@@ -157,5 +157,54 @@ export class WebGLDrawState {
     } else {
       gl.disable(gl.DEPTH_TEST);
     }
+  }
+
+  /**
+   * Binds a 2D texture to the specified texture slot.
+   *
+   * @param textureSlotIndex - The texture slot index to bind to
+   * @param textureUid - The handle of the texture to bind
+   */
+  bindTexture2D(textureSlotIndex: Index, textureUid: CGAPIResourceHandle) {
+    // const texture = this.getWebGLResource(textureUid) as WebGLTexture;
+    const texture = this.getWebGLResource(textureUid) as WebGLTexture;
+    this.__glw!.bindTexture2D(textureSlotIndex, texture);
+  }
+
+  /**
+   * Binds a texture sampler to the specified texture slot.
+   *
+   * @param textureSlotIndex - The texture slot index to bind to
+   * @param samplerUid - The handle of the sampler to bind, or -1 to unbind
+   */
+  bindTextureSampler(textureSlotIndex: Index, samplerUid: CGAPIResourceHandle) {
+    if (samplerUid === -1) {
+      this.__glw!.bindTextureSampler(textureSlotIndex, null as any);
+    } else {
+      const sampler = this.getWebGLResource(samplerUid) as WebGLSampler;
+      this.__glw!.bindTextureSampler(textureSlotIndex, sampler);
+    }
+  }
+
+  /**
+   * Binds a cube texture to the specified texture slot.
+   *
+   * @param textureSlotIndex - The texture slot index to bind to
+   * @param textureUid - The handle of the cube texture to bind
+   */
+  bindTextureCube(textureSlotIndex: Index, textureUid: CGAPIResourceHandle) {
+    const texture = this.getWebGLResource(textureUid) as WebGLTexture;
+    this.__glw!.bindTextureCube(textureSlotIndex, texture);
+  }
+
+  /**
+   * Binds a 2D texture array to the specified texture slot.
+   *
+   * @param textureSlotIndex - The texture slot index to bind to
+   * @param textureUid - The handle of the 2D texture array to bind
+   */
+  bindTexture2DArray(textureSlotIndex: Index, textureUid: CGAPIResourceHandle) {
+    const texture = this.getWebGLResource(textureUid) as WebGLTexture;
+    this.__glw!.bindTexture2DArray(textureSlotIndex, texture);
   }
 }
