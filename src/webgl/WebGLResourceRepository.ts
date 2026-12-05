@@ -10,9 +10,8 @@ import type { TextureParameterEnum } from '../foundation/definitions/TexturePara
 import type { VertexAttributeEnum } from '../foundation/definitions/VertexAttribute';
 import type { Primitive } from '../foundation/geometry/Primitive';
 import type { Material } from '../foundation/materials/core/Material';
-import { Vector4 } from '../foundation/math/Vector4';
+import type { Vector4 } from '../foundation/math/Vector4';
 import type { Accessor } from '../foundation/memory/Accessor';
-import { Is } from '../foundation/misc/Is';
 import {
   CGAPIResourceRepository,
   type DirectTextureData,
@@ -47,10 +46,12 @@ import { readColorAttachmentAsRgba8, withReadFramebuffer } from './readColorAtta
 import type { AttributeNames } from './types';
 import { WebGLContextWrapper } from './WebGLContextWrapper';
 import { WebGLCubeTextures } from './WebGLCubeTextures';
+import { WebGLDrawState } from './WebGLDrawState';
 import { WebGLFramebuffers } from './WebGLFramebuffers';
 import { WebGLShaderPrograms } from './WebGLShaderPrograms';
 import { WebGLStereoUtil } from './WebGLStereoUtil';
 import { WebGLTextures } from './WebGLTextures';
+import { WebGLUniformBuffers } from './WebGLUniformBuffers';
 import { WebGLUniforms } from './WebGLUniforms';
 import { WebGLVertexBuffers } from './WebGLVertexBuffers';
 
@@ -178,8 +179,6 @@ export class WebGLResourceRepository extends CGAPIResourceRepository implements 
   private __instanceSidTable?: InstanceSidTable;
   private __multiDrawRepository?: MultiDrawRepository;
   /** See __getCanvasContextAttributes(). */
-  private __canvasContextAttributes?: { depth: boolean; stencil: boolean };
-  private __canvasContextAttributesOwner?: WebGLContextWrapper;
   private __resourceCounter: number = CGAPIResourceRepository.InvalidCGAPIResourceUid;
   private __webglResources: Map<WebGLResourceHandle, WebGLResource> = new Map();
   private __uniforms = new WebGLUniforms(this);
@@ -190,6 +189,18 @@ export class WebGLResourceRepository extends CGAPIResourceRepository implements 
     deleteWebGLResource: handle => this.__webglResources.delete(handle),
   });
   private __vertexBuffers = new WebGLVertexBuffers({
+    getContextWrapper: () => this.__glw,
+    registerResource: obj => this.__registerResource(obj),
+    getWebGLResource: handle => this.getWebGLResource(handle),
+    deleteWebGLResource: handle => this.__webglResources.delete(handle),
+  });
+  private __uniformBuffers = new WebGLUniformBuffers({
+    getContextWrapper: () => this.__glw,
+    registerResource: obj => this.__registerResource(obj),
+    getWebGLResource: handle => this.getWebGLResource(handle),
+    deleteWebGLResource: handle => this.__webglResources.delete(handle),
+  });
+  private __drawState = new WebGLDrawState({
     getContextWrapper: () => this.__glw,
     registerResource: obj => this.__registerResource(obj),
     getWebGLResource: handle => this.getWebGLResource(handle),
@@ -1490,70 +1501,19 @@ export class WebGLResourceRepository extends CGAPIResourceRepository implements 
   }
 
   createUniformBufferWithBufferView(bufferView: TypedArray | DataView) {
-    const gl = this.__glw!.getRawContextAsWebGL2();
-
-    if (gl == null) {
-      throw new Error('No WebGLRenderingContext set as Default.');
-    }
-
-    const ubo = gl.createBuffer();
-    const resourceHandle = this.__registerResource(ubo!);
-
-    gl.bindBuffer(gl.UNIFORM_BUFFER, ubo);
-    gl.bufferData(gl.UNIFORM_BUFFER, bufferView, gl.DYNAMIC_DRAW);
-    gl.bindBuffer(gl.UNIFORM_BUFFER, null);
-
-    return resourceHandle;
+    return this.__uniformBuffers.createUniformBufferWithBufferView(bufferView);
   }
 
   updateUniformBuffer(uboUid: WebGLResourceHandle, typedArray: TypedArray, offsetByte: Byte, arrayLength: Byte) {
-    const gl = this.__glw!.getRawContextAsWebGL2();
-    const ubo = this.getWebGLResource(uboUid) as WebGLBuffer;
-
-    gl.bindBuffer(gl.UNIFORM_BUFFER, ubo);
-    gl.bufferSubData(gl.UNIFORM_BUFFER, 0, typedArray, offsetByte, arrayLength);
-    gl.bindBuffer(gl.UNIFORM_BUFFER, null);
+    this.__uniformBuffers.updateUniformBuffer(uboUid, typedArray, offsetByte, arrayLength);
   }
 
   deleteUniformBuffer(uboUid: WebGLResourceHandle) {
-    const gl = this.__glw!.getRawContext();
-
-    if (gl == null) {
-      new Error('No WebGLRenderingContext set as Default.');
-    }
-
-    const ubo = this.getWebGLResource(uboUid)! as WebGLBuffer;
-    this.__webglResources.delete(uboUid);
-
-    gl.deleteBuffer(ubo);
+    this.__uniformBuffers.deleteUniformBuffer(uboUid);
   }
 
   setupUniformBufferDataArea(typedArray?: TypedArray) {
-    const gl = this.__glw!.getRawContextAsWebGL2();
-
-    if (gl == null) {
-      new Error('No WebGLRenderingContext set as Default.');
-    }
-
-    const ubo = gl.createBuffer();
-    const resourceHandle = this.__registerResource(ubo!);
-
-    const maxConventionBlocks = this.__glw!.getMaxConventionUniformBlocks();
-    const alignedMaxUniformBlockSize = this.__glw!.getAlignedMaxUniformBlockSize();
-    const realSize = alignedMaxUniformBlockSize * maxConventionBlocks;
-    const array = new Float32Array(realSize / 4);
-    if (Is.exist(typedArray)) {
-      array.set(typedArray.subarray(0, array.length));
-    }
-    gl.bindBuffer(gl.UNIFORM_BUFFER, ubo);
-    gl.bufferData(gl.UNIFORM_BUFFER, array, gl.DYNAMIC_DRAW, 0, 0);
-
-    for (let i = 0; i < maxConventionBlocks; i++) {
-      gl.bindBufferRange(gl.UNIFORM_BUFFER, i, ubo, alignedMaxUniformBlockSize * i, alignedMaxUniformBlockSize);
-    }
-    gl.bindBuffer(gl.UNIFORM_BUFFER, null);
-
-    return resourceHandle;
+    return this.__uniformBuffers.setupUniformBufferDataArea(typedArray);
   }
 
   setUniformBlockBindingForMorphOffsetsAndWeights(
@@ -1561,27 +1521,21 @@ export class WebGLResourceRepository extends CGAPIResourceRepository implements 
     morphOffsetsUBOUid: WebGLResourceHandle,
     morphWeightsUBOUid: WebGLResourceHandle
   ) {
-    const gl = this.__glw!.getRawContextAsWebGL2();
-    const shaderProgram = this.getWebGLResource(shaderProgramUid)! as WebGLProgram;
-    const morphOffsetsUBO = this.getWebGLResource(morphOffsetsUBOUid)! as WebGLBuffer;
-    const morphWeightsUBO = this.getWebGLResource(morphWeightsUBOUid)! as WebGLBuffer;
-    const blockOfOffsets = gl.getUniformBlockIndex(shaderProgram, 'UniformMorphOffsets');
-    const blockOfWeights = gl.getUniformBlockIndex(shaderProgram, 'UniformMorphWeights');
-    gl.uniformBlockBinding(shaderProgram, blockOfOffsets, 0);
-    gl.uniformBlockBinding(shaderProgram, blockOfWeights, 1);
-    gl.bindBufferBase(gl.UNIFORM_BUFFER, 0, morphOffsetsUBO);
-    gl.bindBufferBase(gl.UNIFORM_BUFFER, 1, morphWeightsUBO);
+    this.__uniformBuffers.setUniformBlockBindingForMorphOffsetsAndWeights(
+      shaderProgramUid,
+      morphOffsetsUBOUid,
+      morphWeightsUBOUid
+    );
   }
 
   setUniformBlockBindingForMorphOffsetsAndWeightsWithoutShaderProgram(
     morphOffsetsUBOUid: WebGLResourceHandle,
     morphWeightsUBOUid: WebGLResourceHandle
   ) {
-    const gl = this.__glw!.getRawContextAsWebGL2();
-    const morphOffsetsUBO = this.getWebGLResource(morphOffsetsUBOUid)! as WebGLBuffer;
-    const morphWeightsUBO = this.getWebGLResource(morphWeightsUBOUid)! as WebGLBuffer;
-    gl.bindBufferBase(gl.UNIFORM_BUFFER, 0, morphOffsetsUBO);
-    gl.bindBufferBase(gl.UNIFORM_BUFFER, 1, morphWeightsUBO);
+    this.__uniformBuffers.setUniformBlockBindingForMorphOffsetsAndWeightsWithoutShaderProgram(
+      morphOffsetsUBOUid,
+      morphWeightsUBOUid
+    );
   }
 
   getGlslRenderTargetBeginString(renderTargetNumber: number) {
@@ -1628,31 +1582,15 @@ vec4 fetchVec4FromVec4Block(int vec4Idx) {
   }
 
   createTransformFeedback() {
-    const gl = this.__glw!.getRawContextAsWebGL2();
-    const transformFeedback = gl.createTransformFeedback();
-    const resourceHandle = this.__registerResource(transformFeedback!);
-
-    gl.bindTransformFeedback(gl.TRANSFORM_FEEDBACK, transformFeedback);
-
-    return resourceHandle;
+    return this.__drawState.createTransformFeedback();
   }
 
   deleteTransformFeedback(transformFeedbackUid: WebGLResourceHandle) {
-    const gl = this.__glw!.getRawContextAsWebGL2();
-
-    const transformFeedback = this.getWebGLResource(transformFeedbackUid)!;
-    gl.deleteTransformFeedback(transformFeedback as WebGLTransformFeedback);
-    this.__webglResources.delete(transformFeedbackUid);
+    this.__drawState.deleteTransformFeedback(transformFeedbackUid);
   }
 
   setViewport(engine: Engine, viewport?: Vector4) {
-    if (viewport) {
-      this.__glw?.setViewportAsVector4(viewport);
-      engine.engineState.viewportAspectRatio = (viewport.z - viewport.x) / (viewport.w - viewport.y);
-    } else {
-      this.__glw?.setViewport(0, 0, this.__glw!.width, this.__glw!.height);
-      engine.engineState.viewportAspectRatio = this.__glw!.width / this.__glw!.height;
-    }
+    this.__drawState.setViewport(engine, viewport);
   }
 
   /**
@@ -1665,62 +1603,11 @@ vec4 fetchVec4FromVec4Block(int vec4Idx) {
    * to render the whole target
    */
   setScissorRect(renderPass?: RenderPass) {
-    const gl = this.__glw!.getRawContextAsWebGL2();
-    const rect = renderPass?.getScissorRect();
-    if (rect == null) {
-      gl.disable(gl.SCISSOR_TEST);
-      return;
-    }
-    const framebuffer = renderPass!.getFramebuffer();
-    const targetHeight = framebuffer?.height ?? this.__glw!.canvas.height;
-    gl.enable(gl.SCISSOR_TEST);
-    gl.scissor(rect.x, targetHeight - (rect.y + rect.height), rect.width, rect.height);
+    this.__drawState.setScissorRect(renderPass);
   }
 
   clearFrameBuffer(engine: Engine, renderPass: RenderPass, _ = 0) {
-    const gl = this.__glw!.getRawContext();
-    // When the render pass targets the canvas (see Engine.bindFramebufferWebGL) and the canvas was
-    // created without a depth/stencil buffer, clearing it is a no-op, so the bits are left out.
-    const isCanvasTarget =
-      renderPass.getFramebuffer() == null &&
-      !(engine._webXRSystemIfEnabled?.isWebXRMode && renderPass.isOutputForVr) &&
-      !engine._webARSystemIfEnabled?.isWebARMode;
-    let bufferBit = 0;
-    if (renderPass.toClearColorBuffer) {
-      gl.clearColor(renderPass.clearColor.x, renderPass.clearColor.y, renderPass.clearColor.z, renderPass.clearColor.w);
-      bufferBit |= gl.COLOR_BUFFER_BIT;
-    }
-    if (renderPass.toClearDepthBuffer && !(isCanvasTarget && !this.__getCanvasContextAttributes().depth)) {
-      gl.clearDepth(renderPass.clearDepth);
-      bufferBit |= gl.DEPTH_BUFFER_BIT;
-    }
-    if (renderPass.toClearStencilBuffer && !(isCanvasTarget && !this.__getCanvasContextAttributes().stencil)) {
-      gl.clearStencil(renderPass.clearStencil);
-      bufferBit |= gl.STENCIL_BUFFER_BIT;
-    }
-    if (bufferBit !== 0) {
-      gl.clear(bufferBit);
-    }
-  }
-
-  /**
-   * Whether the canvas (default framebuffer) has a depth / stencil buffer. Cached because
-   * getContextAttributes() allocates a new object on every call. While the context is lost the
-   * attributes are unknown, so both are reported as present and nothing is skipped.
-   */
-  private __getCanvasContextAttributes(): { depth: boolean; stencil: boolean } {
-    const glw = this.__glw!;
-    let attributes = this.__canvasContextAttributes;
-    if (attributes == null || this.__canvasContextAttributesOwner !== glw) {
-      const contextAttributes = glw.getRawContext().getContextAttributes();
-      if (contextAttributes == null) {
-        return { depth: true, stencil: true };
-      }
-      attributes = { depth: contextAttributes.depth !== false, stencil: contextAttributes.stencil === true };
-      this.__canvasContextAttributes = attributes;
-      this.__canvasContextAttributesOwner = glw;
-    }
-    return attributes;
+    this.__drawState.clearFrameBuffer(engine, renderPass, _);
   }
 
   deleteVertexDataResources(vertexHandles: VertexHandles) {
@@ -1736,11 +1623,7 @@ vec4 fetchVec4FromVec4Block(int vec4Idx) {
   }
 
   resizeCanvas(width: Size, height: Size) {
-    this.__glw!.width = width;
-    this.__glw!.height = height;
-    this.__glw!.canvas.width = width;
-    this.__glw!.canvas.height = height;
-    this.__glw!.setViewportAsVector4(Vector4.fromCopyArray([0, 0, width, height]));
+    this.__drawState.resizeCanvas(width, height);
   }
 
   getCanvasSize(): [Size, Size] {
@@ -1748,12 +1631,7 @@ vec4 fetchVec4FromVec4Block(int vec4Idx) {
   }
 
   switchDepthTest(flag: boolean) {
-    const gl = this.__glw!.getRawContext();
-    if (flag) {
-      gl.enable(gl.DEPTH_TEST);
-    } else {
-      gl.disable(gl.DEPTH_TEST);
-    }
+    this.__drawState.switchDepthTest(flag);
   }
 
   /**
