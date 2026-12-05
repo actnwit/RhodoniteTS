@@ -3,37 +3,28 @@ import { CameraComponent } from '../foundation/components/Camera/CameraComponent
 import { _getCameraControllerUpdateCount } from '../foundation/components/CameraController/CameraControllerUpdateCount';
 import { LightComponent } from '../foundation/components/Light/LightComponent';
 import { MeshComponent } from '../foundation/components/Mesh/MeshComponent';
-import { MeshRendererComponent } from '../foundation/components/MeshRenderer/MeshRendererComponent';
 import { SceneGraphComponent } from '../foundation/components/SceneGraph/SceneGraphComponent';
 import { TransformComponent } from '../foundation/components/Transform/TransformComponent';
 import { ShaderType } from '../foundation/definitions/ShaderType';
-import { VertexAttribute } from '../foundation/definitions/VertexAttribute';
 import type { Mesh } from '../foundation/geometry/Mesh';
-import { Primitive } from '../foundation/geometry/Primitive';
+import type { Primitive } from '../foundation/geometry/Primitive';
 import type { Material } from '../foundation/materials/core/Material';
-import type { Vector2 } from '../foundation/math/Vector2';
 import { CGAPIResourceRepository } from '../foundation/renderer/CGAPIResourceRepository';
 import type { CGAPIStrategy } from '../foundation/renderer/CGAPIStrategy';
-import { isSkipDrawing } from '../foundation/renderer/RenderingCommonMethods';
 import type { RenderPass } from '../foundation/renderer/RenderPass';
 import type { Engine } from '../foundation/system/Engine';
 import type { CGAPIResourceHandle, Count, Index, PrimitiveUID, WebGLResourceHandle } from '../types/CommonTypes';
 import { getGlslComponentDataAccessors } from './ComponentDataAccessorGLSL';
-import type { DeferredMultiDraw } from './MultiDraw';
 import { getGlslGlobalPropertyAccessor, getGlslMaterialPropertyAccessor } from './ShaderPropertyAccessorGLSL';
-import type { RenderingArgWebGL } from './types/CommonTypes';
 import type { WebGLContextWrapper } from './WebGLContextWrapper';
-import {
-  _setMaterialParametersToGpuWebGL,
-  _setMaterialParametersToGpuWebGLWithoutInternalSetting,
-  _setupMaterialUniformLocations,
-} from './WebGLMaterialParameters';
+import { _setupMaterialUniformLocations } from './WebGLMaterialParameters';
 import { WebGLMorphUniformBuffers } from './WebGLMorphUniformBuffers';
 import { _createWebGLShaderProgram, _createWebGLShaderProgramFromSources } from './WebGLShaderProgramBuilder';
 import type { ShaderSources, WebGLStrategy } from './WebGLStrategy';
 import WebGLStrategyCommonMethod, { setupShaderProgram } from './WebGLStrategyCommonMethod';
 import { WebGLStrategyDataUploader } from './WebGLStrategyDataUploader';
 import { WebGLStrategyMeshBatchRenderer } from './WebGLStrategyMeshBatchRenderer';
+import { WebGLStrategyMeshDrawer } from './WebGLStrategyMeshDrawer';
 
 declare const spector: any;
 
@@ -51,11 +42,8 @@ export class WebGLStrategyWebGL2 implements CGAPIStrategy, WebGLStrategy {
   private __engine: Engine;
   private __uploader: WebGLStrategyDataUploader;
   private __batchRenderer: WebGLStrategyMeshBatchRenderer;
+  private __drawer: WebGLStrategyMeshDrawer;
   private __morphUniformBuffers: WebGLMorphUniformBuffers;
-  private __lastShader: CGAPIResourceHandle = CGAPIResourceRepository.InvalidCGAPIResourceUid;
-  private __lastMaterial?: WeakRef<Material>;
-  private __lastMaterialStateVersion = -1;
-  private __shaderProgram?: WebGLProgram;
   private __lastRenderPassTickCount = -1;
   private __lightComponents?: LightComponent[];
   public _totalSizeOfGPUShaderDataStorageExceptMorphData = 0;
@@ -77,15 +65,22 @@ export class WebGLStrategyWebGL2 implements CGAPIStrategy, WebGLStrategy {
   private constructor(engine: Engine) {
     this.__engine = engine;
     this.__morphUniformBuffers = new WebGLMorphUniformBuffers(engine);
-    this.__batchRenderer = new WebGLStrategyMeshBatchRenderer(engine, {
-      renderInner: (primitiveUid, glw, renderPass, isVRMainPass, displayCount, deferred, primitive) =>
-        this.__renderInner(primitiveUid, glw, renderPass, isVRMainPass, displayCount, deferred, primitive),
-      setupShaderProgram: (material, primitive) => setupShaderProgram(material, primitive, this),
-    });
     this.__uploader = new WebGLStrategyDataUploader(engine, () => {
       // The old texture object is gone, so the next draw must bind the program and the
       // data texture again even if the same shader program is still current.
-      this.__lastShader = CGAPIResourceRepository.InvalidCGAPIResourceUid;
+      this.__drawer.invalidateShaderCache();
+    });
+    this.__drawer = new WebGLStrategyMeshDrawer(engine, this.__uploader, {
+      setupShaderProgram: (material, primitive) => setupShaderProgram(material, primitive, this),
+      attachVertexDataInner: (mesh, primitive, primitiveIndex, glw, instanceIDBufferUid) =>
+        this.attachVertexDataInner(mesh, primitive, primitiveIndex, glw, instanceIDBufferUid),
+      dettachVertexData: glw => this.dettachVertexData(glw),
+      getLightComponents: () => this.__lightComponents,
+    });
+    this.__batchRenderer = new WebGLStrategyMeshBatchRenderer(engine, {
+      renderInner: (primitiveUid, glw, renderPass, isVRMainPass, displayCount, deferred, primitive) =>
+        this.__drawer.renderInner(primitiveUid, glw, renderPass, isVRMainPass, displayCount, deferred, primitive),
+      setupShaderProgram: (material, primitive) => setupShaderProgram(material, primitive, this),
     });
   }
 
@@ -427,7 +422,7 @@ export class WebGLStrategyWebGL2 implements CGAPIStrategy, WebGLStrategy {
     const primitives = renderPass._lastPrimitiveUids === primitiveUids ? renderPass._lastPrimitives : null;
 
     if (renderPass.isBufferLessRenderingMode()) {
-      this.__renderWithoutBuffers(gl, renderPass, isVRMainPass);
+      this.__drawer.renderWithoutBuffers(gl, renderPass, isVRMainPass);
       gl.depthMask(true);
       return true;
     }
@@ -509,7 +504,7 @@ export class WebGLStrategyWebGL2 implements CGAPIStrategy, WebGLStrategy {
 
     gl.depthMask(true);
 
-    // Draws leave their VAO bound (see __renderInner), so detach once per pass to keep the VAO state
+    // Draws leave their VAO bound (see WebGLStrategyMeshDrawer.renderInner), so detach once per pass to keep the VAO state
     // isolated from external renderers (e.g. Effekseer) and from other passes.
     this.dettachVertexData(glw);
 
@@ -518,358 +513,6 @@ export class WebGLStrategyWebGL2 implements CGAPIStrategy, WebGLStrategy {
     // this.__webglResourceRepository.unbindTextureSamplers();
 
     return renderedSomething;
-  }
-
-  /**
-   * Renders primitives without using vertex/index buffers.
-   * This specialized rendering mode is used for certain types of procedural
-   * or shader-generated geometry.
-   *
-   * @param gl - The WebGL 2.0 rendering context
-   * @param renderPass - The render pass configuration
-   * @param isVRMainPass - Whether this is a VR main rendering pass
-   *
-   * @remarks
-   * This method handles buffer-less rendering by:
-   * - Setting up the shader program and data texture binding
-   * - Configuring component SIDs and VR state
-   * - Setting material parameters directly
-   * - Using drawArrays with the specified primitive mode and vertex count
-   */
-  private __renderWithoutBuffers(gl: WebGL2RenderingContext, renderPass: RenderPass, isVRMainPass: boolean) {
-    // setup shader program
-    const material: Material = renderPass.material!;
-    const primitive: Primitive = renderPass._dummyPrimitiveForBufferLessRendering;
-    setupShaderProgram(material, primitive, this);
-
-    const shaderProgramUid = material.getShaderProgramUid(primitive);
-    const shaderProgram = this.__engine.webglResourceRepository.getWebGLResource(shaderProgramUid)! as WebGLProgram;
-    gl.useProgram(shaderProgram);
-    this.__lastShader = shaderProgramUid;
-
-    // Bind DataTexture
-    this.__uploader.bindDataTexture(gl, shaderProgram);
-
-    this.__uploader.setCurrentComponentSIDsForEachPrimitive(gl, material, shaderProgram);
-
-    // The regular draws loop over the eyes of a stereo VR pass themselves (the engine does not
-    // split the pass for WebGL). The buffer-less pass has to do the same: drawing once with the
-    // camera of display 0 gave the right eye the left eye's background (or none at all).
-    const displayCount = WebGLStrategyCommonMethod.getDisplayCount(isVRMainPass, this.__engine._webXRSystemIfEnabled);
-
-    WebGLStrategyCommonMethod.setWebGLParameters(this.__engine, material, gl);
-
-    _setMaterialParametersToGpuWebGLWithoutInternalSetting(this.__engine, material, shaderProgram, true);
-
-    if (renderPass.depthWriteMask) {
-      gl.depthMask(true);
-    } else {
-      gl.depthMask(false);
-    }
-
-    // A buffer-less draw binds no vertex buffer, so the shader reads the generic value of the
-    // materialSID attribute. Full-screen shaders (blur, luminance detection, tone mapping, ...)
-    // look up their parameters in the data texture by materialSID, so it must be set for this
-    // draw; otherwise they read another material's row (or an undefined value). The instance SID
-    // lookup is unused by these shaders, but prerequisites still declares its uniforms, so keep
-    // them defined as well.
-    const glw = this.__engine.webglResourceRepository.currentWebGLContextWrapper;
-    if (glw != null && this.__useMaterialSidAttribute(glw)) {
-      // The default VAO has no enabled attribute arrays, so the generic values are used.
-      gl.bindVertexArray(null);
-      gl.vertexAttribI4ui(VertexAttribute.MaterialSid.getAttributeSlot(), material.materialSID, 0, 0, 0);
-      gl.vertexAttribI4ui(VertexAttribute.Instance.getAttributeSlot(), 0, 0, 0, 0);
-      this.__uploader.setInstanceRemapIdentity(gl, shaderProgram);
-      this.__uploader.setInstanceSidDataTextureIndices(gl, shaderProgram);
-    }
-
-    for (let displayIdx = 0; displayIdx < displayCount; displayIdx++) {
-      if (isVRMainPass) {
-        WebGLStrategyCommonMethod.setVRViewport(this.__engine, renderPass, displayIdx);
-      } else {
-        this.__engine.webglResourceRepository.setViewport(this.__engine, renderPass.getViewport());
-      }
-      this.__uploader.setCurrentComponentSIDsForEachDisplayIdx(renderPass, displayIdx as 0 | 1, isVRMainPass);
-
-      this.__uploader.uploadCurrentComponentSIDs(gl, shaderProgram);
-      this.__uploader.uploadLightClusterView(gl, shaderProgram);
-
-      if ((shaderProgram as any).vrState != null && isVRMainPass) {
-        const vrState = this.__engine.globalDataRepository.getValue('vrState', 0) as Vector2;
-        vrState._v[0] = 1;
-        vrState._v[1] = displayCount > 1 ? displayIdx : 0;
-        (shaderProgram as any)._gl.uniform2iv((shaderProgram as any).vrState, vrState._v);
-      }
-
-      gl.drawArrays(
-        renderPass._primitiveModeForBufferLessRendering.index,
-        0,
-        renderPass._drawVertexNumberForBufferLessRendering
-      );
-    }
-  }
-
-  /** Whether the per-vertex materialSID / instanceBase attribute path is active. */
-  private __useMaterialSidAttribute(glw: WebGLContextWrapper): boolean {
-    return (
-      this.__engine.config.isMultiDrawEnabled &&
-      glw.webgl2ExtMD != null &&
-      this.__engine.webglResourceRepository.instanceSidTable.isSupported
-    );
-  }
-
-  /**
-   * Binds the VAO variant matching the effective material and sets the generic
-   * materialSID when the per-vertex materialSID buffer must not be used
-   * (non-grouped primitives and render-pass material overrides).
-   */
-  private __bindMultiDrawVertexDataForMaterial(
-    primitive: Primitive,
-    material: Material,
-    glw: WebGLContextWrapper
-  ): void {
-    const slot = VertexAttribute.MaterialSid.getAttributeSlot();
-    const group = primitive._multiDrawGroup;
-    const gl = glw.getRawContextAsWebGL2();
-    if (group == null || group.vertexHandles == null) {
-      // Legacy VAO: the attribute is disabled and reads the generic value.
-      gl.vertexAttribI4ui(slot, material.materialSID, 0, 0, 0);
-      return;
-    }
-    const isPerVertexMaterial = material === primitive.material;
-    const vaoHandle = isPerVertexMaterial ? group.vertexHandles.vaoHandle : group.genericMaterialSidVaoHandle;
-    if (vaoHandle != null) {
-      const vao = this.__engine.webglResourceRepository.getWebGLResource(vaoHandle) as WebGLVertexArrayObjectOES;
-      if (vao != null) {
-        glw.bindVertexArray(vao);
-      }
-    }
-    if (!isPerVertexMaterial) {
-      gl.vertexAttribI4ui(slot, material.materialSID, 0, 0, 0);
-    }
-  }
-
-  /**
-   * Internal rendering implementation for individual primitives.
-   * This method handles the complete rendering pipeline for a single primitive,
-   * including shader setup, material configuration, and draw calls.
-   *
-   * @param primitiveUid - Unique identifier of the primitive to render
-   * @param glw - The WebGL context wrapper
-   * @param renderPass - The current render pass configuration
-   * @param isVRMainPass - Whether this is a VR main rendering pass
-   * @param displayCount - Number of displays to render to (1 for normal, 2 for stereo VR)
-   * @returns true if the primitive was successfully rendered, false otherwise
-   *
-   * @remarks
-   * This method performs the following operations:
-   * - Validates the primitive and retrieves associated mesh and material
-   * - Sets up shader program if needed (with caching for performance)
-   * - Configures vertex data and VAO/VBO bindings
-   * - Sets material parameters and uniforms
-   * - Handles per-display rendering for VR stereo
-   * - Executes draw calls (instanced rendering for multiple mesh entities)
-   *
-   * The method optimizes performance by caching shader programs and materials
-   * between draw calls and only updating GPU state when necessary.
-   */
-  private __renderInner(
-    primitiveUid: PrimitiveUID,
-    glw: WebGLContextWrapper,
-    renderPass: RenderPass,
-    isVRMainPass: boolean,
-    displayCount: number,
-    deferredDraw?: DeferredMultiDraw,
-    primitiveArg?: Primitive
-  ) {
-    const gl = glw.getRawContextAsWebGL2();
-    const primitive = primitiveArg ?? Primitive.getPrimitive(primitiveUid);
-    if (primitive == null) {
-      return false;
-    }
-    const mesh = primitive.mesh as Mesh;
-    const entity = mesh.meshEntitiesInner[0]; // get base mesh for instancing draw
-    // setup shader program
-    const material: Material = renderPass.getAppropriateMaterial(primitive);
-    setupShaderProgram(material, primitive, this);
-
-    const meshRendererComponent = entity.getMeshRenderer()!;
-
-    // Per-instance culling: draw only the instances that were not culled in this render pass.
-    // Without this, every instance sharing the mesh is skinned and rasterized even when it is
-    // outside the view frustum, which dominates the GPU time of crowd scenes.
-    const instanceCullingState = MeshRendererComponent._getInstanceCullingState(renderPass);
-    const instanceCount = mesh._webglResources.packVisibleInstancesToVariationVBO(
-      instanceCullingState?.culledEntityStamp,
-      instanceCullingState?.cullTick ?? 0
-    );
-    if (instanceCount === 0) {
-      return false;
-    }
-
-    const primitiveIndex = mesh.getPrimitiveIndexInMesh(primitive);
-    this.attachVertexDataInner(mesh, primitive, primitiveIndex, glw, mesh._variationVBOUid);
-    if (this.__useMaterialSidAttribute(glw)) {
-      this.__bindMultiDrawVertexDataForMaterial(primitive, material, glw);
-    }
-
-    let firstTimeForShaderProgram = false;
-    let firstTimeForMaterial = false;
-    const shaderProgramUid = material.getShaderProgramUid(primitive);
-    if (shaderProgramUid !== this.__lastShader || (gl as any).__changedProgram) {
-      if (isSkipDrawing(material, primitive)) {
-        this.dettachVertexData(glw);
-        return false;
-      }
-
-      const shaderProgram = this.__engine.webglResourceRepository.getWebGLResource(shaderProgramUid)! as WebGLProgram;
-      gl.useProgram(shaderProgram);
-      (gl as any).__changedProgram = false;
-      // Bind DataTexture
-      this.__uploader.bindDataTexture(gl, shaderProgram);
-
-      // gl.uniform1i((shaderProgram as any).isMainVr, isVRMainPass ? 1 : 0); // VR MultiView is not supported yet
-
-      this.__shaderProgram = shaderProgram;
-      firstTimeForShaderProgram = true;
-      firstTimeForMaterial = true;
-    }
-    if (this.__lastMaterial?.deref() !== material) {
-      firstTimeForMaterial = true;
-      this.__lastMaterial = new WeakRef(material);
-    }
-    if (this.__lastMaterialStateVersion !== material.stateVersion) {
-      firstTimeForMaterial = true;
-      this.__lastMaterialStateVersion = material.stateVersion;
-    }
-
-    if (this.__useMaterialSidAttribute(glw) && this.__shaderProgram != null) {
-      this.__uploader.setInstanceRemapIdentity(gl, this.__shaderProgram);
-      this.__uploader.setInstanceSidDataTextureIndices(gl, this.__shaderProgram);
-    }
-
-    const renderingArg: RenderingArgWebGL = {
-      glw: glw,
-      entity: entity,
-      worldMatrix: entity.getSceneGraph()!.matrixInner,
-      normalMatrix: entity.getSceneGraph()!.normalMatrixInner,
-      isBillboard: entity.getSceneGraph().isBillboard,
-      isVisible: entity.getSceneGraph().isVisible,
-      lightComponents: this.__lightComponents!,
-      renderPass: renderPass,
-      primitive: primitive,
-      diffuseCube: meshRendererComponent.diffuseCubeMap,
-      specularCube: meshRendererComponent.specularCubeMap!,
-      sheenCube: meshRendererComponent.sheenCubeMap,
-      isVr: isVRMainPass,
-      displayIdx: -1,
-    };
-
-    if (firstTimeForShaderProgram) {
-      material._materialContent._setInternalSettingParametersToGpuWebGLPerShaderProgram({
-        engine: this.__engine,
-        material,
-        shaderProgram: this.__shaderProgram!,
-        firstTime: firstTimeForShaderProgram,
-        args: renderingArg,
-      });
-    }
-
-    if (firstTimeForMaterial) {
-      this.__uploader.setCurrentComponentSIDsForEachPrimitive(gl, material, this.__shaderProgram!);
-
-      WebGLStrategyCommonMethod.setWebGLParameters(this.__engine, material, gl);
-
-      _setMaterialParametersToGpuWebGL({
-        engine: this.__engine,
-        material: material,
-        shaderProgram: this.__shaderProgram!,
-        firstTime: firstTimeForMaterial,
-        args: renderingArg,
-      });
-    }
-    material._materialContent._setInternalSettingParametersToGpuWebGLPerPrimitive({
-      engine: this.__engine,
-      material: material,
-      shaderProgram: this.__shaderProgram!,
-      firstTime: firstTimeForMaterial,
-      args: renderingArg,
-    });
-
-    for (let displayIdx = 0; displayIdx < displayCount; displayIdx++) {
-      if (isVRMainPass) {
-        WebGLStrategyCommonMethod.setVRViewport(this.__engine, renderPass, displayIdx);
-      }
-      this.__uploader.setCurrentComponentSIDsForEachDisplayIdx(renderPass, displayIdx as 0 | 1, isVRMainPass);
-
-      this.__uploader.uploadCurrentComponentSIDs(gl, this.__shaderProgram!);
-      this.__uploader.uploadLightClusterView(gl, this.__shaderProgram!);
-
-      if ((this.__shaderProgram as any).vrState != null && isVRMainPass && displayCount > 1) {
-        const vrState = this.__engine.globalDataRepository.getValue('vrState', 0) as Vector2;
-        vrState._v[0] = isVRMainPass ? 1 : 0;
-        vrState._v[1] = displayIdx;
-        (this.__shaderProgram as any)._gl.uniform2iv((this.__shaderProgram as any).vrState, vrState._v);
-      }
-
-      const useInstanceSidTexture =
-        this.__engine.config.isMultiDrawEnabled &&
-        glw.webgl2ExtMD != null &&
-        this.__engine.webglResourceRepository.instanceSidTable.isSupported;
-      if (useInstanceSidTexture && primitive._multiDrawGroup == null) {
-        // A grouped primitive draws with the multi-draw group VAO, which enables the
-        // per-vertex instanceBase attribute, so the generic value would be ignored.
-        // Only the legacy VAO needs it (its instance attribute is disabled).
-        // The shader adds gl_InstanceID and resolves the visible instance through the remap table.
-        gl.vertexAttribI4ui(
-          VertexAttribute.Instance.getAttributeSlot(),
-          Math.max(0, mesh._webglResources.instanceSidBase),
-          0,
-          0,
-          0
-        );
-      }
-
-      const indicesAccessor = primitive.indicesAccessor;
-      const indexed = indicesAccessor != null;
-      const indexBitSize = primitive.getRenderIndexBitSize();
-      const indexType = indexBitSize === 'uint32' ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT;
-      const multiDrawEntry = primitive._multiDrawEntry;
-      const indexByteOffset = multiDrawEntry?.indexByteOffset ?? 0;
-      const firstVertex = multiDrawEntry?.vertexOffset ?? 0;
-
-      if (deferredDraw != null) {
-        deferredDraw.primitive = primitive;
-        deferredDraw.mesh = mesh;
-        deferredDraw.indexed = indexed;
-        deferredDraw.mode = primitive.primitiveMode.index;
-        deferredDraw.indexBitSize = indexBitSize;
-        deferredDraw.count = indexed ? indicesAccessor!.elementCount : primitive.getVertexCountAsVerticesBased();
-        deferredDraw.offset = indexed ? indexByteOffset : firstVertex;
-        deferredDraw.instanceCount = instanceCount;
-      } else if (indexed) {
-        gl.drawElementsInstanced(
-          primitive.primitiveMode.index,
-          indicesAccessor!.elementCount,
-          indexType,
-          indexByteOffset,
-          instanceCount
-        );
-      } else {
-        gl.drawArraysInstanced(
-          primitive.primitiveMode.index,
-          firstVertex,
-          primitive.getVertexCountAsVerticesBased(),
-          instanceCount
-        );
-      }
-    }
-
-    this.__lastShader = shaderProgramUid;
-    // The VAO is left bound on purpose: unbinding it after every draw issued three extra GL calls
-    // per draw. The next draw binds its own VAO, and common_$render() detaches once at the end.
-
-    return true;
   }
 
   /**
