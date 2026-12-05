@@ -4,7 +4,6 @@ import type { Config } from '../foundation/core/Config';
 import { EntityRepository } from '../foundation/core/EntityRepository';
 import { AlphaMode } from '../foundation/definitions/AlphaMode';
 import { ComponentType, type ComponentTypeEnum } from '../foundation/definitions/ComponentType';
-import { CompositionType } from '../foundation/definitions/CompositionType';
 import type { CompressionTextureTypeEnum } from '../foundation/definitions/CompressionTextureType';
 import type { HdriFormatEnum } from '../foundation/definitions/HdriFormat';
 import type { PixelFormatEnum } from '../foundation/definitions/PixelFormat';
@@ -19,7 +18,6 @@ import { MathUtil } from '../foundation/math/MathUtil';
 import type { Vector4 } from '../foundation/math/Vector4';
 import type { Accessor } from '../foundation/memory/Accessor';
 import type { Buffer } from '../foundation/memory/Buffer';
-import { Is } from '../foundation/misc/Is';
 import { Logger } from '../foundation/misc/Logger';
 import { MiscUtil } from '../foundation/misc/MiscUtil';
 import type { TextureData, VertexHandles } from '../foundation/renderer/CGAPIResourceRepository';
@@ -32,16 +30,14 @@ import {
 import type { FrameBuffer } from '../foundation/renderer/FrameBuffer';
 import type { RenderPass } from '../foundation/renderer/RenderPass';
 import type { Engine } from '../foundation/system/Engine';
-import type { AbstractTexture } from '../foundation/textures/AbstractTexture';
-import { CubeTexture } from '../foundation/textures/CubeTexture';
+import type { CubeTexture } from '../foundation/textures/CubeTexture';
 import type { IRenderable } from '../foundation/textures/IRenderable';
 import type { RenderBuffer } from '../foundation/textures/RenderBuffer';
-import { RenderTargetTexture2DArray } from '../foundation/textures/RenderTargetTexture2DArray';
-import { RenderTargetTextureCube } from '../foundation/textures/RenderTargetTextureCube';
+import type { RenderTargetTextureCube } from '../foundation/textures/RenderTargetTextureCube';
 import type { Sampler } from '../foundation/textures/Sampler';
-import { TextureArray } from '../foundation/textures/TextureArray';
 import type { BasisFile } from '../types/BasisTexture';
 import type { Count, Index, Size, TypedArray, WebGLResourceHandle, WebGPUResourceHandle } from '../types/CommonTypes';
+import { WebGpuBindGroups } from './WebGpuBindGroups';
 import type { WebGpuBufferRange } from './WebGpuBufferArena';
 import { WebGpuCompressedTextures } from './WebGpuCompressedTextures';
 import { WebGpuCubeTextures } from './WebGpuCubeTextures';
@@ -87,25 +83,6 @@ const RENDER_PASS_TARGET_KIND_MSAA_RESOLVE = 1;
 const RENDER_PASS_TARGET_KIND_FRAMEBUFFER = 2;
 const RENDER_PASS_TARGET_KIND_CANVAS = 3;
 
-/** Bindings collected for the texture (group 1) and sampler (group 2) bind groups of a draw. */
-type TextureSamplerBindings = {
-  count: number;
-  slots: number[];
-  dimensions: GPUTextureViewDimension[];
-  visibilities: number[];
-  views: GPUTextureView[];
-  samplers: GPUSampler[];
-};
-
-/** Bind groups and their layouts used by a draw, shared by every draw with the same content. */
-type DrawBindGroups = {
-  storage: GPUBindGroup;
-  texture: GPUBindGroup;
-  sampler: GPUBindGroup;
-  pipelineLayout: GPUPipelineLayout;
-  pipelineLayoutKey: string;
-};
-
 /**
  * WebGPU Resource Repository that manages WebGPU resources and provides rendering functionality.
  * This class serves as a central hub for creating, managing, and utilizing WebGPU resources
@@ -133,6 +110,14 @@ export class WebGpuResourceRepository extends CGAPIResourceRepository implements
     getResource: handle => this.__webGpuResources.get(handle),
     getMipmapGenerator: () => this.__mipmapGenerator,
   });
+  private __bindGroups = new WebGpuBindGroups({
+    getDeviceWrapper: () => this.__webGpuDeviceWrapper,
+    getResource: handle => this.__webGpuResources.get(handle),
+    getGpuCulling: () => this.__gpuCulling,
+    getStorageBuffers: () => this.__storageBuffers,
+    getDrawParameters: () => this.__drawParameters,
+    clearRenderBundleCache: () => this.__clearRenderBundleCache(),
+  });
   private __drawParameters = new WebGpuDrawParameters({
     getDeviceWrapper: () => this.__webGpuDeviceWrapper,
   });
@@ -157,47 +142,8 @@ export class WebGpuResourceRepository extends CGAPIResourceRepository implements
     flushRenderPassWork: () => this.__flushRenderPassWork(),
     getCommandEncoder: () => this.__commandEncoder,
   });
-  // Bind groups and pipelines are cached independently of each other:
-  // - Bind group layouts and pipeline layouts are keyed by their descriptors, so every pipeline and
-  //   bind group with the same layout shares one object.
-  // - Bind groups are keyed by their layout and the resources they bind, so draws binding the same
-  //   resources share one bind group regardless of the pipeline, material or render pass. Sharing lets
-  //   draw() skip a setBindGroup() that would rebind the same group, which is otherwise replayed by the
-  //   browser's GPU process for every draw of a render bundle on every frame.
-  // - Pipelines are keyed by their render state and pipeline layout, so recreating a pipeline does not
-  //   recreate bind groups and vice versa.
-  /** Group 0: the storage buffer, the blend shape buffer and the morph uniform buffers. */
-  private __bindGroupStorageBuffer?: GPUBindGroup;
-  private __bindGroupLayoutStorageBuffer?: GPUBindGroupLayout;
-  private __bindGroupLayoutKeyStorageBuffer = '';
-  /** The buffers bound by `__bindGroupStorageBuffer`, used to detect when it must be recreated. */
-  private __storageBindGroupBuffers: (GPUBuffer | undefined)[] = [];
-  /** Bound to the blend shape slot of group 0 when there is no blend shape buffer. */
-  private __dummyBlendShapeBuffer?: GPUBuffer;
-  /** Bound at group 0, binding 4 while the GPU culling (and its deformed vertex buffer) does not exist. */
-  private __dummyDeformedVerticesBuffer?: GPUBuffer;
   private __webGpuRenderPipelineMap: Map<RenderPipelineId, GPURenderPipeline> = new Map();
   private __materialStateVersionMap: Map<RenderPipelineId, number> = new Map();
-  private __bindGroupLayoutCache: Map<string, GPUBindGroupLayout> = new Map();
-  private __pipelineLayoutCache: Map<string, GPUPipelineLayout> = new Map();
-  /** Group 1 (textures), keyed by layout and bound texture views. */
-  private __textureBindGroupCache: Map<string, GPUBindGroup> = new Map();
-  /** Group 2 (samplers), keyed by layout and bound samplers. */
-  private __samplerBindGroupCache: Map<string, GPUBindGroup> = new Map();
-  /** Views created for dummy textures when a texture has no view yet, by texture and dimension. */
-  private __dummyTextureViews: WeakMap<GPUTexture, Map<GPUTextureViewDimension, GPUTextureView>> = new WeakMap();
-  /** Identifiers of GPU objects used to build cache keys. */
-  private __gpuObjectIds: WeakMap<object, number> = new WeakMap();
-  private __gpuObjectIdCount = 0;
-  private __textureSamplerBindings: TextureSamplerBindings = {
-    count: 0,
-    slots: [],
-    dimensions: [],
-    visibilities: [],
-    views: [],
-    samplers: [],
-  };
-  private __drawBindGroups: DrawBindGroups | undefined;
   /** State last recorded into the current render bundle encoder, used to skip redundant commands. */
   private __bundlePipeline?: GPURenderPipeline;
   private __bundleBindGroups: (GPUBindGroup | undefined)[] = [];
@@ -288,10 +234,7 @@ export class WebGpuResourceRepository extends CGAPIResourceRepository implements
     this.__webGpuRenderPipelineMap.clear();
     this.__materialStateVersionMap.clear();
     // Called when textures are deleted, so drop every bind group that may bind one of them.
-    this.__textureBindGroupCache.clear();
-    this.__samplerBindGroupCache.clear();
-    this.__bindGroupStorageBuffer = undefined;
-    this.__storageBindGroupBuffers.length = 0;
+    this.__bindGroups.clearCache();
     this.__clearRenderBundleCache();
   }
 
@@ -1066,7 +1009,13 @@ export class WebGpuResourceRepository extends CGAPIResourceRepository implements
       renderPass.renderPassUID
     } ${meshRendererComponentFingerPrint} ${zWrite} `;
 
-    const bindGroups = this.__getDrawBindGroups(engine, material, diffuseCubeMap, specularCubeMap, sheenCubeMap);
+    const bindGroups = this.__bindGroups.getDrawBindGroups(
+      engine,
+      material,
+      diffuseCubeMap,
+      specularCubeMap,
+      sheenCubeMap
+    );
 
     const [pipeline, _recreated] = this.getOrCreateRenderPipeline(
       renderPipelineId,
@@ -1984,15 +1933,7 @@ export class WebGpuResourceRepository extends CGAPIResourceRepository implements
       this.__lastIsFrustumCullingEnabled = MeshRendererComponent._isFrustumCullingEnabled;
     }
     // Recorded bundles bind group 0, which must be rebuilt when one of its buffers was replaced.
-    const storageBindGroupBuffers = this.__storageBindGroupBuffers;
-    if (
-      this.__bindGroupStorageBuffer != null &&
-      (storageBindGroupBuffers[0] !== this.__storageBuffers.getStorageBuffer() ||
-        storageBindGroupBuffers[1] !== this.__storageBuffers.getStorageBlendShapeBuffer() ||
-        storageBindGroupBuffers[2] !== this.__storageBuffers.getUniformMorphOffsetsBuffer() ||
-        storageBindGroupBuffers[3] !== this.__storageBuffers.getUniformMorphWeightsBuffer() ||
-        storageBindGroupBuffers[4] !== this.__getDeformedVerticesBuffer())
-    ) {
+    if (this.__bindGroups.isStorageBindGroupStale()) {
       this.__clearRenderBundleCache();
       engine.engineState.webgpuRenderBundleMode = false;
     }
@@ -2540,383 +2481,6 @@ export class WebGpuResourceRepository extends CGAPIResourceRepository implements
 
   deleteUniformBuffer(uniformBufferHandle: WebGPUResourceHandle) {
     this.__storageBuffers.deleteUniformBuffer(uniformBufferHandle);
-  }
-
-  /**
-   * Returns a stable identifier of a GPU object for cache keys.
-   */
-  private __getGpuObjectId(obj: object): number {
-    let id = this.__gpuObjectIds.get(obj);
-    if (id === undefined) {
-      id = ++this.__gpuObjectIdCount;
-      this.__gpuObjectIds.set(obj, id);
-    }
-    return id;
-  }
-
-  /**
-   * Returns the bind group layout for the given descriptor, shared by every bind group and pipeline
-   * layout with the same descriptor.
-   */
-  private __getOrCreateBindGroupLayout(key: string, entries: GPUBindGroupLayoutEntry[]): GPUBindGroupLayout {
-    let layout = this.__bindGroupLayoutCache.get(key);
-    if (layout == null) {
-      layout = this.__webGpuDeviceWrapper!.gpuDevice.createBindGroupLayout({ entries });
-      this.__bindGroupLayoutCache.set(key, layout);
-    }
-    return layout;
-  }
-
-  /**
-   * Returns the view of a dummy texture with the given dimension. The view is created once per texture.
-   */
-  private __getDummyTextureView(gpuTexture: GPUTexture, dimension: GPUTextureViewDimension): GPUTextureView {
-    let views = this.__dummyTextureViews.get(gpuTexture);
-    if (views == null) {
-      views = new Map();
-      this.__dummyTextureViews.set(gpuTexture, views);
-    }
-    let view = views.get(dimension);
-    if (view == null) {
-      view = dimension === '2d' ? gpuTexture.createView() : gpuTexture.createView({ dimension });
-      views.set(dimension, view);
-    }
-    return view;
-  }
-
-  /**
-   * The buffer bound at group 0, binding 4: the vertices deformed by the GPU culling, or a dummy buffer without it.
-   */
-  private __getDeformedVerticesBuffer(): GPUBuffer {
-    const deformedVerticesBuffer = this.__gpuCulling?.deformedVerticesBuffer;
-    if (deformedVerticesBuffer != null) {
-      return deformedVerticesBuffer;
-    }
-    this.__dummyDeformedVerticesBuffer ??= this.__webGpuDeviceWrapper!.gpuDevice.createBuffer({
-      size: 32,
-      usage: GPUBufferUsage.STORAGE,
-    });
-    return this.__dummyDeformedVerticesBuffer;
-  }
-
-  /**
-   * Returns the group 0 bind group (storage buffer, blend shape buffer, morph uniform buffers, deformed vertices).
-   * It is recreated only when one of those buffers is replaced.
-   */
-  private __getStorageBindGroup(): GPUBindGroup {
-    const buffers = this.__storageBindGroupBuffers;
-    if (
-      this.__bindGroupStorageBuffer != null &&
-      buffers[0] === this.__storageBuffers.getStorageBuffer() &&
-      buffers[1] === this.__storageBuffers.getStorageBlendShapeBuffer() &&
-      buffers[2] === this.__storageBuffers.getUniformMorphOffsetsBuffer() &&
-      buffers[3] === this.__storageBuffers.getUniformMorphWeightsBuffer() &&
-      buffers[4] === this.__getDeformedVerticesBuffer()
-    ) {
-      return this.__bindGroupStorageBuffer;
-    }
-    buffers[0] = this.__storageBuffers.getStorageBuffer();
-    buffers[1] = this.__storageBuffers.getStorageBlendShapeBuffer();
-    buffers[2] = this.__storageBuffers.getUniformMorphOffsetsBuffer();
-    buffers[3] = this.__storageBuffers.getUniformMorphWeightsBuffer();
-    buffers[4] = this.__getDeformedVerticesBuffer();
-
-    const gpuDevice = this.__webGpuDeviceWrapper!.gpuDevice;
-    const visibility = GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT;
-    const entries: GPUBindGroupEntry[] = [];
-    const layoutEntries: GPUBindGroupLayoutEntry[] = [];
-    let layoutKey = '';
-    const storageBuffer = this.__storageBuffers.getStorageBuffer();
-    if (storageBuffer != null) {
-      entries.push({ binding: 0, resource: { buffer: storageBuffer } });
-      layoutEntries.push({ binding: 0, buffer: { type: 'read-only-storage' }, visibility });
-      layoutKey += 's';
-    }
-    let blendShapeBuffer = this.__storageBuffers.getStorageBlendShapeBuffer();
-    if (blendShapeBuffer == null) {
-      this.__dummyBlendShapeBuffer ??= gpuDevice.createBuffer({
-        size: 16,
-        usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.STORAGE,
-      });
-      blendShapeBuffer = this.__dummyBlendShapeBuffer;
-    }
-    entries.push({ binding: 1, resource: { buffer: blendShapeBuffer } });
-    layoutEntries.push({ binding: 1, buffer: { type: 'read-only-storage' }, visibility });
-    layoutKey += 'b';
-    const morphOffsetsBuffer = this.__storageBuffers.getUniformMorphOffsetsBuffer();
-    if (morphOffsetsBuffer != null) {
-      entries.push({ binding: 2, resource: { buffer: morphOffsetsBuffer } });
-      layoutEntries.push({ binding: 2, buffer: { type: 'uniform' }, visibility });
-      layoutKey += 'o';
-    }
-    const morphWeightsBuffer = this.__storageBuffers.getUniformMorphWeightsBuffer();
-    if (morphWeightsBuffer != null) {
-      entries.push({ binding: 3, resource: { buffer: morphWeightsBuffer } });
-      layoutEntries.push({ binding: 3, buffer: { type: 'uniform' }, visibility });
-      layoutKey += 'w';
-    }
-    // The vertices deformed by the GPU culling's compute shader (read by processGeometry in the vertex shaders).
-    entries.push({ binding: 4, resource: { buffer: buffers[4]! } });
-    layoutEntries.push({ binding: 4, buffer: { type: 'read-only-storage' }, visibility: GPUShaderStage.VERTEX });
-    layoutKey += 'd';
-    layoutKey = `storage:${layoutKey}`;
-
-    const layout = this.__getOrCreateBindGroupLayout(layoutKey, layoutEntries);
-    this.__bindGroupStorageBuffer = gpuDevice.createBindGroup({ layout, entries });
-    this.__bindGroupLayoutStorageBuffer = layout;
-    this.__bindGroupLayoutKeyStorageBuffer = layoutKey;
-    // Render bundles recorded before bind the previous group 0, whose buffers may have been destroyed.
-    this.__clearRenderBundleCache();
-    return this.__bindGroupStorageBuffer;
-  }
-
-  /**
-   * Appends a texture binding and its sampler to `__textureSamplerBindings`.
-   */
-  private __pushTextureSamplerBinding(
-    slot: number,
-    dimension: GPUTextureViewDimension,
-    visibility: number,
-    view: GPUTextureView,
-    sampler: GPUSampler
-  ) {
-    const bindings = this.__textureSamplerBindings;
-    const i = bindings.count++;
-    bindings.slots[i] = slot;
-    bindings.dimensions[i] = dimension;
-    bindings.visibilities[i] = visibility;
-    bindings.views[i] = view;
-    bindings.samplers[i] = sampler;
-  }
-
-  /**
-   * Collects the textures and samplers bound by a material into `__textureSamplerBindings`.
-   * The IBL cube maps come from the mesh renderer component, not from the material.
-   */
-  private __collectTextureSamplerBindings(
-    engine: Engine,
-    material: Material,
-    diffuseCubeMap?: CubeTexture | RenderTargetTextureCube,
-    specularCubeMap?: CubeTexture | RenderTargetTextureCube,
-    sheenCubeMap?: CubeTexture | RenderTargetTextureCube
-  ) {
-    this.__textureSamplerBindings.count = 0;
-    const resources = this.__webGpuResources;
-    const visibility = GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT;
-    const dummyTextures = engine.dummyTextures;
-
-    for (const value of material._autoTextureFieldVariablesOnly.values()) {
-      const info = value.info;
-      if (
-        info.semantic === 'diffuseEnvTexture' ||
-        info.semantic === 'specularEnvTexture' ||
-        info.semantic === 'sheenEnvTexture'
-      ) {
-        continue;
-      }
-      if (!CompositionType.isTexture(info.compositionType)) {
-        continue;
-      }
-      const slot = value.value[0];
-      const texture = value.value[1] as AbstractTexture;
-      const sampler = value.value[2] as Sampler;
-
-      let dimension: GPUTextureViewDimension = '2d';
-      if (texture instanceof CubeTexture || texture instanceof RenderTargetTextureCube) {
-        dimension = 'cube';
-      } else if (texture instanceof TextureArray || texture instanceof RenderTargetTexture2DArray) {
-        dimension = '2d-array';
-      }
-
-      let gpuTextureView = resources.get(texture._textureViewResourceUid) as GPUTextureView | undefined;
-      if (gpuTextureView == null) {
-        const dummyTexture =
-          dimension === 'cube' ? dummyTextures.dummyBlackCubeTexture : dummyTextures.dummyWhiteTexture;
-        const gpuTexture = resources.get(dummyTexture._textureResourceUid) as GPUTexture;
-        gpuTextureView = this.__getDummyTextureView(gpuTexture, dimension);
-      }
-
-      if (!sampler.created) {
-        sampler.create();
-      }
-      const gpuSampler = resources.get(sampler._samplerResourceUid) as GPUSampler;
-      this.__pushTextureSamplerBinding(slot, dimension, visibility, gpuTextureView, gpuSampler);
-    }
-
-    const dummyCubeTexture = dummyTextures.dummyBlackCubeTexture;
-    const dummyCubeTextureView = (): GPUTextureView =>
-      resources.get(dummyCubeTexture._textureViewResourceUid) as GPUTextureView;
-    const dummyCubeSampler = (): GPUSampler => resources.get(dummyCubeTexture._samplerResourceUid) as GPUSampler;
-
-    // Diffuse IBL
-    const diffuseEnvValue = material.getTextureParameter(ShaderSemantics.DiffuseEnvTexture.str);
-    if (Is.exist(diffuseEnvValue)) {
-      const view = resources.get(Is.exist(diffuseCubeMap) ? diffuseCubeMap._textureViewResourceUid : -1) as
-        | GPUTextureView
-        | undefined;
-      const sampler = resources.get(Is.exist(diffuseCubeMap) ? diffuseCubeMap._samplerResourceUid : -1) as
-        | GPUSampler
-        | undefined;
-      this.__pushTextureSamplerBinding(
-        diffuseEnvValue[0],
-        'cube',
-        visibility,
-        view ?? dummyCubeTextureView(),
-        sampler ?? dummyCubeSampler()
-      );
-    }
-
-    // Specular IBL
-    const specularEnvValue = material.getTextureParameter(ShaderSemantics.SpecularEnvTexture.str);
-    if (Is.exist(specularEnvValue)) {
-      const view = resources.get(Is.exist(specularCubeMap) ? specularCubeMap._textureViewResourceUid : -1) as
-        | GPUTextureView
-        | undefined;
-      const sampler = resources.get(Is.exist(specularCubeMap) ? specularCubeMap._samplerResourceUid : -1) as
-        | GPUSampler
-        | undefined;
-      this.__pushTextureSamplerBinding(
-        specularEnvValue[0],
-        'cube',
-        visibility,
-        view ?? dummyCubeTextureView(),
-        sampler ?? dummyCubeSampler()
-      );
-    }
-
-    // Sheen IBL (the specular cube map is used when there is no sheen cube map)
-    const sheenEnvValue = material.getTextureParameter(ShaderSemantics.SheenEnvTexture.str);
-    if (Is.exist(sheenEnvValue)) {
-      const sheenSource = Is.exist(sheenCubeMap) ? sheenCubeMap : specularCubeMap;
-      const view = Is.exist(sheenSource)
-        ? (resources.get(sheenSource._textureViewResourceUid) as GPUTextureView | undefined)
-        : undefined;
-      const sampler = Is.exist(sheenSource)
-        ? (resources.get(sheenSource._samplerResourceUid) as GPUSampler | undefined)
-        : undefined;
-      this.__pushTextureSamplerBinding(
-        sheenEnvValue[0],
-        'cube',
-        GPUShaderStage.FRAGMENT,
-        view ?? dummyCubeTextureView(),
-        sampler ?? dummyCubeSampler()
-      );
-    }
-  }
-
-  /**
-   * Returns the bind groups and the pipeline layout for drawing with a material.
-   *
-   * The texture (group 1) and sampler (group 2) bind groups are looked up by the resources they bind,
-   * so materials binding the same textures and samplers share them. They do not depend on the render
-   * pipeline, so a pipeline can be recreated without recreating bind groups and vice versa.
-   */
-  private __getDrawBindGroups(
-    engine: Engine,
-    material: Material,
-    diffuseCubeMap?: CubeTexture | RenderTargetTextureCube,
-    specularCubeMap?: CubeTexture | RenderTargetTextureCube,
-    sheenCubeMap?: CubeTexture | RenderTargetTextureCube
-  ): DrawBindGroups {
-    const storage = this.__getStorageBindGroup();
-    this.__collectTextureSamplerBindings(engine, material, diffuseCubeMap, specularCubeMap, sheenCubeMap);
-
-    const bindings = this.__textureSamplerBindings;
-    let textureLayoutKey = 'texture:';
-    let samplerLayoutKey = 'sampler:';
-    let textureResourceKey = '';
-    let samplerResourceKey = '';
-    for (let i = 0; i < bindings.count; i++) {
-      textureLayoutKey += `${bindings.slots[i]}/${bindings.dimensions[i]}/${bindings.visibilities[i]},`;
-      samplerLayoutKey += `${bindings.slots[i]}/${bindings.visibilities[i]},`;
-      textureResourceKey += `${this.__getGpuObjectId(bindings.views[i])},`;
-      samplerResourceKey += `${this.__getGpuObjectId(bindings.samplers[i])},`;
-    }
-
-    const textureBindGroupKey = `${textureLayoutKey}|${textureResourceKey}`;
-    let texture = this.__textureBindGroupCache.get(textureBindGroupKey);
-    const textureLayout = this.__getTextureBindGroupLayout(textureLayoutKey);
-    if (texture == null) {
-      const entries: GPUBindGroupEntry[] = [];
-      for (let i = 0; i < bindings.count; i++) {
-        entries.push({ binding: bindings.slots[i], resource: bindings.views[i] });
-      }
-      texture = this.__webGpuDeviceWrapper!.gpuDevice.createBindGroup({ layout: textureLayout, entries });
-      this.__textureBindGroupCache.set(textureBindGroupKey, texture);
-    }
-
-    const samplerBindGroupKey = `${samplerLayoutKey}|${samplerResourceKey}`;
-    let sampler = this.__samplerBindGroupCache.get(samplerBindGroupKey);
-    const samplerLayout = this.__getSamplerBindGroupLayout(samplerLayoutKey);
-    if (sampler == null) {
-      const entries: GPUBindGroupEntry[] = [];
-      for (let i = 0; i < bindings.count; i++) {
-        entries.push({ binding: bindings.slots[i], resource: bindings.samplers[i] });
-      }
-      sampler = this.__webGpuDeviceWrapper!.gpuDevice.createBindGroup({ layout: samplerLayout, entries });
-      this.__samplerBindGroupCache.set(samplerBindGroupKey, sampler);
-    }
-
-    const pipelineLayoutKey = `${this.__bindGroupLayoutKeyStorageBuffer}#${textureLayoutKey}#${samplerLayoutKey}`;
-    let pipelineLayout = this.__pipelineLayoutCache.get(pipelineLayoutKey);
-    if (pipelineLayout == null) {
-      pipelineLayout = this.__webGpuDeviceWrapper!.gpuDevice.createPipelineLayout({
-        bindGroupLayouts: [
-          this.__bindGroupLayoutStorageBuffer!,
-          textureLayout,
-          samplerLayout,
-          this.__drawParameters.getBindGroupLayout()!,
-        ],
-      });
-      this.__pipelineLayoutCache.set(pipelineLayoutKey, pipelineLayout);
-    }
-
-    let result = this.__drawBindGroups;
-    if (result == null) {
-      result = { storage, texture, sampler, pipelineLayout, pipelineLayoutKey };
-      this.__drawBindGroups = result;
-    } else {
-      result.storage = storage;
-      result.texture = texture;
-      result.sampler = sampler;
-      result.pipelineLayout = pipelineLayout;
-      result.pipelineLayoutKey = pipelineLayoutKey;
-    }
-    return result;
-  }
-
-  private __getTextureBindGroupLayout(layoutKey: string): GPUBindGroupLayout {
-    const cached = this.__bindGroupLayoutCache.get(layoutKey);
-    if (cached != null) {
-      return cached;
-    }
-    const bindings = this.__textureSamplerBindings;
-    const entries: GPUBindGroupLayoutEntry[] = [];
-    for (let i = 0; i < bindings.count; i++) {
-      entries.push({
-        binding: bindings.slots[i],
-        texture: { viewDimension: bindings.dimensions[i] },
-        visibility: bindings.visibilities[i],
-      });
-    }
-    return this.__getOrCreateBindGroupLayout(layoutKey, entries);
-  }
-
-  private __getSamplerBindGroupLayout(layoutKey: string): GPUBindGroupLayout {
-    const cached = this.__bindGroupLayoutCache.get(layoutKey);
-    if (cached != null) {
-      return cached;
-    }
-    const bindings = this.__textureSamplerBindings;
-    const entries: GPUBindGroupLayoutEntry[] = [];
-    for (let i = 0; i < bindings.count; i++) {
-      entries.push({
-        binding: bindings.slots[i],
-        sampler: { type: 'filtering' },
-        visibility: bindings.visibilities[i],
-      });
-    }
-    return this.__getOrCreateBindGroupLayout(layoutKey, entries);
   }
 
   /**
