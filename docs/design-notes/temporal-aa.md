@@ -24,6 +24,19 @@ Samples: `TemporalAA` (`?taa=off`, `?frames=N`), `TemporalAADeformation`.
 Public controls on the pipeline: `isTemporalAA`, `resetTemporalAAHistory()`, `temporalAACurrentFrameWeight`
 (moving pixels, default 0.1), `temporalAAStaticFrameWeight` (still pixels, default 0.04).
 
+## Which camera
+
+`_getTemporalAACamera` picks the camera of the render pass that renders the most entities. A pass without an
+explicit `cameraComponent` counts as using `CameraComponent.getCurrent(engine)`, which is the fallback of the
+strategies, and `prepareFrame` assigns the chosen camera to the motion vector pass as well, so the color pass and
+the motion vectors always use the same camera.
+
+Taking the first pass that has a camera instead picked overlay passes: the editor's (hidden) film gate pass has its
+own camera and is added before the scene pass (WebGL2 only). The scene was rendered with the current camera while
+the motion vectors were projected against the film gate camera, so the history was sampled from a displaced position
+and the bright background showed through the sofa (fixed 2026-12-07). The symptom appeared only with bloom because
+the bloom blurred the misplaced history sample; the actual cause was TAA, not the bloom.
+
 ## Previous-frame data
 
 | Data | Where | Cost without TAA |
