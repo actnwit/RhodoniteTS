@@ -288,12 +288,16 @@ export class TemporalAASystem {
   /**
    * Prepares the next frame. Call it once per frame before `Engine.process`.
    *
-   * @param camera - The camera of the main render passes
+   * @param camera - The camera that renders the scene (see `_getTemporalAACamera`)
    */
   prepareFrame(camera: CameraComponent | undefined) {
     if (camera == null) {
       return;
     }
+
+    // The motion vector pass has to render with the same camera as the color pass. A render pass can set its
+    // own camera, which is not necessarily the engine's current camera (the fallback of a pass without one).
+    this.__motionVectorRenderPass.cameraComponent = camera;
 
     // The view projection matrix of the previous frame (the camera matrices have not been updated for this frame
     // yet). A different camera has no meaningful history.
@@ -353,18 +357,38 @@ export class TemporalAASystem {
 }
 
 /**
- * Returns the camera used by the given render passes: the camera of the first pass that has one, or the current
- * camera of the engine.
+ * Returns the camera the scene is rendered with: the camera of the render pass that renders the most entities.
+ *
+ * @remarks
+ * A render pass without an explicit camera renders with the engine's current camera (see `MeshRendererComponent`
+ * and the strategies), so it counts as using the current camera. Overlay passes such as a film gate plane set their
+ * own camera and have few entities; taking the first camera of the pass list would pick one of them, and the motion
+ * vectors would then be computed against a camera the scene is not rendered with (which shows the history of other
+ * parts of the screen, e.g. a bright background, through foreground objects).
  *
  * @internal
  */
 export function _getTemporalAACamera(engine: Engine, renderPasses: readonly RenderPass[]): CameraComponent | undefined {
-  for (const renderPass of renderPasses) {
-    if (renderPass.cameraComponent != null) {
-      return renderPass.cameraComponent;
-    }
-  }
-  return engine.componentRepository.getComponent(CameraComponent, CameraComponent.getCurrent(engine)) as
+  const currentCamera = engine.componentRepository.getComponent(CameraComponent, CameraComponent.getCurrent(engine)) as
     | CameraComponent
     | undefined;
+
+  const entityCountByCamera = new Map<CameraComponent, number>();
+  for (const renderPass of renderPasses) {
+    const camera = renderPass.cameraComponent ?? currentCamera;
+    if (camera == null) {
+      continue;
+    }
+    entityCountByCamera.set(camera, (entityCountByCamera.get(camera) ?? 0) + renderPass.entities.length);
+  }
+
+  let bestCamera = currentCamera;
+  let bestEntityCount = -1;
+  for (const [camera, entityCount] of entityCountByCamera) {
+    if (entityCount > bestEntityCount || (entityCount === bestEntityCount && camera === currentCamera)) {
+      bestEntityCount = entityCount;
+      bestCamera = camera;
+    }
+  }
+  return bestCamera;
 }
