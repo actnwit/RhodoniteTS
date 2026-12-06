@@ -1,7 +1,7 @@
-import { WebGpuDeviceWrapper } from './WebGpuDeviceWrapper';
-import { WebGpuFrameRenderer } from './WebGpuFrameRenderer';
-import { WebGpuResourceRepository } from './WebGpuResourceRepository';
-import { WebGpuStrategyBasic } from './WebGpuStrategyBasic';
+import { WebGpuDeviceWrapper } from './context/WebGpuDeviceWrapper';
+import { WebGpuFrameRenderer } from './frame/WebGpuFrameRenderer';
+import { WebGpuResourceRepository } from './resources/WebGpuResourceRepository';
+import { WebGpuStrategyBasic } from './strategy/WebGpuStrategyBasic';
 
 const WebGpu = Object.freeze({
   WebGpuDeviceWrapper,

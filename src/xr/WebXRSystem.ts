@@ -15,8 +15,8 @@ import { Logger } from '../foundation/misc/Logger';
 import type { Engine } from '../foundation/system/Engine';
 import { ModuleManager } from '../foundation/system/ModuleManager';
 import type { Index } from '../types/CommonTypes';
-import type { WebGLContextWrapper } from '../webgl/WebGLContextWrapper';
-import type { WebGLResourceRepository } from '../webgl/WebGLResourceRepository';
+import type { WebGLContextWrapper } from '../webgl/context/WebGLContextWrapper';
+import type { WebGLResourceRepository } from '../webgl/resources/WebGLResourceRepository';
 import { createMotionController, getMotionController, updateGamePad, updateMotionControllerModel } from './WebXRInput';
 
 declare const window: any;

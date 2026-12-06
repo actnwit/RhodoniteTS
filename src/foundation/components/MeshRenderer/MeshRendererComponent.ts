@@ -8,10 +8,10 @@ import type {
   ObjectUID,
   PrimitiveUID,
 } from '../../../types/CommonTypes';
-import { getMultiDrawStateKeyId, getPrimitiveMeshRendererFingerPrintId } from '../../../webgl/MultiDraw';
+import { getMultiDrawStateKeyId, getPrimitiveMeshRendererFingerPrintId } from '../../../webgl/draw/MultiDraw';
 import type { RnWebGL, WebGLStrategy } from '../../../webgl/main';
 import type { RnWebGpu } from '../../../webgpu/main';
-import type { WebGpuStrategyBasic } from '../../../webgpu/WebGpuStrategyBasic';
+import type { WebGpuStrategyBasic } from '../../../webgpu/strategy/WebGpuStrategyBasic';
 import { Component } from '../../core/Component';
 import type { IEntity } from '../../core/Entity';
 import { applyMixins, type EntityRepository } from '../../core/EntityRepository';

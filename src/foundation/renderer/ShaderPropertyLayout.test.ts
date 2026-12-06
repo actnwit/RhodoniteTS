@@ -1,10 +1,13 @@
 import { expect, test } from 'vitest';
 import type { ShaderSemanticsName } from '../../foundation/definitions/ShaderSemantics';
-import { getGlslGlobalPropertyAccessor, getGlslMaterialPropertyAccessor } from '../../webgl/ShaderPropertyAccessorGLSL';
+import {
+  getGlslGlobalPropertyAccessor,
+  getGlslMaterialPropertyAccessor,
+} from '../../webgl/buffers/ShaderPropertyAccessorGLSL';
 import {
   getWgslGlobalPropertyAccessor,
   getWgslMaterialPropertyAccessor,
-} from '../../webgpu/ShaderPropertyAccessorWGSL';
+} from '../../webgpu/buffers/ShaderPropertyAccessorWGSL';
 import { ComponentType, type ComponentTypeEnum } from '../definitions/ComponentType';
 import { CompositionType, type CompositionTypeEnum } from '../definitions/CompositionType';
 import type { ShaderSemanticsInfo } from '../definitions/ShaderSemanticsInfo';

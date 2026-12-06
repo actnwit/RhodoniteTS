@@ -1,6 +1,6 @@
 import { describe, expect, test, vi } from 'vitest';
-import { WebGLFrameRenderer } from '../../webgl/WebGLFrameRenderer';
-import { WebGpuFrameRenderer } from '../../webgpu/WebGpuFrameRenderer';
+import { WebGLFrameRenderer } from '../../webgl/frame/WebGLFrameRenderer';
+import { WebGpuFrameRenderer } from '../../webgpu/frame/WebGpuFrameRenderer';
 import { createCameraEntity } from '../components/Camera/createCameraEntity';
 import { TransformComponent } from '../components/Transform/TransformComponent';
 import { ProcessStage } from '../definitions/ProcessStage';

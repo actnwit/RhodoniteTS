@@ -1,11 +1,11 @@
 import type { Byte, Index, ObjectUID } from '../../types/CommonTypes';
 import { VERSION } from '../../version';
 import type { RnWebGL } from '../../webgl/main';
-import type { WebGLResourceRepository } from '../../webgl/WebGLResourceRepository';
-import { _cleanupWebGLStatesCacheForEngine } from '../../webgl/WebGLStrategyCommonMethod';
+import type { WebGLResourceRepository } from '../../webgl/resources/WebGLResourceRepository';
+import { _cleanupWebGLStatesCacheForEngine } from '../../webgl/strategy/WebGLStrategyCommonMethod';
+import type { WebGpuDeviceWrapper } from '../../webgpu/context/WebGpuDeviceWrapper';
 import type { RnWebGpu } from '../../webgpu/main';
-import type { WebGpuDeviceWrapper } from '../../webgpu/WebGpuDeviceWrapper';
-import type { WebGpuResourceRepository } from '../../webgpu/WebGpuResourceRepository';
+import type { WebGpuResourceRepository } from '../../webgpu/resources/WebGpuResourceRepository';
 import type { RnXR } from '../../xr/main';
 import type { WebARSystem } from '../../xr/WebARSystem';
 import type { WebXRSystem } from '../../xr/WebXRSystem';

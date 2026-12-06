@@ -25,7 +25,7 @@ import type {
   TranscodedImage,
   UastcImageTranscoder,
 } from '../../types/KTX2Texture';
-import type { WebGLContextWrapper } from '../WebGLContextWrapper';
+import type { WebGLContextWrapper } from '../context/WebGLContextWrapper';
 
 /**
  * KHR_DF channel IDs used by the data format descriptors of Basis Universal textures.

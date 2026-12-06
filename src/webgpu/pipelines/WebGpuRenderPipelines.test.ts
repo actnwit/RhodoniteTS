@@ -1,0 +1,254 @@
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { AlphaMode } from '../../foundation/definitions/AlphaMode';
+import { ComponentType } from '../../foundation/definitions/ComponentType';
+import { CompositionType } from '../../foundation/definitions/CompositionType';
+import { VertexAttribute } from '../../foundation/definitions/VertexAttribute';
+import type { WebGpuDeviceWrapper } from '../context/WebGpuDeviceWrapper';
+import { WebGpuRenderPipelines } from './WebGpuRenderPipelines';
+
+/** Creates the module over a fake device that records the shader module and pipeline creation. */
+function setup({ messages = [] as { message: string }[] } = {}) {
+  let next = 0;
+  const device = {
+    createShaderModule: vi.fn((desc: any) => ({
+      id: `module#${++next}`,
+      desc,
+      getCompilationInfo: vi.fn(async () => ({ messages })),
+    })),
+    createRenderPipeline: vi.fn((desc: any) => ({ id: `pipeline#${++next}`, desc })),
+  };
+  const resources = new Map<number, any>();
+  let nextHandle = 0;
+  const registerResource = vi.fn((obj: any) => {
+    resources.set(++nextHandle, obj);
+    return nextHandle;
+  });
+  const pipelines = new WebGpuRenderPipelines({
+    getDeviceWrapper: () => ({ gpuDevice: device }) as unknown as WebGpuDeviceWrapper,
+    registerResource,
+    getResource: handle => resources.get(handle),
+  });
+  const engine = { logger: { info: vi.fn(), error: vi.fn() } };
+  return { pipelines, device, resources, registerResource, engine };
+}
+
+const material = (overrides: Record<string, unknown> = {}) =>
+  ({
+    materialTypeName: 'TestMaterial',
+    getShaderProgramUid: () => 5,
+    isBlend: () => false,
+    alphaMode: AlphaMode.Opaque,
+    cullFrontFaceCCW: true,
+    cullFace: false,
+    pipelineStateVersion: 1,
+    colorWriteMask: [true, true, true, true],
+    ...overrides,
+  }) as any;
+
+const primitive = () =>
+  ({
+    attributeAccessors: [
+      {
+        componentType: ComponentType.Float,
+        compositionType: CompositionType.Vec3,
+        normalized: false,
+        actualByteStride: 12,
+      },
+    ],
+    attributeSemantics: [VertexAttribute.Position.XYZ],
+    hasIndices: () => false,
+    primitiveMode: { getWebGPUTypeStr: () => 'triangle-list' },
+  }) as any;
+
+const renderPass = ({ bufferLess = true, framebuffer = null as any, depthTest = true } = {}) =>
+  ({
+    isBufferLessRenderingMode: () => bufferLess,
+    _primitiveModeForBufferLessRendering: { getWebGPUTypeStr: () => 'triangle-list' },
+    getFramebuffer: () => framebuffer,
+    getResolveFramebuffer: () => null,
+    isDepthTest: depthTest,
+  }) as any;
+
+/** Registers the shader modules that material.getShaderProgramUid(5) refers to. */
+const addShaderModules = (resources: Map<number, any>) => {
+  const modules = { vsModule: { id: 'vs' }, fsModule: { id: 'fs' } };
+  resources.set(5, modules);
+  return modules;
+};
+
+const createPipeline = (
+  context: ReturnType<typeof setup>,
+  options: { material?: any; renderPass?: any; depthOnly?: boolean; allowEqualDepth?: boolean } = {}
+) =>
+  context.pipelines.getOrCreateRenderPipeline(
+    'pipelineId',
+    'layoutKey',
+    { id: 'pipelineLayout' } as any,
+    primitive(),
+    options.material ?? material(),
+    options.renderPass ?? renderPass(),
+    true,
+    { depthOnly: options.depthOnly, allowEqualDepth: options.allowEqualDepth }
+  );
+
+beforeEach(() => {
+  vi.stubGlobal('navigator', { gpu: { getPreferredCanvasFormat: () => 'bgra8unorm' } });
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
+describe('WebGpuRenderPipelines.createShaderProgram', () => {
+  test('creates the vertex and fragment modules and registers them', () => {
+    const context = setup();
+
+    const handle = context.pipelines.createShaderProgram({
+      config: { cgApiDebugConsoleOutput: false } as any,
+      engine: context.engine as any,
+      material: material() as any,
+      vertexShaderStr: 'vertex source',
+      fragmentShaderStr: 'fragment source',
+    });
+
+    expect(handle).toBe(1);
+    expect(context.device.createShaderModule.mock.calls.map(call => call[0])).toEqual([
+      { code: 'vertex source', label: 'TestMaterial vertex shader' },
+      { code: 'fragment source', label: 'TestMaterial fragment shader' },
+    ]);
+    expect(context.resources.get(1)).toEqual({
+      vsModule: context.device.createShaderModule.mock.results[0].value,
+      fsModule: context.device.createShaderModule.mock.results[1].value,
+    });
+  });
+
+  test('logs the compilation messages in debug mode', async () => {
+    const context = setup({ messages: [{ message: 'a warning' }] });
+
+    context.pipelines.createShaderProgram({
+      config: { cgApiDebugConsoleOutput: true } as any,
+      engine: context.engine as any,
+      material: material() as any,
+      vertexShaderStr: 'vertex source',
+      fragmentShaderStr: 'fragment source',
+    });
+    await new Promise(resolve => setTimeout(resolve, 0));
+
+    // Both the vertex and the fragment module are checked.
+    for (const result of context.device.createShaderModule.mock.results) {
+      expect(result.value.getCompilationInfo).toHaveBeenCalledTimes(1);
+    }
+    expect(context.engine.logger.info).toHaveBeenCalledWith('MaterialTypeName: TestMaterial');
+    expect(context.engine.logger.info).toHaveBeenCalledWith('a warning');
+  });
+});
+
+describe('WebGpuRenderPipelines.getOrCreateRenderPipeline', () => {
+  test('builds the pipeline descriptor for a buffer-less draw', () => {
+    const context = setup();
+    const modules = addShaderModules(context.resources);
+
+    const [pipeline, created] = createPipeline(context);
+
+    expect(created).toBe(true);
+    expect(context.device.createRenderPipeline).toHaveBeenCalledWith(
+      expect.objectContaining({
+        layout: { id: 'pipelineLayout' },
+        vertex: {
+          module: modules.vsModule,
+          entryPoint: 'main',
+          buffers: [
+            {
+              stepMode: 'vertex',
+              arrayStride: 12,
+              attributes: [{ shaderLocation: 0, offset: 0, format: 'float32x3' }],
+            },
+          ],
+        },
+        fragment: {
+          module: modules.fsModule,
+          entryPoint: 'main',
+          targets: [{ format: 'bgra8unorm', blend: undefined }],
+        },
+        primitive: expect.objectContaining({ topology: 'triangle-list', cullMode: 'none' }),
+        depthStencil: { depthWriteEnabled: true, depthCompare: 'less', format: 'depth32float' },
+        multisample: { count: 1 },
+      })
+    );
+    expect(pipeline).toBe(context.device.createRenderPipeline.mock.results[0].value);
+  });
+
+  test('caches the pipeline and recreates it when the material state changes', () => {
+    const context = setup();
+    addShaderModules(context.resources);
+    const sharedMaterial = material();
+
+    const [first, firstCreated] = createPipeline(context, { material: sharedMaterial });
+    const [second, secondCreated] = createPipeline(context, { material: sharedMaterial });
+    const [third, thirdCreated] = createPipeline(context, { material: material({ pipelineStateVersion: 2 }) });
+
+    expect(firstCreated).toBe(true);
+    expect(secondCreated).toBe(false);
+    expect(second).toBe(first);
+    expect(thirdCreated).toBe(true);
+    expect(third).not.toBe(first);
+    expect(context.device.createRenderPipeline).toHaveBeenCalledTimes(2);
+  });
+
+  test('uses the depth-only fragment module and masks the color writes with depthOnly', () => {
+    const context = setup();
+    addShaderModules(context.resources);
+
+    createPipeline(context, { depthOnly: true, allowEqualDepth: true });
+
+    const desc = context.device.createRenderPipeline.mock.calls[0][0] as any;
+    const depthOnlyModule = context.device.createShaderModule.mock.calls.at(-1)![0] as any;
+    expect(depthOnlyModule).toEqual({ label: 'DepthPrepass', code: '@fragment\nfn main() {}\n' });
+    expect(desc.fragment.module).toBe(context.device.createShaderModule.mock.results.at(-1)!.value);
+    expect(desc.fragment.targets).toEqual([{ format: 'bgra8unorm', writeMask: 0 }]);
+    expect(desc.depthStencil).toEqual({ depthWriteEnabled: true, depthCompare: 'less-equal', format: 'depth32float' });
+  });
+
+  test('takes the target and depth formats from the framebuffer', () => {
+    const context = setup();
+    addShaderModules(context.resources);
+    context.resources.set(7, { format: 'rgba8unorm' });
+    context.resources.set(8, { format: 'depth24plus' });
+    const framebuffer = {
+      colorAttachments: [{ _textureResourceUid: 7 }],
+      depthAttachment: { _textureResourceUid: 8 },
+    };
+
+    createPipeline(context, {
+      material: material({ colorWriteMask: [true, false, true, true] }),
+      renderPass: renderPass({ framebuffer }),
+    });
+
+    const desc = context.device.createRenderPipeline.mock.calls[0][0] as any;
+    expect(desc.fragment.targets).toEqual([{ format: 'rgba8unorm', blend: undefined, writeMask: 0b1101 }]);
+    expect(desc.depthStencil.format).toBe('depth24plus');
+  });
+});
+
+describe('WebGpuRenderPipelines.setColorWriteMask', () => {
+  test('turns the color write mask into GPU flags', () => {
+    const context = setup();
+
+    expect(context.pipelines.setColorWriteMask(material({ colorWriteMask: [true, true, true, true] }))).toBe(15);
+    expect(context.pipelines.setColorWriteMask(material({ colorWriteMask: [true, false, true, false] }))).toBe(5);
+  });
+});
+
+describe('WebGpuRenderPipelines.clearCache', () => {
+  test('drops the cached pipelines', () => {
+    const context = setup();
+    addShaderModules(context.resources);
+    createPipeline(context);
+
+    context.pipelines.clearCache();
+    createPipeline(context);
+
+    expect(context.device.createRenderPipeline).toHaveBeenCalledTimes(2);
+  });
+});

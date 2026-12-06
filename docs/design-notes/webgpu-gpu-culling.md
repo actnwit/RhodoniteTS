@@ -1,8 +1,8 @@
 # WebGPU GPU culling and compute skinning
 
-Code: `src/webgpu/WebGpuGpuCulling.ts`, `src/webgpu/GpuCullingRegistry.ts`, `src/webgpu/RangeAllocator.ts`,
-`src/webgpu/WebGpuVertexDeformer.ts`, `src/webgpu/GpuDeformRegistry.ts`, the draw and bundle-cache code in
-`src/webgpu/WebGpuResourceRepository.ts`, and `MeshRendererComponent._isGpuCullingActive`.
+Code: `src/webgpu/gpuDriven/WebGpuGpuCulling.ts`, `src/webgpu/gpuDriven/GpuCullingRegistry.ts`, `src/webgpu/resources/RangeAllocator.ts`,
+`src/webgpu/gpuDriven/WebGpuVertexDeformer.ts`, `src/webgpu/gpuDriven/GpuDeformRegistry.ts`, the draw and bundle-cache code in
+`src/webgpu/resources/WebGpuResourceRepository.ts`, and `MeshRendererComponent._isGpuCullingActive`.
 Switches: `Config.isGpuCullingEnabled` and `Config.isComputeSkinningEnabled` (both default `true`, WebGPU only).
 Samples: `WebGpuGpuCulling`, `WebGpuSkinnedGpuCulling`.
 

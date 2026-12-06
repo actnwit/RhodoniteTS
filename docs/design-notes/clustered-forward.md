@@ -1,7 +1,7 @@
 # Clustered Forward lighting
 
 Code: `src/foundation/renderer/lightCluster/` (`LightClusterSystem.ts`, `LightClusterBuilder.ts`,
-`LightClusterLayout.ts`, `LightClusterSystemStub.ts`), `src/webgpu/WebGpuLightClusterBuilder.ts`.
+`LightClusterLayout.ts`, `LightClusterSystemStub.ts`), `src/webgpu/gpuDriven/WebGpuLightClusterBuilder.ts`.
 Sample: `samples/test_e2e/ClusteredForward` (`?cluster=off`, `?build=cpu`).
 
 ## What it does

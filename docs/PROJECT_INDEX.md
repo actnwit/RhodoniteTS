@@ -9,8 +9,8 @@ recent rendering features, see [design-notes/](./design-notes/README.md).
 |---|---|---|
 | Entity-Component-System | Entities with attachable components; components are processed by stage (`ProcessStage`: Load, Mount, Logic, PreRender, Render, ...) | `src/foundation/core/Entity.ts`, `Component.ts`, `ComponentRepository.ts`, `EntityRepository.ts` |
 | Blittable memory | Component and material data live in pre-allocated buffers that are uploaded to the GPU as one block (a float texture on WebGL2, storage buffers on WebGPU) | `src/foundation/core/MemoryManager.ts`, `src/foundation/memory/` |
-| Backend strategies | One rendering strategy per graphics API | `src/webgl/WebGLStrategyWebGL2.ts`, `src/webgpu/WebGpuStrategyBasic.ts` |
-| Resource repositories | GPU resource management per API | `src/webgl/WebGLResourceRepository.ts`, `src/webgpu/WebGpuResourceRepository.ts` |
+| Backend strategies | One rendering strategy per graphics API | `src/webgl/strategy/WebGLStrategyWebGL2.ts`, `src/webgpu/strategy/WebGpuStrategyBasic.ts` |
+| Resource repositories | GPU resource management per API | `src/webgl/resources/WebGLResourceRepository.ts`, `src/webgpu/resources/WebGpuResourceRepository.ts` |
 | Optional modules | Backends, PBR data, XR and Effekseer are loaded on demand | `src/foundation/system/ModuleManager.ts`, `src/pbr/`, `src/xr/`, `src/effekseer/` |
 
 `RenderBackend` selects the backend: `WebGL2`, `WebGPU`, or `None` (no rendering, used by unit tests).
