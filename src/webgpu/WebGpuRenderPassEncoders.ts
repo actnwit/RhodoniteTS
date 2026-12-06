@@ -1,8 +1,9 @@
 import type { RenderPass } from '../foundation/renderer/RenderPass';
 import type { Engine } from '../foundation/system/Engine';
 import type { RenderBuffer } from '../foundation/textures/RenderBuffer';
-import type { WebGLResourceHandle, WebGPUResourceHandle } from '../types/CommonTypes';
+import type { WebGPUResourceHandle } from '../types/CommonTypes';
 import type { WebGpuDeviceWrapper } from './WebGpuDeviceWrapper';
+import { WebGpuExternalRenderPass } from './WebGpuExternalRenderPass';
 import type { WebGpuGpuTimer } from './WebGpuGpuTimer';
 import type { WebGpuRenderBundles } from './WebGpuRenderBundles';
 import type { WebGpuResource } from './WebGpuResourceRepository';
@@ -40,6 +41,7 @@ export interface WebGpuRenderPassEncoderResources {
  */
 export class WebGpuRenderPassEncoders {
   private __resources: WebGpuRenderPassEncoderResources;
+  private __externalRenderPass: WebGpuExternalRenderPass;
   private __renderPassEncoder?: GPURenderPassEncoder;
   private __renderPassEncoderOwner?: RenderPass;
   private __renderPassEncoderDisplayIdx = -1;
@@ -71,6 +73,19 @@ export class WebGpuRenderPassEncoders {
 
   constructor(resources: WebGpuRenderPassEncoderResources) {
     this.__resources = resources;
+    this.__externalRenderPass = new WebGpuExternalRenderPass({
+      getResource: handle => this.__getResource(handle),
+      getRenderBundles: () => this.__resources.getRenderBundles(),
+      getCommandEncoder: () => this.__resources.getCommandEncoder(),
+      getContextCurrentTextureView: () => this.__getContextCurrentTextureView(),
+      addTimestampWrites: renderPassDescriptor => this.__addTimestampWrites(renderPassDescriptor),
+      flushRenderPassWork: () => this.flushRenderPassWork(),
+      getRenderPassEncoder: () => this.__renderPassEncoder,
+      setRenderPassEncoder: renderPassEncoder => {
+        this.__renderPassEncoder = renderPassEncoder;
+      },
+      endRenderPassEncoder: () => this.__endRenderPassEncoder(),
+    });
   }
 
   private get __webGpuDeviceWrapper(): WebGpuDeviceWrapper | undefined {
@@ -719,45 +734,7 @@ export class WebGpuRenderPassEncoders {
     renderPass?: RenderPass,
     displayIdx = 0
   ): { colorFormat?: GPUTextureFormat; depthFormat?: GPUTextureFormat } {
-    if (renderPass == null) {
-      const options = {
-        colorFormat: navigator.gpu.getPreferredCanvasFormat(),
-        depthFormat: undefined,
-      };
-      return options;
-    }
-
-    const framebuffer = renderPass.getFramebuffer();
-    const resolveFramebuffer = renderPass.getResolveFramebuffer();
-    let colorFormat: GPUTextureFormat | undefined;
-    if (resolveFramebuffer != null && resolveFramebuffer.colorAttachments.length > 0) {
-      const textureResourceUid = (
-        resolveFramebuffer.colorAttachments[0] as { _textureResourceUid?: WebGLResourceHandle }
-      )._textureResourceUid;
-      const texture =
-        textureResourceUid != null ? (this.__getResource(textureResourceUid) as GPUTexture | undefined) : undefined;
-      colorFormat = texture?.format;
-    } else if (framebuffer != null && framebuffer.colorAttachments.length > 0) {
-      const textureResourceUid = (framebuffer.colorAttachments[0] as { _textureResourceUid?: WebGLResourceHandle })
-        ._textureResourceUid;
-      const texture =
-        textureResourceUid != null ? (this.__getResource(textureResourceUid) as GPUTexture | undefined) : undefined;
-      colorFormat = texture?.format;
-    } else if (engine._webXRSystemIfEnabled?.isWebXRMode && renderPass.isOutputForVr) {
-      const view = engine.engineState.xrPoseWebGPU!.views[displayIdx];
-      const subImage = engine.engineState.xrGpuBinding.getViewSubImage(
-        engine.engineState.xrProjectionLayerWebGPU!,
-        view
-      );
-      colorFormat = subImage.colorTexture.format;
-    } else {
-      colorFormat = navigator.gpu.getPreferredCanvasFormat();
-    }
-    const options = {
-      colorFormat,
-      depthFormat: undefined,
-    };
-    return options;
+    return this.__externalRenderPass.getEffekseerRenderPassOptions(engine, renderPass, displayIdx);
   }
 
   getOrCreateRenderPassEncoderForEffekseerExternalRendering(
@@ -765,73 +742,14 @@ export class WebGpuRenderPassEncoders {
     renderPass: RenderPass,
     displayIdx: number
   ): GPURenderPassEncoder | undefined {
-    // Executes a pending bundle of the same render pass into the open pass, as before.
-    this.flushRenderPassWork();
-    this.__resources.getRenderBundles().clearRenderBundleEncoder();
-
-    const framebuffer = renderPass.getFramebuffer();
-    const resolveFramebuffer = renderPass.getResolveFramebuffer();
-    const webxrSystem = engine._webXRSystemIfEnabled;
-    const colorAttachments: GPURenderPassColorAttachment[] = [];
-    if (resolveFramebuffer != null) {
-      for (const colorAttachment of resolveFramebuffer.colorAttachments) {
-        const textureView = this.__getResource(colorAttachment._textureViewAsRenderTargetResourceUid) as GPUTextureView;
-        colorAttachments.push({
-          view: textureView,
-          loadOp: 'load',
-          storeOp: 'store',
-        });
-      }
-    } else if (framebuffer != null) {
-      for (const colorAttachment of framebuffer.colorAttachments) {
-        const textureView = this.__getResource(colorAttachment._textureViewAsRenderTargetResourceUid) as GPUTextureView;
-        colorAttachments.push({
-          view: textureView,
-          loadOp: 'load',
-          storeOp: 'store',
-        });
-      }
-    } else if (webxrSystem?.isWebXRMode && renderPass.isOutputForVr) {
-      const view = engine.engineState.xrPoseWebGPU!.views[displayIdx];
-      const subImage = engine.engineState.xrGpuBinding.getViewSubImage(
-        engine.engineState.xrProjectionLayerWebGPU!,
-        view
-      );
-      colorAttachments.push({
-        view: subImage.colorTexture.createView(subImage.getViewDescriptor()),
-        loadOp: 'load',
-        storeOp: 'store',
-      });
-    } else {
-      colorAttachments.push({
-        view: this.__getContextCurrentTextureView(),
-        loadOp: 'load',
-        storeOp: 'store',
-      });
-    }
-
-    if (colorAttachments.length === 0) {
-      return undefined;
-    }
-
-    const renderPassDescriptor: GPURenderPassDescriptor = {
-      colorAttachments,
-      label: `${renderPass.uniqueName}_EffekseerExternal`,
-    };
-    this.__addTimestampWrites(renderPassDescriptor);
-    this.__renderPassEncoder = this.__resources.getCommandEncoder()!.beginRenderPass(renderPassDescriptor);
-    return this.__renderPassEncoder;
+    return this.__externalRenderPass.getOrCreateRenderPassEncoderForEffekseerExternalRendering(
+      engine,
+      renderPass,
+      displayIdx
+    );
   }
 
   endRenderPassEncoderForExternalRendering() {
-    if (this.__renderPassEncoder == null) {
-      return;
-    }
-    const renderPassEncoder = this.__renderPassEncoder;
-    this.__resources.getRenderBundles().executePendingBundles();
-    if (renderPassEncoder != null) {
-      this.__resources.getRenderBundles().finishIntoPass(renderPassEncoder, undefined, -1, false);
-    }
-    this.__endRenderPassEncoder();
+    this.__externalRenderPass.endRenderPassEncoderForExternalRendering();
   }
 }
