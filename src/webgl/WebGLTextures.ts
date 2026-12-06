@@ -1,19 +1,13 @@
 import { BasisCompressionType, type BasisCompressionTypeEnum } from '../foundation/definitions/BasisCompressionType';
 import type { ComponentTypeEnum } from '../foundation/definitions/ComponentType';
 import type { CompressionTextureTypeEnum } from '../foundation/definitions/CompressionTextureType';
-import { PixelFormat, type PixelFormatEnum } from '../foundation/definitions/PixelFormat';
-import { TextureFormat, type TextureFormatEnum } from '../foundation/definitions/TextureFormat';
+import type { PixelFormatEnum } from '../foundation/definitions/PixelFormat';
+import type { TextureFormatEnum } from '../foundation/definitions/TextureFormat';
 import type { TextureParameterEnum } from '../foundation/definitions/TextureParameter';
 import { MathUtil } from '../foundation/math/MathUtil';
-import { DataUtil } from '../foundation/misc/DataUtil';
 import { Logger } from '../foundation/misc/Logger';
 import { MiscUtil } from '../foundation/misc/MiscUtil';
-import {
-  CGAPIResourceRepository,
-  type DirectTextureData,
-  type ImageBitmapData,
-  type TextureData,
-} from '../foundation/renderer/CGAPIResourceRepository';
+import type { DirectTextureData, ImageBitmapData, TextureData } from '../foundation/renderer/CGAPIResourceRepository';
 import { decodeBasisImage } from '../foundation/textures/decodeBasisImage';
 import type { BasisFile } from '../types/BasisTexture';
 import type {
@@ -30,6 +24,8 @@ import { readColorAttachmentAsRgba8, withReadFramebuffer } from './readColorAtta
 import type { WebGLContextWrapper } from './WebGLContextWrapper';
 import type { RnWebGLTexture } from './WebGLExtendedTypes';
 import type { WebGLResource } from './WebGLResourceRepository';
+import { WebGLSamplers } from './WebGLSamplers';
+import { WebGLTextureUploads } from './WebGLTextureUploads';
 
 /**
  * What `WebGLTextures` needs from the resource repository that owns it.
@@ -53,13 +49,22 @@ export interface WebGLTextureResources {
  */
 export class WebGLTextures {
   private __resources: WebGLTextureResources;
-  private __samplerClampToEdgeLinearUid: WebGLResourceHandle = CGAPIResourceRepository.InvalidCGAPIResourceUid;
-  private __samplerRepeatNearestUid: WebGLResourceHandle = CGAPIResourceRepository.InvalidCGAPIResourceUid;
-  private __samplerShadowUid: WebGLResourceHandle = CGAPIResourceRepository.InvalidCGAPIResourceUid;
-  private __samplerRepeatTriLinearUid: WebGLResourceHandle = CGAPIResourceRepository.InvalidCGAPIResourceUid;
+  private __samplers: WebGLSamplers;
+  private __uploads: WebGLTextureUploads;
 
   constructor(resources: WebGLTextureResources) {
     this.__resources = resources;
+    this.__samplers = new WebGLSamplers({
+      getContextWrapper: () => this.__resources.getContextWrapper(),
+      registerResource: obj => this.__resources.registerResource(obj),
+    });
+    this.__uploads = new WebGLTextureUploads({
+      getContextWrapper: () => this.__resources.getContextWrapper(),
+      registerResource: obj => this.__resources.registerResource(obj),
+      getWebGLResource: handle => this.__resources.getWebGLResource(handle),
+      generateMipmapsAndUnbind: (gl, width, height, generateMipmap) =>
+        this.__generateMipmapsAndUnbind(gl, width, height, generateMipmap),
+    });
   }
 
   private get __glw(): WebGLContextWrapper | undefined {
@@ -108,16 +113,6 @@ export class WebGLTextures {
 
   /**
    * Creates a new texture sampler with the specified filtering and wrapping parameters.
-   *
-   * @param params - Configuration object for sampler creation
-   * @param params.magFilter - Magnification filter mode
-   * @param params.minFilter - Minification filter mode
-   * @param params.wrapS - Wrapping mode for S coordinate
-   * @param params.wrapT - Wrapping mode for T coordinate
-   * @param params.wrapR - Wrapping mode for R coordinate
-   * @param params.anisotropy - Whether to enable anisotropic filtering
-   * @param params.shadowCompareMode - Whether to enable shadow comparison mode
-   * @returns The handle of the created sampler
    */
   createTextureSampler({
     magFilter,
@@ -136,130 +131,33 @@ export class WebGLTextures {
     anisotropy: boolean;
     shadowCompareMode: boolean;
   }) {
-    const gl = this.__glw!.getRawContextAsWebGL2();
-    const sampler = gl.createSampler()!;
-    const resourceHandle = this.__registerResource(sampler);
-    gl.samplerParameteri(sampler, gl.TEXTURE_MIN_FILTER, minFilter.index);
-    gl.samplerParameteri(sampler, gl.TEXTURE_MAG_FILTER, magFilter.index);
-    gl.samplerParameteri(sampler, gl.TEXTURE_WRAP_S, wrapS.index);
-    gl.samplerParameteri(sampler, gl.TEXTURE_WRAP_T, wrapT.index);
-    gl.samplerParameteri(sampler, gl.TEXTURE_WRAP_R, wrapR.index);
-    if (shadowCompareMode) {
-      gl.samplerParameteri(sampler, gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE);
-      gl.samplerParameteri(sampler, gl.TEXTURE_COMPARE_FUNC, gl.LESS);
-    }
-    if (anisotropy) {
-      if (this.__glw!.webgl2ExtTFA) {
-        gl.samplerParameteri(sampler, this.__glw!.webgl2ExtTFA!.TEXTURE_MAX_ANISOTROPY_EXT, 4);
-      }
-    }
-
-    return resourceHandle;
+    return this.__samplers.createTextureSampler({
+      magFilter,
+      minFilter,
+      wrapS,
+      wrapT,
+      wrapR,
+      anisotropy,
+      shadowCompareMode,
+    });
   }
 
-  /**
-   * Creates or returns an existing texture sampler with clamp-to-edge wrapping and linear filtering.
-   * This method implements a singleton pattern for commonly used sampler configurations.
-   *
-   * @returns The handle of the clamp-to-edge linear sampler
-   */
   createOrGetTextureSamplerClampToEdgeLinear() {
-    if (this.__samplerClampToEdgeLinearUid === CGAPIResourceRepository.InvalidCGAPIResourceUid) {
-      const gl = this.__glw!.getRawContextAsWebGL2();
-      const sampler = gl.createSampler()!;
-      const resourceHandle = this.__registerResource(sampler);
-      this.__samplerClampToEdgeLinearUid = resourceHandle;
-      gl.samplerParameteri(sampler, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-      gl.samplerParameteri(sampler, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-      gl.samplerParameteri(sampler, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-      gl.samplerParameteri(sampler, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-      gl.samplerParameteri(sampler, gl.TEXTURE_WRAP_R, gl.CLAMP_TO_EDGE);
-    }
-
-    return this.__samplerClampToEdgeLinearUid;
+    return this.__samplers.createOrGetTextureSamplerClampToEdgeLinear();
   }
 
-  /**
-   * Creates or returns an existing texture sampler with repeat wrapping and nearest filtering.
-   * This method implements a singleton pattern for commonly used sampler configurations.
-   *
-   * @returns The handle of the repeat nearest sampler
-   */
   createOrGetTextureSamplerRepeatNearest() {
-    if (this.__samplerRepeatNearestUid === CGAPIResourceRepository.InvalidCGAPIResourceUid) {
-      const gl = this.__glw!.getRawContextAsWebGL2();
-      const sampler = gl.createSampler()!;
-      const resourceHandle = this.__registerResource(sampler);
-      this.__samplerRepeatNearestUid = resourceHandle;
-      gl.samplerParameteri(sampler, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
-      gl.samplerParameteri(sampler, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
-      gl.samplerParameteri(sampler, gl.TEXTURE_WRAP_S, gl.REPEAT);
-      gl.samplerParameteri(sampler, gl.TEXTURE_WRAP_T, gl.REPEAT);
-      gl.samplerParameteri(sampler, gl.TEXTURE_WRAP_R, gl.REPEAT);
-    }
-
-    return this.__samplerRepeatNearestUid;
+    return this.__samplers.createOrGetTextureSamplerRepeatNearest();
   }
 
-  /**
-   * Creates or returns an existing texture sampler with repeat wrapping and trilinear filtering.
-   * This method implements a singleton pattern for commonly used sampler configurations.
-   *
-   * @returns The handle of the repeat trilinear sampler
-   */
   createOrGetTextureSamplerRepeatTriLinear() {
-    if (this.__samplerRepeatTriLinearUid === CGAPIResourceRepository.InvalidCGAPIResourceUid) {
-      const gl = this.__glw!.getRawContextAsWebGL2();
-      const sampler = gl.createSampler()!;
-      const resourceHandle = this.__registerResource(sampler);
-      this.__samplerRepeatTriLinearUid = resourceHandle;
-      gl.samplerParameteri(sampler, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
-      gl.samplerParameteri(sampler, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-      gl.samplerParameteri(sampler, gl.TEXTURE_WRAP_S, gl.REPEAT);
-      gl.samplerParameteri(sampler, gl.TEXTURE_WRAP_T, gl.REPEAT);
-      gl.samplerParameteri(sampler, gl.TEXTURE_WRAP_R, gl.REPEAT);
-    }
-
-    return this.__samplerRepeatTriLinearUid;
+    return this.__samplers.createOrGetTextureSamplerRepeatTriLinear();
   }
 
-  /**
-   * Creates or returns an existing texture sampler configured for shadow mapping.
-   * This sampler uses nearest filtering and enables shadow comparison functionality.
-   *
-   * @returns The handle of the shadow sampler
-   */
   createOrGetTextureSamplerShadow() {
-    if (this.__samplerShadowUid === CGAPIResourceRepository.InvalidCGAPIResourceUid) {
-      const gl = this.__glw!.getRawContextAsWebGL2();
-      const sampler = gl.createSampler()!;
-      const resourceHandle = this.__registerResource(sampler);
-      this.__samplerShadowUid = resourceHandle;
-      gl.samplerParameteri(sampler, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
-      gl.samplerParameteri(sampler, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
-      gl.samplerParameteri(sampler, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-      gl.samplerParameteri(sampler, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-      gl.samplerParameteri(sampler, gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE);
-      gl.samplerParameteri(sampler, gl.TEXTURE_COMPARE_FUNC, gl.LESS);
-    }
-
-    return this.__samplerShadowUid;
+    return this.__samplers.createOrGetTextureSamplerShadow();
   }
 
-  /**
-   * Creates a 2D texture from ImageBitmap data with specified parameters.
-   * This method allocates texture storage and uploads the image data to the GPU.
-   *
-   * @param imageData - The ImageBitmap or ImageBitmapSource data to upload
-   * @param params - Configuration object for texture creation
-   * @param params.internalFormat - Internal format of the texture
-   * @param params.width - Width of the texture
-   * @param params.height - Height of the texture
-   * @param params.format - Pixel format of the source data
-   * @param params.type - Data type of the source data
-   * @param params.generateMipmap - Whether to generate mipmaps automatically
-   * @returns Promise that resolves to the handle of the created texture
-   */
   async createTextureFromImageBitmapData(
     imageData: ImageBitmapData,
     {
@@ -278,48 +176,16 @@ export class WebGLTextures {
       generateMipmap: boolean;
     }
   ): Promise<WebGLResourceHandle> {
-    const gl = this.__glw!.getRawContextAsWebGL2();
-
-    // NPOTの場合はPOTサイズに変換
-    let finalImageData: ImageBitmapData = imageData;
-    let finalWidth = width;
-    let finalHeight = height;
-    if (!MathUtil.isPowerOfTwoTexture(width, height) && MiscUtil.isIOS()) {
-      finalWidth = DataUtil.getNearestPowerOfTwo(width);
-      finalHeight = DataUtil.getNearestPowerOfTwo(height);
-      const canvas = new OffscreenCanvas(finalWidth, finalHeight);
-      const ctx = canvas.getContext('2d')!;
-      ctx.drawImage(imageData, 0, 0, finalWidth, finalHeight);
-      finalImageData = await createImageBitmap(canvas);
-    }
-
-    const texture = gl.createTexture() as RnWebGLTexture;
-    const textureHandle = this.__registerResource(texture);
-
-    this.__glw!.bindTexture2D(15, texture);
-    const levels = generateMipmap ? MathUtil.getMipLevelCount(finalWidth, finalHeight) : 1;
-    gl.texStorage2D(GL_TEXTURE_2D, levels, internalFormat.index, finalWidth, finalHeight);
-    gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, format.index, type.index, finalImageData);
-
-    this.__generateMipmapsAndUnbind(gl, finalWidth, finalHeight, generateMipmap);
-
-    return textureHandle;
+    return this.__uploads.createTextureFromImageBitmapData(imageData, {
+      internalFormat,
+      width,
+      height,
+      format,
+      type,
+      generateMipmap,
+    });
   }
 
-  /**
-   * Creates a 2D texture from an HTML image element with specified parameters.
-   * This method allocates texture storage and uploads the image data to the GPU.
-   *
-   * @param imageData - The HTML image element containing the image data
-   * @param params - Configuration object for texture creation
-   * @param params.internalFormat - Internal format of the texture
-   * @param params.width - Width of the texture
-   * @param params.height - Height of the texture
-   * @param params.format - Pixel format of the source data
-   * @param params.type - Data type of the source data
-   * @param params.generateMipmap - Whether to generate mipmaps automatically
-   * @returns Promise that resolves to the handle of the created texture
-   */
   async createTextureFromHTMLImageElement(
     imageData: HTMLImageElement,
     {
@@ -338,32 +204,51 @@ export class WebGLTextures {
       generateMipmap: boolean;
     }
   ): Promise<WebGLResourceHandle> {
-    const gl = this.__glw!.getRawContextAsWebGL2();
+    return this.__uploads.createTextureFromHTMLImageElement(imageData, {
+      internalFormat,
+      width,
+      height,
+      format,
+      type,
+      generateMipmap,
+    });
+  }
 
-    // NPOTの場合はPOTサイズに変換（iOS向け）
-    let finalImageData: ImageBitmapData = imageData;
-    let finalWidth = width;
-    let finalHeight = height;
-    if (!MathUtil.isPowerOfTwoTexture(width, height) && MiscUtil.isIOS()) {
-      finalWidth = DataUtil.getNearestPowerOfTwo(width);
-      finalHeight = DataUtil.getNearestPowerOfTwo(height);
-      const canvas = new OffscreenCanvas(finalWidth, finalHeight);
-      const ctx = canvas.getContext('2d')!;
-      ctx.drawImage(imageData, 0, 0, finalWidth, finalHeight);
-      finalImageData = await createImageBitmap(canvas);
-    }
-
-    const texture = gl.createTexture() as RnWebGLTexture;
-    const resourceHandle = this.__registerResource(texture);
-
-    this.__glw!.bindTexture2D(15, texture);
-    const levels = generateMipmap ? MathUtil.getMipLevelCount(finalWidth, finalHeight) : 1;
-    gl.texStorage2D(GL_TEXTURE_2D, levels, internalFormat.index, finalWidth, finalHeight);
-    gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, format.index, type.index, finalImageData);
-
-    this.__generateMipmapsAndUnbind(gl, finalWidth, finalHeight, generateMipmap);
-
-    return resourceHandle;
+  loadImageToMipLevelOfTexture2D({
+    mipLevel,
+    textureUid,
+    format,
+    type,
+    xOffset,
+    yOffset,
+    width,
+    height,
+    rowSizeByPixel,
+    data,
+  }: {
+    mipLevel: Index;
+    textureUid: WebGLResourceHandle;
+    format: TextureFormatEnum;
+    type: ComponentTypeEnum;
+    xOffset: number;
+    yOffset: number;
+    width: number;
+    height: number;
+    rowSizeByPixel: number;
+    data: TypedArray;
+  }) {
+    this.__uploads.loadImageToMipLevelOfTexture2D({
+      mipLevel,
+      textureUid,
+      format,
+      type,
+      xOffset,
+      yOffset,
+      width,
+      height,
+      rowSizeByPixel,
+      data,
+    });
   }
 
   /**
@@ -449,78 +334,6 @@ export class WebGLTextures {
     this.__glw!.unbindTexture2D(15);
 
     return resourceHandle;
-  }
-
-  /**
-   * Loads image data to a specific mip level of an existing 2D texture.
-   * This method supports uploading data with row padding, extracting only the relevant pixels.
-   *
-   * @param params - Configuration object for image loading
-   * @param params.mipLevel - The mip level to load the image to
-   * @param params.textureUid - The handle of the target texture
-   * @param params.format - The format of the image
-   * @param params.type - The data type of the image
-   * @param params.xOffset - X offset of the copy region
-   * @param params.yOffset - Y offset of the copy region
-   * @param params.width - Width of the image to copy
-   * @param params.height - Height of the image to copy
-   * @param params.rowSizeByPixel - Size of each row in pixels (including padding)
-   * @param params.data - The typed array containing the image data
-   */
-  loadImageToMipLevelOfTexture2D({
-    mipLevel,
-    textureUid,
-    format,
-    type,
-    xOffset,
-    yOffset,
-    width,
-    height,
-    rowSizeByPixel,
-    data,
-  }: {
-    mipLevel: Index;
-    textureUid: WebGLResourceHandle;
-    format: TextureFormatEnum;
-    type: ComponentTypeEnum;
-    xOffset: number;
-    yOffset: number;
-    width: number;
-    height: number;
-    rowSizeByPixel: number;
-    data: TypedArray;
-  }) {
-    const gl = this.__glw!.getRawContextAsWebGL2();
-    const texture = this.getWebGLResource(textureUid) as RnWebGLTexture;
-    const pixelFormat = TextureFormat.getPixelFormatFromTextureFormat(format);
-    const compositionNum = PixelFormat.getCompositionNumFromPixelFormat(pixelFormat);
-
-    const reducedData = new (data.constructor as any)(width * height * compositionNum);
-
-    for (let y = 0; y < height; y++) {
-      const srcOffset = y * rowSizeByPixel * compositionNum;
-      const destOffset = y * width * compositionNum;
-      for (let x = 0; x < width; x++) {
-        reducedData.set(
-          data.subarray(srcOffset + x * compositionNum, srcOffset + (x + 1) * compositionNum),
-          destOffset + x * compositionNum
-        );
-      }
-    }
-
-    this.__glw!.bindTexture2D(15, texture);
-    gl.texSubImage2D(
-      gl.TEXTURE_2D,
-      mipLevel,
-      xOffset,
-      yOffset,
-      width,
-      height,
-      pixelFormat.index,
-      type.index,
-      reducedData
-    );
-    this.__glw!.unbindTexture2D(15);
   }
 
   /**
