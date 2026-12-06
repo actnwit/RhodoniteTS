@@ -6,8 +6,9 @@ import { Vector2 } from '../../math/Vector2';
 import { Vector3 } from '../../math/Vector3';
 import { Vector4 } from '../../math/Vector4';
 import { Engine } from '../../system/Engine';
+import type { RenderPass } from '../RenderPass';
 import { PreviousFrameDataTracker } from './PreviousFrameDataTracker';
-import { getTemporalAAJitter, halton } from './TemporalAASystem';
+import { _getTemporalAACamera, getTemporalAAJitter, halton } from './TemporalAASystem';
 
 async function createEngine() {
   return await Engine.init({
@@ -45,6 +46,48 @@ describe('getTemporalAAJitter', () => {
     // The positions are spread around the pixel center (the first 8 Halton points average about -1/16 pixel).
     expect(Math.abs(sumX / 8)).toBeLessThan(0.25 / width);
     expect(Math.abs(sumY / 8)).toBeLessThan(0.25 / height);
+  });
+});
+
+describe('_getTemporalAACamera', () => {
+  // `_getTemporalAACamera` only reads the camera and the entities of a pass.
+  function fakeRenderPass(
+    engine: Engine,
+    cameraComponent: ReturnType<typeof createCameraEntity>['getCamera'] | undefined,
+    entityCount: number
+  ) {
+    const entities = Array.from({ length: entityCount }, () => createGroupEntity(engine));
+    return { cameraComponent, entities } as unknown as RenderPass;
+  }
+
+  test('returns the current camera of the passes without their own camera, not an overlay pass camera before them', async () => {
+    const engine = await createEngine();
+    const mainCamera = createCameraEntity(engine, true).getCamera();
+    const overlayCamera = createCameraEntity(engine, false).getCamera();
+
+    // An overlay pass (e.g. a film gate plane) with its own camera, added before the scene pass.
+    const overlayPass = fakeRenderPass(engine, overlayCamera, 1);
+
+    // The scene pass has no camera: it renders with the engine's current camera.
+    const scenePass = fakeRenderPass(engine, undefined, 3);
+
+    expect(_getTemporalAACamera(engine, [overlayPass, scenePass])).toBe(mainCamera);
+    // A tie still prefers the current camera of the engine.
+    expect(
+      _getTemporalAACamera(engine, [fakeRenderPass(engine, overlayCamera, 2), fakeRenderPass(engine, undefined, 2)])
+    ).toBe(mainCamera);
+  });
+
+  test('returns the camera of the pass that renders the most entities', async () => {
+    const engine = await createEngine();
+    const currentCamera = createCameraEntity(engine, true).getCamera();
+    const sceneCamera = createCameraEntity(engine, false).getCamera();
+
+    const smallPass = fakeRenderPass(engine, undefined, 1);
+    const scenePass = fakeRenderPass(engine, sceneCamera, 3);
+
+    expect(_getTemporalAACamera(engine, [smallPass, scenePass])).toBe(sceneCamera);
+    expect(_getTemporalAACamera(engine, [smallPass])).toBe(currentCamera);
   });
 });
 
