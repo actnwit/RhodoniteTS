@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { RaymarchingShaderPart } from '../../../webgl/shaders/RaymarchingShaderPart';
-import { ProcessApproach } from '../../definitions/ProcessApproach';
+import { RenderBackend } from '../../definitions/RenderBackend';
 import { Engine } from '../../system/Engine';
 import { ShaderGraphResolver } from './ShaderGraphResolver';
 
@@ -90,7 +90,7 @@ function createGraphWithShadingSection(): any {
 
 test('emits the raymarching shading graph as a separate function called once per hit', async () => {
   const engine = await Engine.init({
-    approach: ProcessApproach.None,
+    backend: RenderBackend.None,
     canvas: document.createElement('canvas'),
   });
 
@@ -120,7 +120,7 @@ test('emits the raymarching shading graph as a separate function called once per
 
 test('emits the smooth combination and domain transform nodes', async () => {
   const engine = await Engine.init({
-    approach: ProcessApproach.None,
+    backend: RenderBackend.None,
     canvas: document.createElement('canvas'),
   });
 
@@ -359,7 +359,7 @@ test('emits the smooth combination and domain transform nodes', async () => {
 
 test('generates one shading function per raymarching component and dispatches by object id', async () => {
   const engine = await Engine.init({
-    approach: ProcessApproach.None,
+    backend: RenderBackend.None,
     canvas: document.createElement('canvas'),
   });
 
@@ -408,7 +408,7 @@ test('generates one shading function per raymarching component and dispatches by
 
 test('keeps the fixed shading when the graph has no shading output', async () => {
   const engine = await Engine.init({
-    approach: ProcessApproach.None,
+    backend: RenderBackend.None,
     canvas: document.createElement('canvas'),
   });
 
@@ -429,7 +429,7 @@ test('keeps the fixed shading when the graph has no shading output', async () =>
 
 test('emits the torus, capsule and round box primitives', async () => {
   const engine = await Engine.init({
-    approach: ProcessApproach.None,
+    backend: RenderBackend.None,
     canvas: document.createElement('canvas'),
   });
 
@@ -502,7 +502,7 @@ test('emits the torus, capsule and round box primitives', async () => {
 
 test('links an SdApplyTransform scale global to the raymarching terminal that uses it', async () => {
   const engine = await Engine.init({
-    approach: ProcessApproach.None,
+    backend: RenderBackend.None,
     canvas: document.createElement('canvas'),
   });
 
@@ -564,7 +564,7 @@ test('links an SdApplyTransform scale global to the raymarching terminal that us
 
 test('march the distance field inside the component AABB', async () => {
   const engine = await Engine.init({
-    approach: ProcessApproach.None,
+    backend: RenderBackend.None,
     canvas: document.createElement('canvas'),
   });
 

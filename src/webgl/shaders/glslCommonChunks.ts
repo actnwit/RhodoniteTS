@@ -18,7 +18,7 @@ import { wireframeGlsl } from '../shaderity_shaders/common/wireframe';
  * Common GLSL chunks that WebGLShaderProgramBuilder fills into the shader templates of every material.
  *
  * @remarks
- * The chunks are part of the webgl module, which the engine loads only for its process approach,
+ * The chunks are part of the webgl module, which the engine loads only for its render backend,
  * so an application bundles and downloads only the chunks of the backend it uses.
  */
 export const glslCommonChunks = Object.freeze({

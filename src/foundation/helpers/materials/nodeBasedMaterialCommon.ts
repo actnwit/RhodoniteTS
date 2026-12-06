@@ -1,4 +1,4 @@
-import { ProcessApproach, TextureParameter } from '../../definitions';
+import { RenderBackend, TextureParameter } from '../../definitions';
 import { ComponentType } from '../../definitions/ComponentType';
 import { CompositionType } from '../../definitions/CompositionType';
 import type { ShaderSemanticsInfo } from '../../definitions/ShaderSemanticsInfo';
@@ -202,7 +202,7 @@ export function reuseOrRecreateCustomMaterial(
   }
 
   let materialContent: CustomMaterialContent;
-  if (engine.engineState.currentProcessApproach === ProcessApproach.WebGPU) {
+  if (engine.engineState.currentRenderBackend === RenderBackend.WebGPU) {
     materialContent = new CustomMaterialContent(engine, {
       name: materialName,
       isSkinning: options.isSkinning ?? true,

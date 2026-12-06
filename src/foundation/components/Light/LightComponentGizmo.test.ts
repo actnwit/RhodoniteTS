@@ -2,7 +2,7 @@ import Rn from '../../../../dist/esm';
 
 async function createEngine() {
   return Rn.Engine.init({
-    approach: Rn.ProcessApproach.None,
+    backend: Rn.RenderBackend.None,
     canvas: null as unknown as HTMLCanvasElement,
     notToDisplayRnInfoAtInit: true,
   });

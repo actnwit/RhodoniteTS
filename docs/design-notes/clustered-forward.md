@@ -73,7 +73,7 @@ The TAA samples do this: otherwise the unlit first frames stay in the TAA histor
 
 ## Pitfalls
 
-- **Unit tests.** `ProcessApproach.None` allocates only 16 MB of GPU instance data. One view's cluster region does
+- **Unit tests.** `RenderBackend.None` allocates only 16 MB of GPU instance data. One view's cluster region does
   not fit the default layer ratios, so `LightClusterSystem.test.ts` appends a layer ratio of `1` in `createScene`.
 - **More than 4 cameras.** This works on WebGPU, since the views land in the larger layers, but each camera costs
   the memory above.

@@ -2,7 +2,7 @@ import { expect, test } from 'vitest';
 import type { RnM2 } from '../../types';
 import { createLightEntity } from '../components/Light/createLightEntity';
 import { LightType } from '../definitions/LightType';
-import { ProcessApproach } from '../definitions/ProcessApproach';
+import { RenderBackend } from '../definitions/RenderBackend';
 import { createLightWithCameraEntity, type ISceneGraphEntity } from '../helpers/EntityHelper';
 import { Gltf2Importer } from '../importer/Gltf2Importer';
 import { ModelConverter } from '../importer/ModelConverter';
@@ -18,7 +18,7 @@ function parseGlbJson(buffer: ArrayBuffer) {
 
 async function createEngine() {
   return Engine.init({
-    approach: ProcessApproach.None,
+    backend: RenderBackend.None,
     canvas: document.createElement('canvas'),
     notToDisplayRnInfoAtInit: true,
   });

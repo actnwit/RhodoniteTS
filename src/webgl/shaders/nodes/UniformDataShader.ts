@@ -1,6 +1,6 @@
 import type { ComponentTypeEnum } from '../../../foundation/definitions/ComponentType';
 import type { CompositionTypeEnum } from '../../../foundation/definitions/CompositionType';
-import { ProcessApproach } from '../../../foundation/definitions/ProcessApproach';
+import { RenderBackend } from '../../../foundation/definitions/RenderBackend';
 import type { VertexAttributeEnum } from '../../../foundation/definitions/VertexAttribute';
 import type { Engine } from '../../../foundation/system/Engine';
 import type { AttributeNames } from '../../types/CommonTypes';
@@ -26,7 +26,7 @@ export class UniformDataShader extends StandardShaderPart {
   }
 
   getVertexShaderDefinitions(engine: Engine) {
-    if (engine.engineState.currentProcessApproach === ProcessApproach.WebGPU) {
+    if (engine.engineState.currentRenderBackend === RenderBackend.WebGPU) {
       return `
 // #param ${this.__variableName}: ${this.__compositionType.toWGSLType(
         this.__componentType
@@ -49,7 +49,7 @@ void ${this.__functionName}(out ${this.__compositionType.getGlslStr(this.__compo
   }
 
   getPixelShaderDefinitions(engine: Engine) {
-    if (engine.engineState.currentProcessApproach === ProcessApproach.WebGPU) {
+    if (engine.engineState.currentRenderBackend === RenderBackend.WebGPU) {
       return `
 // #param ${this.__variableName}: ${this.__compositionType.toWGSLType(
         this.__componentType

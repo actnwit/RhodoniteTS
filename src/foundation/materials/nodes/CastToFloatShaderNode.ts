@@ -2,7 +2,7 @@ import CastToFloatShaderityObjectGLSL_ from '../../../webgl/shaderity_shaders/no
 import CastToFloatShaderityObjectWGSL_ from '../../../webgpu/shaderity_shaders/nodes/CastToFloat.wgsl';
 import { ComponentType, type ComponentTypeEnum } from '../../definitions/ComponentType';
 import { CompositionType, type CompositionTypeEnum } from '../../definitions/CompositionType';
-import { ProcessApproach } from '../../definitions/ProcessApproach';
+import { RenderBackend } from '../../definitions/RenderBackend';
 import type { Engine } from '../../system/Engine';
 import { AbstractShaderNode } from '../core/AbstractShaderNode';
 
@@ -58,7 +58,7 @@ export class CastToFloatShaderNode extends AbstractShaderNode {
   }
 
   /**
-   * Gets the derivative shader function name based on the current process approach,
+   * Gets the derivative shader function name based on the current render backend,
    * composition type, and input component type.
    *
    * For WebGPU, it generates specialized function names like:
@@ -72,7 +72,7 @@ export class CastToFloatShaderNode extends AbstractShaderNode {
    * @returns The appropriate shader function name for the current context
    */
   getShaderFunctionNameDerivative(engine: Engine): string {
-    if (engine.engineState.currentProcessApproach === ProcessApproach.WebGPU) {
+    if (engine.engineState.currentRenderBackend === RenderBackend.WebGPU) {
       let typeSuffix = '';
       if (this.__inputComponentType === ComponentType.Bool) {
         typeSuffix = 'Bool';

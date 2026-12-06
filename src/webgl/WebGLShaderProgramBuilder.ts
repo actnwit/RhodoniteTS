@@ -1,6 +1,6 @@
 import ShaderityModule, { type ShaderityObject } from 'shaderity';
 import { WellKnownComponentTIDs } from '../foundation/components/WellKnownComponentTIDs';
-import { ProcessApproach } from '../foundation/definitions/ProcessApproach';
+import { RenderBackend } from '../foundation/definitions/RenderBackend';
 import type {
   getShaderPropertyFuncOfGlobalDataRepository,
   getShaderPropertyFuncOfMaterial,
@@ -347,7 +347,7 @@ function _setupGlobalShaderDefinitionWebGL(engine: Engine, materialTypeName: str
     }
   }
   definitions += `// RN_MATERIAL_TYPE_NAME: ${materialTypeName}\n`;
-  if (ProcessApproach.isWebGL2Approach(engine.engineState.currentProcessApproach)) {
+  if (RenderBackend.isWebGL2Backend(engine.engineState.currentRenderBackend)) {
     definitions += '#define RN_IS_WEBGL2_MODE\n';
     if (engine.config.isMultiDrawEnabled && webglResourceRepository.isInstanceSidTextureCapable) {
       definitions += '#define RN_USE_INSTANCE_SID_TEXTURE\n';

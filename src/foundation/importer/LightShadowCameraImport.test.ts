@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import type { RnM2 } from '../../types';
 import { LightType } from '../definitions/LightType';
-import { ProcessApproach } from '../definitions/ProcessApproach';
+import { RenderBackend } from '../definitions/RenderBackend';
 import type { ISceneGraphEntity } from '../helpers/EntityHelper';
 import { Engine } from '../system/Engine';
 import { Gltf2Importer } from './Gltf2Importer';
@@ -35,7 +35,7 @@ async function importLightEntity(lightType: PunctualLightType, castShadow = fals
   const gltfModel = createLightGltf(lightType, castShadow);
   await Gltf2Importer._loadInner(gltfModel, {}, {});
   const engine = await Engine.init({
-    approach: ProcessApproach.None,
+    backend: RenderBackend.None,
     canvas: document.createElement('canvas'),
     notToDisplayRnInfoAtInit: true,
   });

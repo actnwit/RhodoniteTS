@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import { createRaymarchingEntity } from '../components/Raymarching/createRaymarchingEntity';
 import { CompositionType } from '../definitions/CompositionType';
-import { ProcessApproach } from '../definitions/ProcessApproach';
+import { RenderBackend } from '../definitions/RenderBackend';
 import { SdfShapeType } from '../definitions/SdfShapeType';
 import { Vector3 } from '../math/Vector3';
 import { Engine } from '../system/Engine';
@@ -29,7 +29,7 @@ function getObjectIdNodes(collected: any) {
 
 test('collectRrnJson assigns a stable component SID based object id', async () => {
   const engine = await Engine.init({
-    approach: ProcessApproach.None,
+    backend: RenderBackend.None,
     canvas: document.createElement('canvas'),
   });
   const entityA = createRaymarchingEntity(engine);
@@ -70,7 +70,7 @@ test('collectRrnJson assigns a stable component SID based object id', async () =
 
 test('collectRrnJson passes the component world matrix to the SDF terminals for distance scaling', async () => {
   const engine = await Engine.init({
-    approach: ProcessApproach.None,
+    backend: RenderBackend.None,
     canvas: document.createElement('canvas'),
   });
   const entity = createRaymarchingEntity(engine);
@@ -91,7 +91,7 @@ test('collectRrnJson passes the component world matrix to the SDF terminals for 
 
 test('creates a per-component raymarching material with its own world matrix semantic', async () => {
   const engine = await Engine.init({
-    approach: ProcessApproach.None,
+    backend: RenderBackend.None,
     canvas: document.createElement('canvas'),
   });
   const entity = createRaymarchingEntity(engine);
@@ -122,7 +122,7 @@ test('creates a per-component raymarching material with its own world matrix sem
 
 test('creates per-component SDF shadow caster materials with the normalized world matrix', async () => {
   const engine = await Engine.init({
-    approach: ProcessApproach.None,
+    backend: RenderBackend.None,
     canvas: document.createElement('canvas'),
   });
   const entity = createRaymarchingEntity(engine);
@@ -158,7 +158,7 @@ test('creates per-component SDF shadow caster materials with the normalized worl
 
 test('declares Uniform node semantics on a per-component raymarching material', async () => {
   const engine = await Engine.init({
-    approach: ProcessApproach.None,
+    backend: RenderBackend.None,
     canvas: document.createElement('canvas'),
   });
   const entity = createRaymarchingEntity(engine);

@@ -1,12 +1,12 @@
 import Rn from '../../../dist/esmdev/index.js';
-import { getProcessApproach } from '../common/testHelpers.js';
+import { getRenderBackend } from '../common/testHelpers.js';
 
 declare const window: any;
 
 window.Rn = Rn;
 
 const engine = await Rn.Engine.init({
-  approach: getProcessApproach(Rn),
+  backend: getRenderBackend(Rn),
   canvas: document.getElementById('world') as HTMLCanvasElement,
   config: new Rn.Config({ cgApiDebugConsoleOutput: true, logLevel: Rn.LogLevel.Warn }),
 });

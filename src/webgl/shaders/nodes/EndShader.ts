@@ -1,5 +1,5 @@
 import type { CompositionTypeEnum } from '../../../foundation/definitions/CompositionType';
-import { ProcessApproach } from '../../../foundation/definitions/ProcessApproach';
+import { RenderBackend } from '../../../foundation/definitions/RenderBackend';
 import { ShaderNode } from '../../../foundation/definitions/ShaderNode';
 import type { VertexAttributeEnum } from '../../../foundation/definitions/VertexAttribute';
 import type { Engine } from '../../../foundation/system/Engine';
@@ -39,12 +39,12 @@ export class EndShader extends StandardShaderPart {
 
   /**
    * Gets the vertex shader function definitions for position output.
-   * Returns appropriate function definition based on the current process approach (WebGL/WebGPU).
+   * Returns appropriate function definition based on the current render backend (WebGL/WebGPU).
    *
    * @returns Shader code string containing the outPosition function definition
    */
   getVertexShaderDefinitions(engine: Engine) {
-    if (engine.engineState.currentProcessApproach === ProcessApproach.WebGPU) {
+    if (engine.engineState.currentRenderBackend === RenderBackend.WebGPU) {
       return `
       fn outPosition(inPosition: vec4<f32>) {
         output.position = inPosition;
@@ -72,12 +72,12 @@ export class EndShader extends StandardShaderPart {
 
   /**
    * Gets the pixel/fragment shader function definitions for color output and discard.
-   * Returns appropriate function definition based on the current process approach (WebGL/WebGPU).
+   * Returns appropriate function definition based on the current render backend (WebGL/WebGPU).
    *
    * @returns Shader code string containing the outColor and conditionalDiscard function definitions
    */
   getPixelShaderDefinitions(engine: Engine) {
-    if (engine.engineState.currentProcessApproach === ProcessApproach.WebGPU) {
+    if (engine.engineState.currentRenderBackend === RenderBackend.WebGPU) {
       return `
       fn outColor(inColor: vec4<f32>) {
         rt0 = inColor;

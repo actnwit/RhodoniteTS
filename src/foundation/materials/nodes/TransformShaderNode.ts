@@ -3,7 +3,7 @@ import MultiplyShaderityObjectWGSL_ from '../../../webgpu/shaderity_shaders/node
 import type { ComponentTypeEnum } from '../../definitions/ComponentType';
 import type { CompositionTypeEnum } from '../../definitions/CompositionType';
 import { CompositionType } from '../../definitions/CompositionType';
-import { ProcessApproach } from '../../definitions/ProcessApproach';
+import { RenderBackend } from '../../definitions/RenderBackend';
 import type { Engine } from '../../system/Engine';
 import { AbstractShaderNode } from '../core/AbstractShaderNode';
 
@@ -72,7 +72,7 @@ export class TransformShaderNode extends AbstractShaderNode {
   }
 
   /**
-   * Gets the appropriate shader function name derivative based on the current process approach.
+   * Gets the appropriate shader function name derivative based on the current render backend.
    * For WebGPU, returns a specific function name based on matrix and vector dimensions.
    * For other approaches, returns the base shader function name.
    *
@@ -81,7 +81,7 @@ export class TransformShaderNode extends AbstractShaderNode {
    * @throws {Error} When the matrix-vector combination is not implemented for WebGPU
    */
   getShaderFunctionNameDerivative(engine: Engine): string {
-    if (engine.engineState.currentProcessApproach === ProcessApproach.WebGPU) {
+    if (engine.engineState.currentRenderBackend === RenderBackend.WebGPU) {
       if (
         this.__inputs[0].compositionType === CompositionType.Mat2 &&
         this.__inputs[1].compositionType === CompositionType.Vec2

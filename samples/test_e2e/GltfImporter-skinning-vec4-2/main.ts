@@ -5,7 +5,7 @@ const p = document.createElement('p');
 document.body.appendChild(p);
 
 const engine = await Rn.Engine.init({
-  approach: Rn.ProcessApproach.WebGL2,
+  backend: Rn.RenderBackend.WebGL2,
   canvas: document.getElementById('world') as HTMLCanvasElement,
   config: new Rn.Config({ boneDataType: Rn.BoneDataType.Vec4x2, cgApiDebugConsoleOutput: true }),
 });

@@ -1,13 +1,13 @@
 import type { ShaderityObject } from 'shaderity';
 import Rn from '../../../dist/esmdev/index.js';
-import { getProcessApproach } from '../common/testHelpers.js';
+import { getRenderBackend } from '../common/testHelpers.js';
 
 declare const window: any;
 
 // Init Rhodonite
-const processApproach = getProcessApproach(Rn);
+const renderBackend = getRenderBackend(Rn);
 const engine = await Rn.Engine.init({
-  approach: processApproach,
+  backend: renderBackend,
   canvas: document.getElementById('world') as HTMLCanvasElement,
   config: new Rn.Config({ cgApiDebugConsoleOutput: true, logLevel: Rn.LogLevel.Info }),
 });

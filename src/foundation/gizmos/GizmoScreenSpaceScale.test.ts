@@ -4,7 +4,7 @@ import { createCameraEntity } from '../components/Camera/createCameraEntity';
 import { createGroupEntity } from '../components/SceneGraph/createGroupEntity';
 import { SceneGraphComponent } from '../components/SceneGraph/SceneGraphComponent';
 import { CameraType } from '../definitions/CameraType';
-import { ProcessApproach } from '../definitions/ProcessApproach';
+import { RenderBackend } from '../definitions/RenderBackend';
 import { MutableMatrix44 } from '../math/MutableMatrix44';
 import { Vector3 } from '../math/Vector3';
 import { Engine } from '../system/Engine';
@@ -38,7 +38,7 @@ class TestGizmo extends Gizmo {
 
 describe('Gizmo screen-space scale', async () => {
   const engine = await Engine.init({
-    approach: ProcessApproach.None,
+    backend: RenderBackend.None,
     canvas: null as unknown as HTMLCanvasElement,
     notToDisplayRnInfoAtInit: true,
   });
@@ -118,7 +118,7 @@ describe('Gizmo screen-space scale', async () => {
 
 describe('Transform gizmo camera-driven update', async () => {
   const engine = await Engine.init({
-    approach: ProcessApproach.None,
+    backend: RenderBackend.None,
     canvas: null as unknown as HTMLCanvasElement,
     notToDisplayRnInfoAtInit: true,
   });

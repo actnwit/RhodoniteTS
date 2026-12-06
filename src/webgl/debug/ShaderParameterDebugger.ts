@@ -2,7 +2,7 @@ import { Component } from '../../foundation/core/Component';
 import type { IEntity } from '../../foundation/core/Entity';
 import { BufferUse } from '../../foundation/definitions/BufferUse';
 import { CompositionType } from '../../foundation/definitions/CompositionType';
-import { ProcessApproach } from '../../foundation/definitions/ProcessApproach';
+import { RenderBackend } from '../../foundation/definitions/RenderBackend';
 import type { ShaderSemanticsInfo } from '../../foundation/definitions/ShaderSemanticsInfo';
 import type { Primitive } from '../../foundation/geometry/Primitive';
 import type { Material } from '../../foundation/materials/core/Material';
@@ -35,10 +35,10 @@ const MAX_ARRAY_ELEMENTS = 4;
 const MAX_SERIALIZED_ARRAY_LENGTH = 16;
 
 function getBackend(engine: Engine): ShaderParameterBackend {
-  if (ProcessApproach.isWebGL2Approach(engine.processApproach)) {
+  if (RenderBackend.isWebGL2Backend(engine.renderBackend)) {
     return 'WebGL2';
   }
-  if (ProcessApproach.isWebGpuApproach(engine.processApproach)) {
+  if (RenderBackend.isWebGpuBackend(engine.renderBackend)) {
     return 'WebGPU';
   }
   return 'None';
@@ -213,14 +213,14 @@ function interpretTexels(location: BufferLocation | undefined): unknown {
 export class ShaderParameterDebugger {
   static reportMaterial(engine: Engine, material: Material, primitive?: Primitive): MaterialParameterReport {
     const backend = getBackend(engine);
-    const processApproach = engine.processApproach.str;
+    const renderBackend = engine.renderBackend.str;
     const available = backend !== 'None';
     if (!available) {
       return {
         available: false,
-        reason: `Shader parameter inspection is available in WebGL2 and WebGPU (current: ${processApproach}).`,
+        reason: `Shader parameter inspection is available in WebGL2 and WebGPU (current: ${renderBackend}).`,
         backend,
-        processApproach,
+        renderBackend,
         materialTypeName: material.materialTypeName,
         materialUID: material.materialUID,
         materialSID: material.materialSID,
@@ -305,7 +305,7 @@ export class ShaderParameterDebugger {
     return {
       available: true,
       backend,
-      processApproach,
+      renderBackend,
       materialTypeName: material.materialTypeName,
       materialUID: material.materialUID,
       materialSID: material.materialSID,
@@ -323,14 +323,14 @@ export class ShaderParameterDebugger {
 
   static reportGlobals(engine: Engine, shaderProgramUid?: CGAPIResourceHandle): GlobalParameterReport {
     const backend = getBackend(engine);
-    const processApproach = engine.processApproach.str;
+    const renderBackend = engine.renderBackend.str;
     const available = backend !== 'None';
     if (!available) {
       return {
         available: false,
-        reason: `Shader parameter inspection is available in WebGL2 and WebGPU (current: ${processApproach}).`,
+        reason: `Shader parameter inspection is available in WebGL2 and WebGPU (current: ${renderBackend}).`,
         backend,
-        processApproach,
+        renderBackend,
         bufferWidth: 0,
         shaderProgramUid: -1,
         entries: [],
@@ -385,7 +385,7 @@ export class ShaderParameterDebugger {
     return {
       available: true,
       backend,
-      processApproach,
+      renderBackend,
       bufferWidth,
       shaderProgramUid: shaderProgramUid ?? -1,
       entries,
@@ -400,7 +400,7 @@ export class ShaderParameterDebugger {
     if (!available) {
       return {
         available: false,
-        reason: `Shader parameter inspection is available in WebGL2 and WebGPU (current: ${engine.processApproach.str}).`,
+        reason: `Shader parameter inspection is available in WebGL2 and WebGPU (current: ${engine.renderBackend.str}).`,
         backend,
         componentClassName,
         componentSID: component.componentSID,

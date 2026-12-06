@@ -72,7 +72,7 @@ export class WebGLFrameRenderer implements FrameRenderer {
             const componentClass_commonMethod = (componentClass as any)[commonMethodName];
             if (componentClass_commonMethod) {
               const renderedSomething = componentClass_commonMethod({
-                processApproach: engine.processApproach,
+                renderBackend: engine.renderBackend,
                 renderPass: renderPass,
                 processStage: stage,
                 renderPassTickCount: tickCount,

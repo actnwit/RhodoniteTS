@@ -1,4 +1,4 @@
-import { ProcessApproach } from '../../foundation/definitions/ProcessApproach';
+import { RenderBackend } from '../../foundation/definitions/RenderBackend';
 import type { Engine } from '../../foundation/system/Engine';
 import type { ShadingSection } from './CommonShaderPart';
 import { RaymarchingShaderPart } from './RaymarchingShaderPart';
@@ -46,7 +46,7 @@ export class RaymarchingShadowShaderPart extends RaymarchingShaderPart {
     if (isVertexStage) {
       return '';
     }
-    if (engine.engineState.currentProcessApproach === ProcessApproach.WebGPU) {
+    if (engine.engineState.currentRenderBackend === RenderBackend.WebGPU) {
       return this.__kind === 'regular' ? this.__getRegularMainWGSL() : this.__getParaboloidMainWGSL();
     }
     return this.__kind === 'regular' ? this.__getRegularMainGLSL() : this.__getParaboloidMainGLSL();

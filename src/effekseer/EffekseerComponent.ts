@@ -4,8 +4,8 @@ import { WellKnownComponentTIDs } from '../foundation/components/WellKnownCompon
 import { Component } from '../foundation/core/Component';
 import type { IEntity } from '../foundation/core/Entity';
 import { applyMixins } from '../foundation/core/EntityRepository';
-import { ProcessApproach } from '../foundation/definitions/ProcessApproach';
 import { ProcessStage } from '../foundation/definitions/ProcessStage';
+import { RenderBackend } from '../foundation/definitions/RenderBackend';
 import type { IVector3 } from '../foundation/math/IVector';
 import { MutableMatrix44 } from '../foundation/math/MutableMatrix44';
 import { Is } from '../foundation/misc/Is';
@@ -422,7 +422,7 @@ export class EffekseerComponent extends Component {
   }
 
   private __getBackend(): EffekseerBackend {
-    return ProcessApproach.isWebGpuApproach(this.__engine.processApproach) ? 'webgpu' : 'webgl';
+    return RenderBackend.isWebGpuBackend(this.__engine.renderBackend) ? 'webgpu' : 'webgl';
   }
 
   private __getWebGpuDevice(): GPUDevice | undefined {

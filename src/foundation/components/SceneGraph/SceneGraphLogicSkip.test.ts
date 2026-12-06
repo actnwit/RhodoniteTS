@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'vitest';
 import { Component } from '../../core/Component';
 import { ComponentRepository } from '../../core/ComponentRepository';
-import { ProcessApproach } from '../../definitions/ProcessApproach';
 import { ProcessStage, type ProcessStageEnum } from '../../definitions/ProcessStage';
+import { RenderBackend } from '../../definitions/RenderBackend';
 import type { ISceneGraphEntity } from '../../helpers/EntityHelper';
 import { Matrix44 } from '../../math/Matrix44';
 import { MutableMatrix44 } from '../../math/MutableMatrix44';
@@ -16,7 +16,7 @@ import type { SceneGraphComponent } from './SceneGraphComponent';
 
 describe('SceneGraph Logic stage', async () => {
   const engine = await Engine.init({
-    approach: ProcessApproach.None,
+    backend: RenderBackend.None,
     canvas: null as unknown as HTMLCanvasElement,
     notToDisplayRnInfoAtInit: true,
   });

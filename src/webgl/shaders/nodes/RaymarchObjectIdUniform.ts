@@ -1,5 +1,5 @@
 import type { CompositionTypeEnum } from '../../../foundation/definitions/CompositionType';
-import { ProcessApproach } from '../../../foundation/definitions/ProcessApproach';
+import { RenderBackend } from '../../../foundation/definitions/RenderBackend';
 import type { VertexAttributeEnum } from '../../../foundation/definitions/VertexAttribute';
 import type { Engine } from '../../../foundation/system/Engine';
 import type { AttributeNames } from '../../types/CommonTypes';
@@ -32,7 +32,7 @@ export class RaymarchObjectIdUniformShader extends RaymarchingShaderPart {
   }
 
   getPixelShaderDefinitions(engine: Engine) {
-    if (engine.engineState.currentProcessApproach === ProcessApproach.WebGPU) {
+    if (engine.engineState.currentRenderBackend === RenderBackend.WebGPU) {
       return `
 fn ${this.__shaderFunctionName}(outValue: ptr<function, f32>) {
   *outValue = get_${this.__variableName}(uniformDrawParameters.materialSid, 0u);

@@ -9,7 +9,7 @@ import type { Config } from '../core/Config';
 import {
   type CompressionTextureTypeEnum,
   type HdriFormatEnum,
-  ProcessApproach,
+  RenderBackend,
   type TextureFormatEnum,
   type VertexAttributeEnum,
 } from '../definitions';
@@ -43,7 +43,7 @@ export type ImageBitmapData = HTMLImageElement | HTMLVideoElement | HTMLCanvasEl
  * Abstract base class for Computer Graphics API Resource Repository.
  * Provides a unified interface for managing graphics resources across different APIs (WebGL, WebGPU).
  * This class serves as a factory and utility provider for accessing the appropriate resource repository
- * based on the current graphics API approach.
+ * based on the current render backend.
  */
 /**
  * Handles of the vertex data of a primitive (vertex array object, index buffer and vertex buffers).
@@ -71,14 +71,14 @@ export abstract class CGAPIResourceRepository {
   static readonly InvalidCGAPIResourceUid = -1;
 
   /**
-   * Gets the appropriate Computer Graphics API Resource Repository instance based on the current process approach.
+   * Gets the appropriate Computer Graphics API Resource Repository instance based on the current render backend.
    * Automatically selects between WebGL and WebGPU implementations.
    *
    * @returns The active ICGAPIResourceRepository implementation
    * @throws Error if the required module is not available
    */
   static getCgApiResourceRepository(engine: Engine): ICGAPIResourceRepository {
-    const moduleName = ProcessApproach.isWebGL2Approach(engine.engineState.currentProcessApproach) ? 'webgl' : 'webgpu';
+    const moduleName = RenderBackend.isWebGL2Backend(engine.engineState.currentRenderBackend) ? 'webgl' : 'webgpu';
     // const moduleName = 'webgl';
     const moduleManager = ModuleManager.getInstance();
     const cgApiModule = moduleManager.getModule(moduleName)! as any;

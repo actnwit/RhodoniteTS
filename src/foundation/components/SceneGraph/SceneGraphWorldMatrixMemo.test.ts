@@ -1,5 +1,5 @@
 import { describe, expect, test, vi } from 'vitest';
-import { ProcessApproach } from '../../definitions/ProcessApproach';
+import { RenderBackend } from '../../definitions/RenderBackend';
 import { Matrix44 } from '../../math/Matrix44';
 import { Quaternion } from '../../math/Quaternion';
 import { Vector3 } from '../../math/Vector3';
@@ -9,7 +9,7 @@ import { createGroupEntity } from './createGroupEntity';
 
 describe('SceneGraph world matrix memoization', async () => {
   const engine = await Engine.init({
-    approach: ProcessApproach.None,
+    backend: RenderBackend.None,
     canvas: null as unknown as HTMLCanvasElement,
     notToDisplayRnInfoAtInit: true,
   });

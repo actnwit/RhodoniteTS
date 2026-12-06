@@ -59,7 +59,7 @@ pnpm test-unit-part -- ./src/foundation/core/Entity.test.ts
 pnpm test-coverage
 ```
 
-Tests are colocated as `*.test.ts` and run in happy-dom with `ProcessApproach.None` where an engine is needed. Some
+Tests are colocated as `*.test.ts` and run in happy-dom with `RenderBackend.None` where an engine is needed. Some
 tests import `dist/esm` instead of `src`, so run `pnpm build` (or at least `pnpm build-esm-prod`) after a source
 change before trusting their result.
 

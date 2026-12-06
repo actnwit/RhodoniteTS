@@ -2,7 +2,7 @@ import SinShaderityObjectGLSL_ from '../../../webgl/shaderity_shaders/nodes/Sin.
 import SinShaderityObjectWGSL_ from '../../../webgpu/shaderity_shaders/nodes/Sin.wgsl';
 import type { ComponentTypeEnum } from '../../definitions/ComponentType';
 import { CompositionType, type CompositionTypeEnum } from '../../definitions/CompositionType';
-import { ProcessApproach } from '../../definitions/ProcessApproach';
+import { RenderBackend } from '../../definitions/RenderBackend';
 import type { Engine } from '../../system/Engine';
 import { AbstractShaderNode } from '../core/AbstractShaderNode';
 import { Socket } from '../core/Socket';
@@ -68,7 +68,7 @@ export class SinShaderNode extends AbstractShaderNode {
   }
 
   /**
-   * Gets the appropriate shader function name based on the current rendering approach and input type.
+   * Gets the appropriate shader function name based on the current render backend and input type.
    * For WebGPU, returns a type-specific function name (e.g., '_sinF32', '_sinVec2f').
    * For WebGL, returns the base function name '_sin'.
    *
@@ -80,7 +80,7 @@ export class SinShaderNode extends AbstractShaderNode {
    * @throws {Error} Throws an error if the composition type is not implemented for WebGPU
    */
   getShaderFunctionNameDerivative(engine: Engine) {
-    if (engine.engineState.currentProcessApproach === ProcessApproach.WebGPU) {
+    if (engine.engineState.currentRenderBackend === RenderBackend.WebGPU) {
       if (this.__inputs[0].compositionType === CompositionType.Scalar) {
         return `${this.__shaderFunctionName}F32`;
       }

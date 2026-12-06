@@ -2,7 +2,7 @@ import Rn from '../../../../dist/esm';
 
 describe('SceneGraphComponent', async () => {
   const engine = await Rn.Engine.init({
-    approach: Rn.ProcessApproach.None,
+    backend: Rn.RenderBackend.None,
     canvas: document.getElementById('world') as HTMLCanvasElement,
   });
 

@@ -2,7 +2,7 @@ import { ComponentType, type ComponentTypeEnum } from '../../../foundation/defin
 import { CompositionType } from '../../../foundation/definitions/CompositionType';
 import PremultipliedAlphaShaderityObjectGLSL_ from '../../../webgl/shaderity_shaders/nodes/PremultipliedAlpha.glsl';
 import PremultipliedAlphaShaderityObjectWGSL_ from '../../../webgpu/shaderity_shaders/nodes/PremultipliedAlpha.wgsl';
-import { ProcessApproach } from '../../definitions/ProcessApproach';
+import { RenderBackend } from '../../definitions/RenderBackend';
 import type { Engine } from '../../system/Engine';
 import { AbstractShaderNode } from '../core/AbstractShaderNode';
 
@@ -44,14 +44,14 @@ export class PremultipliedAlphaShaderNode extends AbstractShaderNode {
   }
 
   /**
-   * Gets the shader function name derivative based on the current process approach.
+   * Gets the shader function name derivative based on the current render backend.
    * For WebGPU, it appends the Vec4f suffix to the function name.
    * For other approaches (WebGL), it returns the base function name without modification.
    *
    * @returns The appropriate shader function name for the current context
    */
   getShaderFunctionNameDerivative(engine: Engine): string {
-    if (engine.engineState.currentProcessApproach === ProcessApproach.WebGPU) {
+    if (engine.engineState.currentRenderBackend === RenderBackend.WebGPU) {
       return `${this.__shaderFunctionName}Vec4f`;
     }
     return this.__shaderFunctionName;

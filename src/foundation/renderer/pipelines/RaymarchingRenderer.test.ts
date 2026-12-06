@@ -1,6 +1,6 @@
 import { describe, expect, test, vi } from 'vitest';
 import { createRaymarchingEntity } from '../../components/Raymarching/createRaymarchingEntity';
-import { ProcessApproach } from '../../definitions/ProcessApproach';
+import { RenderBackend } from '../../definitions/RenderBackend';
 import type { Material } from '../../materials/core/Material';
 import { AABB } from '../../math/AABB';
 import { Matrix44 } from '../../math/Matrix44';
@@ -21,7 +21,7 @@ vi.mock('../../helpers/materials/createClassicUberMaterial', () => ({
 }));
 
 const engine = await Engine.init({
-  approach: ProcessApproach.None,
+  backend: RenderBackend.None,
   canvas: document.createElement('canvas'),
   notToDisplayRnInfoAtInit: true,
 });

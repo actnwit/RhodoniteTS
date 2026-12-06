@@ -2,7 +2,7 @@ import AcosShaderityObjectGLSL_ from '../../../webgl/shaderity_shaders/nodes/Aco
 import AcosShaderityObjectWGSL_ from '../../../webgpu/shaderity_shaders/nodes/Acos.wgsl';
 import type { ComponentTypeEnum } from '../../definitions/ComponentType';
 import { CompositionType, type CompositionTypeEnum } from '../../definitions/CompositionType';
-import { ProcessApproach } from '../../definitions/ProcessApproach';
+import { RenderBackend } from '../../definitions/RenderBackend';
 import type { Engine } from '../../system/Engine';
 import { AbstractShaderNode } from '../core/AbstractShaderNode';
 import { Socket } from '../core/Socket';
@@ -50,7 +50,7 @@ export class AcosShaderNode extends AbstractShaderNode {
    * Gets the platform-specific shader function name for the acos operation.
    */
   getShaderFunctionNameDerivative(engine: Engine) {
-    if (engine.engineState.currentProcessApproach === ProcessApproach.WebGPU) {
+    if (engine.engineState.currentRenderBackend === RenderBackend.WebGPU) {
       if (this.__inputs[0].compositionType === CompositionType.Scalar) {
         return `${this.__shaderFunctionName}F32`;
       }

@@ -4,7 +4,7 @@ declare const window: any;
 
 const canvas = document.getElementById('world') as HTMLCanvasElement;
 const engine = await Rn.Engine.init({
-  approach: Rn.ProcessApproach.WebGPU,
+  backend: Rn.RenderBackend.WebGPU,
   canvas,
   config: new Rn.Config({ isUboEnabled: false, cgApiDebugConsoleOutput: true, logLevel: Rn.LogLevel.Info }),
 });

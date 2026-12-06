@@ -4,7 +4,7 @@ import DotProductShaderityObjectGLSL_ from '../../../webgl/shaderity_shaders/nod
 import DotProductShaderityObjectWGSL_ from '../../../webgpu/shaderity_shaders/nodes/DotProduct.wgsl';
 import { ComponentType } from '../../definitions/ComponentType';
 import { CompositionType } from '../../definitions/CompositionType';
-import { ProcessApproach } from '../../definitions/ProcessApproach';
+import { RenderBackend } from '../../definitions/RenderBackend';
 import type { Engine } from '../../system/Engine';
 import { AbstractShaderNode } from '../core/AbstractShaderNode';
 
@@ -66,7 +66,7 @@ export class DotProductShaderNode extends AbstractShaderNode {
   }
 
   /**
-   * Gets the appropriate shader function name based on the current process approach and input composition type.
+   * Gets the appropriate shader function name based on the current render backend and input composition type.
    *
    * @returns The shader function name to be used in the generated shader code
    *
@@ -78,7 +78,7 @@ export class DotProductShaderNode extends AbstractShaderNode {
    * - Vec3 inputs: "dotProductVec3f"
    * - Vec4 inputs: "dotProductVec4f"
    *
-   * For other process approaches (like WebGL), it returns the base shader function name.
+   * For other render backendes (like WebGL), it returns the base shader function name.
    *
    * @example
    * ```typescript
@@ -87,7 +87,7 @@ export class DotProductShaderNode extends AbstractShaderNode {
    * ```
    */
   getShaderFunctionNameDerivative(engine: Engine): string {
-    if (engine.engineState.currentProcessApproach === ProcessApproach.WebGPU) {
+    if (engine.engineState.currentRenderBackend === RenderBackend.WebGPU) {
       if (this.__inputs[0].compositionType === CompositionType.Vec2) {
         return `${this.__shaderFunctionName}Vec2f`;
       }

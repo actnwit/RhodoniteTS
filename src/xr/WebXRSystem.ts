@@ -2,7 +2,7 @@
 import { createCameraEntity } from '../foundation/components/Camera/createCameraEntity';
 import { createGroupEntity } from '../foundation/components/SceneGraph/createGroupEntity';
 import type { IEntity } from '../foundation/core/Entity';
-import { ProcessApproach } from '../foundation/definitions/ProcessApproach';
+import { RenderBackend } from '../foundation/definitions/RenderBackend';
 import type { ICameraEntity, ISceneGraphEntity } from '../foundation/helpers/EntityHelper';
 import { MutableMatrix44 } from '../foundation/math/MutableMatrix44';
 import { MutableQuaternion } from '../foundation/math/MutableQuaternion';
@@ -123,7 +123,7 @@ export class WebXRSystem {
     this.__basePath = basePath;
     await ModuleManager.getInstance().loadModule('xr');
 
-    const isWebGPU = this.__engine.engineState.currentProcessApproach === ProcessApproach.WebGPU;
+    const isWebGPU = this.__engine.engineState.currentRenderBackend === RenderBackend.WebGPU;
     if (isWebGPU) {
       const webgpuDeviceWrapper = this.__engine.webGpuResourceRepository.getWebGpuDeviceWrapper();
       if (webgpuDeviceWrapper == null) {
@@ -211,7 +211,7 @@ export class WebXRSystem {
 
     if (cgApiResourceRepository != null && this.__isReadyForWebXR) {
       let referenceSpace: XRReferenceSpace;
-      const isWebGPU = this.__engine.engineState.currentProcessApproach === ProcessApproach.WebGPU;
+      const isWebGPU = this.__engine.engineState.currentRenderBackend === RenderBackend.WebGPU;
       const requiredFeatures: string[] = isWebGPU ? ['webgpu'] : [];
       const xrSession = (await navigator.xr!.requestSession('immersive-vr', { requiredFeatures })) as XRSession;
 
@@ -831,7 +831,7 @@ export class WebXRSystem {
   private __updateView(xrFrame: XRFrame) {
     this.__xrViewerPose = xrFrame.getViewerPose(this.__xrReferenceSpace!);
     this.__setCameraInfoFromXRViews(this.__xrViewerPose!);
-    const isWebGPU = this.__engine.engineState.currentProcessApproach === ProcessApproach.WebGPU;
+    const isWebGPU = this.__engine.engineState.currentRenderBackend === RenderBackend.WebGPU;
     if (isWebGPU) {
       const view = this.__xrViewerPose!.views[0];
       const subImage = this.__xrGpuBinding!.getViewSubImage(this.__xrProjectionLayerWebGPU!, view);

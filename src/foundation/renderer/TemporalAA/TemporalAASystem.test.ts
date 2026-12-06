@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { createCameraEntity } from '../../components/Camera/createCameraEntity';
 import { createGroupEntity } from '../../components/SceneGraph/createGroupEntity';
-import { ProcessApproach } from '../../definitions/ProcessApproach';
+import { RenderBackend } from '../../definitions/RenderBackend';
 import { Vector2 } from '../../math/Vector2';
 import { Vector3 } from '../../math/Vector3';
 import { Vector4 } from '../../math/Vector4';
@@ -11,7 +11,7 @@ import { getTemporalAAJitter, halton } from './TemporalAASystem';
 
 async function createEngine() {
   return await Engine.init({
-    approach: ProcessApproach.None,
+    backend: RenderBackend.None,
     canvas: document.createElement('canvas'),
     notToDisplayRnInfoAtInit: true,
   });

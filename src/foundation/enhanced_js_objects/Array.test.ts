@@ -6,7 +6,7 @@ declare global {
 }
 
 const engine = await Rn.Engine.init({
-  approach: Rn.ProcessApproach.None,
+  backend: Rn.RenderBackend.None,
   canvas: document.getElementById('world') as HTMLCanvasElement,
 });
 

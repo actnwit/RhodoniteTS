@@ -2,7 +2,7 @@ import ClampShaderityObjectGLSL_ from '../../../webgl/shaderity_shaders/nodes/Cl
 import ClampShaderityObjectWGSL_ from '../../../webgpu/shaderity_shaders/nodes/Clamp.wgsl';
 import type { ComponentTypeEnum } from '../../definitions/ComponentType';
 import { CompositionType, type CompositionTypeEnum } from '../../definitions/CompositionType';
-import { ProcessApproach } from '../../definitions/ProcessApproach';
+import { RenderBackend } from '../../definitions/RenderBackend';
 import type { Engine } from '../../system/Engine';
 import { AbstractShaderNode } from '../core/AbstractShaderNode';
 import { Socket } from '../core/Socket';
@@ -69,7 +69,7 @@ export class ClampShaderNode extends AbstractShaderNode {
   }
 
   /**
-   * Gets the appropriate shader function name based on the current process approach and composition type.
+   * Gets the appropriate shader function name based on the current render backend and composition type.
    *
    * For WebGPU, the function name includes a type suffix (F32, Vec2f, Vec3f, Vec4f) to match
    * WGSL naming conventions. For other approaches (WebGL), the base function name is used.
@@ -79,7 +79,7 @@ export class ClampShaderNode extends AbstractShaderNode {
    * @throws {Error} If the composition type is not supported
    */
   getShaderFunctionNameDerivative(engine: Engine) {
-    if (engine.engineState.currentProcessApproach === ProcessApproach.WebGPU) {
+    if (engine.engineState.currentRenderBackend === RenderBackend.WebGPU) {
       if (this.__inputs[0].compositionType === CompositionType.Scalar) {
         return `${this.__shaderFunctionName}F32`;
       }

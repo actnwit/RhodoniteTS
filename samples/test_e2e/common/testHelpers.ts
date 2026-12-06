@@ -15,16 +15,16 @@ export function checkFinished({
   return [p, count];
 }
 
-export function getProcessApproach(Rn: any) {
+export function getRenderBackend(Rn: any) {
   const params = new URLSearchParams(window.location.search);
   const mode = params.get('mode');
   const normalizedMode = mode?.toLowerCase();
 
   if (normalizedMode == null || normalizedMode === '' || normalizedMode === 'webgl2') {
-    return Rn.ProcessApproach.WebGL2;
+    return Rn.RenderBackend.WebGL2;
   }
   if (normalizedMode === 'webgpu') {
-    return Rn.ProcessApproach.WebGPU;
+    return Rn.RenderBackend.WebGPU;
   }
   if (normalizedMode === 'uniform' || normalizedMode === 'datatexture') {
     throw new Error(`Rendering mode "${mode}" was removed. Use ?mode=webgl2 (WebGL2) or ?mode=webgpu (WebGPU).`);

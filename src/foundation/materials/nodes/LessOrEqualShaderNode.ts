@@ -2,7 +2,7 @@ import LessOrEqualShaderityObjectGLSL_ from '../../../webgl/shaderity_shaders/no
 import LessOrEqualShaderityObjectWGSL_ from '../../../webgpu/shaderity_shaders/nodes/LessOrEqual.wgsl';
 import { ComponentType, type ComponentTypeEnum } from '../../definitions/ComponentType';
 import { CompositionType } from '../../definitions/CompositionType';
-import { ProcessApproach } from '../../definitions/ProcessApproach';
+import { RenderBackend } from '../../definitions/RenderBackend';
 import type { Engine } from '../../system/Engine';
 import { AbstractShaderNode } from '../core/AbstractShaderNode';
 import { Socket } from '../core/Socket';
@@ -78,7 +78,7 @@ export class LessOrEqualShaderNode extends AbstractShaderNode {
   }
 
   /**
-   * Gets the appropriate shader function name based on the current rendering approach and input type.
+   * Gets the appropriate shader function name based on the current render backend and input type.
    * For WebGPU, returns a type-specific function name (e.g., '_lessOrEqualF32', '_lessOrEqualI32').
    * For WebGL, returns the base function name '_lessOrEqual'.
    *
@@ -87,7 +87,7 @@ export class LessOrEqualShaderNode extends AbstractShaderNode {
    * @throws {Error} Throws an error if the component type is not supported for WebGPU
    */
   getShaderFunctionNameDerivative(engine: Engine): string {
-    if (engine.engineState.currentProcessApproach === ProcessApproach.WebGPU) {
+    if (engine.engineState.currentRenderBackend === RenderBackend.WebGPU) {
       if (this.__inputs[0].componentType === ComponentType.Float) {
         return '_lessOrEqualF32';
       }

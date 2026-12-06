@@ -2,7 +2,7 @@ import SplitVectorShaderityObjectGLSL_ from '../../../webgl/shaderity_shaders/no
 import SplitVectorShaderityObjectWGSL_ from '../../../webgpu/shaderity_shaders/nodes/SplitVector.wgsl';
 import { ComponentType, type ComponentTypeEnum } from '../../definitions/ComponentType';
 import { CompositionType } from '../../definitions/CompositionType';
-import { ProcessApproach } from '../../definitions/ProcessApproach';
+import { RenderBackend } from '../../definitions/RenderBackend';
 import type { Engine } from '../../system/Engine';
 import { AbstractShaderNode } from '../core/AbstractShaderNode';
 
@@ -114,11 +114,11 @@ export class SplitVectorShaderNode extends AbstractShaderNode {
    * based on which input is connected, with type suffix (I32, U32) for non-float types.
    * For WebGL, returns the base function name.
    *
-   * @returns The appropriate shader function name for the current input connection and process approach
+   * @returns The appropriate shader function name for the current input connection and render backend
    * @throws {Error} When no valid input connection is found in WebGPU mode
    */
   getShaderFunctionNameDerivative(engine: Engine) {
-    if (engine.engineState.currentProcessApproach === ProcessApproach.WebGPU) {
+    if (engine.engineState.currentRenderBackend === RenderBackend.WebGPU) {
       let typeSuffix = '';
       if (this.__componentType === ComponentType.Int) {
         typeSuffix = 'I32';
@@ -193,7 +193,7 @@ export class SplitVectorShaderNode extends AbstractShaderNode {
       // Use varOutputNames directly - ShaderGraphResolver already orders them correctly
       // and generates dummy variables for unconnected outputs
       const outputArguments = [...varOutputNames[i]];
-      if (engine.engineState.currentProcessApproach === ProcessApproach.WebGPU) {
+      if (engine.engineState.currentRenderBackend === RenderBackend.WebGPU) {
         for (let j = 0; j < outputArguments.length; j++) {
           outputArguments[j] = `&${outputArguments[j]}`;
         }

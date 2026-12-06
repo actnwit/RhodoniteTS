@@ -15,8 +15,8 @@ import type { WebGpuStrategyBasic } from '../../../webgpu/WebGpuStrategyBasic';
 import { Component } from '../../core/Component';
 import type { IEntity } from '../../core/Entity';
 import { applyMixins, type EntityRepository } from '../../core/EntityRepository';
-import { ProcessApproach, type ProcessApproachEnum } from '../../definitions/ProcessApproach';
 import { ProcessStage } from '../../definitions/ProcessStage';
+import { RenderBackend, type RenderBackendEnum } from '../../definitions/RenderBackend';
 import type { Primitive } from '../../geometry/Primitive';
 import { isBlend, isBlendWithoutZWrite, isBlendWithZWrite, isTranslucent } from '../../geometry/types/GeometryTypes';
 import type { CGAPIStrategy } from '../../renderer/CGAPIStrategy';
@@ -358,16 +358,16 @@ export class MeshRendererComponent extends Component {
   }
 
   /**
-   * Common loading method that initializes the rendering strategy based on the process approach.
+   * Common loading method that initializes the rendering strategy based on the render backend.
    * This method sets up either WebGPU or WebGL rendering strategies.
-   * @param processApproach - The graphics API approach to use (WebGPU or WebGL)
+   * @param renderBackend - The render backend to use (WebGPU or WebGL)
    */
-  static common_$load({ processApproach, engine }: { processApproach: ProcessApproachEnum; engine: Engine }) {
+  static common_$load({ renderBackend, engine }: { renderBackend: RenderBackendEnum; engine: Engine }) {
     const moduleManager = ModuleManager.getInstance();
     const engineUid = engine.objectUID;
 
     // Strategy
-    if (processApproach === ProcessApproach.WebGPU) {
+    if (renderBackend === RenderBackend.WebGPU) {
       const moduleName = 'webgpu';
       const webgpuModule = moduleManager.getModule(moduleName)! as RnWebGpu;
       if (!MeshRendererComponent.__cgApiRenderingStrategyMap.has(engineUid)) {
@@ -380,7 +380,7 @@ export class MeshRendererComponent extends Component {
       if (!MeshRendererComponent.__cgApiRenderingStrategyMap.has(engineUid)) {
         MeshRendererComponent.__cgApiRenderingStrategyMap.set(
           engineUid,
-          webglModule.getRenderingStrategy(engine, processApproach)
+          webglModule.getRenderingStrategy(engine, renderBackend)
         );
       }
       (MeshRendererComponent.__cgApiRenderingStrategyMap.get(engineUid) as WebGLStrategy).common_$load();
@@ -537,7 +537,7 @@ export class MeshRendererComponent extends Component {
     if (
       _lastOpaqueIndex > 0 &&
       engine.config.isMultiDrawEnabled &&
-      ProcessApproach.isWebGL2Approach(engine.engineState.currentProcessApproach)
+      RenderBackend.isWebGL2Backend(engine.engineState.currentRenderBackend)
     ) {
       const opaqueCount = _lastOpaqueIndex + 1;
       const keyed = scratch.keyedPrimitives;
@@ -876,7 +876,7 @@ export class MeshRendererComponent extends Component {
     if (
       !engine.config.isGpuCullingEnabled ||
       !MeshRendererComponent._isFrustumCullingEnabled ||
-      !ProcessApproach.isWebGpuApproach(engine.engineState.currentProcessApproach) ||
+      !RenderBackend.isWebGpuBackend(engine.engineState.currentRenderBackend) ||
       renderPass.isBufferLessRenderingMode()
     ) {
       return false;
@@ -1040,8 +1040,8 @@ export class MeshRendererComponent extends Component {
       strategy = MeshRendererComponent.__cgApiRenderingStrategyMap.get(engineUid);
       if (strategy === undefined) {
         // Possible if there is no mesh entity in the scene
-        const processApproach = engine.engineState.currentProcessApproach;
-        this.common_$load({ processApproach, engine });
+        const renderBackend = engine.engineState.currentRenderBackend;
+        this.common_$load({ renderBackend, engine });
         strategy = MeshRendererComponent.__cgApiRenderingStrategyMap.get(engineUid);
         if (strategy === undefined) {
           return;

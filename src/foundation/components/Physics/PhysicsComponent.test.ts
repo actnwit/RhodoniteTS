@@ -6,7 +6,7 @@ import { CharacterControllerComponent } from '../CharacterController/CharacterCo
 import { PhysicsComponent } from './PhysicsComponent';
 
 describe('PhysicsComponent shape bindings', async () => {
-  const engine = await Rn.Engine.init({ approach: Rn.ProcessApproach.None });
+  const engine = await Rn.Engine.init({ backend: Rn.RenderBackend.None });
 
   function createFixture(multiple = true) {
     const shapeEntity = Rn.createShapeEntity(engine);

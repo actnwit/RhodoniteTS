@@ -2,7 +2,7 @@ import GreaterThanShaderityObjectGLSL_ from '../../../webgl/shaderity_shaders/no
 import GreaterThanShaderityObjectWGSL_ from '../../../webgpu/shaderity_shaders/nodes/GreaterThan.wgsl';
 import { ComponentType, type ComponentTypeEnum } from '../../definitions/ComponentType';
 import { CompositionType } from '../../definitions/CompositionType';
-import { ProcessApproach } from '../../definitions/ProcessApproach';
+import { RenderBackend } from '../../definitions/RenderBackend';
 import type { Engine } from '../../system/Engine';
 import { AbstractShaderNode } from '../core/AbstractShaderNode';
 import { Socket } from '../core/Socket';
@@ -78,7 +78,7 @@ export class GreaterThanShaderNode extends AbstractShaderNode {
   }
 
   /**
-   * Gets the appropriate shader function name based on the current rendering approach and input type.
+   * Gets the appropriate shader function name based on the current render backend and input type.
    * For WebGPU, returns a type-specific function name (e.g., '_greaterThanF32', '_greaterThanI32').
    * For WebGL, returns the base function name '_greaterThan'.
    *
@@ -87,7 +87,7 @@ export class GreaterThanShaderNode extends AbstractShaderNode {
    * @throws {Error} Throws an error if the component type is not supported for WebGPU
    */
   getShaderFunctionNameDerivative(engine: Engine): string {
-    if (engine.engineState.currentProcessApproach === ProcessApproach.WebGPU) {
+    if (engine.engineState.currentRenderBackend === RenderBackend.WebGPU) {
       if (this.__inputs[0].componentType === ComponentType.Float) {
         return '_greaterThanF32';
       }

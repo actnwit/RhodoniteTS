@@ -5,7 +5,7 @@ import DetectHighLuminanceAndCorrectShaderVertexWebGpu_ from '../../../webgpu/sh
 import { TextureParameter } from '../../definitions';
 import { ComponentType } from '../../definitions/ComponentType';
 import { CompositionType } from '../../definitions/CompositionType';
-import { ProcessApproach } from '../../definitions/ProcessApproach';
+import { RenderBackend } from '../../definitions/RenderBackend';
 import { ShaderSemanticsClass, type ShaderSemanticsEnum } from '../../definitions/ShaderSemantics';
 import type { ShaderSemanticsInfo } from '../../definitions/ShaderSemanticsInfo';
 import { ShaderType } from '../../definitions/ShaderType';
@@ -92,7 +92,7 @@ export class DetectHighLuminanceMaterialContent extends AbstractMaterialContent 
       },
     ];
 
-    if (engine.engineState.currentProcessApproach === ProcessApproach.WebGPU) {
+    if (engine.engineState.currentRenderBackend === RenderBackend.WebGPU) {
       this.setVertexShaderityObject(DetectHighLuminanceAndCorrectShaderVertexWebGpu);
       this.setPixelShaderityObject(DetectHighLuminanceAndCorrectShaderFragmentWebGpu);
     } else {

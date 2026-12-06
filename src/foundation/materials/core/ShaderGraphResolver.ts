@@ -3,7 +3,7 @@ import type { ShaderNodeJson } from '../../../types/ShaderNodeJson';
 import type { CommonShaderPart, ShadingSection } from '../../../webgl/shaders/CommonShaderPart';
 import { ComponentType } from '../../definitions/ComponentType';
 import type { CompositionTypeEnum } from '../../definitions/CompositionType';
-import { ProcessApproach } from '../../definitions/ProcessApproach';
+import { RenderBackend } from '../../definitions/RenderBackend';
 import { ShaderType, type ShaderTypeEnum } from '../../definitions/ShaderType';
 import { Logger } from '../../misc/Logger';
 import type { Engine } from '../../system/Engine';
@@ -356,7 +356,7 @@ export class ShaderGraphResolver {
     let shaderBody = '';
     const definedVaryings: Set<string> = new Set();
 
-    if (engine.engineState.currentProcessApproach !== ProcessApproach.WebGPU) {
+    if (engine.engineState.currentRenderBackend !== RenderBackend.WebGPU) {
       for (let i = 0; i < shaderNodes.length; i++) {
         const shaderNode = shaderNodes[i];
         for (let j = 0; j < shaderNode.inputConnections.length; j++) {
@@ -576,7 +576,7 @@ export class ShaderGraphResolver {
    */
   private static __getDefaultInputValue(engine: Engine, shaderNode: AbstractShaderNode, inputIndex: number): string {
     const inputSocket = shaderNode.getInputs()[inputIndex];
-    const isWebGPU = engine.engineState.currentProcessApproach === ProcessApproach.WebGPU;
+    const isWebGPU = engine.engineState.currentRenderBackend === RenderBackend.WebGPU;
     const isBool = inputSocket.componentType === ComponentType.Bool;
     const isInt =
       inputSocket.componentType === ComponentType.Int || inputSocket.componentType === ComponentType.UnsignedInt;
@@ -753,7 +753,7 @@ export class ShaderGraphResolver {
 
         // Create ordered output variable names array matching output socket order
         const orderedOutputVarNames: string[] = [];
-        const isWebGPU = engine.engineState.currentProcessApproach === ProcessApproach.WebGPU;
+        const isWebGPU = engine.engineState.currentRenderBackend === RenderBackend.WebGPU;
         for (let j = 0; j < outputs.length; j++) {
           const output = outputs[j];
           const existingVarName = outputNameToVarName.get(output.name);
@@ -829,7 +829,7 @@ export class ShaderGraphResolver {
               }
             }
             if (sourceVarName) {
-              if (engine.engineState.currentProcessApproach === ProcessApproach.WebGPU) {
+              if (engine.engineState.currentRenderBackend === RenderBackend.WebGPU) {
                 shaderBody += `output.${inputNode.shaderFunctionName}_${inputNode.shaderNodeUid}_${inputConnection.outputNameOfPrev} = ${sourceVarName};\n`;
               } else {
                 shaderBody += `${varyingName} = ${sourceVarName};\n`;

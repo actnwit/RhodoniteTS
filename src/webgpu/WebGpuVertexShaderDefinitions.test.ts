@@ -3,7 +3,7 @@ import { BlendShapeComponent } from '../foundation/components/BlendShape/BlendSh
 import { CameraComponent } from '../foundation/components/Camera/CameraComponent';
 import { createCameraEntity } from '../foundation/components/Camera/createCameraEntity';
 import { Component } from '../foundation/core/Component';
-import { ProcessApproach } from '../foundation/definitions/ProcessApproach';
+import { RenderBackend } from '../foundation/definitions/RenderBackend';
 import { ShaderType } from '../foundation/definitions/ShaderType';
 import { Primitive } from '../foundation/geometry/Primitive';
 import { Engine } from '../foundation/system/Engine';
@@ -16,7 +16,7 @@ let engine: Engine;
 
 beforeAll(async () => {
   engine = await Engine.init({
-    approach: ProcessApproach.None,
+    backend: RenderBackend.None,
     canvas: document.createElement('canvas'),
     notToDisplayRnInfoAtInit: true,
   });

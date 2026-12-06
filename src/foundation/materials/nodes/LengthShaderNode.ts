@@ -4,7 +4,7 @@ import LengthShaderityObjectGLSL_ from '../../../webgl/shaderity_shaders/nodes/L
 import LengthShaderityObjectWGSL_ from '../../../webgpu/shaderity_shaders/nodes/Length.wgsl';
 import { ComponentType } from '../../definitions/ComponentType';
 import { CompositionType } from '../../definitions/CompositionType';
-import { ProcessApproach } from '../../definitions/ProcessApproach';
+import { RenderBackend } from '../../definitions/RenderBackend';
 import type { Engine } from '../../system/Engine';
 import { AbstractShaderNode } from '../core/AbstractShaderNode';
 import { Socket } from '../core/Socket';
@@ -74,7 +74,7 @@ export class LengthShaderNode extends AbstractShaderNode {
   }
 
   /**
-   * Gets the appropriate shader function name based on the current rendering approach and input type.
+   * Gets the appropriate shader function name based on the current render backend and input type.
    * For WebGPU, returns a type-specific function name (e.g., '_lengthVec2f', '_lengthVec3f').
    * For WebGL, returns the base function name '_length'.
    *
@@ -86,7 +86,7 @@ export class LengthShaderNode extends AbstractShaderNode {
    * @throws {Error} Throws an error if the composition type is not supported for WebGPU
    */
   getShaderFunctionNameDerivative(engine: Engine): string {
-    if (engine.engineState.currentProcessApproach === ProcessApproach.WebGPU) {
+    if (engine.engineState.currentRenderBackend === RenderBackend.WebGPU) {
       let suffix = 'f';
       if (this.__inputs[0].componentType === ComponentType.Int) {
         suffix = 'i';

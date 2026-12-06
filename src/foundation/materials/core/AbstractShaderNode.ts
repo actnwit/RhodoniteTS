@@ -1,6 +1,6 @@
 import type { CommonShaderPart } from '../../../webgl/shaders/CommonShaderPart';
 import { RnObject } from '../../core/RnObject';
-import { ProcessApproach } from '../../definitions';
+import { RenderBackend } from '../../definitions';
 import type { ComponentTypeEnum } from '../../definitions/ComponentType';
 import type { CompositionTypeEnum } from '../../definitions/CompositionType';
 import type { ShaderSemanticsEnum } from '../../definitions/ShaderSemantics';
@@ -142,7 +142,7 @@ export abstract class AbstractShaderNode extends RnObject {
 
   /**
    * Retrieves the shader code for the specified shader stage.
-   * Returns appropriate code based on the current rendering approach (WebGL/WebGPU).
+   * Returns appropriate code based on the current render backend (WebGL/WebGPU).
    * @param engine - The engine instance
    * @param shaderStage - The shader stage (vertex or fragment) to get code for
    * @returns The shader code string for the specified stage
@@ -154,7 +154,7 @@ export abstract class AbstractShaderNode extends RnObject {
       }
       return this.__commonPart.getPixelShaderDefinitions(engine);
     }
-    if (engine.engineState.currentProcessApproach === ProcessApproach.WebGPU) {
+    if (engine.engineState.currentRenderBackend === RenderBackend.WebGPU) {
       return this.__codeWGSL!;
     }
     return this.__codeGLSL!;
@@ -258,7 +258,7 @@ export abstract class AbstractShaderNode extends RnObject {
           if (k !== 0) {
             rowStr += ', ';
           }
-          if (engine.engineState.currentProcessApproach === ProcessApproach.WebGPU && k >= varInputNames[i].length) {
+          if (engine.engineState.currentRenderBackend === RenderBackend.WebGPU && k >= varInputNames[i].length) {
             rowStr += '&';
           }
           rowStr += varNames[k];

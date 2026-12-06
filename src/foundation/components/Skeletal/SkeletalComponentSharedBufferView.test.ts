@@ -2,7 +2,7 @@ import Rn from '../../../../dist/esm';
 
 // Skeletal components share a buffer view by default (Config.skeletalComponentCountPerBufferView)
 const engine = await Rn.Engine.init({
-  approach: Rn.ProcessApproach.None,
+  backend: Rn.RenderBackend.None,
   canvas: document.getElementById('world') as HTMLCanvasElement,
 });
 const countPerBufferView = engine.config.skeletalComponentCountPerBufferView;

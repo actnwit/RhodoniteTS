@@ -2,7 +2,7 @@ import type { ComponentTypeEnum } from '../../../foundation/definitions/Componen
 import { CompositionType, type CompositionTypeEnum } from '../../../foundation/definitions/CompositionType';
 import NormalizeShaderityObjectGLSL_ from '../../../webgl/shaderity_shaders/nodes/Normalize.glsl';
 import NormalizeShaderityObjectWGSL_ from '../../../webgpu/shaderity_shaders/nodes/Normalize.wgsl';
-import { ProcessApproach } from '../../definitions/ProcessApproach';
+import { RenderBackend } from '../../definitions/RenderBackend';
 import type { Engine } from '../../system/Engine';
 import { AbstractShaderNode } from '../core/AbstractShaderNode';
 
@@ -43,7 +43,7 @@ export class NormalizeShaderNode extends AbstractShaderNode {
   }
 
   /**
-   * Gets the shader function name derivative based on the current process approach and composition type.
+   * Gets the shader function name derivative based on the current render backend and composition type.
    * For WebGPU, it appends the vector type suffix (Vec2f, Vec3f, Vec4f) to the function name.
    * For other approaches (WebGL), it returns the base function name without modification.
    *
@@ -51,7 +51,7 @@ export class NormalizeShaderNode extends AbstractShaderNode {
    * @throws {Error} When an unsupported composition type is used with WebGPU
    */
   getShaderFunctionNameDerivative(engine: Engine): string {
-    if (engine.engineState.currentProcessApproach === ProcessApproach.WebGPU) {
+    if (engine.engineState.currentRenderBackend === RenderBackend.WebGPU) {
       if (this.__inputs[0].compositionType === CompositionType.Vec2) {
         return `${this.__shaderFunctionName}Vec2f`;
       }

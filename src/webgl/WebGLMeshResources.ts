@@ -1,4 +1,4 @@
-import { ProcessApproach } from '../foundation/definitions/ProcessApproach';
+import { RenderBackend } from '../foundation/definitions/RenderBackend';
 import type { Mesh } from '../foundation/geometry/Mesh';
 import { Is } from '../foundation/misc/Is';
 import { Logger } from '../foundation/misc/Logger';
@@ -49,7 +49,7 @@ export class WebGLMeshResources {
     if (!this.__engine.config.isMultiDrawEnabled) {
       return false;
     }
-    if (this.__engine.engineState.currentProcessApproach !== ProcessApproach.WebGL2) {
+    if (this.__engine.engineState.currentRenderBackend !== RenderBackend.WebGL2) {
       return false;
     }
     const webglResourceRepository = this.__engine.webglResourceRepository;

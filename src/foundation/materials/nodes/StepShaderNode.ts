@@ -2,7 +2,7 @@ import StepShaderityObjectGLSL_ from '../../../webgl/shaderity_shaders/nodes/Ste
 import StepShaderityObjectWGSL_ from '../../../webgpu/shaderity_shaders/nodes/Step.wgsl';
 import type { ComponentTypeEnum } from '../../definitions/ComponentType';
 import { CompositionType, type CompositionTypeEnum } from '../../definitions/CompositionType';
-import { ProcessApproach } from '../../definitions/ProcessApproach';
+import { RenderBackend } from '../../definitions/RenderBackend';
 import type { Engine } from '../../system/Engine';
 import { AbstractShaderNode } from '../core/AbstractShaderNode';
 import { Socket } from '../core/Socket';
@@ -75,7 +75,7 @@ export class StepShaderNode extends AbstractShaderNode {
    * @throws {Error} Throws an error if the composition type is not implemented for WebGPU
    */
   getShaderFunctionNameDerivative(engine: Engine) {
-    if (engine.engineState.currentProcessApproach === ProcessApproach.WebGPU) {
+    if (engine.engineState.currentRenderBackend === RenderBackend.WebGPU) {
       if (this.__inputs[0].compositionType === CompositionType.Scalar) {
         return `${this.__shaderFunctionName}F32`;
       }

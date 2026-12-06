@@ -3,7 +3,7 @@ import type { RnM2 } from '../../types';
 import type { NodeJSON } from '../../types/NodeJSON';
 import { createRaymarchingEntity } from '../components/Raymarching/createRaymarchingEntity';
 import { CompositionType } from '../definitions/CompositionType';
-import { ProcessApproach } from '../definitions/ProcessApproach';
+import { RenderBackend } from '../definitions/RenderBackend';
 import { SdfShapeType } from '../definitions/SdfShapeType';
 import type { ISceneGraphEntity } from '../helpers/EntityHelper';
 import { MaterialHelper } from '../helpers/MaterialHelper';
@@ -72,7 +72,7 @@ function parseGlbJson(buffer: ArrayBuffer) {
 
 async function createExportEngine() {
   return Engine.init({
-    approach: ProcessApproach.None,
+    backend: RenderBackend.None,
     canvas: document.createElement('canvas'),
     notToDisplayRnInfoAtInit: true,
   });
@@ -93,7 +93,7 @@ async function exportEntity(engine: Engine, entity: ISceneGraphEntity, name: str
 async function importGltfJson(gltfModel: RnM2) {
   gltfModel.asset.extras ??= {};
   const engine = await Engine.init({
-    approach: ProcessApproach.None,
+    backend: RenderBackend.None,
     canvas: document.createElement('canvas'),
     notToDisplayRnInfoAtInit: true,
   });
