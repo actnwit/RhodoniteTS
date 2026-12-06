@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
-import { WebGLResourceRepository } from '../../webgl/WebGLResourceRepository';
-import { WebGLTextures } from '../../webgl/WebGLTextures';
+import { WebGLResourceRepository } from '../../webgl/resources/WebGLResourceRepository';
+import { WebGLTextures } from '../../webgl/textures/WebGLTextures';
 import { ComponentType } from '../definitions/ComponentType';
 import { PixelFormat } from '../definitions/PixelFormat';
 import { TextureFormat } from '../definitions/TextureFormat';

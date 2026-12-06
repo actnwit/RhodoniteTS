@@ -1,7 +1,7 @@
 # WebGL2 multi-draw
 
-Code: `src/webgl/MultiDraw.ts`, `src/webgl/MultiDrawRepository.ts`, `src/webgl/InstanceSidTable.ts`, and the
-multi-draw paths of `src/webgl/WebGLStrategyWebGL2.ts`.
+Code: `src/webgl/draw/MultiDraw.ts`, `src/webgl/draw/MultiDrawRepository.ts`, `src/webgl/draw/InstanceSidTable.ts`, and the
+multi-draw paths of `src/webgl/strategy/WebGLStrategyWebGL2.ts`.
 Switch: `Config.isMultiDrawEnabled` (default `true`; it requires `WEBGL_multi_draw` and the instance SID texture
 support). Sample: `samples/test_e2e/MultiDraw`.
 

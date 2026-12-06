@@ -1,0 +1,1608 @@
+import { CameraComponent } from '../../foundation/components/Camera/CameraComponent';
+import { MeshRendererComponent } from '../../foundation/components/MeshRenderer/MeshRendererComponent';
+import type { Config } from '../../foundation/core/Config';
+import { EntityRepository } from '../../foundation/core/EntityRepository';
+import { ComponentType, type ComponentTypeEnum } from '../../foundation/definitions/ComponentType';
+import type { CompressionTextureTypeEnum } from '../../foundation/definitions/CompressionTextureType';
+import type { HdriFormatEnum } from '../../foundation/definitions/HdriFormat';
+import type { PixelFormatEnum } from '../../foundation/definitions/PixelFormat';
+import type { TextureFormatEnum } from '../../foundation/definitions/TextureFormat';
+import type { TextureParameterEnum } from '../../foundation/definitions/TextureParameter';
+import { Primitive } from '../../foundation/geometry/Primitive';
+import type { Material } from '../../foundation/materials/core/Material';
+import { MathUtil } from '../../foundation/math/MathUtil';
+import type { Vector4 } from '../../foundation/math/Vector4';
+import type { Accessor } from '../../foundation/memory/Accessor';
+import type { Buffer } from '../../foundation/memory/Buffer';
+import { Logger } from '../../foundation/misc/Logger';
+import type { TextureData, VertexHandles } from '../../foundation/renderer/CGAPIResourceRepository';
+import {
+  CGAPIResourceRepository,
+  type DirectTextureData,
+  type ICGAPIResourceRepository,
+  type ImageBitmapData,
+} from '../../foundation/renderer/CGAPIResourceRepository';
+import type { FrameBuffer } from '../../foundation/renderer/FrameBuffer';
+import type { RenderPass } from '../../foundation/renderer/RenderPass';
+import type { Engine } from '../../foundation/system/Engine';
+import type { IRenderable } from '../../foundation/textures/IRenderable';
+import type { Sampler } from '../../foundation/textures/Sampler';
+import type { BasisFile } from '../../types/BasisTexture';
+import type {
+  Count,
+  Index,
+  Size,
+  TypedArray,
+  WebGLResourceHandle,
+  WebGPUResourceHandle,
+} from '../../types/CommonTypes';
+import { WebGpuStorageBuffers } from '../buffers/WebGpuStorageBuffers';
+import { WebGpuVertexBuffers } from '../buffers/WebGpuVertexBuffers';
+import type { WebGpuDeviceWrapper } from '../context/WebGpuDeviceWrapper';
+import { WebGpuBindGroups } from '../draw/WebGpuBindGroups';
+import { WebGpuDraw } from '../draw/WebGpuDraw';
+import { WebGpuDrawParameters } from '../draw/WebGpuDrawParameters';
+import { WebGpuRenderBundles } from '../draw/WebGpuRenderBundles';
+import { WebGpuFrame } from '../frame/WebGpuFrame';
+import type { WebGpuGpuTimer } from '../frame/WebGpuGpuTimer';
+import { WebGpuRenderPassEncoders } from '../frame/WebGpuRenderPassEncoders';
+import { WebGpuGpuCulling } from '../gpuDriven/WebGpuGpuCulling';
+import { WebGpuRenderPipelines } from '../pipelines/WebGpuRenderPipelines';
+import { WebGpuCompressedTextures } from '../textures/WebGpuCompressedTextures';
+import { WebGpuCubeTextures } from '../textures/WebGpuCubeTextures';
+import { WebGpuMipmapGenerator } from '../textures/WebGpuMipmapGenerator';
+import { WebGpuTextureReadback } from '../textures/WebGpuTextureReadback';
+import { WebGpuTextures } from '../textures/WebGpuTextures';
+import type { WebGpuBufferRange } from './WebGpuBufferArena';
+
+export type WebGpuResource =
+  | GPUTexture
+  | GPUBuffer
+  | GPUSampler
+  | GPUTextureView
+  | GPUBufferBinding
+  | GPURenderPipeline
+  | GPUComputePipeline
+  | GPUBindGroupLayout
+  | GPUBindGroup
+  | GPUShaderModule
+  | GPUCommandEncoder
+  | GPUComputePassEncoder
+  | GPURenderPassEncoder
+  | GPUComputePipeline
+  | GPURenderPipeline
+  | GPUQuerySet
+  | object;
+
+const _IBL_DIFFUSE_CUBE_TEXTURE_BINDING_SLOT = 16;
+const _IBL_SPECULAR_CUBE_TEXTURE_BINDING_SLOT = 17;
+
+// Kinds of attachment sets a render pass encoder can target. Render passes are merged into an
+// open encoder only when both the kind and every attachment view match.
+/**
+ * WebGPU Resource Repository that manages WebGPU resources and provides rendering functionality.
+ * This class serves as a central hub for creating, managing, and utilizing WebGPU resources
+ * such as textures, buffers, pipelines, and render passes.
+ *
+ * @extends CGAPIResourceRepository
+ * @implements ICGAPIResourceRepository
+ */
+export class WebGpuResourceRepository extends CGAPIResourceRepository implements ICGAPIResourceRepository {
+  private __webGpuResources: Map<WebGLResourceHandle, WebGpuResource> = new Map();
+  private __resourceCounter: number = CGAPIResourceRepository.InvalidCGAPIResourceUid;
+  private get __webGpuDeviceWrapper(): WebGpuDeviceWrapper | undefined {
+    return this.__frame.getDeviceWrapper();
+  }
+  private __cubeTextures = new WebGpuCubeTextures({
+    getDeviceWrapper: () => this.__webGpuDeviceWrapper,
+    registerResource: obj => this.__registerResource(obj),
+    getResource: handle => this.__webGpuResources.get(handle),
+  });
+  private __compressedTextures = new WebGpuCompressedTextures({
+    getDeviceWrapper: () => this.__webGpuDeviceWrapper,
+    registerResource: obj => this.__registerResource(obj),
+  });
+  private __textures = new WebGpuTextures({
+    getDeviceWrapper: () => this.__webGpuDeviceWrapper,
+    registerResource: obj => this.__registerResource(obj),
+    getResource: handle => this.__webGpuResources.get(handle),
+    getMipmapGenerator: () => this.__mipmapGenerator,
+  });
+  private __frame: WebGpuFrame = new WebGpuFrame({
+    getRenderPassEncoders: () => this.__renderPassEncoders,
+    getGpuCulling: () => this.__gpuCulling,
+    getStorageBuffers: () => this.__storageBuffers,
+    markGpuCullingResetPending: () => {
+      this.__isGpuCullingResetPending = true;
+    },
+    clearRenderBundleCache: () => this.__clearRenderBundleCache(),
+  });
+  private __draw: WebGpuDraw = new WebGpuDraw({
+    getBindGroups: () => this.__bindGroups,
+    getRenderPipelines: () => this.__renderPipelines,
+    getRenderBundles: () => this.__renderBundles,
+    getDrawParameters: () => this.__drawParameters,
+    getVertexBuffers: () => this.__vertexBuffers,
+    getGpuCulling: () => this.__gpuCulling,
+  });
+  private __renderPassEncoders: WebGpuRenderPassEncoders = new WebGpuRenderPassEncoders({
+    getDeviceWrapper: () => this.__webGpuDeviceWrapper,
+    getCommandEncoder: () => this.__frame.getCommandEncoder(),
+    getResource: handle => this.__webGpuResources.get(handle),
+    getSystemDepthTextureView: () => this.__frame.getSystemDepthTextureView(),
+    getGpuTimer: () => this.__frame.getGpuTimer(),
+    getRenderBundles: () => this.__renderBundles,
+  });
+  private __renderBundles: WebGpuRenderBundles = new WebGpuRenderBundles({
+    getDeviceWrapper: () => this.__webGpuDeviceWrapper,
+    getResource: handle => this.__webGpuResources.get(handle),
+    getSystemDepthTexture: () => this.__frame.getSystemDepthTexture(),
+    getGpuCulling: () => this.__gpuCulling,
+    ensureGpuCulling: () => (this.__gpuCulling ??= new WebGpuGpuCulling(this.__webGpuDeviceWrapper!.gpuDevice)),
+    getRenderPassEncoder: () => this.__renderPassEncoders.getRenderPassEncoder(),
+    ensureRenderPassEncoder: (engine, renderPass, displayIdx) =>
+      this.__renderPassEncoders.createRenderPassEncoder(engine, renderPass, displayIdx),
+    prepareRenderBundles: engine => this.__toClearRenderBundles(engine),
+    clearRenderBundleCache: () => this.__clearRenderBundleCache(),
+  });
+  private __renderPipelines = new WebGpuRenderPipelines({
+    getDeviceWrapper: () => this.__webGpuDeviceWrapper,
+    registerResource: obj => this.__registerResource(obj),
+    getResource: handle => this.__webGpuResources.get(handle),
+  });
+  private __bindGroups = new WebGpuBindGroups({
+    getDeviceWrapper: () => this.__webGpuDeviceWrapper,
+    getResource: handle => this.__webGpuResources.get(handle),
+    getGpuCulling: () => this.__gpuCulling,
+    getStorageBuffers: () => this.__storageBuffers,
+    getDrawParameters: () => this.__drawParameters,
+    clearRenderBundleCache: () => this.__clearRenderBundleCache(),
+  });
+  private __drawParameters = new WebGpuDrawParameters({
+    getDeviceWrapper: () => this.__webGpuDeviceWrapper,
+  });
+  private __storageBuffers = new WebGpuStorageBuffers({
+    getDeviceWrapper: () => this.__webGpuDeviceWrapper,
+    registerResource: obj => this.__registerResource(obj),
+    getResource: handle => this.__webGpuResources.get(handle),
+    deleteResource: handle => this.__webGpuResources.delete(handle),
+  });
+  private __vertexBuffers = new WebGpuVertexBuffers({
+    getDeviceWrapper: () => this.__webGpuDeviceWrapper,
+    getResourceNumber: () => this.getResourceNumber(),
+    clearRenderBundleCache: () => this.__clearRenderBundleCache(),
+  });
+  private __textureReadback = new WebGpuTextureReadback({
+    getDeviceWrapper: () => this.__webGpuDeviceWrapper,
+    getResource: handle => this.__webGpuResources.get(handle),
+    isRenderTarget: texture => this.__textures.isRenderTarget(texture),
+  });
+  private __mipmapGenerator = new WebGpuMipmapGenerator({
+    getDeviceWrapper: () => this.__webGpuDeviceWrapper,
+    flushRenderPassWork: () => this.__flushRenderPassWork(),
+    getCommandEncoder: () => this.__frame.getCommandEncoder(),
+  });
+  /**
+   * Vertex and index data of all primitives (and the per-mesh instance buffers), packed into a few
+   * large GPU buffers. Each handle maps to a range of one of them.
+   */
+  /** Measures the GPU time of frames; created on first use (see Engine.gpuTimerEnabled). */
+  /** Cached `gpuDevice.queue` ([SameObject]), read on every frame by flush(). */
+  /**
+   * The GPU frustum culling of the instances (Config.isGpuCullingEnabled), created on first use. Its allocations
+   * are owned by the render bundles in `__renderBundles`, so every change of that map is reported to it
+   * (see __clearRenderBundleCache).
+   */
+  private __gpuCulling?: WebGpuGpuCulling;
+  /** Set when the GPU culling recreated its buffers: the render bundles binding them were dropped. */
+  private __isGpuCullingResetPending = false;
+  private __lastIsGpuCullingEnabled?: boolean;
+  private __lastIsComputeSkinningEnabled?: boolean;
+  private __lastIsFrustumCullingEnabled?: boolean;
+  /** Fragment module of the depth prepass pipelines (it writes nothing; the color targets use writeMask 0). */
+
+  private __lastBindingStateVersion = -1;
+  private __lastCurrentCameraComponentSid = -1;
+  private __lastEntityRepositoryUpdateCount = -1;
+  private __lastPrimitivesMaterialVariantUpdateCount = -1;
+  private __lastMeshRendererComponentsUpdateCount = -1;
+
+  private constructor() {
+    super();
+  }
+
+  /**
+   * Clears all cached resources including render pipelines, bind groups, and render bundles.
+   * This method should be called when resources need to be recreated or when the rendering context changes.
+   */
+  clearCache() {
+    this.__renderPipelines.clearCache();
+    // Called when textures are deleted, so drop every bind group that may bind one of them.
+    this.__bindGroups.clearCache();
+    this.__clearRenderBundleCache();
+  }
+
+  /**
+   * Adds a WebGPU device wrapper to the repository and initializes the command encoder.
+   * This must be called before using any WebGPU functionality.
+   *
+   * @param webGpuDeviceWrapper - The WebGPU device wrapper containing the device and context
+   */
+  addWebGpuDeviceWrapper(webGpuDeviceWrapper: WebGpuDeviceWrapper) {
+    this.__frame.addDeviceWrapper(webGpuDeviceWrapper);
+  }
+
+  /**
+   * Returns the WebGPU device wrapper instance.
+   *
+   * @returns The WebGPU device wrapper
+   * @throws Error if the device wrapper has not been initialized
+   */
+  getWebGpuDeviceWrapper(): WebGpuDeviceWrapper {
+    return this.__frame.getDeviceWrapper()!;
+  }
+
+  /**
+   * Returns the singleton instance of WebGpuResourceRepository.
+   * Creates a new instance if one doesn't exist.
+   *
+   * @returns The singleton instance
+   */
+  static init(): WebGpuResourceRepository {
+    return new WebGpuResourceRepository();
+  }
+
+  /**
+   * Generates a unique resource number for tracking WebGPU resources.
+   *
+   * @returns A unique resource handle number
+   */
+  private getResourceNumber(): WebGPUResourceHandle {
+    return ++this.__resourceCounter;
+  }
+
+  /**
+   * Registers a WebGPU resource and assigns it a unique handle.
+   *
+   * @param obj - The WebGPU resource to register
+   * @returns The unique handle for the registered resource
+   */
+  private __registerResource(obj: WebGpuResource) {
+    const handle = this.getResourceNumber();
+    (obj as any)._resourceUid = handle;
+    this.__webGpuResources.set(handle, obj);
+    return handle;
+  }
+
+  /**
+   * Gets the current canvas size as a tuple of width and height.
+   *
+   * @returns A tuple containing [width, height] of the canvas
+   */
+  getCanvasSize(): [Size, Size] {
+    const canvas = this.__webGpuDeviceWrapper!.canvas;
+    return [canvas.width, canvas.height];
+  }
+
+  /**
+   * Creates a WebGPU texture from ImageBitmap data with specified parameters.
+   * This method handles texture creation, data upload, and optional mipmap generation.
+   *
+   * @param imageData - The ImageBitmap data to create the texture from
+   * @param params - Configuration object containing texture parameters
+   * @param params.level - Mipmap level (typically 0 for base level)
+   * @param params.internalFormat - Internal format of the texture
+   * @param params.width - Width of the texture in pixels
+   * @param params.height - Height of the texture in pixels
+   * @param params.border - Border width (must be 0 for WebGPU)
+   * @param params.format - Pixel format of the source data
+   * @param params.type - Component type of the source data
+   * @param params.generateMipmap - Whether to generate mipmaps automatically
+   * @returns Promise that resolves to the texture resource handle
+   */
+  public async createTextureFromImageBitmapData(
+    imageData: ImageBitmapData,
+    {
+      internalFormat,
+      width,
+      height,
+      generateMipmap,
+    }: {
+      internalFormat: TextureParameterEnum;
+      width: Size;
+      height: Size;
+      generateMipmap: boolean;
+    }
+  ): Promise<WebGPUResourceHandle> {
+    return this.__textures.createTextureFromImageBitmapData(imageData, {
+      internalFormat,
+      width,
+      height,
+      generateMipmap,
+    });
+  }
+
+  /**
+   * Creates a WebGPU texture from a data URI string.
+   * This method loads the image from the data URI and creates a texture from it.
+   *
+   * @param dataUri - The data URI string containing the image data
+   * @param params - Configuration object containing texture parameters
+   * @param params.internalFormat - Internal format of the texture
+   * @param params.generateMipmap - Whether to generate mipmaps automatically
+   * @returns Promise that resolves to the texture resource handle
+   */
+  async createTextureFromDataUri(
+    dataUri: string,
+    {
+      internalFormat,
+      generateMipmap,
+    }: {
+      internalFormat: TextureParameterEnum;
+      generateMipmap: boolean;
+    }
+  ): Promise<WebGPUResourceHandle> {
+    return this.__textures.createTextureFromDataUri(dataUri, { internalFormat, generateMipmap });
+  }
+
+  /**
+   * Generates the mip levels of a 2D texture from its base level.
+   * The levels generated are those the texture was allocated with; a single-level texture is left unchanged.
+   *
+   * @param textureHandle - Handle to the texture resource
+   * @param _width - Unused; the size and level count come from the texture
+   * @param _height - Unused; the size and level count come from the texture
+   */
+  generateMipmaps2d(textureHandle: WebGPUResourceHandle, _width: number, _height: number): void {
+    this.__textures.generateMipmaps2d(textureHandle, _width, _height);
+  }
+
+  /**
+   * Generates the mip levels of all 6 faces of a cube texture from their base levels.
+   * The levels generated are those the texture was allocated with; a single-level texture is left unchanged.
+   *
+   * @param textureHandle - Handle to the cube texture resource
+   * @param _width - Unused; the size and level count come from the texture
+   * @param _height - Unused; the size and level count come from the texture
+   */
+  generateMipmapsCube(textureHandle: WebGPUResourceHandle, _width: number, _height: number): void {
+    this.__textures.generateMipmapsCube(textureHandle, _width, _height);
+  }
+
+  /**
+   * Reads the pixels of a texture (typically a render target) as RGBA8.
+   * rgba8unorm textures are copied as they are stored; other color formats are converted to rgba8unorm.
+   *
+   * @param textureHandle - Handle to the texture resource
+   * @param width - Width of the texture region to read
+   * @param height - Height of the texture region to read
+   * @param frameBufferUid - Not used by WebGPU
+   * @param colorAttachmentIndex - Not used by WebGPU
+   * @returns Promise that resolves to the pixel data, `width * 4` bytes per row
+   */
+  getTexturePixelData(
+    textureHandle: WebGPUResourceHandle,
+    width: number,
+    height: number,
+    frameBufferUid: WebGPUResourceHandle,
+    colorAttachmentIndex: number
+  ): Promise<Uint8Array> {
+    return this.__textureReadback.getTexturePixelData(
+      textureHandle,
+      width,
+      height,
+      frameBufferUid,
+      colorAttachmentIndex
+    );
+  }
+
+  /**
+   * Reads pixel data directly from a 2D texture (synchronous version).
+   * Note: WebGPU does not support synchronous texture readback.
+   * This method throws an error - use getPixelDataFromTextureAsync instead.
+   */
+  getPixelDataFromTexture(
+    _textureHandle: WebGPUResourceHandle,
+    _x: number,
+    _y: number,
+    _width: number,
+    _height: number
+  ): Uint8Array {
+    throw new Error('WebGPU does not support synchronous texture readback. Use getPixelDataFromTextureAsync instead.');
+  }
+
+  /**
+   * Reads a region of mip level 0 of a 2D texture as RGBA8.
+   * The texels are copied through a draw, so the texture does not need COPY_SRC usage and any color format can be
+   * read; floating-point values are clamped to [0, 1]. Texels outside the texture are returned as zero.
+   *
+   * @param textureHandle - Handle to the texture to read from
+   * @param x - X offset of the region, in texels from the left
+   * @param y - Y offset of the region, in texels from the first row
+   * @param width - Width of the region to read
+   * @param height - Height of the region to read
+   * @returns Promise resolving to the pixel data, `width * 4` bytes per row
+   */
+  getPixelDataFromTextureAsync(
+    textureHandle: WebGPUResourceHandle,
+    x: number,
+    y: number,
+    width: number,
+    height: number
+  ): Promise<Uint8Array> {
+    return this.__textureReadback.getPixelDataFromTextureAsync(textureHandle, x, y, width, height);
+  }
+
+  /**
+   * Reads pixel data from a specific face of a cube texture.
+   * Uses a shader-based approach to sample the cubemap and render to a 2D texture,
+   * then copies the result to a buffer for CPU access.
+   *
+   * @param textureHandle - Handle to the cube texture
+   * @param width - Width of the face texture
+   * @param height - Height of the face texture
+   * @param faceIndex - Index of the cube face (0=+X, 1=-X, 2=+Y, 3=-Y, 4=+Z, 5=-Z)
+   * @returns Promise resolving to the pixel data as a Uint8Array (RGBA format)
+   */
+  getCubeTexturePixelData(
+    textureHandle: WebGPUResourceHandle,
+    width: number,
+    height: number,
+    faceIndex: number
+  ): Promise<Uint8Array> {
+    return this.__cubeTextures.getCubeTexturePixelData(textureHandle, width, height, faceIndex);
+  }
+
+  /**
+   * Generates mipmaps for a texture using render passes (including CubeMap support).
+   * This is an optimized method adapted from WebGPU best practices that uses
+   * a custom shader to generate each mipmap level from the previous one.
+   *
+   * @remarks
+   * Adapted from: https://toji.dev/webgpu-best-practices/img-textures#generating-mipmaps
+   *
+   * The levels and the format are taken from the texture, so a single-level texture is left unchanged.
+   *
+   * @param texture - The GPU texture to generate mipmaps for
+   * @param _textureDescriptor - Unused; kept for compatibility. The level count and the format come from the texture
+   */
+  generateMipmaps(texture: GPUTexture, _textureDescriptor?: GPUTextureDescriptor) {
+    this.__textures.generateMipmaps(texture, _textureDescriptor);
+  }
+
+  /**
+   * Creates a texture sampler with the specified filtering and wrapping parameters.
+   * The sampler defines how textures are filtered and wrapped when accessed in shaders.
+   *
+   * @param params - Configuration object for the sampler
+   * @param params.magFilter - Magnification filter mode
+   * @param params.minFilter - Minification filter mode
+   * @param params.wrapS - Wrapping mode for S (U) texture coordinate
+   * @param params.wrapT - Wrapping mode for T (V) texture coordinate
+   * @param params.wrapR - Wrapping mode for R (W) texture coordinate
+   * @param params.anisotropy - Whether to enable anisotropic filtering
+   * @returns Handle to the created sampler resource
+   */
+  createTextureSampler({
+    magFilter,
+    minFilter,
+    wrapS,
+    wrapT,
+    wrapR,
+    anisotropy,
+  }: {
+    magFilter: TextureParameterEnum;
+    minFilter: TextureParameterEnum;
+    wrapS: TextureParameterEnum;
+    wrapT: TextureParameterEnum;
+    wrapR: TextureParameterEnum;
+    anisotropy: boolean;
+  }): WebGPUResourceHandle {
+    return this.__textures.createTextureSampler({ magFilter, minFilter, wrapS, wrapT, wrapR, anisotropy });
+  }
+
+  /**
+   * Creates a WebGPU vertex buffer from an accessor containing vertex data.
+   * The buffer is created with the appropriate size and the data is uploaded immediately.
+   *
+   * @param accessor - Accessor containing the vertex data to upload
+   * @returns Handle to the created vertex buffer
+   */
+  public createVertexBuffer(accessor: Accessor): WebGPUResourceHandle {
+    return this.__vertexBuffers.createVertexBuffer(accessor);
+  }
+
+  /**
+   * Creates a WebGPU vertex buffer from a typed array.
+   * This is a more direct method when you have raw typed array data.
+   *
+   * @param typedArray - The typed array containing vertex data
+   * @returns Handle to the created vertex buffer resource
+   */
+  createVertexBufferFromTypedArray(typedArray: TypedArray): WebGPUResourceHandle {
+    return this.__vertexBuffers.createVertexBufferFromTypedArray(typedArray);
+  }
+
+  /**
+   * Vertex formats that normalize integer data to floats inside the GPU.
+   * WebGPU only provides these formats for two or four components.
+   */
+  private static readonly __normalizedVertexFormats = new Set<string>([
+    'unorm8x2',
+    'unorm8x4',
+    'snorm8x2',
+    'snorm8x4',
+    'unorm16x2',
+    'unorm16x4',
+    'snorm16x2',
+    'snorm16x4',
+  ]);
+
+  /**
+   * Returns the WebGPU vertex format for an attribute accessor.
+   * An accessor with the normalized flag uses a unorm/snorm format so that the GPU converts
+   * its integer data to the [0, 1] / [-1, 1] range before the vertex shader reads it.
+   *
+   * @param accessor - Accessor of the vertex attribute
+   * @returns The vertex format to declare in the pipeline layout
+   */
+  private static __getVertexFormat(accessor: Accessor): GPUVertexFormat {
+    const componentType = accessor.componentType;
+    const compositionType = accessor.compositionType;
+    if (accessor.normalized) {
+      let prefix = '';
+      if (componentType === ComponentType.UnsignedByte) {
+        prefix = 'unorm8';
+      } else if (componentType === ComponentType.Byte) {
+        prefix = 'snorm8';
+      } else if (componentType === ComponentType.UnsignedShort) {
+        prefix = 'unorm16';
+      } else if (componentType === ComponentType.Short) {
+        prefix = 'snorm16';
+      }
+      const normalizedFormat = prefix + compositionType.webgpu;
+      if (prefix !== '' && WebGpuResourceRepository.__normalizedVertexFormats.has(normalizedFormat)) {
+        return normalizedFormat as GPUVertexFormat;
+      }
+    }
+    return (componentType.webgpu + compositionType.webgpu) as GPUVertexFormat;
+  }
+
+  /**
+   * Creates a WebGPU index buffer from an accessor containing index data.
+   * Automatically converts UnsignedByte indices to UnsignedShort since WebGPU
+   * doesn't support 8-bit index buffers.
+   *
+   * @param accessor - Accessor containing the index data to upload
+   * @returns Handle to the created index buffer resource
+   */
+  public createIndexBuffer(accessor: Accessor): WebGPUResourceHandle {
+    return this.__vertexBuffers.createIndexBuffer(accessor);
+  }
+
+  /**
+   * Returns the buffer range of a vertex or index buffer handle.
+   * @internal
+   */
+  _getVertexBufferRange(resourceHandle: WebGPUResourceHandle): WebGpuBufferRange | undefined {
+    return this.__vertexBuffers._getVertexBufferRange(resourceHandle);
+  }
+
+  /**
+   * Updates the data in an existing vertex buffer with new data from an accessor.
+   * The data must not be larger than the data the buffer was created with.
+   *
+   * @param accessor - Accessor containing the new vertex data
+   * @param resourceHandle - Handle to the existing vertex buffer to update
+   * @throws Error if the vertex buffer is not found
+   */
+  updateVertexBuffer(accessor: Accessor, resourceHandle: WebGPUResourceHandle) {
+    this.__vertexBuffers.updateVertexBuffer(accessor, resourceHandle);
+  }
+
+  /**
+   * Updates the data in an existing index buffer with new data from an accessor.
+   * Automatically handles conversion of UnsignedByte indices to UnsignedShort if needed.
+   *
+   * @param accessor - Accessor containing the new index data
+   * @param resourceHandle - Handle to the existing index buffer to update
+   * @throws Error if the index buffer is not found
+   */
+  updateIndexBuffer(accessor: Accessor, resourceHandle: WebGPUResourceHandle) {
+    this.__vertexBuffers.updateIndexBuffer(accessor, resourceHandle);
+  }
+
+  /**
+   * Deletes a vertex buffer and releases its range of the vertex buffer arena.
+   *
+   * @param resourceHandle - Handle to the vertex buffer to delete
+   * @throws Error if the vertex buffer is not found
+   */
+  deleteVertexBuffer(resourceHandle: WebGPUResourceHandle) {
+    this.__vertexBuffers.deleteVertexBuffer(resourceHandle);
+  }
+
+  /**
+   * Creates vertex and index buffers for a primitive and returns their handles.
+   * This method processes all vertex attributes and creates appropriate buffers
+   * while tracking which attributes are present.
+   *
+   * @param primitive - The primitive containing vertex and index data
+   * @returns Object containing buffer handles and attribute flags
+   */
+  createVertexBufferAndIndexBuffer(primitive: Primitive): VertexHandles {
+    return this.__vertexBuffers.createVertexBufferAndIndexBuffer(primitive);
+  }
+
+  /**
+   * Updates the vertex and index buffers for a primitive with new data.
+   * This method updates all existing buffers with fresh data from the primitive.
+   *
+   * @param primitive - The primitive containing the updated vertex and index data
+   * @param vertexHandles - Object containing the handles to the buffers to update
+   */
+  updateVertexBufferAndIndexBuffer(primitive: Primitive, vertexHandles: VertexHandles) {
+    this.__vertexBuffers.updateVertexBufferAndIndexBuffer(primitive, vertexHandles);
+  }
+
+  /**
+   * Deletes all vertex data resources (vertex and index buffers) associated with vertex handles.
+   * This method destroys both vertex buffers and index buffers to free GPU memory.
+   *
+   * @param vertexHandles - Object containing handles to the vertex data resources to delete
+   */
+  deleteVertexDataResources(vertexHandles: VertexHandles) {
+    this.__vertexBuffers.deleteVertexDataResources(vertexHandles);
+  }
+
+  /**
+   * Configures vertex data layout for the rendering pipeline.
+   * This method sets up vertex buffer layouts including both per-vertex and per-instance data.
+   *
+   * @param bufferHandles - Object containing vertex array object, index buffer, and vertex buffer handles
+   * @param bufferHandles.vboHandles - Array of vertex buffer handles
+   * @param primitive - The primitive containing vertex attribute information
+   */
+  setVertexDataToPipeline(
+    {
+      vboHandles,
+    }: {
+      vboHandles: Array<WebGPUResourceHandle>;
+    },
+    primitive: Primitive
+  ) {
+    this.__vertexBuffers.setVertexDataToPipeline({ vboHandles }, primitive);
+  }
+
+  /**
+   * Creates shader modules (vertex and fragment) from shader source code.
+   * This method compiles both vertex and fragment shaders and returns their handles.
+   *
+   * @param params - Configuration object for shader creation
+   * @param params.engine - The engine instance for logging
+   * @param params.material - The material that will use these shaders
+   * @param params.vertexShaderStr - WGSL vertex shader source code
+   * @param params.fragmentShaderStr - WGSL fragment shader source code
+   * @returns Handle to the shader program containing both modules
+   */
+  createShaderProgram({
+    config,
+    engine,
+    material,
+    vertexShaderStr,
+    fragmentShaderStr,
+  }: {
+    config: Config;
+    engine: Engine;
+    material: Material;
+    vertexShaderStr: string;
+    fragmentShaderStr: string;
+  }) {
+    return this.__renderPipelines.createShaderProgram({ config, engine, material, vertexShaderStr, fragmentShaderStr });
+  }
+
+  /**
+   * Clears the framebuffer with the specified clear values.
+   * This method is executed when the render pass has no entities to render,
+   * but still needs to perform clear operations.
+   *
+   * @param renderPass - The render pass containing clear settings and target framebuffer
+   */
+  clearFrameBuffer(engine: Engine, renderPass: RenderPass, displayIdx: number) {
+    this.__renderPassEncoders.clearFrameBuffer(engine, renderPass, displayIdx);
+  }
+
+  /**
+   * Executes a draw call for rendering a primitive with the specified material and render pass.
+   * This is the core rendering method that sets up the render pipeline, bind groups,
+   * and executes the actual GPU draw commands.
+   *
+   * @param primitive - The geometric primitive to render (vertices, indices, attributes)
+   * @param material - The material containing shaders and rendering properties
+   * @param renderPass - The render pass defining render targets and clear operations
+   * @param cameraId - Identifier for the camera used for rendering
+   * @param zWrite - Whether to enable depth writing during rendering
+   * @param options - `depthOnly` draws the primitive with a depth-only pipeline (the depth prepass);
+   * `allowEqualDepth` lets the color pass pass the depth written by the prepass
+   */
+  draw(
+    engine: Engine,
+    primitive: Primitive,
+    material: Material,
+    renderPass: RenderPass,
+    cameraId: number,
+    zWrite: boolean,
+    _displayIdx: number,
+    options: { depthOnly?: boolean; allowEqualDepth?: boolean } = {}
+  ) {
+    this.__draw.draw(engine, primitive, material, renderPass, cameraId, zWrite, _displayIdx, options);
+  }
+
+  /**
+   * Notifies the GPU culling that the GPU instance data (transforms, visibility, cameras) was uploaded, so the
+   * culling runs again in this frame.
+   * @internal
+   */
+  _markGpuCullingInputsDirty() {
+    this.__gpuCulling?.markInputsDirty();
+  }
+
+  /**
+   * The GPU culling of the instances, if it was created (for tests and statistics).
+   * @internal
+   */
+  _getGpuCulling(): WebGpuGpuCulling | undefined {
+    return this.__gpuCulling;
+  }
+
+  /**
+   * Releases the GPU culling resources. The render bundles recording culled draws are dropped with them.
+   * @internal
+   */
+  _destroyGpuCulling() {
+    if (this.__gpuCulling == null) {
+      return;
+    }
+    this.__clearRenderBundleCache();
+    this.__gpuCulling.destroy();
+    this.__gpuCulling = undefined;
+  }
+
+  getEffekseerRenderPassOptions(
+    engine: Engine,
+    renderPass?: RenderPass,
+    displayIdx = 0
+  ): { colorFormat?: GPUTextureFormat; depthFormat?: GPUTextureFormat } {
+    return this.__renderPassEncoders.getEffekseerRenderPassOptions(engine, renderPass, displayIdx);
+  }
+
+  getOrCreateRenderPassEncoderForEffekseerExternalRendering(
+    engine: Engine,
+    renderPass: RenderPass,
+    displayIdx: number
+  ): GPURenderPassEncoder | undefined {
+    return this.__renderPassEncoders.getOrCreateRenderPassEncoderForEffekseerExternalRendering(
+      engine,
+      renderPass,
+      displayIdx
+    );
+  }
+
+  createRenderBundleEncoder(engine: Engine, renderPass: RenderPass, displayIdx: number) {
+    this.__renderBundles.createRenderBundleEncoder(engine, renderPass, displayIdx);
+  }
+
+  /**
+   * Returns the GPU timer, creating it on first use.
+   * @internal Use Engine.gpuTimerEnabled and Engine.gpuTimeMilliseconds instead.
+   */
+  _getGpuTimer(): WebGpuGpuTimer {
+    return this.__frame.getOrCreateGpuTimer();
+  }
+
+  /**
+   * Drops every cached render bundle. The GPU culling allocations of the dropped bundles are released after the
+   * frame (a dropped bundle may already have been executed in it).
+   */
+  private __flushRenderPassWork() {
+    this.__renderPassEncoders.flushRenderPassWork();
+  }
+
+  private __clearRenderBundleCache() {
+    this.__renderBundles.clearCache();
+    this.__gpuCulling?.retireAllBundles();
+  }
+
+  private __toClearRenderBundles(engine: Engine) {
+    // The draws are recorded differently with and without GPU culling (see draw()), and the CPU culling result
+    // that selects the recorded primitives depends on both flags (MeshRendererComponent._isGpuCullingActive).
+    if (
+      this.__isGpuCullingResetPending ||
+      engine.config.isGpuCullingEnabled !== this.__lastIsGpuCullingEnabled ||
+      engine.config.isComputeSkinningEnabled !== this.__lastIsComputeSkinningEnabled ||
+      MeshRendererComponent._isFrustumCullingEnabled !== this.__lastIsFrustumCullingEnabled
+    ) {
+      this.__clearRenderBundleCache();
+      engine.engineState.webgpuRenderBundleMode = false;
+      this.__isGpuCullingResetPending = false;
+      this.__lastIsGpuCullingEnabled = engine.config.isGpuCullingEnabled;
+      this.__lastIsComputeSkinningEnabled = engine.config.isComputeSkinningEnabled;
+      this.__lastIsFrustumCullingEnabled = MeshRendererComponent._isFrustumCullingEnabled;
+    }
+    // Recorded bundles bind group 0, which must be rebuilt when one of its buffers was replaced.
+    if (this.__bindGroups.isStorageBindGroupStale()) {
+      this.__clearRenderBundleCache();
+      engine.engineState.webgpuRenderBundleMode = false;
+    }
+    if (
+      engine.materialRepository.bindingStateVersion !== this.__lastBindingStateVersion ||
+      CameraComponent.getCurrent(engine) !== this.__lastCurrentCameraComponentSid ||
+      EntityRepository.updateCount !== this.__lastEntityRepositoryUpdateCount ||
+      Primitive.variantUpdateCount !== this.__lastPrimitivesMaterialVariantUpdateCount ||
+      MeshRendererComponent.updateCount !== this.__lastMeshRendererComponentsUpdateCount
+    ) {
+      this.__clearRenderBundleCache();
+      engine.engineState.webgpuRenderBundleMode = false;
+      this.__lastCurrentCameraComponentSid = CameraComponent.getCurrent(engine);
+      this.__lastBindingStateVersion = engine.materialRepository.bindingStateVersion;
+      this.__lastEntityRepositoryUpdateCount = EntityRepository.updateCount;
+      this.__lastPrimitivesMaterialVariantUpdateCount = Primitive.variantUpdateCount;
+      this.__lastMeshRendererComponentsUpdateCount = MeshRendererComponent.updateCount;
+    }
+  }
+
+  renderWithRenderBundle(engine: Engine, renderPass: RenderPass, displayIdx: number) {
+    return this.__renderBundles.renderWithRenderBundle(engine, renderPass, displayIdx);
+  }
+
+  renderWithRenderBundleAndKeepRenderPass(
+    engine: Engine,
+    renderPass: RenderPass,
+    displayIdx: number
+  ): GPURenderPassEncoder | undefined {
+    return this.__renderBundles.renderWithRenderBundleAndKeepRenderPass(engine, renderPass, displayIdx);
+  }
+
+  finishRenderBundleEncoder(engine: Engine, renderPass: RenderPass, displayIdx: number) {
+    this.__renderBundles.finishRenderBundleEncoder(engine, renderPass, displayIdx);
+  }
+
+  finishRenderBundleEncoderAndKeepRenderPass(
+    engine: Engine,
+    renderPass: RenderPass,
+    displayIdx: number
+  ): GPURenderPassEncoder | undefined {
+    return this.__renderBundles.finishRenderBundleEncoderAndKeepRenderPass(engine, renderPass, displayIdx);
+  }
+
+  endRenderPassEncoderForExternalRendering() {
+    this.__renderPassEncoders.endRenderPassEncoderForExternalRendering();
+  }
+
+  getOrCreateRenderPipeline(
+    renderPipelineId: string,
+    pipelineLayoutKey: string,
+    pipelineLayout: GPUPipelineLayout,
+    primitive: Primitive,
+    material: Material,
+    renderPass: RenderPass,
+    zWrite: boolean,
+    options: { depthOnly?: boolean; allowEqualDepth?: boolean } = {}
+  ): [GPURenderPipeline, boolean] {
+    return this.__renderPipelines.getOrCreateRenderPipeline(
+      renderPipelineId,
+      pipelineLayoutKey,
+      pipelineLayout,
+      primitive,
+      material,
+      renderPass,
+      zWrite,
+      options
+    );
+  }
+
+  /**
+   * Submits all recorded commands to the GPU queue and resets the command encoder.
+   * This method must be called to execute any recorded rendering commands.
+   */
+  flush() {
+    this.__frame.flush();
+  }
+
+  setColorWriteMask(material: Material): GPUColorWriteFlags {
+    return this.__renderPipelines.setColorWriteMask(material);
+  }
+
+  /**
+   * Create Cube Texture from image files.
+   * @param baseUri the base uri to load images;
+   * @param mipLevelCount the number of mip levels (include root level). if no mipmap, the value should be 1;
+   * @returns the WebGLResourceHandle for the generated Cube Texture
+   */
+  createCubeTextureFromFiles(
+    engine: Engine,
+    baseUri: string,
+    mipLevelCount: Count,
+    isNamePosNeg: boolean,
+    hdriFormat: HdriFormatEnum
+  ) {
+    return this.__cubeTextures.createCubeTextureFromFiles(engine, baseUri, mipLevelCount, isNamePosNeg, hdriFormat);
+  }
+
+  /**
+   * create a CubeTexture
+   *
+   * @param mipLevelCount
+   * @param images
+   * @param width
+   * @param height
+   * @returns resource handle
+   */
+  createCubeTexture(
+    engine: Engine,
+    mipLevelCount: Count,
+    images: Array<{
+      posX: DirectTextureData;
+      negX: DirectTextureData;
+      posY: DirectTextureData;
+      negY: DirectTextureData;
+      posZ: DirectTextureData;
+      negZ: DirectTextureData;
+    }>,
+    width: Size,
+    height: Size
+  ): [number, Sampler] {
+    return this.__cubeTextures.createCubeTexture(engine, mipLevelCount, images, width, height);
+  }
+
+  /**
+   * create a TextureArray
+   * @param width
+   * @param height
+   * @param arrayLength
+   * @param mipLevelCount
+   * @param internalFormat
+   * @param format
+   * @param type
+   * @returns texture handle
+   */
+  createTextureArray(
+    width: Size,
+    height: Size,
+    arrayLength: Size,
+    mipLevelCount: Size,
+    internalFormat: TextureFormatEnum,
+    _format: PixelFormatEnum,
+    _type: ComponentTypeEnum,
+    imageData: TypedArray
+  ): WebGPUResourceHandle {
+    return this.__textures.createTextureArray(
+      width,
+      height,
+      arrayLength,
+      mipLevelCount,
+      internalFormat,
+      _format,
+      _type,
+      imageData
+    );
+  }
+
+  /**
+   * Creates a storage buffer from a Float32Array and registers it as a WebGPU resource.
+   * Storage buffers are used for storing large amounts of data accessible from shaders.
+   *
+   * @param gpuInstanceDataBuffers - The buffers containing the data to store
+   * @returns Handle to the created storage buffer resource
+   */
+  createStorageBuffer(gpuInstanceDataBuffers: Buffer[]) {
+    return this.__storageBuffers.createStorageBuffer(gpuInstanceDataBuffers);
+  }
+
+  /**
+   * Updates an existing storage buffer with new data.
+   * Only updates the specified number of components to optimize data transfer.
+   *
+   * @param storageBufferHandle - Handle to the storage buffer to update
+   * @param gpuInstanceDataBuffers - New data to write to the buffer
+   */
+  updateStorageBuffer(
+    storageBufferHandle: WebGPUResourceHandle,
+    gpuInstanceDataBuffers: Buffer[],
+    excludedByteRanges: readonly [number, number][] = []
+  ) {
+    this.__storageBuffers.updateStorageBuffer(storageBufferHandle, gpuInstanceDataBuffers, excludedByteRanges);
+  }
+
+  /**
+   * Writes byte ranges of the GPU instance data to the storage buffer.
+   *
+   * @param storageBufferHandle - Handle to the storage buffer
+   * @param gpuInstanceDataBuffers - The GPU instance data buffers (layers)
+   * @param byteRanges - The ranges `[start, end)` in the concatenated layers. A range must not span layers.
+   */
+  updateStorageBufferRanges(
+    storageBufferHandle: WebGPUResourceHandle,
+    gpuInstanceDataBuffers: Buffer[],
+    byteRanges: readonly [number, number][]
+  ) {
+    this.__storageBuffers.updateStorageBufferRanges(storageBufferHandle, gpuInstanceDataBuffers, byteRanges);
+  }
+
+  /**
+   * The storage buffer of the GPU instance data (bound at group 0, binding 0 of the render pipelines).
+   *
+   * @internal
+   */
+  _getStorageBuffer(): GPUBuffer | undefined {
+    return this.__storageBuffers.getStorageBuffer();
+  }
+
+  destroyStorageBuffer(storageBufferHandle: WebGPUResourceHandle) {
+    this.__storageBuffers.destroyStorageBuffer(storageBufferHandle);
+  }
+
+  createStorageBlendShapeBuffer(inputArray: Float32Array) {
+    return this.__storageBuffers.createStorageBlendShapeBuffer(inputArray);
+  }
+
+  deleteStorageBlendShapeBuffer(storageBufferHandle: WebGPUResourceHandle) {
+    this.__storageBuffers.deleteStorageBlendShapeBuffer(storageBufferHandle);
+  }
+
+  updateStorageBlendShapeBuffer(
+    storageBufferHandle: WebGPUResourceHandle,
+    inputArray: Float32Array,
+    updateComponentSize: Count
+  ) {
+    this.__storageBuffers.updateStorageBlendShapeBuffer(storageBufferHandle, inputArray, updateComponentSize);
+  }
+
+  createBindGroupLayoutForDrawParameters() {
+    this.__drawParameters.createBindGroupLayoutForDrawParameters();
+  }
+
+  /**
+   * Selects the draw parameters (group 3) for the next draw().
+   *
+   * The parameters are stored in an immutable uniform buffer shared by every draw with the same values,
+   * so consecutive draws of the same material and camera keep the same bind group.
+   *
+   * @param materialSid - The material SID
+   * @param cameraSID - The camera component SID
+   * @param currentPrimitiveIdx - The index of the primitive among the primitives with morph targets
+   * @param morphTargetNumber - The number of morph targets of the primitive
+   * @param deformedVertexOffset - The offset of the primitive in the deformed vertices of its mesh instance (see
+   *   processGeometry), for a draw of the vertices deformed by the GPU culling's compute shader
+   */
+  setDrawParameters(
+    materialSid: Index,
+    cameraSID: Index,
+    currentPrimitiveIdx: Index,
+    morphTargetNumber: Count,
+    deformedVertexOffset: Index = 0
+  ) {
+    this.__drawParameters.setDrawParameters(
+      materialSid,
+      cameraSID,
+      currentPrimitiveIdx,
+      morphTargetNumber,
+      deformedVertexOffset
+    );
+  }
+
+  createUniformMorphOffsetsBuffer(sizeInByte: Count) {
+    return this.__storageBuffers.createUniformMorphOffsetsBuffer(sizeInByte);
+  }
+
+  updateUniformMorphOffsetsBuffer(inputArray: Uint32Array, elementNum: Count) {
+    this.__storageBuffers.updateUniformMorphOffsetsBuffer(inputArray, elementNum);
+  }
+
+  createUniformMorphWeightsBuffer(sizeInByte: Count) {
+    return this.__storageBuffers.createUniformMorphWeightsBuffer(sizeInByte);
+  }
+
+  updateUniformMorphWeightsBuffer(inputArray: Float32Array, elementNum: Count) {
+    this.__storageBuffers.updateUniformMorphWeightsBuffer(inputArray, elementNum);
+  }
+
+  deleteUniformBuffer(uniformBufferHandle: WebGPUResourceHandle) {
+    this.__storageBuffers.deleteUniformBuffer(uniformBufferHandle);
+  }
+
+  /**
+   * create a Texture
+   * @param imageData
+   * @param param1
+   * @returns
+   */
+  async createTextureFromHTMLImageElement(
+    imageData: HTMLImageElement,
+    {
+      internalFormat,
+      width,
+      height,
+      generateMipmap,
+    }: {
+      internalFormat: TextureParameterEnum;
+      width: Size;
+      height: Size;
+      generateMipmap: boolean;
+    }
+  ): Promise<WebGPUResourceHandle> {
+    return this.__textures.createTextureFromHTMLImageElement(imageData, {
+      internalFormat,
+      width,
+      height,
+      generateMipmap,
+    });
+  }
+
+  /**
+   * create CompressedTextureFromBasis
+   * @param basisFile
+   * @returns
+   */
+  createCompressedTextureFromBasis(basisFile: BasisFile): WebGPUResourceHandle {
+    return this.__compressedTextures.createCompressedTextureFromBasis(basisFile);
+  }
+
+  /**
+   * Create and bind compressed texture object
+   * @param textureDataArray transcoded texture data for each mipmaps(levels)
+   * @param compressionTextureType
+   */
+  createCompressedTexture(
+    textureDataArray: TextureData[],
+    compressionTextureType: CompressionTextureTypeEnum
+  ): Promise<WebGPUResourceHandle> {
+    return this.__compressedTextures.createCompressedTexture(textureDataArray, compressionTextureType);
+  }
+
+  /**
+   * allocate a Texture
+   * @param format - the format of the texture
+   * @param width - the width of the texture
+   * @param height - the height of the texture
+   * @param mipmapCount - the number of mipmap levels
+   * @returns the handle of the texture
+   */
+  allocateTexture({
+    format,
+    width,
+    height,
+    mipLevelCount,
+  }: {
+    format: TextureFormatEnum;
+    width: Size;
+    height: Size;
+    mipLevelCount: Count;
+  }): WebGPUResourceHandle {
+    return this.__textures.allocateTexture({ format, width, height, mipLevelCount });
+  }
+
+  /**
+   * Load an image to a specific mip level of a texture
+   * @param mipLevel - the mip level to load the image to
+   * @param textureUid - the handle of the texture
+   * @param format - the format of the image
+   * @param type - the type of the data
+   * @param xOffset - the x offset of copy region
+   * @param yOffset - the y offset of copy region
+   * @param width - the width of the image
+   * @param height - the height of the image
+   * @param data - the typedarray data of the image
+   */
+  async loadImageToMipLevelOfTexture2D({
+    mipLevel,
+    textureUid,
+    format,
+    type,
+    xOffset,
+    yOffset,
+    width,
+    height,
+    rowSizeByPixel,
+    data,
+  }: {
+    mipLevel: Index;
+    textureUid: WebGLResourceHandle;
+    format: TextureFormatEnum;
+    type: ComponentTypeEnum;
+    xOffset: number;
+    yOffset: number;
+    width: number;
+    height: number;
+    rowSizeByPixel: number;
+    data: TypedArray;
+  }) {
+    return this.__textures.loadImageToMipLevelOfTexture2D({
+      mipLevel,
+      textureUid,
+      format,
+      type,
+      xOffset,
+      yOffset,
+      width,
+      height,
+      rowSizeByPixel,
+      data,
+    });
+  }
+
+  /**
+   * Creates a render target texture that can be used as a color attachment in framebuffers.
+   * This texture can be rendered to and also used as a texture input in shaders.
+   *
+   * @param params - Configuration for the render target texture
+   * @param params.width - Width of the texture in pixels
+   * @param params.height - Height of the texture in pixels
+   * @param params.mipLevelCount - Number of mipmap levels to create
+   * @param params.format - Texture format for the render target
+   * @returns Handle to the created render target texture resource
+   */
+  createRenderTargetTexture({
+    width,
+    height,
+    mipLevelCount,
+    format,
+  }: {
+    width: Size;
+    height: Size;
+    mipLevelCount: Count;
+    format: TextureParameterEnum;
+  }): WebGPUResourceHandle {
+    return this.__textures.createRenderTargetTexture({ width, height, mipLevelCount, format });
+  }
+
+  /**
+   * Creates a render target texture array that can hold multiple 2D textures.
+   * Useful for techniques like shadow mapping with multiple lights or layered rendering.
+   *
+   * @param params - Configuration for the render target texture array
+   * @param params.width - Width of each texture layer in pixels
+   * @param params.height - Height of each texture layer in pixels
+   * @param params.internalFormat - Internal format of the texture
+   * @param params.arrayLength - Number of texture layers in the array
+   * @returns Handle to the created render target texture array resource
+   */
+  createRenderTargetTextureArray({
+    width,
+    height,
+    internalFormat,
+    arrayLength,
+  }: {
+    width: Size;
+    height: Size;
+    internalFormat: TextureParameterEnum;
+    arrayLength: Count;
+  }): WebGPUResourceHandle {
+    return this.__textures.createRenderTargetTextureArray({ width, height, internalFormat, arrayLength });
+  }
+
+  /**
+   * Creates a render target cube texture for environment mapping or omnidirectional shadow mapping.
+   * This creates a cube texture with 6 faces that can be rendered to.
+   *
+   * @param params - Configuration for the render target cube texture
+   * @param params.width - Width of each cube face in pixels
+   * @param params.height - Height of each cube face in pixels
+   * @param params.mipLevelCount - Number of mipmap levels to create
+   * @param params.format - Texture format for the render target
+   * @returns Handle to the created render target cube texture resource
+   */
+  createRenderTargetTextureCube({
+    width,
+    height,
+    mipLevelCount,
+    format,
+  }: {
+    width: Size;
+    height: Size;
+    mipLevelCount: Count;
+    format: TextureParameterEnum;
+  }): WebGPUResourceHandle {
+    return this.__textures.createRenderTargetTextureCube({ width, height, mipLevelCount, format });
+  }
+
+  /**
+   * Creates a render buffer for multisampling (MSAA) or as a render attachment.
+   * Render buffers are textures that are only used for rendering and cannot be sampled in shaders.
+   *
+   * @param width - Width of the render buffer in pixels
+   * @param height - Height of the render buffer in pixels
+   * @param internalFormat - Internal format of the render buffer
+   * @param isMSAA - Whether to enable multisampling
+   * @param sampleCountMSAA - Number of samples for MSAA (ignored if isMSAA is false)
+   * @returns Handle to the created render buffer resource
+   */
+  createRenderBuffer(
+    width: Size,
+    height: Size,
+    internalFormat: TextureParameterEnum,
+    isMSAA: boolean,
+    sampleCountMSAA: Count
+  ): WebGPUResourceHandle {
+    const gpuDevice = this.__webGpuDeviceWrapper!.gpuDevice;
+    const textureDescriptor: GPUTextureDescriptor = {
+      size: [width, height, 1],
+      format: internalFormat.webgpu as GPUTextureFormat,
+      sampleCount: isMSAA ? sampleCountMSAA : 1,
+      usage: GPUTextureUsage.COPY_SRC | GPUTextureUsage.RENDER_ATTACHMENT,
+    };
+
+    const gpuTexture = gpuDevice.createTexture(textureDescriptor);
+
+    const textureHandle = this.__registerResource(gpuTexture);
+
+    return textureHandle;
+  }
+
+  /**
+   * delete a RenderBuffer
+   * @param renderBufferUid
+   */
+  deleteRenderBuffer(renderBufferUid: WebGPUResourceHandle) {
+    this.flush();
+    this.clearCache();
+
+    const texture = this.__webGpuResources.get(renderBufferUid) as GPUTexture;
+
+    if (texture != null) {
+      texture.destroy();
+      this.__webGpuResources.delete(renderBufferUid);
+    }
+  }
+
+  /**
+   * copy Texture Data
+   * @param fromTexture
+   * @param toTexture
+   */
+  copyTextureData(fromTexture: WebGPUResourceHandle, toTexture: WebGPUResourceHandle) {
+    const from = this.__webGpuResources.get(fromTexture) as GPUTexture;
+    const to = this.__webGpuResources.get(toTexture) as GPUTexture;
+    this.__flushRenderPassWork();
+    this.__frame.getCommandEncoder()!.copyTextureToTexture(
+      {
+        texture: from,
+      },
+      {
+        texture: to,
+      },
+      [to.width, to.height, 1]
+    );
+  }
+
+  isMippmappedTexture(textureHandle: WebGPUResourceHandle): boolean {
+    const texture = this.__webGpuResources.get(textureHandle) as GPUTexture;
+    if (texture.mipLevelCount > 1) {
+      return true;
+    }
+    return false;
+  }
+
+  duplicateTextureAsMipmapped(fromTexture: WebGPUResourceHandle): [WebGPUResourceHandle, WebGPUResourceHandle] {
+    const gpuDevice = this.__webGpuDeviceWrapper!.gpuDevice;
+    const texture = this.__webGpuResources.get(fromTexture) as GPUTexture;
+
+    // Create a new texture with the same descriptor
+    const textureDescriptor = {
+      size: {
+        width: texture.width,
+        height: texture.height,
+        depthOrArrayLayers: texture.depthOrArrayLayers,
+      },
+      mipLevelCount: MathUtil.getMipLevelCount(texture.width, texture.height),
+      format: texture.format,
+      usage: texture.usage,
+    };
+    const newTexture = gpuDevice.createTexture(textureDescriptor);
+
+    this.__flushRenderPassWork();
+
+    // Copy the texture to the new texture
+    this.__frame
+      .getCommandEncoder()!
+      .copyTextureToTexture(
+        { texture: texture },
+        { texture: newTexture },
+        { width: texture.width, height: texture.height, depthOrArrayLayers: 1 }
+      );
+
+    const textureHandle = this.__registerResource(newTexture);
+    const textureViewHandle = this.__registerResource(newTexture.createView());
+
+    return [textureHandle, textureViewHandle];
+  }
+
+  /**
+   * attach the DepthBuffer to the FrameBufferObject
+   * @param framebuffer a Framebuffer
+   * @param renderable a DepthBuffer
+   */
+  attachDepthBufferToFrameBufferObject(_framebuffer: FrameBuffer, _renderable: IRenderable): void {}
+
+  /**
+   * attach the StencilBuffer to the FrameBufferObject
+   * @param framebuffer a Framebuffer
+   * @param renderable a StencilBuffer
+   */
+  attachStencilBufferToFrameBufferObject(_framebuffer: FrameBuffer, _renderable: IRenderable): void {}
+
+  /**
+   * attach the depthStencilBuffer to the FrameBufferObject
+   * @param framebuffer a Framebuffer
+   * @param renderable a depthStencilBuffer
+   */
+  attachDepthStencilBufferToFrameBufferObject(_framebuffer: FrameBuffer, _renderable: IRenderable): void {}
+
+  /**
+   * create a FrameBufferObject
+   * @returns
+   */
+  createFrameBufferObject() {
+    return -1;
+  }
+
+  /**
+   * delete a FrameBufferObject
+   * @param frameBufferObjectHandle
+   */
+  deleteFrameBufferObject(_frameBufferObjectHandle: WebGPUResourceHandle): void {}
+
+  /**
+   * attach the ColorBuffer to the FrameBufferObject
+   * @param framebuffer a Framebuffer
+   * @param attachmentIndex a attachment index
+   * @param renderable a ColorBuffer
+   */
+  attachColorBufferToFrameBufferObject(_framebuffer: FrameBuffer, _attachmentIndex: Index, _renderable: IRenderable) {
+    return;
+  }
+
+  /**
+   * attach the ColorBuffer to the FrameBufferObject
+   * @param framebuffer a Framebuffer
+   * @param attachmentIndex a attachment index
+   * @param renderable a ColorBuffer
+   * @param layerIndex a layer index
+   * @param mipLevel a mip level
+   */
+  attachColorBufferLayerToFrameBufferObject(
+    _framebuffer: FrameBuffer,
+    _attachmentIndex: Index,
+    _renderable: IRenderable,
+    _layerIndex: Index,
+    _mipLevel: Index
+  ) {
+    return;
+  }
+
+  /**
+   * attach the ColorBuffer to the FrameBufferObject
+   * @param framebuffer a Framebuffer
+   * @param attachmentIndex a attachment index
+   * @param faceIndex a face index
+   * @param mipLevel a mip level
+   * @param renderable a ColorBuffer
+   */
+  attachColorBufferCubeToFrameBufferObject(
+    _framebuffer: FrameBuffer,
+    _attachmentIndex: Index,
+    _faceIndex: Index,
+    _mipLevel: Index,
+    _renderable: IRenderable
+  ) {}
+
+  /**
+   * Creates a 2D texture view from a texture resource.
+   * This view can be used for sampling the texture in shaders.
+   *
+   * @param textureHandle - Handle to the source texture
+   * @returns Handle to the created texture view
+   */
+  createTextureView2d(textureHandle: WebGPUResourceHandle): WebGPUResourceHandle {
+    return this.__textures.createTextureView2d(textureHandle);
+  }
+
+  /**
+   * Creates a texture view suitable for use as a render target.
+   * This view targets only the base mip level and first array layer.
+   *
+   * @param textureHandle - Handle to the source texture
+   * @returns Handle to the created render target texture view
+   */
+  createTextureViewAsRenderTarget(textureHandle: WebGPUResourceHandle): WebGPUResourceHandle {
+    return this.__textures.createTextureViewAsRenderTarget(textureHandle);
+  }
+
+  /**
+   * Creates a cube texture view from a cube texture resource.
+   * This view exposes all 6 faces of the cube texture for sampling.
+   *
+   * @param textureHandle - Handle to the source cube texture
+   * @returns Handle to the created cube texture view
+   */
+  createTextureViewCube(textureHandle: WebGPUResourceHandle): WebGPUResourceHandle {
+    return this.__textures.createTextureViewCube(textureHandle);
+  }
+
+  createTextureView2dArray(textureHandle: WebGPUResourceHandle, arrayLayerCount: Count): WebGPUResourceHandle {
+    return this.__textures.createTextureView2dArray(textureHandle, arrayLayerCount);
+  }
+
+  createTextureView2dArrayAsRenderTarget(
+    textureHandle: WebGPUResourceHandle,
+    arrayIdx: Index,
+    mipLevel: Index
+  ): WebGPUResourceHandle {
+    return this.__textures.createTextureView2dArrayAsRenderTarget(textureHandle, arrayIdx, mipLevel);
+  }
+
+  createCubeTextureViewAsRenderTarget(
+    textureHandle: WebGPUResourceHandle,
+    faceIdx: Index,
+    mipLevel: Index
+  ): WebGPUResourceHandle {
+    return this.__textures.createCubeTextureViewAsRenderTarget(textureHandle, faceIdx, mipLevel);
+  }
+
+  deleteTexture(textureHandle: WebGLResourceHandle) {
+    this.flush();
+    this.clearCache();
+
+    const texture = this.__webGpuResources.get(textureHandle) as GPUTexture;
+    if (texture == null) {
+      return;
+    }
+    // delete the texture views and bind groups cached for generating mipmaps
+    this.__mipmapGenerator.forgetTexture(texture);
+
+    texture.destroy();
+    this.__webGpuResources.delete(textureHandle);
+  }
+
+  /**
+   * Recreates the system depth texture with the current canvas dimensions.
+   * This is called when the canvas is resized or initialized.
+   */
+  recreateSystemDepthTexture() {
+    this.__frame.recreateSystemDepthTexture();
+  }
+
+  /**
+   * Resizes the canvas and recreates the system depth texture.
+   * This method should be called when the window or viewport size changes.
+   *
+   * @param width - New canvas width in pixels
+   * @param height - New canvas height in pixels
+   */
+  resizeCanvas(width: Size, height: Size) {
+    if (width <= 0 || height <= 0) {
+      Logger.default.warn('Skip resizing WebGPU canvas because width or height is zero.');
+      return;
+    }
+    const canvas = this.__webGpuDeviceWrapper!.canvas;
+    canvas.width = width;
+    canvas.height = height;
+    this.recreateSystemDepthTexture();
+  }
+
+  /**
+   * Sets the viewport for rendering (currently not implemented in WebGPU version).
+   *
+   * @param viewport - Optional viewport rectangle (x, y, width, height)
+   */
+  setViewport(_engine: Engine, _viewport?: Vector4) {}
+
+  /**
+   * Checks if the implementation supports multi-view VR rendering.
+   *
+   * @returns Always false for WebGPU implementation (not yet supported)
+   */
+  isSupportMultiViewVRRendering(): boolean {
+    return false;
+  }
+}

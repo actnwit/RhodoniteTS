@@ -11,7 +11,7 @@ import { Logger } from '../foundation/misc/Logger';
 import { None, type Option, Some } from '../foundation/misc/Option';
 import type { Engine } from '../foundation/system/Engine';
 import { ModuleManager } from '../foundation/system/ModuleManager';
-import type { WebGLContextWrapper } from '../webgl/WebGLContextWrapper';
+import type { WebGLContextWrapper } from '../webgl/context/WebGLContextWrapper';
 
 const defaultUserPositionInVR = Vector3.fromCopyArray([0.0, 1.1, 0]);
 declare const window: any;

@@ -1,10 +1,10 @@
 import type { BasisFile } from '../../types/BasisTexture';
 import type { CGAPIResourceHandle, Count, Index, Size, TypedArray } from '../../types/CommonTypes';
 import type { RnWebGL } from '../../webgl/main';
+import type { WebGLResourceRepository } from '../../webgl/resources/WebGLResourceRepository';
 import type { AttributeNames } from '../../webgl/types/CommonTypes';
-import type { WebGLResourceRepository } from '../../webgl/WebGLResourceRepository';
 import type { RnWebGpu } from '../../webgpu/main';
-import type { WebGpuResourceRepository } from '../../webgpu/WebGpuResourceRepository';
+import type { WebGpuResourceRepository } from '../../webgpu/resources/WebGpuResourceRepository';
 import type { Config } from '../core/Config';
 import {
   type CompressionTextureTypeEnum,

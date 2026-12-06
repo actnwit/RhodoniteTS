@@ -1,6 +1,6 @@
 # WebGL2 data texture (GPU instance data)
 
-Code: `src/webgl/WebGLStrategyWebGL2.ts` (`__createAndUpdateDataTextureInner`, `$load`, `deleteDataTexture`).
+Code: `src/webgl/strategy/WebGLStrategyWebGL2.ts` (`__createAndUpdateDataTextureInner`, `$load`, `deleteDataTexture`).
 Sample: `DataTextureInstancedDrawing`. Related: [webgl-multidraw.md](./webgl-multidraw.md) (the instance SID /
 remap rows are appended to the same texture), [clustered-forward.md](./clustered-forward.md) (the light cluster
 tables are ordinary GPU instance data).

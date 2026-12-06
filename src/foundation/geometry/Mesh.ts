@@ -1,6 +1,6 @@
 import type { CGAPIResourceHandle, Index, MeshUID } from '../../types/CommonTypes';
 import type { RnWebGL } from '../../webgl/main';
-import type { WebGLMeshResources } from '../../webgl/WebGLMeshResources';
+import type { WebGLMeshResources } from '../../webgl/resources/WebGLMeshResources';
 import type { MeshComponent } from '../components/Mesh/MeshComponent';
 import { BufferUse } from '../definitions/BufferUse';
 import { ComponentType } from '../definitions/ComponentType';
