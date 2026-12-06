@@ -4,17 +4,17 @@ import { MutableVector3 } from "./MutableVector3.js";
 import { Vector3 } from "./Vector3.js";
 var _AABB = class _AABB {
   constructor() {
-    this.Qt = MutableVector3.fromCopyArray([Number.MAX_VALUE, Number.MAX_VALUE, Number.MAX_VALUE]);
-    this.Rt = MutableVector3.fromCopyArray([
+    this.Dt = MutableVector3.fromCopyArray([Number.MAX_VALUE, Number.MAX_VALUE, Number.MAX_VALUE]);
+    this.Et = MutableVector3.fromCopyArray([
       -Number.MAX_VALUE,
       -Number.MAX_VALUE,
       -Number.MAX_VALUE
     ]);
-    this.Vt = MutableVector3.zero();
-    this.Wt = 0;
-    this.St = false;
-    this.Tt = false;
-    this.Ut = true;
+    this.It = MutableVector3.zero();
+    this.Jt = 0;
+    this.Ft = false;
+    this.Gt = false;
+    this.Ht = true;
   }
   /**
    * Creates a deep copy of this AABB instance.
@@ -33,13 +33,13 @@ var _AABB = class _AABB {
    */
   clone() {
     const instance = new _AABB();
-    instance.Rt = this.Rt.clone();
-    instance.Qt = this.Qt.clone();
-    instance.Vt = this.Vt.clone();
-    instance.Wt = this.Wt;
-    instance.St = this.St;
-    instance.Tt = this.Tt;
-    instance.Ut = this.Ut;
+    instance.Et = this.Et.clone();
+    instance.Dt = this.Dt.clone();
+    instance.It = this.It.clone();
+    instance.Jt = this.Jt;
+    instance.Ft = this.Ft;
+    instance.Gt = this.Gt;
+    instance.Ht = this.Ht;
     return instance;
   }
   /**
@@ -59,13 +59,13 @@ var _AABB = class _AABB {
    * ```
    */
   copyComponents(aabb) {
-    this.Rt.copyComponents(aabb.Rt);
-    this.Qt.copyComponents(aabb.Qt);
-    this.Vt.copyComponents(aabb.Vt);
-    this.Wt = aabb.Wt;
-    this.St = aabb.St;
-    this.Tt = aabb.Tt;
-    this.Ut = false;
+    this.Et.copyComponents(aabb.Et);
+    this.Dt.copyComponents(aabb.Dt);
+    this.It.copyComponents(aabb.It);
+    this.Jt = aabb.Jt;
+    this.Ft = aabb.Ft;
+    this.Gt = aabb.Gt;
+    this.Ht = false;
     return this;
   }
   /**
@@ -83,13 +83,13 @@ var _AABB = class _AABB {
    * ```
    */
   initialize() {
-    this.Qt.setComponents(Number.MAX_VALUE, Number.MAX_VALUE, Number.MAX_VALUE);
-    this.Rt.setComponents(-Number.MAX_VALUE, -Number.MAX_VALUE, -Number.MAX_VALUE);
-    this.Vt.zero();
-    this.Wt = 0;
-    this.St = false;
-    this.Tt = false;
-    this.Ut = true;
+    this.Dt.setComponents(Number.MAX_VALUE, Number.MAX_VALUE, Number.MAX_VALUE);
+    this.Et.setComponents(-Number.MAX_VALUE, -Number.MAX_VALUE, -Number.MAX_VALUE);
+    this.It.zero();
+    this.Jt = 0;
+    this.Ft = false;
+    this.Gt = false;
+    this.Ht = true;
   }
   /**
    * Sets the minimum point of the bounding box.
@@ -100,10 +100,10 @@ var _AABB = class _AABB {
    * @param val - The new minimum point vector
    */
   set minPoint(val) {
-    this.Qt.copyComponents(val);
-    this.St = true;
-    this.Tt = true;
-    this.Ut = false;
+    this.Dt.copyComponents(val);
+    this.Ft = true;
+    this.Gt = true;
+    this.Ht = false;
   }
   /**
    * Gets the minimum point of the bounding box.
@@ -111,7 +111,7 @@ var _AABB = class _AABB {
    * @returns The minimum point as a read-only Vector3
    */
   get minPoint() {
-    return this.Qt;
+    return this.Dt;
   }
   /**
    * Sets the maximum point of the bounding box.
@@ -122,10 +122,10 @@ var _AABB = class _AABB {
    * @param val - The new maximum point vector
    */
   set maxPoint(val) {
-    this.Rt.copyComponents(val);
-    this.St = true;
-    this.Tt = true;
-    this.Ut = false;
+    this.Et.copyComponents(val);
+    this.Ft = true;
+    this.Gt = true;
+    this.Ht = false;
   }
   /**
    * Gets the maximum point of the bounding box.
@@ -133,7 +133,7 @@ var _AABB = class _AABB {
    * @returns The maximum point as a read-only Vector3
    */
   get maxPoint() {
-    return this.Rt;
+    return this.Et;
   }
   /**
    * Checks whether this AABB is in vanilla (uninitialized) state.
@@ -152,7 +152,7 @@ var _AABB = class _AABB {
    * ```
    */
   isVanilla() {
-    return this.Ut;
+    return this.Ht;
   }
   /**
    * Expands the AABB to include the given position.
@@ -173,15 +173,15 @@ var _AABB = class _AABB {
    * ```
    */
   addPosition(positionVector) {
-    this.Qt.x = Math.min(positionVector.x, this.Qt.x);
-    this.Qt.y = Math.min(positionVector.y, this.Qt.y);
-    this.Qt.z = Math.min(positionVector.z, this.Qt.z);
-    this.Rt.x = Math.max(this.Rt.x, positionVector.x);
-    this.Rt.y = Math.max(this.Rt.y, positionVector.y);
-    this.Rt.z = Math.max(this.Rt.z, positionVector.z);
-    this.St = true;
-    this.Tt = true;
-    this.Ut = false;
+    this.Dt.x = Math.min(positionVector.x, this.Dt.x);
+    this.Dt.y = Math.min(positionVector.y, this.Dt.y);
+    this.Dt.z = Math.min(positionVector.z, this.Dt.z);
+    this.Et.x = Math.max(this.Et.x, positionVector.x);
+    this.Et.y = Math.max(this.Et.y, positionVector.y);
+    this.Et.z = Math.max(this.Et.z, positionVector.z);
+    this.Ft = true;
+    this.Gt = true;
+    this.Ht = false;
     return positionVector;
   }
   /**
@@ -203,15 +203,15 @@ var _AABB = class _AABB {
    * ```
    */
   addPositionWithArray(array, index) {
-    this.Qt.x = Math.min(array[index + 0], this.Qt.x);
-    this.Qt.y = Math.min(array[index + 1], this.Qt.y);
-    this.Qt.z = Math.min(array[index + 2], this.Qt.z);
-    this.Rt.x = Math.max(this.Rt.x, array[index + 0]);
-    this.Rt.y = Math.max(this.Rt.y, array[index + 1]);
-    this.Rt.z = Math.max(this.Rt.z, array[index + 2]);
-    this.St = true;
-    this.Tt = true;
-    this.Ut = false;
+    this.Dt.x = Math.min(array[index + 0], this.Dt.x);
+    this.Dt.y = Math.min(array[index + 1], this.Dt.y);
+    this.Dt.z = Math.min(array[index + 2], this.Dt.z);
+    this.Et.x = Math.max(this.Et.x, array[index + 0]);
+    this.Et.y = Math.max(this.Et.y, array[index + 1]);
+    this.Et.z = Math.max(this.Et.z, array[index + 2]);
+    this.Ft = true;
+    this.Gt = true;
+    this.Ht = false;
     return array;
   }
   /**
@@ -236,31 +236,31 @@ var _AABB = class _AABB {
     if (aabb.isVanilla()) {
       return false;
     }
-    this.St = true;
-    this.Tt = true;
+    this.Ft = true;
+    this.Gt = true;
     if (this.isVanilla()) {
-      this.Qt.copyComponents(aabb.minPoint);
-      this.Rt.copyComponents(aabb.maxPoint);
-      this.Ut = false;
+      this.Dt.copyComponents(aabb.minPoint);
+      this.Et.copyComponents(aabb.maxPoint);
+      this.Ht = false;
       return true;
     }
-    if (aabb.minPoint.x < this.Qt.x) {
-      this.Qt.x = aabb.minPoint.x;
+    if (aabb.minPoint.x < this.Dt.x) {
+      this.Dt.x = aabb.minPoint.x;
     }
-    if (aabb.minPoint.y < this.Qt.y) {
-      this.Qt.y = aabb.minPoint.y;
+    if (aabb.minPoint.y < this.Dt.y) {
+      this.Dt.y = aabb.minPoint.y;
     }
-    if (aabb.minPoint.z < this.Qt.z) {
-      this.Qt.z = aabb.minPoint.z;
+    if (aabb.minPoint.z < this.Dt.z) {
+      this.Dt.z = aabb.minPoint.z;
     }
-    if (this.Rt.x < aabb.maxPoint.x) {
-      this.Rt.x = aabb.maxPoint.x;
+    if (this.Et.x < aabb.maxPoint.x) {
+      this.Et.x = aabb.maxPoint.x;
     }
-    if (this.Rt.y < aabb.maxPoint.y) {
-      this.Rt.y = aabb.maxPoint.y;
+    if (this.Et.y < aabb.maxPoint.y) {
+      this.Et.y = aabb.maxPoint.y;
     }
-    if (this.Rt.z < aabb.maxPoint.z) {
-      this.Rt.z = aabb.maxPoint.z;
+    if (this.Et.z < aabb.maxPoint.z) {
+      this.Et.z = aabb.maxPoint.z;
     }
     return true;
   }
@@ -281,11 +281,11 @@ var _AABB = class _AABB {
    * ```
    */
   get centerPoint() {
-    if (this.St) {
-      MutableVector3.addTo(this.Qt, this.Rt, this.Vt).divide(2);
-      this.St = false;
+    if (this.Ft) {
+      MutableVector3.addTo(this.Dt, this.Et, this.It).divide(2);
+      this.Ft = false;
     }
-    return this.Vt;
+    return this.It;
   }
   /**
    * Gets the distance from the center point to any corner of the bounding box.
@@ -304,11 +304,11 @@ var _AABB = class _AABB {
    * ```
    */
   get lengthCenterToCorner() {
-    if (this.Tt) {
-      this.Wt = Vector3.lengthBtw(this.centerPoint, this.maxPoint);
-      this.Tt = false;
+    if (this.Gt) {
+      this.Jt = Vector3.lengthBtw(this.centerPoint, this.maxPoint);
+      this.Gt = false;
     }
-    return this.Wt;
+    return this.Jt;
   }
   /**
    * Gets the width of the bounding box along the X-axis.
@@ -324,7 +324,7 @@ var _AABB = class _AABB {
    * ```
    */
   get sizeX() {
-    return this.Rt.x - this.Qt.x;
+    return this.Et.x - this.Dt.x;
   }
   /**
    * Gets the height of the bounding box along the Y-axis.
@@ -340,7 +340,7 @@ var _AABB = class _AABB {
    * ```
    */
   get sizeY() {
-    return this.Rt.y - this.Qt.y;
+    return this.Et.y - this.Dt.y;
   }
   /**
    * Gets the depth of the bounding box along the Z-axis.
@@ -356,7 +356,7 @@ var _AABB = class _AABB {
    * ```
    */
   get sizeZ() {
-    return this.Rt.z - this.Qt.z;
+    return this.Et.z - this.Dt.z;
   }
   /**
    * Transforms an AABB by a matrix and stores the result in an output AABB.
@@ -385,46 +385,46 @@ var _AABB = class _AABB {
       return outAabb.copyComponents(aabb);
     }
     outAabb.initialize();
-    _AABB.Pt.x = aabb.Qt.x;
-    _AABB.Pt.y = aabb.Qt.y;
-    _AABB.Pt.z = aabb.Qt.z;
-    matrix.multiplyVector3To(_AABB.Pt, _AABB.Pt);
-    outAabb.addPosition(_AABB.Pt);
-    _AABB.Pt.x = aabb.Rt.x;
-    _AABB.Pt.y = aabb.Qt.y;
-    _AABB.Pt.z = aabb.Qt.z;
-    matrix.multiplyVector3To(_AABB.Pt, _AABB.Pt);
-    outAabb.addPosition(_AABB.Pt);
-    _AABB.Pt.x = aabb.Qt.x;
-    _AABB.Pt.y = aabb.Rt.y;
-    _AABB.Pt.z = aabb.Qt.z;
-    matrix.multiplyVector3To(_AABB.Pt, _AABB.Pt);
-    outAabb.addPosition(_AABB.Pt);
-    _AABB.Pt.x = aabb.Qt.x;
-    _AABB.Pt.y = aabb.Qt.y;
-    _AABB.Pt.z = aabb.Rt.z;
-    matrix.multiplyVector3To(_AABB.Pt, _AABB.Pt);
-    outAabb.addPosition(_AABB.Pt);
-    _AABB.Pt.x = aabb.Qt.x;
-    _AABB.Pt.y = aabb.Rt.y;
-    _AABB.Pt.z = aabb.Rt.z;
-    matrix.multiplyVector3To(_AABB.Pt, _AABB.Pt);
-    outAabb.addPosition(_AABB.Pt);
-    _AABB.Pt.x = aabb.Rt.x;
-    _AABB.Pt.y = aabb.Qt.y;
-    _AABB.Pt.z = aabb.Rt.z;
-    matrix.multiplyVector3To(_AABB.Pt, _AABB.Pt);
-    outAabb.addPosition(_AABB.Pt);
-    _AABB.Pt.x = aabb.Rt.x;
-    _AABB.Pt.y = aabb.Rt.y;
-    _AABB.Pt.z = aabb.Qt.z;
-    matrix.multiplyVector3To(_AABB.Pt, _AABB.Pt);
-    outAabb.addPosition(_AABB.Pt);
-    _AABB.Pt.x = aabb.Rt.x;
-    _AABB.Pt.y = aabb.Rt.y;
-    _AABB.Pt.z = aabb.Rt.z;
-    matrix.multiplyVector3To(_AABB.Pt, _AABB.Pt);
-    outAabb.addPosition(_AABB.Pt);
+    _AABB.Ct.x = aabb.Dt.x;
+    _AABB.Ct.y = aabb.Dt.y;
+    _AABB.Ct.z = aabb.Dt.z;
+    matrix.multiplyVector3To(_AABB.Ct, _AABB.Ct);
+    outAabb.addPosition(_AABB.Ct);
+    _AABB.Ct.x = aabb.Et.x;
+    _AABB.Ct.y = aabb.Dt.y;
+    _AABB.Ct.z = aabb.Dt.z;
+    matrix.multiplyVector3To(_AABB.Ct, _AABB.Ct);
+    outAabb.addPosition(_AABB.Ct);
+    _AABB.Ct.x = aabb.Dt.x;
+    _AABB.Ct.y = aabb.Et.y;
+    _AABB.Ct.z = aabb.Dt.z;
+    matrix.multiplyVector3To(_AABB.Ct, _AABB.Ct);
+    outAabb.addPosition(_AABB.Ct);
+    _AABB.Ct.x = aabb.Dt.x;
+    _AABB.Ct.y = aabb.Dt.y;
+    _AABB.Ct.z = aabb.Et.z;
+    matrix.multiplyVector3To(_AABB.Ct, _AABB.Ct);
+    outAabb.addPosition(_AABB.Ct);
+    _AABB.Ct.x = aabb.Dt.x;
+    _AABB.Ct.y = aabb.Et.y;
+    _AABB.Ct.z = aabb.Et.z;
+    matrix.multiplyVector3To(_AABB.Ct, _AABB.Ct);
+    outAabb.addPosition(_AABB.Ct);
+    _AABB.Ct.x = aabb.Et.x;
+    _AABB.Ct.y = aabb.Dt.y;
+    _AABB.Ct.z = aabb.Et.z;
+    matrix.multiplyVector3To(_AABB.Ct, _AABB.Ct);
+    outAabb.addPosition(_AABB.Ct);
+    _AABB.Ct.x = aabb.Et.x;
+    _AABB.Ct.y = aabb.Et.y;
+    _AABB.Ct.z = aabb.Dt.z;
+    matrix.multiplyVector3To(_AABB.Ct, _AABB.Ct);
+    outAabb.addPosition(_AABB.Ct);
+    _AABB.Ct.x = aabb.Et.x;
+    _AABB.Ct.y = aabb.Et.y;
+    _AABB.Ct.z = aabb.Et.z;
+    matrix.multiplyVector3To(_AABB.Ct, _AABB.Ct);
+    outAabb.addPosition(_AABB.Ct);
     return outAabb;
   }
   /**
@@ -443,10 +443,10 @@ var _AABB = class _AABB {
    * ```
    */
   toString() {
-    return `AABB_min: ${this.Qt}
-AABB_max: ${this.Rt}
-centerPoint: ${this.Vt}
-lengthCenterToCorner: ${this.Wt}`;
+    return `AABB_min: ${this.Dt}
+AABB_max: ${this.Et}
+centerPoint: ${this.It}
+lengthCenterToCorner: ${this.Jt}`;
   }
   /**
    * Returns a string representation of the AABB with rounded numbers for readability.
@@ -465,13 +465,13 @@ lengthCenterToCorner: ${this.Wt}`;
    * ```
    */
   toStringApproximately() {
-    return `AABB_max: ${this.Rt.toStringApproximately()}
-AABB_min: ${this.Qt.toStringApproximately()}
+    return `AABB_max: ${this.Et.toStringApproximately()}
+AABB_min: ${this.Dt.toStringApproximately()}
 centerPoint: ${this.centerPoint.toStringApproximately()}
 lengthCenterToCorner: ${MathUtil.financial(this.lengthCenterToCorner)}`;
   }
 };
-_AABB.Pt = MutableVector3.zero();
+_AABB.Ct = MutableVector3.zero();
 var AABB = _AABB;
 export {
   AABB

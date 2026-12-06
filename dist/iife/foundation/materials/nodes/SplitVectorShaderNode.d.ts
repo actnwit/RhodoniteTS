@@ -42,7 +42,7 @@ export declare class SplitVectorShaderNode extends AbstractShaderNode {
      * based on which input is connected, with type suffix (I32, U32) for non-float types.
      * For WebGL, returns the base function name.
      *
-     * @returns The appropriate shader function name for the current input connection and process approach
+     * @returns The appropriate shader function name for the current input connection and render backend
      * @throws {Error} When no valid input connection is found in WebGPU mode
      */
     getShaderFunctionNameDerivative(engine: Engine): string;

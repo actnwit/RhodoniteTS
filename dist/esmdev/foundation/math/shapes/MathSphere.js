@@ -8,9 +8,9 @@ var MathSphere_ = class {
    * @param radius - The radius of the sphere (must be positive)
    */
   constructor(position, radius) {
-    this.qu = position;
-    this.Bu = radius;
-    if (this.qu.bytesPerComponent === 4) {
+    this.du = position;
+    this.ou = radius;
+    if (this.du.bytesPerComponent === 4) {
       this.Gc = Float32Array;
     } else {
       this.Gc = Float64Array;
@@ -22,7 +22,7 @@ var MathSphere_ = class {
    * @returns The mutable 3D vector representing the sphere's center position
    */
   get position() {
-    return this.qu;
+    return this.du;
   }
   /**
    * Gets the radius of the sphere.
@@ -30,7 +30,7 @@ var MathSphere_ = class {
    * @returns The radius value of the sphere
    */
   get radius() {
-    return this.Bu;
+    return this.ou;
   }
   /**
    * Calculates whether a ray intersects with this sphere using ray-sphere intersection algorithm.
@@ -41,9 +41,9 @@ var MathSphere_ = class {
    * @returns True if the ray intersects with the sphere, false otherwise
    */
   calcCollision(rayPos, rayDir) {
-    const m = Vector3_._subtract(rayPos, this.qu, this.Gc);
+    const m = Vector3_._subtract(rayPos, this.du, this.Gc);
     const b = Vector3_.dot(m, rayDir);
-    const c = Vector3_.dot(m, m) - this.Bu * this.Bu;
+    const c = Vector3_.dot(m, m) - this.ou * this.ou;
     if (c > 0 && b > 0) {
       return false;
     }

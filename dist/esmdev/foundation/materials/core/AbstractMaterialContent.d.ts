@@ -1,18 +1,11 @@
 import { type ShaderityObject } from 'shaderity';
-import type { RenderingArgWebGL } from '../../../webgl/types/CommonTypes';
-import type { BlendShapeComponent } from '../../components/BlendShape/BlendShapeComponent';
-import type { CameraComponent } from '../../components/Camera/CameraComponent';
-import type { MeshComponent } from '../../components/Mesh/MeshComponent';
 import { RnObject } from '../../core/RnObject';
 import type { ShaderSemanticsInfo } from '../../definitions/ShaderSemanticsInfo';
 import { type ShaderTypeEnum } from '../../definitions/ShaderType';
 import type { Primitive } from '../../geometry/Primitive';
-import type { IMatrix33 } from '../../math/IMatrix';
-import type { Matrix44 } from '../../math/Matrix44';
 import { MutableVector2 } from '../../math/MutableVector2';
 import { MutableVector4 } from '../../math/MutableVector4';
 import type { Engine } from '../../system/Engine';
-import type { Material } from './Material';
 type MaterialNodeUID = number;
 /**
  * Abstract base class for material content that provides common functionality for material rendering.
@@ -169,62 +162,14 @@ export declare abstract class AbstractMaterialContent extends RnObject {
      */
     setShaderSemanticsInfoArray(shaderSemanticsInfoArray: ShaderSemanticsInfo[]): void;
     /**
-     * Sets up basic rendering information including matrices, camera, and lighting.
-     * @param args - WebGL rendering arguments
+     * Sets the index of the primitive among the primitives with morph targets (`u_currentPrimitiveIdx`), with which
+     * the WebGL2 vertex shader reads the morph offsets and weights of the primitive.
+     * Does nothing unless this material content is morphing and the primitive has morph targets.
+     * @param engine - The engine
      * @param shaderProgram - The WebGL shader program
-     * @param firstTime - Whether this is the first time setup
-     * @param material - The material instance
-     * @param CameraComponentClass - The camera component class
+     * @param primitive - The primitive to be drawn
      */
-    protected setupBasicInfo(_engine: Engine, args: RenderingArgWebGL, shaderProgram: WebGLProgram, _firstTime: boolean, _material: Material, _CameraComponentClass: typeof CameraComponent): void;
-    /**
-     * Sets the world transformation matrix uniform in the shader.
-     * @param shaderProgram - The WebGL shader program
-     * @param worldMatrix - The world transformation matrix
-     */
-    protected setWorldMatrix(shaderProgram: WebGLProgram, worldMatrix: Matrix44): void;
-    /**
-     * Sets the normal transformation matrix uniform in the shader.
-     * @param shaderProgram - The WebGL shader program
-     * @param normalMatrix - The normal transformation matrix
-     */
-    protected setNormalMatrix(shaderProgram: WebGLProgram, normalMatrix: IMatrix33): void;
-    /**
-     * Sets the billboard flag uniform in the shader.
-     * @param shaderProgram - The WebGL shader program
-     * @param isBillboard - Whether the object should be rendered as a billboard
-     */
-    protected setIsBillboard(shaderProgram: WebGLProgram, isBillboard: boolean): void;
-    /**
-     * Sets the visibility flag uniform in the shader.
-     * @param shaderProgram - The WebGL shader program
-     * @param isVisible - Whether the object should be rendered
-     */
-    protected setIsVisible(shaderProgram: WebGLProgram, isVisible: boolean): void;
-    /**
-     * Sets view-related uniforms including view matrix and camera position.
-     * @param shaderProgram - The WebGL shader program
-     * @param cameraComponent - The camera component
-     * @param isVr - Whether rendering in VR mode
-     * @param displayIdx - The display index for VR rendering
-     */
-    setViewInfo(shaderProgram: WebGLProgram, cameraComponent: CameraComponent, isVr: boolean, displayIdx: number): void;
-    /**
-     * Sets the projection matrix uniform in the shader.
-     * @param shaderProgram - The WebGL shader program
-     * @param cameraComponent - The camera component
-     * @param isVr - Whether rendering in VR mode
-     * @param displayIdx - The display index for VR rendering
-     */
-    setProjection(shaderProgram: WebGLProgram, cameraComponent: CameraComponent, isVr: boolean, displayIdx: number): void;
-    /**
-     * Sets morph target animation uniforms in the shader.
-     * @param shaderProgram - The WebGL shader program
-     * @param meshComponent - The mesh component
-     * @param primitive - The primitive containing morph targets
-     * @param blendShapeComponent - The blend shape component containing weights
-     */
-    setMorphInfo(shaderProgram: WebGLProgram, _meshComponent: MeshComponent, primitive: Primitive, _blendShapeComponent?: BlendShapeComponent): void;
+    protected setMorphInfo(engine: Engine, shaderProgram: WebGLProgram, primitive: Primitive): void;
     /**
      * Sets internal setting parameters to GPU for WebGL per shader program.
      * This method should be overridden by derived classes to provide specific parameter handling.

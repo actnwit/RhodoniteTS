@@ -1,4 +1,4 @@
-import{ProcessApproach as i}from"../../../foundation/definitions/ProcessApproach.js";import{RaymarchingShaderPart as n}from"../RaymarchingShaderPart.js";var e=class extends n{constructor(t,r){super(),this.gS=t,this.s0=r}get scaleGlobalName(){return this.s0}getVertexShaderDefinitions(t){return""}get vertexShaderBody(){return""}getPixelShaderDefinitions(t){return t.engineState.currentProcessApproach===i.WebGPU?`
+import{RenderBackend as n}from"../../../foundation/definitions/RenderBackend.js";import{RaymarchingShaderPart as i}from"../RaymarchingShaderPart.js";var e=class extends i{constructor(t,r){super(),this.gS=t,this.s0=r}get scaleGlobalName(){return this.s0}getVertexShaderDefinitions(t){return""}get vertexShaderBody(){return""}getPixelShaderDefinitions(t){return t.engineState.currentRenderBackend===n.WebGPU?`
 var<private> ${this.s0}: f32 = 1.0;
 fn ${this.gS}(position: vec3f, translation: vec3f, xyzEulerAngles: vec3f, scale: vec3f, outTransformedPosition: ptr<function, vec3f>) {
   ${this.s0} = clamp(min(abs(scale.x), min(abs(scale.y), abs(scale.z))), 0.0001, 1.0);

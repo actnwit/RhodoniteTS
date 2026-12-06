@@ -48,7 +48,7 @@ export declare class LessThanShaderNode extends AbstractShaderNode {
      */
     getSocketOutput(): Socket<string, import("../..").CompositionTypeEnum, ComponentTypeEnum, import("../core/Socket").SocketDefaultValue>;
     /**
-     * Gets the appropriate shader function name based on the current rendering approach and input type.
+     * Gets the appropriate shader function name based on the current render backend and input type.
      * For WebGPU, returns a type-specific function name (e.g., '_lessThanF32', '_lessThanI32').
      * For WebGL, returns the base function name 'lessThan'.
      *

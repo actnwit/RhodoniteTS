@@ -1,11 +1,9 @@
-import type { Index, Size } from '../../types/CommonTypes';
+import type { Index } from '../../types/CommonTypes';
 import { type TextureFormatEnum } from '../definitions/TextureFormat';
-import type { FrameBuffer } from '../renderer/FrameBuffer';
-import { AbstractTexture } from './AbstractTexture';
-import type { IRenderable } from './IRenderable';
+import { AbstractRenderTargetTexture } from './AbstractRenderTargetTexture';
 /**
  * A cube texture that can be used as a render target for rendering operations.
- * This class extends AbstractTexture and implements IRenderable to provide
+ * This class extends AbstractRenderTargetTexture and implements IRenderable to provide
  * cube map rendering capabilities with support for multiple mip levels.
  *
  * @example
@@ -18,10 +16,8 @@ import type { IRenderable } from './IRenderable';
  * });
  * ```
  */
-export declare class RenderTargetTextureCube extends AbstractTexture implements IRenderable {
-    private __fbo?;
+export declare class RenderTargetTextureCube extends AbstractRenderTargetTexture {
     hdriFormat: import("..").EnumIO;
-    _textureViewAsRenderTargetResourceUid: number;
     /**
      * The number of lowest specular IBL mip levels the runtime does not sample.
      * The default is 0 (sample the whole chain); set this to the value used by the prefilter bake
@@ -61,7 +57,7 @@ export declare class RenderTargetTextureCube extends AbstractTexture implements 
      *
      * @private
      */
-    private __createRenderTargetTexture;
+    protected __createRenderTargetTexture(): void;
     /**
      * Generates mipmaps for the cube texture using the graphics API.
      * This method creates a complete mipmap chain for all faces of the cube texture,
@@ -73,55 +69,17 @@ export declare class RenderTargetTextureCube extends AbstractTexture implements 
      */
     generateMipmaps(): void;
     /**
-     * Resizes the cube texture to new dimensions.
-     * This method destroys the current texture resources and recreates them
-     * with the specified width and height.
-     *
-     * @param width - New width for each cube face in pixels
-     * @param height - New height for each cube face in pixels
-     *
-     * @remarks
-     * All existing texture content will be lost during the resize operation.
-     * The mip level count will be recalculated based on the new dimensions.
-     */
-    resize(width: Size, height: Size): void;
-    /**
-     * Destroys all 3D API resources associated with this texture.
-     * This method releases GPU memory and invalidates the texture resource UID.
-     *
-     * @returns Always returns true to indicate successful cleanup
-     *
-     * @remarks
-     * After calling this method, the texture cannot be used until recreated.
-     * This is automatically called during resize operations.
-     */
-    destroy3DAPIResources(): boolean;
-    /**
      * Creates a texture view for a specific cube face and mip level that can be used as a render target.
-     * This method is WebGPU-specific and allows rendering to individual faces of the cube texture.
+     * This allows rendering to individual faces of the cube texture on WebGPU.
      *
      * @param faceIdx - Index of the cube face (0-5: +X, -X, +Y, -Y, +Z, -Z)
      * @param mipLevel - Mip level to create the view for (0 = base level)
      *
      * @remarks
-     * This method only works when using the WebGPU rendering backend.
-     * For WebGL, face-specific rendering is handled differently through framebuffer operations.
+     * WebGL has no texture views and attaches faces through framebuffer operations instead,
+     * so the view handle stays -1 there.
      */
     createCubeTextureViewAsRenderTarget(faceIdx: Index, mipLevel: Index): void;
-    /**
-     * Sets the framebuffer object associated with this render target texture.
-     *
-     * @param fbo - The framebuffer object to associate with this texture
-     *
-     * @internal
-     */
-    set _fbo(fbo: FrameBuffer);
-    /**
-     * Gets the framebuffer object associated with this render target texture.
-     *
-     * @returns The associated framebuffer object, or undefined if none is set
-     */
-    get fbo(): FrameBuffer | undefined;
     /**
      * Gets the number of mip levels in this cube texture.
      *

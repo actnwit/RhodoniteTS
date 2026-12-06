@@ -16,7 +16,7 @@ export declare class NormalizeShaderNode extends AbstractShaderNode {
      */
     constructor(compositionType: CompositionTypeEnum, componentType: ComponentTypeEnum);
     /**
-     * Gets the shader function name derivative based on the current process approach and composition type.
+     * Gets the shader function name derivative based on the current render backend and composition type.
      * For WebGPU, it appends the vector type suffix (Vec2f, Vec3f, Vec4f) to the function name.
      * For other approaches (WebGL), it returns the base function name without modification.
      *

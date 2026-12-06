@@ -16,7 +16,7 @@ export declare class PremultipliedAlphaShaderNode extends AbstractShaderNode {
      */
     constructor(componentType?: ComponentTypeEnum);
     /**
-     * Gets the shader function name derivative based on the current process approach.
+     * Gets the shader function name derivative based on the current render backend.
      * For WebGPU, it appends the Vec4f suffix to the function name.
      * For other approaches (WebGL), it returns the base function name without modification.
      *

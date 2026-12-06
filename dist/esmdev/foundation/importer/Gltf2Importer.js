@@ -749,9 +749,9 @@ var Gltf2Importer = class {
           rnm2Buffer.buffer = new Uint8Array(arrayBuffer);
           resolve(arrayBuffer);
         });
-      } else if (files && this.kq(files, filename)) {
+      } else if (files && this.$p(files, filename)) {
         rnpArrayBuffer = new RnPromise((resolve) => {
-          const fullPath = this.lq(files, filename);
+          const fullPath = this.aq(files, filename);
           const arrayBuffer = files[fullPath];
           rnm2Buffer.buffer = new Uint8Array(arrayBuffer);
           resolve(arrayBuffer);
@@ -783,7 +783,7 @@ var Gltf2Importer = class {
             uint8ArrayOfGlb
           );
           const imageUri = DataUtil.createBlobImageUriFromUint8Array(imageUint8Array, rnm2Image.mimeType);
-          promisesToLoadResources.push(this.mq(imageUri, rnm2Image, files));
+          promisesToLoadResources.push(this.bq(imageUri, rnm2Image, files));
         } else {
           const rnm2BufferView = gltfJson.bufferViews[rnm2Image.bufferView];
           const bufferInfo = rnm2BufferView.bufferObject;
@@ -800,7 +800,7 @@ var Gltf2Importer = class {
                 arraybuffer
               );
               const imageUri = DataUtil.createBlobImageUriFromUint8Array(imageUint8Array, rnm2Image.mimeType);
-              this.mq(imageUri, rnm2Image, files).then(() => {
+              this.bq(imageUri, rnm2Image, files).then(() => {
                 resolve(arraybuffer);
               });
             });
@@ -814,8 +814,8 @@ var Gltf2Importer = class {
         const splitUri = imageFileStr.split("/");
         const filename = splitUri[splitUri.length - 1];
         let imageUri;
-        if (files && this.kq(files, filename)) {
-          const fullPath = this.lq(files, filename);
+        if (files && this.$p(files, filename)) {
+          const fullPath = this.aq(files, filename);
           const arrayBuffer = files[fullPath];
           imageUri = DataUtil.createBlobImageUriFromUint8Array(new Uint8Array(arrayBuffer), rnm2Image.mimeType);
         } else if (imageFileStr.match(/^data:/)) {
@@ -823,10 +823,10 @@ var Gltf2Importer = class {
         } else {
           imageUri = basePath + imageFileStr;
         }
-        promisesToLoadResources.push(this.mq(imageUri, rnm2Image, files));
+        promisesToLoadResources.push(this.bq(imageUri, rnm2Image, files));
       }
     }
-    const rmnPromises = this.nq(gltfJson, files, basePath);
+    const rmnPromises = this.cq(gltfJson, files, basePath);
     for (const promise of rmnPromises) {
       promisesToLoadResources.push(promise);
     }
@@ -845,7 +845,7 @@ var Gltf2Importer = class {
    * @private
    * @internal
    */
-  static nq(gltfJson, files, basePath) {
+  static cq(gltfJson, files, basePath) {
     var _a, _b, _c;
     const promises = [];
     const EXTENSION_NAME = "RHODONITE_materials_node";
@@ -867,9 +867,9 @@ var Gltf2Importer = class {
           extension.shaderNodeJson = JSON.parse(jsonStr);
           resolve(extension.shaderNodeJson);
         });
-      } else if (files && this.kq(files, filename)) {
+      } else if (files && this.$p(files, filename)) {
         loadPromise = new RnPromise((resolve) => {
-          const fullPath = this.lq(files, filename);
+          const fullPath = this.aq(files, filename);
           const arrayBuffer = files[fullPath];
           const jsonStr = DataUtil.arrayBufferToString(arrayBuffer);
           extension.shaderNodeJson = JSON.parse(jsonStr);
@@ -907,7 +907,7 @@ var Gltf2Importer = class {
    * @private
    * @internal
    */
-  static kq(optionsFiles, filename) {
+  static $p(optionsFiles, filename) {
     for (const key in optionsFiles) {
       const split = key.split("/");
       const last = split[split.length - 1];
@@ -928,7 +928,7 @@ var Gltf2Importer = class {
    * @private
    * @internal
    */
-  static lq(optionsFiles, filename) {
+  static aq(optionsFiles, filename) {
     for (const key in optionsFiles) {
       const split = key.split("/");
       const last = split[split.length - 1];
@@ -951,7 +951,7 @@ var Gltf2Importer = class {
    * @private
    * @internal
    */
-  static mq(imageUri, imageJson, files) {
+  static bq(imageUri, imageJson, files) {
     var _a, _b;
     let loadImagePromise;
     if (imageUri.match(/basis$/)) {

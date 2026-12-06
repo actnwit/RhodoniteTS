@@ -1,6 +1,5 @@
 import type { Count, Index, Offset, PrimitiveUID, TypedArray } from '../../types/CommonTypes';
 import type { MultiDrawEntry, MultiDrawGroup } from '../../webgl/MultiDraw';
-import type { VertexHandles } from '../../webgl/WebGLResourceRepository';
 import { RnObject } from '../core/RnObject';
 import { type ComponentTypeEnum } from '../definitions/ComponentType';
 import { type CompositionTypeEnum } from '../definitions/CompositionType';
@@ -10,6 +9,7 @@ import type { Material } from '../materials/core/Material';
 import { AABB } from '../math/AABB';
 import type { IVector3 } from '../math/IVector';
 import type { Accessor } from '../memory/Accessor';
+import type { VertexHandles } from '../renderer/CGAPIResourceRepository';
 import type { Engine } from '../system/Engine';
 import type { Mesh } from './Mesh';
 import { type IMesh, type PrimitiveSortKey, type PrimitiveSortKeyLength, type PrimitiveSortKeyOffset, type RaycastResultEx1 } from './types/GeometryTypes';

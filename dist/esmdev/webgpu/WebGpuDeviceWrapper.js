@@ -9,13 +9,13 @@ var WebGpuDeviceWrapper = class {
    * @param gpuDevice - The WebGPU device for executing GPU operations
    */
   constructor(canvas, gpuAdapter, gpuDevice) {
-    this.pH = canvas;
+    this.QH = canvas;
     this.a = canvas.getContext("webgpu");
-    this.qH = gpuAdapter;
-    this.oH = gpuDevice;
+    this.RH = gpuAdapter;
+    this.PH = gpuDevice;
     const presentationFormat = navigator.gpu.getPreferredCanvasFormat();
     this.a.configure({
-      device: this.oH,
+      device: this.PH,
       format: presentationFormat,
       alphaMode: "premultiplied"
     });
@@ -26,7 +26,7 @@ var WebGpuDeviceWrapper = class {
    * @returns The canvas element used for WebGPU rendering
    */
   get canvas() {
-    return this.pH;
+    return this.QH;
   }
   /**
    * Gets the WebGPU adapter associated with this wrapper.
@@ -34,7 +34,7 @@ var WebGpuDeviceWrapper = class {
    * @returns The WebGPU adapter representing the graphics hardware
    */
   get gpuAdapter() {
-    return this.qH;
+    return this.RH;
   }
   /**
    * Gets the WebGPU device associated with this wrapper.
@@ -42,7 +42,7 @@ var WebGpuDeviceWrapper = class {
    * @returns The WebGPU device for executing GPU operations
    */
   get gpuDevice() {
-    return this.oH;
+    return this.PH;
   }
   /**
    * Gets the WebGPU canvas context associated with this wrapper.

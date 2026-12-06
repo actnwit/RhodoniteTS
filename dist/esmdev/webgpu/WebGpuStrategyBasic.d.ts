@@ -27,30 +27,18 @@ import type { Count, Index, PrimitiveUID } from '../types/CommonTypes';
  */
 export declare class WebGpuStrategyBasic implements CGAPIStrategy {
     private __engine;
-    private __storageBufferUid;
-    private __storageBlendShapeBufferUid;
-    private __uniformMorphOffsetsTypedArray?;
-    private __uniformMorphWeightsTypedArray?;
-    private __isPreviousMorphWeightsSettled;
     private __lastMaterialsUpdateCount;
     private __lastLightClusterDataVersion;
     private __lastLightComponentsUpdateCount;
     private __lastGpuInstanceDataVersion;
-    private __lightClusterBuilder?;
-    private __lastLightClusterBuildDataVersion;
     private __lastTransformComponentsUpdateCount;
     private __lastSceneGraphComponentsUpdateCount;
     private __lastCameraComponentsUpdateCount;
     private __lastCameraControllerComponentsUpdateCount;
     private __lastBlendShapeComponentsUpdateCountForWeights;
     private __lastMorphMaxIndex;
-    private __lastGpuInstanceDataBufferCount;
-    private __lastMorphOffsetsUniformDataSize;
-    private __lastMorphWeightsUniformDataSize;
-    private __morphOffsetsUniformBufferUid;
-    private __morphWeightsUniformBufferUid;
-    private __storageBlendShapeBufferByteLength;
     private __countOfBlendShapeComponents;
+    private __storage;
     private constructor();
     /**
      * Gets the singleton instance of WebGpuStrategyBasic.
@@ -67,37 +55,6 @@ export declare class WebGpuStrategyBasic implements CGAPIStrategy {
      * @returns WGSL shader code containing helper functions for storage buffer access
      */
     static getVertexShaderMethodDefinitions_storageBuffer(engine: Engine, shaderType: ShaderTypeEnum): string;
-    private static __getMorphedPositionGetter;
-    /**
-     * Generates shader property accessor functions for global data.
-     * Creates WGSL functions that can fetch property values from storage buffers
-     * based on shader semantics information.
-     *
-     * @param info - Shader semantics information containing type and binding details
-     * @returns WGSL shader code for the property accessor function
-     */
-    private static __getShaderPropertyOfGlobalDataRepository;
-    /**
-     * Generates shader property accessor functions for materials.
-     * Creates WGSL functions that can fetch property values from storage buffers
-     * based on shader semantics information.
-     *
-     * @param materialTypeName - The name of the material type
-     * @param info - Shader semantics information containing type and binding details
-     * @returns WGSL shader code for the property accessor function
-     */
-    private static __getShaderPropertyOfMaterial;
-    /**
-     * Calculates the memory offset of a shader property within storage buffers.
-     *
-     * @param engine - The engine instance
-     * @param isGlobalData - Whether to look in global data repository or material repository
-     * @param propertyName - The semantic name of the property
-     * @param materialTypeName - The material type name for material-specific properties
-     * @returns The byte offset of the property in the storage buffer, or -1 if not found
-     */
-    private static getOffsetOfPropertyOfMaterial;
-    private static getOffsetOfPropertyOfGlobalDataRepository;
     /**
      * Loads and prepares a mesh component for rendering.
      * Sets up vertex buffer objects (VBO) and vertex array objects (VAO) if not already done.
@@ -111,7 +68,6 @@ export declare class WebGpuStrategyBasic implements CGAPIStrategy {
      * Initializes morph target arrays and updates blend shape storage buffers when needed.
      */
     common_$load(): void;
-    private __initMorphUniformBuffers;
     /**
      * Sets up shader programs for all primitives in the given mesh component.
      * Iterates through all primitives and ensures their materials have proper shader programs.
@@ -183,34 +139,6 @@ export declare class WebGpuStrategyBasic implements CGAPIStrategy {
         depthOnly?: boolean;
         allowEqualDepth?: boolean;
     }): boolean;
-    /**
-     * Creates or updates the main storage buffer containing all GPU instance data.
-     * This buffer holds transform matrices, material properties, and other per-instance data
-     * required for rendering all objects in the scene.
-     */
-    private __createAndUpdateStorageBuffer;
-    /**
-     * Builds the Clustered Forward light cluster tables with compute shaders when the LightClusterSystem
-     * builds them on the GPU. It must run after every upload of the GPU instance data, which overwrites the tables.
-     */
-    private __buildLightClustersOnGpu;
-    /**
-     * Creates or updates the storage buffer containing blend shape vertex data.
-     * This buffer holds morph target positions and other vertex attributes needed for blend shape animation.
-     */
-    private __createOrUpdateStorageBlendShapeBuffer;
-    private __updateMorphOffsetsUniformBuffer;
-    /**
-     * Updates uniform buffers containing morph target weights for blend shape animation.
-     * Copies weight values from blend shape components to GPU-accessible uniform buffers.
-     */
-    private __updateMorphWeightsUniformBuffer;
-    private __uploadMorphWeights;
-    /**
-     * Makes the weights of the previous frame in the morph weights uniform buffer equal to the current weights once
-     * the weights stopped changing (temporal anti-aliasing only).
-     */
-    private __settlePreviousMorphWeights;
     /**
      * Determines the appropriate camera component SID for the current rendering context.
      * Handles both VR and non-VR rendering scenarios, including multi-view stereo rendering.

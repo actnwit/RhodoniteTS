@@ -1,4 +1,4 @@
-import type { ProcessApproachEnum } from '../../foundation/definitions/ProcessApproach';
+import type { RenderBackendEnum } from '../../foundation/definitions/RenderBackend';
 import type { CGAPIResourceHandle, Count, Index, IndexOf16Bytes } from '../../types/CommonTypes';
 import type { getShaderPropertyFuncOfGlobalDataRepository, ShaderSemanticsName } from '../definitions/ShaderSemantics';
 import { type ShaderSemanticsInfo } from '../definitions/ShaderSemanticsInfo';
@@ -16,12 +16,12 @@ export declare class GlobalDataRepository {
     /**
      * Initializes the GlobalDataRepository with all required global properties.
      * Sets up data structures for camera matrices, lighting, skeletal animation,
-     * and other rendering parameters based on the specified process approach.
+     * and other rendering parameters based on the specified render backend.
      *
      * @param approach - The processing approach that determines
      *                   how data is organized and accessed in shaders
      */
-    initialize(_approach: ProcessApproachEnum): void;
+    initialize(_backend: RenderBackendEnum): void;
     /**
      * Returns the singleton instance of GlobalDataRepository.
      * Creates a new instance if it doesn't exist yet.

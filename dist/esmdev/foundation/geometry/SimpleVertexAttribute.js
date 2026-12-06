@@ -7,7 +7,7 @@ var SimpleVertexAttribute = class {
    */
   constructor(semanticAttribute, accessor) {
     this.Fk = semanticAttribute;
-    this.km = accessor;
+    this.bm = accessor;
   }
   /**
    * Gets the semantic type of this vertex attribute.
@@ -23,7 +23,7 @@ var SimpleVertexAttribute = class {
    * @returns A single-element array containing the scalar value
    */
   getScalarAsArray(i, option) {
-    return [this.km.getScalar(i, option)];
+    return [this.bm.getScalar(i, option)];
   }
   /**
    * Retrieves a 2-component vector value at the specified index as an array.
@@ -32,7 +32,7 @@ var SimpleVertexAttribute = class {
    * @returns A 2-element array containing the vector components [x, y]
    */
   getVec2AsArray(i, option) {
-    return this.km.getVec2AsArray(i, option);
+    return this.bm.getVec2AsArray(i, option);
   }
   /**
    * Retrieves a 3-component vector value at the specified index as an array.
@@ -41,7 +41,7 @@ var SimpleVertexAttribute = class {
    * @returns A 3-element array containing the vector components [x, y, z]
    */
   getVec3AsArray(i, option) {
-    return this.km.getVec3AsArray(i, option);
+    return this.bm.getVec3AsArray(i, option);
   }
   /**
    * Retrieves a 4-component vector value at the specified index as an array.
@@ -50,7 +50,7 @@ var SimpleVertexAttribute = class {
    * @returns A 4-element array containing the vector components [x, y, z, w]
    */
   getVec4AsArray(i, option) {
-    return this.km.getVec4AsArray(i, option);
+    return this.bm.getVec4AsArray(i, option);
   }
 };
 export {

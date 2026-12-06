@@ -57,7 +57,7 @@ export declare class ConstantVariableShader extends StandardShaderPart {
      * The generated function takes an output parameter and assigns the constant value to it.
      *
      * @returns The GLSL or WGSL function definition string for the vertex shader,
-     *          depending on the current process approach (WebGL or WebGPU).
+     *          depending on the current render backend (WebGL or WebGPU).
      *
      * @example
      * Generated GLSL:
@@ -81,7 +81,7 @@ export declare class ConstantVariableShader extends StandardShaderPart {
      * regardless of shader stage.
      *
      * @returns The GLSL or WGSL function definition string for the pixel shader,
-     *          depending on the current process approach (WebGL or WebGPU).
+     *          depending on the current render backend (WebGL or WebGPU).
      *
      * @example
      * Generated GLSL:

@@ -19,9 +19,9 @@ var OpUnionShaderNode = class extends AbstractShaderNode {
       codeWGSL: OpUnionShaderityObjectWGSL.code
     });
     this.setShaderStage("Fragment");
-    this.is.push(new Socket("lhs", CompositionType.Scalar, ComponentType.Float, Scalar.fromCopyNumber(0)));
-    this.is.push(new Socket("rhs", CompositionType.Scalar, ComponentType.Float, Scalar.fromCopyNumber(0)));
-    this.ls.push(
+    this.Zr.push(new Socket("lhs", CompositionType.Scalar, ComponentType.Float, Scalar.fromCopyNumber(0)));
+    this.Zr.push(new Socket("rhs", CompositionType.Scalar, ComponentType.Float, Scalar.fromCopyNumber(0)));
+    this.as.push(
       new Socket("outValue", CompositionType.Scalar, ComponentType.Float, Scalar.fromCopyNumber(0))
     );
   }
@@ -32,7 +32,7 @@ var OpUnionShaderNode = class extends AbstractShaderNode {
    * @returns The left-hand side input socket
    */
   getSocketInputLhs() {
-    return this.is[0];
+    return this.Zr[0];
   }
   /**
    * Gets the right-hand side input socket.
@@ -41,7 +41,7 @@ var OpUnionShaderNode = class extends AbstractShaderNode {
    * @returns The right-hand side input socket
    */
   getSocketInputRhs() {
-    return this.is[1];
+    return this.Zr[1];
   }
   /**
    * Gets the output socket that contains the result of the union operation.
@@ -49,7 +49,7 @@ var OpUnionShaderNode = class extends AbstractShaderNode {
    * @returns The output socket containing the union result
    */
   getSocketOutput() {
-    return this.ls[0];
+    return this.as[0];
   }
 };
 export {

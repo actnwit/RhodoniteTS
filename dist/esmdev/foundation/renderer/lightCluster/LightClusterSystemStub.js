@@ -2,8 +2,8 @@
 import { LightClusterLayout } from "./LightClusterLayout.js";
 var LightClusterSystemStub = class {
   constructor() {
-    this.xz = new Float32Array(LightClusterLayout.viewHeaderVec4Count * 4 + 4);
-    this.xz[LightClusterLayout.viewHeaderVec4Count * 4] = -1;
+    this.kz = new Float32Array(LightClusterLayout.viewHeaderVec4Count * 4 + 4);
+    this.kz[LightClusterLayout.viewHeaderVec4Count * 4] = -1;
   }
   get dataVersion() {
     return 0;
@@ -23,7 +23,7 @@ var LightClusterSystemStub = class {
     return [];
   }
   _getViewUniformData(_cameraSid) {
-    return this.xz;
+    return this.kz;
   }
 };
 export {

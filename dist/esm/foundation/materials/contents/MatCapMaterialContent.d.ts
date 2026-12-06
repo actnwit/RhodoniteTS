@@ -1,4 +1,3 @@
-import type { RenderingArgWebGL } from '../../../webgl/types/CommonTypes';
 import { ShaderSemanticsClass } from '../../definitions/ShaderSemantics';
 import type { Engine } from '../../system/Engine';
 import { AbstractTexture } from '../../textures/AbstractTexture';
@@ -22,19 +21,4 @@ export declare class MatCapMaterialContent extends AbstractMaterialContent {
      * @param sampler - Optional sampler settings for texture sampling behavior
      */
     constructor(engine: Engine, materialName: string, isSkinning: boolean, uri?: string, texture?: AbstractTexture, sampler?: Sampler);
-    /**
-     * Sets internal GPU parameters specific to MatCap material rendering for WebGL.
-     * This method configures uniforms and matrices required for proper MatCap material rendering,
-     * including world transformations, camera settings, and skeletal animation support.
-     *
-     * @param params - Configuration object containing rendering parameters
-     * @param params.engine - The engine instance
-     * @param params.shaderProgram - The WebGL shader program to configure
-     * @param params.args - WebGL rendering arguments containing matrices, camera, and entity data
-     */
-    _setInternalSettingParametersToGpuWebGLPerMaterial({ engine, shaderProgram, args, }: {
-        engine: Engine;
-        shaderProgram: WebGLProgram;
-        args: RenderingArgWebGL;
-    }): void;
 }

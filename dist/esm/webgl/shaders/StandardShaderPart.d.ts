@@ -32,7 +32,7 @@ export declare class StandardShaderPart extends CommonShaderPart {
     getMaterialSIDForWebGL(): string;
     /**
      * Generates vertex shader prerequisites including definitions, vertex inputs, and uniform declarations.
-     * Creates appropriate code for both WebGL (GLSL) and WebGPU (WGSL) based on the current process approach.
+     * Creates appropriate code for both WebGL (GLSL) and WebGPU (WGSL) based on the current render backend.
      *
      * @param engine - The engine instance
      * @param shaderNodes - Array of shader nodes used to generate varying variables for WebGPU
@@ -50,7 +50,7 @@ export declare class StandardShaderPart extends CommonShaderPart {
     private __makeVaryingVariablesWGSL;
     /**
      * Generates fragment/pixel shader prerequisites including definitions and varying variable declarations.
-     * Creates appropriate code for both WebGL (GLSL) and WebGPU (WGSL) based on the current process approach.
+     * Creates appropriate code for both WebGL (GLSL) and WebGPU (WGSL) based on the current render backend.
      *
      * @param engine - The engine instance
      * @param shaderNodes - Array of shader nodes used to generate varying variables for WebGPU
@@ -59,7 +59,7 @@ export declare class StandardShaderPart extends CommonShaderPart {
     getPixelPrerequisites(engine: Engine, shaderNodes: AbstractShaderNode[]): string;
     /**
      * Generates variable assignment statement with proper type declaration.
-     * Creates appropriate syntax for both WebGL (GLSL) and WebGPU (WGSL) based on the current process approach.
+     * Creates appropriate syntax for both WebGL (GLSL) and WebGPU (WGSL) based on the current render backend.
      *
      * @param engine - The engine instance
      * @param varName - The name of the variable to declare

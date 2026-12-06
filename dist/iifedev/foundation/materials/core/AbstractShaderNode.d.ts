@@ -89,7 +89,7 @@ export declare abstract class AbstractShaderNode extends RnObject {
     getShaderFunctionNameDerivative(_engine: Engine): string;
     /**
      * Retrieves the shader code for the specified shader stage.
-     * Returns appropriate code based on the current rendering approach (WebGL/WebGPU).
+     * Returns appropriate code based on the current render backend (WebGL/WebGPU).
      * @param engine - The engine instance
      * @param shaderStage - The shader stage (vertex or fragment) to get code for
      * @returns The shader code string for the specified stage

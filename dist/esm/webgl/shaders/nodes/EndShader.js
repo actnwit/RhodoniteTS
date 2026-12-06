@@ -1,4 +1,4 @@
-import{ProcessApproach as i}from"../../../foundation/definitions/ProcessApproach.js";import{ShaderNode as r}from"../../../foundation/definitions/ShaderNode.js";import{StandardShaderPart as n}from"../StandardShaderPart.js";var t=class t extends n{constructor(){super()}static getInstance(){return this.rm||(this.rm=new t),this.rm}getVertexShaderDefinitions(e){return e.engineState.currentProcessApproach===i.WebGPU?`
+import{RenderBackend as i}from"../../../foundation/definitions/RenderBackend.js";import{ShaderNode as r}from"../../../foundation/definitions/ShaderNode.js";import{StandardShaderPart as o}from"../StandardShaderPart.js";var t=class t extends o{constructor(){super()}static getInstance(){return this.rm||(this.rm=new t),this.rm}getVertexShaderDefinitions(e){return e.engineState.currentRenderBackend===i.WebGPU?`
       fn outPosition(inPosition: vec4<f32>) {
         output.position = inPosition;
       }
@@ -8,7 +8,7 @@ import{ProcessApproach as i}from"../../../foundation/definitions/ProcessApproach
       }
       `}get vertexShaderBody(){return`
 
-    `}getPixelShaderDefinitions(e){return e.engineState.currentProcessApproach===i.WebGPU?`
+    `}getPixelShaderDefinitions(e){return e.engineState.currentRenderBackend===i.WebGPU?`
       fn outColor(inColor: vec4<f32>) {
         rt0 = inColor;
       }
@@ -16,4 +16,4 @@ import{ProcessApproach as i}from"../../../foundation/definitions/ProcessApproach
       void outColor(in vec4 inColor) {
         rt0 = inColor;
       }
-      `}getPixelShaderBody(){return""}get attributeNames(){return[]}get attributeSemantics(){return[]}get attributeCompositions(){return[]}};t.materialElement=r.PBRShading;var o=t;export{o as EndShader};
+      `}getPixelShaderBody(){return""}get attributeNames(){return[]}get attributeSemantics(){return[]}get attributeCompositions(){return[]}};t.materialElement=r.PBRShading;var n=t;export{n as EndShader};

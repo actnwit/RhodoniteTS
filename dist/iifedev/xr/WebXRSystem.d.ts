@@ -46,9 +46,6 @@ export declare class WebXRSystem {
     private __viewerAzimuthAngle;
     private __viewerOrientation;
     private __viewerScale;
-    private __multiviewFramebufferHandle;
-    private __multiviewColorTextureHandle;
-    private __webglStereoUtil?;
     private __xrGpuBinding?;
     private __xrProjectionLayerWebGPU?;
     /**
@@ -300,7 +297,6 @@ export declare class WebXRSystem {
     resetViewerTransform(): void;
     /**
      * Performs post-rendering cleanup for WebXR.
-     * Currently handles multiview framebuffer operations when enabled.
      * Called once per frame after rendering is complete.
      *
      * @internal

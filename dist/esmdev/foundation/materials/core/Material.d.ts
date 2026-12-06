@@ -1,6 +1,4 @@
 import type { CGAPIResourceHandle, Index, MaterialSID, MaterialTID, MaterialUID } from '../../../types/CommonTypes';
-import type { RenderingArgWebGL, RenderingArgWebGpu } from '../../../webgl/types/CommonTypes';
-import type { ShaderSources } from '../../../webgl/WebGLStrategy';
 import { RnObject } from '../../core/RnObject';
 import { type ShaderSemanticsInfo } from '../../definitions';
 import { type AlphaModeEnum } from '../../definitions/AlphaMode';
@@ -205,12 +203,6 @@ export declare class Material extends RnObject {
      */
     isShaderProgramReady(primitive: Primitive): boolean;
     /**
-     * Sets up uniform locations for material nodes in the shader program.
-     * @internal Called from WebGLStrategyWebGL2 only
-     * @param primitive - The primitive to set up uniforms for
-     */
-    _setUniformLocationsOfMaterialNodes(primitive: Primitive): void;
-    /**
      * Gets the shader program UID for the given primitive.
      * @param primitive - The primitive to get the shader program UID for
      * @returns The shader program UID or -1 if not found
@@ -233,99 +225,13 @@ export declare class Material extends RnObject {
      */
     getBelongPrimitives(): Map<number, Primitive>;
     /**
-     * Creates a WebGL shader program for this material and the given primitive.
-     * @internal Called from WebGLStrategyWebGL2
-     * @param componentDataAccessMethodDefinitionsForVertexShader - method definitions for component data access for vertex shader
-     * @param componentDataAccessMethodDefinitionsForPixelShader - method definitions for component data access for pixel shader
-     * @param propertySetterOfGlobalDataRepository - Function to set shader properties of global data repository
-     * @param propertySetterOfMaterial - Function to set shader properties of material
-     * @param morphedPositionGetter - Function to get the morphed position
-     * @param primitive - The primitive to create the program for
-     * @returns A tuple containing the program UID and whether it's a new program
+     * Registers the shader program created for this material and the given primitive.
+     * @internal Called from WebGLStrategyWebGL2 and WebGpuStrategyBasic, after the backend's shader program builder
+     * (`webgl/WebGLShaderProgramBuilder`, `webgpu/WebGpuShaderProgramBuilder`) created or found the program
+     * @param primitive - The primitive the program was created for
+     * @param programUid - The shader program
      */
-    _createProgramWebGL(engine: Engine, componentDataAccessMethodDefinitionsForVertexShader: string, componentDataAccessMethodDefinitionsForPixelShader: string, propertySetterOfGlobalDataRepository: getShaderPropertyFuncOfGlobalDataRepository, propertySetterOfMaterial: getShaderPropertyFuncOfMaterial, morphedPositionGetter: string, primitive: Primitive): [CGAPIResourceHandle, boolean];
-    /**
-     * Creates a WebGPU shader program for this material and the given primitive.
-     * @param primitive - The primitive to create the program for
-     * @param componentDataAccessMethodDefinitionsForVertexShader - method definitions for component data access for vertex shader
-     * @param componentDataAccessMethodDefinitionsForPixelShader - method definitions for component data access for pixel shader
-     * @param propertySetterOfGlobalDataRepository - Function to set shader properties of global data repository
-     * @param propertySetterOfMaterial - Function to set shader properties of material
-     * @param morphedPositionGetter - Function to get the morphed position
-     */
-    _createProgramWebGpu(engine: Engine, primitive: Primitive, componentDataAccessMethodDefinitionsForVertexShader: string, componentDataAccessMethodDefinitionsForPixelShader: string, propertySetterOfGlobalDataRepository: getShaderPropertyFuncOfGlobalDataRepository, propertySetterOfMaterial: getShaderPropertyFuncOfMaterial, morphedPositionGetter: string): void;
-    /**
-     * Creates a shader program using updated shader source code.
-     * @internal Called from WebGLStrategyWebGL2
-     * @param updatedShaderSources - The updated shader source code
-     * @param primitive - The primitive to create the program for
-     * @param onError - Optional error callback function
-     * @returns A tuple containing the program UID and whether it's a new program
-     */
-    _createProgramByUpdatedSources(updatedShaderSources: ShaderSources, primitive: Primitive, onError?: (message: string) => void): [CGAPIResourceHandle, boolean];
-    /**
-     * Sets up basic uniform locations in the shader program.
-     * @internal Called by WebGLStrategyWebGL2 only
-     * @param primitive - The primitive to set up uniforms for
-     */
-    _setupBasicUniformsLocations(primitive: Primitive): void;
-    /**
-     * Sets up additional uniform locations in the shader program.
-     * @internal Called by WebGLStrategyWebGL2 only
-     * @param shaderSemantics - Array of shader semantics to set up
-     * @param primitive - The primitive to set up uniforms for
-     */
-    _setupAdditionalUniformLocations(shaderSemantics: ShaderSemanticsInfo[], primitive: Primitive): void;
-    /**
-     * Sets internal setting parameters to GPU for WebGPU rendering.
-     * @param params - Object containing material and rendering arguments
-     */
-    _setInternalSettingParametersToGpuWebGpu({ engine, material, args, }: {
-        engine: Engine;
-        material: Material;
-        args: RenderingArgWebGpu;
-    }): void;
-    /**
-     * Sets parameters to GPU for WebGL rendering per material.
-     * @internal Called from WebGLStrategyWebGL2 only
-     * @param params - Object containing rendering parameters
-     */
-    _setParametersToGpuWebGL({ engine, material, shaderProgram, firstTime, args, }: {
-        engine: Engine;
-        material: Material;
-        shaderProgram: WebGLProgram;
-        firstTime: boolean;
-        args: RenderingArgWebGL;
-    }): void;
-    /**
-     * Sets parameters to GPU for WebGL rendering per shader program.
-     * @param params - Object containing rendering parameters
-     */
-    _setParametersToGpuWebGLPerShaderProgram({ engine, material, shaderProgram, firstTime, args, }: {
-        engine: Engine;
-        material: Material;
-        shaderProgram: WebGLProgram;
-        firstTime: boolean;
-        args: RenderingArgWebGL;
-    }): void;
-    /**
-     * Sets parameters to GPU for WebGL rendering per primitive.
-     * @param params - Object containing rendering parameters
-     */
-    _setParametersToGpuWebGLPerPrimitive({ material, shaderProgram, firstTime, args, }: {
-        material: Material;
-        shaderProgram: WebGLProgram;
-        firstTime: boolean;
-        args: RenderingArgWebGL;
-    }): void;
-    /**
-     * Sets parameters to GPU for WebGL rendering without internal settings.
-     * @param params - Object containing rendering parameters
-     */
-    _setParametersToGpuWebGLWithOutInternalSetting({ shaderProgram, firstTime, }: {
-        shaderProgram: WebGLProgram;
-        firstTime: boolean;
-    }): void;
+    _registerShaderProgram(primitive: Primitive, programUid: CGAPIResourceHandle): void;
     /**
      * Gets shader property strings for vertex and pixel shaders.
      * @internal
@@ -336,19 +242,6 @@ export declare class Material extends RnObject {
         vertexPropertiesStr: string;
         pixelPropertiesStr: string;
     };
-    /**
-     * Sets automatic parameters to GPU for WebGL rendering.
-     * @private
-     * @param firstTime - Whether this is the first time setting parameters
-     * @param shaderProgram - The WebGL shader program
-     */
-    private __setAutoParametersToGpuWebGL;
-    /**
-     * Sets solo datum parameters to GPU for WebGL rendering.
-     * @private
-     * @param params - Object containing rendering parameters
-     */
-    private __setSoloDatumParametersToGpuWebGL;
     /**
      * Sets the blend equation mode for blending operations.
      * This method only works if the alpha mode is set to blend.

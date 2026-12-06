@@ -59,14 +59,9 @@ export declare class ShadowSystem {
     private __depthBiasPVVersion;
     /** `__depthBiasPVVersion` last written to each material, indexed by material UID. */
     private __depthBiasPVVersionOfMaterials;
-    private __lastTransformUpdateCountForAutoFit;
-    private __lastEntityCountForAutoFit;
-    private __lastRaymarchingComponentCountForAutoFit;
-    private __lastRaymarchingAABBVersionForAutoFit;
-    private __lastAutoFitBounds;
+    private __directionalAutoFit;
     private __needsRefresh;
     private __raymarchingShadowPassProvider?;
-    private static __tmpLightSpaceBounds;
     /** Last shadow state, so a material assigned later (e.g. the raymarching material) can receive it. */
     private __depthTextureIndexList;
     /** Far plane of the paraboloid shadow map of each shadow slot (indexed by slot). */
@@ -176,7 +171,6 @@ export declare class ShadowSystem {
      * @private
      */
     private __updateSpotLightShadowZNear;
-    private static __isLightEntity;
     /**
      * Sets the depth bias projection-view matrices for shadow mapping on all PBR materials.
      * Calculates and applies bias matrices for directional and spot lights to reduce shadow acne.
@@ -190,32 +184,10 @@ export declare class ShadowSystem {
      */
     applyShadowParametersToMaterials(materials: readonly Material[]): void;
     /**
-     * Background assets (tagged `type: background-assets`, e.g. the environment cube and the grid
-     * in RhodoniteEditor2) do not cast shadows. The shadow volume auto-fit excludes them as well.
-     */
-    private static __isShadowCaster;
-    private __autoFitDirectionalLightShadowVolume;
-    /**
      * Resets the directional/spot shadow volume fitting cache, so the next frame recomputes
      * the volume (including the SDF bounds).
      */
     invalidateShadowVolumeFitting(): void;
-    private __getRaymarchingComponentCount;
-    /**
-     * Merges the world AABBs of the visible raymarching components into `merged`.
-     * The scene graph AABB of an SDF entity already contains the SDF bounds, so the cached
-     * merged AABB is used instead of evaluating the graph again.
-     */
-    private __mergeRaymarchingShadowBounds;
-    /**
-     * Fits every directional light's orthographic shadow camera to `bounds`.
-     *
-     * The bounds are projected into the light's local space, and the ortho extents and the
-     * depth range are taken from that AABB (not from the light-to-center distance). This
-     * keeps the shadow map's world-per-texel small enough for the VSM blur not to wash out
-     * the cast shadows, while still covering every caster and receiver.
-     */
-    private __applyAutoFitToDirectionalLights;
     /**
      * Checks if the light configuration has changed since the last update.
      * Compares the current light types, enable states, and shadow casting states with cached values.

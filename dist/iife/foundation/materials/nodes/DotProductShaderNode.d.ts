@@ -32,7 +32,7 @@ export declare class DotProductShaderNode extends AbstractShaderNode {
      */
     constructor(compositionType: CompositionTypeEnum, componentType: ComponentTypeEnum);
     /**
-     * Gets the appropriate shader function name based on the current process approach and input composition type.
+     * Gets the appropriate shader function name based on the current render backend and input composition type.
      *
      * @returns The shader function name to be used in the generated shader code
      *
@@ -44,7 +44,7 @@ export declare class DotProductShaderNode extends AbstractShaderNode {
      * - Vec3 inputs: "dotProductVec3f"
      * - Vec4 inputs: "dotProductVec4f"
      *
-     * For other process approaches (like WebGL), it returns the base shader function name.
+     * For other render backendes (like WebGL), it returns the base shader function name.
      *
      * @example
      * ```typescript

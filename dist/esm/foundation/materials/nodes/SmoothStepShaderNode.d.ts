@@ -43,7 +43,7 @@ export declare class SmoothStepShaderNode extends AbstractShaderNode {
      */
     getSocketOutput(): Socket<string, CompositionTypeEnum, ComponentTypeEnum, import("../core/Socket").SocketDefaultValue>;
     /**
-     * Gets the appropriate shader function name based on the current process approach and composition type.
+     * Gets the appropriate shader function name based on the current render backend and composition type.
      *
      * For WebGPU, the function name includes a type suffix (F32, Vec2f, Vec3f, Vec4f) to match
      * WGSL naming conventions. For other approaches (WebGL), the base function name is used.

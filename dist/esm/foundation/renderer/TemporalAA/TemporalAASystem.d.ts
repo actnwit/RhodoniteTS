@@ -116,7 +116,7 @@ export declare class TemporalAASystem {
     /**
      * Prepares the next frame. Call it once per frame before `Engine.process`.
      *
-     * @param camera - The camera of the main render passes
+     * @param camera - The camera that renders the scene (see `_getTemporalAACamera`)
      */
     prepareFrame(camera: CameraComponent | undefined): void;
     /** The number of frames accumulated in the history, as passed to the resolve material in the last frame. */
@@ -127,8 +127,14 @@ export declare class TemporalAASystem {
     destroy3DAPIResources(): void;
 }
 /**
- * Returns the camera used by the given render passes: the camera of the first pass that has one, or the current
- * camera of the engine.
+ * Returns the camera the scene is rendered with: the camera of the render pass that renders the most entities.
+ *
+ * @remarks
+ * A render pass without an explicit camera renders with the engine's current camera (see `MeshRendererComponent`
+ * and the strategies), so it counts as using the current camera. Overlay passes such as a film gate plane set their
+ * own camera and have few entities; taking the first camera of the pass list would pick one of them, and the motion
+ * vectors would then be computed against a camera the scene is not rendered with (which shows the history of other
+ * parts of the screen, e.g. a bright background, through foreground objects).
  *
  * @internal
  */

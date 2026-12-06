@@ -18,13 +18,13 @@ type FetchPlan = {
     warning?: string;
 };
 /**
- * Mirrors the `fetch*` helpers in `prerequisites.glsl` for each composition type.
+ * Returns how the shaders fetch a material or global property of the given composition type
+ * (see {@link getShaderPropertyFetch}).
  */
 export declare function getFetchPlan(compositionType: CompositionTypeEnum): FetchPlan;
 /**
- * Decodes the location(s) of a material semantic for a given material SID.
- *
- * Mirrors `WebGLStrategyWebGL2.__getShaderPropertyOfMaterial`:
+ * Decodes the location(s) of a material semantic for a given material SID, with the layout
+ * that the generated material accessors read (see {@link computeShaderPropertyIndices}):
  * - `bufferViewIndex = floor(materialSID / materialCountPerBufferView)`
  * - `indexInBufferView = materialSID % materialCountPerBufferView`
  * - non-array: `vec4Index = offsets[bv] + vec4Size * indexInBufferView`

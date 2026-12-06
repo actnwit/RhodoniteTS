@@ -1,0 +1,88 @@
+// src/foundation/textures/AbstractReadableRenderTargetTexture.ts
+import { Vector4 } from "../math/Vector4.js";
+import { AbstractRenderTargetTexture } from "./AbstractRenderTargetTexture.js";
+var AbstractReadableRenderTargetTexture = class extends AbstractRenderTargetTexture {
+  /**
+   * Retrieves the pixel data from the render target texture.
+   * This operation reads back the texture data from GPU memory to CPU memory.
+   *
+   * @returns A promise that resolves to a Uint8Array containing the pixel data,
+   * `width * 4` bytes per row, starting from the bottom row of the rendered image
+   */
+  async getTexturePixelData() {
+    var _a, _b, _c, _d;
+    const cgApiResourceRepository = this.c.cgApiResourceRepository;
+    const data = cgApiResourceRepository.getTexturePixelData(
+      this._textureResourceUid,
+      this.hm,
+      this.yy,
+      (_b = (_a = this.$B) == null ? void 0 : _a.framebufferUID) != null ? _b : -1,
+      (_d = (_c = this.$B) == null ? void 0 : _c.whichColorAttachment(this)) != null ? _d : -1
+    );
+    return data;
+  }
+  /**
+   * Gets the pixel value at the specified coordinates.
+   * The coordinate system has its origin at the bottom-left corner.
+   *
+   * @param x - Horizontal pixel position (0 is left edge)
+   * @param y - Vertical pixel position (0 is bottom edge)
+   * @param argByteArray - Optional pre-fetched pixel data array to avoid redundant GPU reads
+   * @returns A promise that resolves to a Vector4 containing the RGBA pixel values (0-255)
+   */
+  async getPixelValueAt(x, y, argByteArray) {
+    let byteArray = argByteArray;
+    if (!byteArray) {
+      byteArray = await this.getTexturePixelData();
+    }
+    const offset = (y * this.width + x) * 4;
+    const color = Vector4.fromCopyArray([
+      byteArray[offset + 0],
+      byteArray[offset + 1],
+      byteArray[offset + 2],
+      byteArray[offset + 3]
+    ]);
+    return color;
+  }
+  /**
+   * Downloads the texture pixel data as a PNG image file.
+   * This method creates a canvas, draws the texture data to it, and triggers
+   * a download of the resulting image.
+   */
+  async downloadTexturePixelData() {
+    const data = await this.getTexturePixelData();
+    const canvas = document.createElement("canvas");
+    canvas.width = this.width;
+    canvas.height = this.height;
+    const ctx = canvas.getContext("2d");
+    if (!(data.buffer instanceof ArrayBuffer)) {
+      throw new Error("SharedArrayBuffer is not supported when downloading texture pixel data.");
+    }
+    const pixelData = new Uint8ClampedArray(
+      data.buffer,
+      data.byteOffset,
+      data.byteLength / Uint8ClampedArray.BYTES_PER_ELEMENT
+    );
+    const rowByteLength = this.width * 4;
+    const topDownPixelData = new Uint8ClampedArray(pixelData.length);
+    for (let row = 0; row < this.height; row++) {
+      topDownPixelData.set(
+        pixelData.subarray(row * rowByteLength, (row + 1) * rowByteLength),
+        (this.height - 1 - row) * rowByteLength
+      );
+    }
+    const imageData = new ImageData(topDownPixelData, this.width, this.height);
+    ctx.putImageData(imageData, 0, 0);
+    const dataUri = canvas.toDataURL("image/png");
+    const a = document.createElement("a");
+    const e = document.createEvent("MouseEvent");
+    a.href = dataUri;
+    a.download = "texture.png";
+    e.initEvent("click", true, true);
+    a.dispatchEvent(e);
+  }
+};
+export {
+  AbstractReadableRenderTargetTexture
+};
+//# sourceMappingURL=data:application/json;base64,ewogICJ2ZXJzaW9uIjogMywKICAic291cmNlcyI6IFsiLi4vLi4vLi4vLi4vc3JjL2ZvdW5kYXRpb24vdGV4dHVyZXMvQWJzdHJhY3RSZWFkYWJsZVJlbmRlclRhcmdldFRleHR1cmUudHMiXSwKICAic291cmNlc0NvbnRlbnQiOiBbImltcG9ydCB0eXBlIHsgSW5kZXggfSBmcm9tICcuLi8uLi90eXBlcy9Db21tb25UeXBlcyc7XG5pbXBvcnQgeyBWZWN0b3I0IH0gZnJvbSAnLi4vbWF0aC9WZWN0b3I0JztcbmltcG9ydCB7IEFic3RyYWN0UmVuZGVyVGFyZ2V0VGV4dHVyZSB9IGZyb20gJy4vQWJzdHJhY3RSZW5kZXJUYXJnZXRUZXh0dXJlJztcblxuLyoqXG4gKiBCYXNlIGNsYXNzIGZvciByZW5kZXIgdGFyZ2V0IHRleHR1cmVzIHdob3NlIHJlbmRlcmVkIGltYWdlIGNhbiBiZSByZWFkIGJhY2sgdG8gdGhlIENQVS5cbiAqXG4gKiBUaGUgcm93cyBvZiB0aGUgcmVhZCBkYXRhIHN0YXJ0IGZyb20gdGhlIGJvdHRvbSBvZiB0aGUgcmVuZGVyZWQgaW1hZ2Ugb24gZXZlcnkgYmFja2VuZCwgd2hpY2ggaXMgdGhlXG4gKiByb3cgb3JkZXIgb2YgV2ViR0wgcmVhZFBpeGVscy4gU28geSBjb3VudHMgZnJvbSB0aGUgYm90dG9tIHJvdyBpbiBnZXRQaXhlbFZhbHVlQXQsIGFuZFxuICogZG93bmxvYWRUZXh0dXJlUGl4ZWxEYXRhIGZsaXBzIHRoZSByb3dzIGZvciB0aGUgY2FudmFzLCB3aG9zZSByb3dzIHN0YXJ0IGZyb20gdGhlIHRvcC5cbiAqXG4gKiBAYWJzdHJhY3RcbiAqIEBleHRlbmRzIEFic3RyYWN0UmVuZGVyVGFyZ2V0VGV4dHVyZVxuICovXG5leHBvcnQgYWJzdHJhY3QgY2xhc3MgQWJzdHJhY3RSZWFkYWJsZVJlbmRlclRhcmdldFRleHR1cmUgZXh0ZW5kcyBBYnN0cmFjdFJlbmRlclRhcmdldFRleHR1cmUge1xuICAvKipcbiAgICogUmV0cmlldmVzIHRoZSBwaXhlbCBkYXRhIGZyb20gdGhlIHJlbmRlciB0YXJnZXQgdGV4dHVyZS5cbiAgICogVGhpcyBvcGVyYXRpb24gcmVhZHMgYmFjayB0aGUgdGV4dHVyZSBkYXRhIGZyb20gR1BVIG1lbW9yeSB0byBDUFUgbWVtb3J5LlxuICAgKlxuICAgKiBAcmV0dXJucyBBIHByb21pc2UgdGhhdCByZXNvbHZlcyB0byBhIFVpbnQ4QXJyYXkgY29udGFpbmluZyB0aGUgcGl4ZWwgZGF0YSxcbiAgICogYHdpZHRoICogNGAgYnl0ZXMgcGVyIHJvdywgc3RhcnRpbmcgZnJvbSB0aGUgYm90dG9tIHJvdyBvZiB0aGUgcmVuZGVyZWQgaW1hZ2VcbiAgICovXG4gIGFzeW5jIGdldFRleHR1cmVQaXhlbERhdGEoKSB7XG4gICAgY29uc3QgY2dBcGlSZXNvdXJjZVJlcG9zaXRvcnkgPSB0aGlzLl9fZW5naW5lLmNnQXBpUmVzb3VyY2VSZXBvc2l0b3J5O1xuICAgIC8vIFRoZSBXZWJHUFUgYmFja2VuZCByZWFkcyB0aGUgdGV4dHVyZSBpdHNlbGYgYW5kIGRvZXMgbm90IGF0dGFjaCBpdCB0byBhIGZyYW1lIGJ1ZmZlciBvYmplY3QgKG5vIF9fZmJvKS5cbiAgICBjb25zdCBkYXRhID0gY2dBcGlSZXNvdXJjZVJlcG9zaXRvcnkuZ2V0VGV4dHVyZVBpeGVsRGF0YShcbiAgICAgIHRoaXMuX3RleHR1cmVSZXNvdXJjZVVpZCxcbiAgICAgIHRoaXMuX193aWR0aCxcbiAgICAgIHRoaXMuX19oZWlnaHQsXG4gICAgICB0aGlzLl9fZmJvPy5mcmFtZWJ1ZmZlclVJRCA/PyAtMSxcbiAgICAgIHRoaXMuX19mYm8/LndoaWNoQ29sb3JBdHRhY2htZW50KHRoaXMpID8/IC0xXG4gICAgKTtcblxuICAgIHJldHVybiBkYXRhO1xuICB9XG5cbiAgLyoqXG4gICAqIEdldHMgdGhlIHBpeGVsIHZhbHVlIGF0IHRoZSBzcGVjaWZpZWQgY29vcmRpbmF0ZXMuXG4gICAqIFRoZSBjb29yZGluYXRlIHN5c3RlbSBoYXMgaXRzIG9yaWdpbiBhdCB0aGUgYm90dG9tLWxlZnQgY29ybmVyLlxuICAgKlxuICAgKiBAcGFyYW0geCAtIEhvcml6b250YWwgcGl4ZWwgcG9zaXRpb24gKDAgaXMgbGVmdCBlZGdlKVxuICAgKiBAcGFyYW0geSAtIFZlcnRpY2FsIHBpeGVsIHBvc2l0aW9uICgwIGlzIGJvdHRvbSBlZGdlKVxuICAgKiBAcGFyYW0gYXJnQnl0ZUFycmF5IC0gT3B0aW9uYWwgcHJlLWZldGNoZWQgcGl4ZWwgZGF0YSBhcnJheSB0byBhdm9pZCByZWR1bmRhbnQgR1BVIHJlYWRzXG4gICAqIEByZXR1cm5zIEEgcHJvbWlzZSB0aGF0IHJlc29sdmVzIHRvIGEgVmVjdG9yNCBjb250YWluaW5nIHRoZSBSR0JBIHBpeGVsIHZhbHVlcyAoMC0yNTUpXG4gICAqL1xuICBhc3luYyBnZXRQaXhlbFZhbHVlQXQoeDogSW5kZXgsIHk6IEluZGV4LCBhcmdCeXRlQXJyYXk/OiBVaW50OEFycmF5KTogUHJvbWlzZTxWZWN0b3I0PiB7XG4gICAgbGV0IGJ5dGVBcnJheSA9IGFyZ0J5dGVBcnJheTtcbiAgICBpZiAoIWJ5dGVBcnJheSkge1xuICAgICAgYnl0ZUFycmF5ID0gYXdhaXQgdGhpcy5nZXRUZXh0dXJlUGl4ZWxEYXRhKCk7XG4gICAgfVxuXG4gICAgY29uc3Qgb2Zmc2V0ID0gKHkgKiB0aGlzLndpZHRoICsgeCkgKiA0O1xuICAgIGNvbnN0IGNvbG9yID0gVmVjdG9yNC5mcm9tQ29weUFycmF5KFtcbiAgICAgIGJ5dGVBcnJheVtvZmZzZXQgKyAwXSxcbiAgICAgIGJ5dGVBcnJheVtvZmZzZXQgKyAxXSxcbiAgICAgIGJ5dGVBcnJheVtvZmZzZXQgKyAyXSxcbiAgICAgIGJ5dGVBcnJheVtvZmZzZXQgKyAzXSxcbiAgICBdKTtcbiAgICByZXR1cm4gY29sb3I7XG4gIH1cblxuICAvKipcbiAgICogRG93bmxvYWRzIHRoZSB0ZXh0dXJlIHBpeGVsIGRhdGEgYXMgYSBQTkcgaW1hZ2UgZmlsZS5cbiAgICogVGhpcyBtZXRob2QgY3JlYXRlcyBhIGNhbnZhcywgZHJhd3MgdGhlIHRleHR1cmUgZGF0YSB0byBpdCwgYW5kIHRyaWdnZXJzXG4gICAqIGEgZG93bmxvYWQgb2YgdGhlIHJlc3VsdGluZyBpbWFnZS5cbiAgICovXG4gIGFzeW5jIGRvd25sb2FkVGV4dHVyZVBpeGVsRGF0YSgpIHtcbiAgICBjb25zdCBkYXRhID0gYXdhaXQgdGhpcy5nZXRUZXh0dXJlUGl4ZWxEYXRhKCk7XG4gICAgY29uc3QgY2FudmFzID0gZG9jdW1lbnQuY3JlYXRlRWxlbWVudCgnY2FudmFzJyk7XG4gICAgY2FudmFzLndpZHRoID0gdGhpcy53aWR0aDtcbiAgICBjYW52YXMuaGVpZ2h0ID0gdGhpcy5oZWlnaHQ7XG4gICAgY29uc3QgY3R4ID0gY2FudmFzLmdldENvbnRleHQoJzJkJykhO1xuICAgIGlmICghKGRhdGEuYnVmZmVyIGluc3RhbmNlb2YgQXJyYXlCdWZmZXIpKSB7XG4gICAgICB0aHJvdyBuZXcgRXJyb3IoJ1NoYXJlZEFycmF5QnVmZmVyIGlzIG5vdCBzdXBwb3J0ZWQgd2hlbiBkb3dubG9hZGluZyB0ZXh0dXJlIHBpeGVsIGRhdGEuJyk7XG4gICAgfVxuICAgIGNvbnN0IHBpeGVsRGF0YSA9IG5ldyBVaW50OENsYW1wZWRBcnJheShcbiAgICAgIGRhdGEuYnVmZmVyIGFzIEFycmF5QnVmZmVyLFxuICAgICAgZGF0YS5ieXRlT2Zmc2V0LFxuICAgICAgZGF0YS5ieXRlTGVuZ3RoIC8gVWludDhDbGFtcGVkQXJyYXkuQllURVNfUEVSX0VMRU1FTlRcbiAgICApO1xuICAgIC8vIFRoZSByZWFkIHBpeGVsIGRhdGEgc3RhcnRzIGZyb20gdGhlIGJvdHRvbSByb3csIHdoaWxlIHB1dEltYWdlRGF0YSBleHBlY3RzIHRoZSB0b3Agcm93IGZpcnN0LlxuICAgIGNvbnN0IHJvd0J5dGVMZW5ndGggPSB0aGlzLndpZHRoICogNDtcbiAgICBjb25zdCB0b3BEb3duUGl4ZWxEYXRhID0gbmV3IFVpbnQ4Q2xhbXBlZEFycmF5KHBpeGVsRGF0YS5sZW5ndGgpO1xuICAgIGZvciAobGV0IHJvdyA9IDA7IHJvdyA8IHRoaXMuaGVpZ2h0OyByb3crKykge1xuICAgICAgdG9wRG93blBpeGVsRGF0YS5zZXQoXG4gICAgICAgIHBpeGVsRGF0YS5zdWJhcnJheShyb3cgKiByb3dCeXRlTGVuZ3RoLCAocm93ICsgMSkgKiByb3dCeXRlTGVuZ3RoKSxcbiAgICAgICAgKHRoaXMuaGVpZ2h0IC0gMSAtIHJvdykgKiByb3dCeXRlTGVuZ3RoXG4gICAgICApO1xuICAgIH1cbiAgICBjb25zdCBpbWFnZURhdGEgPSBuZXcgSW1hZ2VEYXRhKHRvcERvd25QaXhlbERhdGEgYXMgVWludDhDbGFtcGVkQXJyYXk8QXJyYXlCdWZmZXI+LCB0aGlzLndpZHRoLCB0aGlzLmhlaWdodCk7XG4gICAgY3R4LnB1dEltYWdlRGF0YShpbWFnZURhdGEsIDAsIDApO1xuICAgIGNvbnN0IGRhdGFVcmkgPSBjYW52YXMudG9EYXRhVVJMKCdpbWFnZS9wbmcnKTtcblxuICAgIGNvbnN0IGEgPSBkb2N1bWVudC5jcmVhdGVFbGVtZW50KCdhJyk7XG4gICAgY29uc3QgZSA9IGRvY3VtZW50LmNyZWF0ZUV2ZW50KCdNb3VzZUV2ZW50Jyk7XG4gICAgYS5ocmVmID0gZGF0YVVyaTtcbiAgICBhLmRvd25sb2FkID0gJ3RleHR1cmUucG5nJztcbiAgICBlLmluaXRFdmVudCgnY2xpY2snLCB0cnVlLCB0cnVlKTsgLy8sIHdpbmRvdywgMSwgMCwgMCwgMCwgMCwgZmFsc2UsIGZhbHNlLCBmYWxzZSwgZmFsc2UsIDAsIG51bGwpXG4gICAgYS5kaXNwYXRjaEV2ZW50KGUpO1xuICB9XG59XG4iXSwKICAibWFwcGluZ3MiOiAiO0FBQ0EsU0FBUyxlQUFlO0FBQ3hCLFNBQVMsbUNBQW1DO0FBWXJDLElBQWUsc0NBQWYsY0FBMkQsNEJBQTRCO0FBQUE7QUFBQTtBQUFBO0FBQUE7QUFBQTtBQUFBO0FBQUE7QUFBQSxFQVE1RixNQUFNLHNCQUFzQjtBQXRCOUI7QUF1QkksVUFBTSwwQkFBMEIsS0FBS0EsRUFBUztBQUU5QyxVQUFNLE9BQU8sd0JBQXdCO0FBQUEsTUFDbkMsS0FBSztBQUFBLE1BQ0wsS0FBS0M7QUFBQSxNQUNMLEtBQUtDO0FBQUEsT0FDTCxnQkFBS0MsT0FBTCxtQkFBWSxtQkFBWixZQUE4QjtBQUFBLE9BQzlCLGdCQUFLQSxPQUFMLG1CQUFZLHFCQUFxQixVQUFqQyxZQUEwQztBQUFBLElBQzVDO0FBRUEsV0FBTztBQUFBLEVBQ1Q7QUFBQTtBQUFBO0FBQUE7QUFBQTtBQUFBO0FBQUE7QUFBQTtBQUFBO0FBQUE7QUFBQSxFQVdBLE1BQU0sZ0JBQWdCLEdBQVUsR0FBVSxjQUE2QztBQUNyRixRQUFJLFlBQVk7QUFDaEIsUUFBSSxDQUFDLFdBQVc7QUFDZCxrQkFBWSxNQUFNLEtBQUssb0JBQW9CO0FBQUEsSUFDN0M7QUFFQSxVQUFNLFVBQVUsSUFBSSxLQUFLLFFBQVEsS0FBSztBQUN0QyxVQUFNLFFBQVEsUUFBUSxjQUFjO0FBQUEsTUFDbEMsVUFBVSxTQUFTLENBQUM7QUFBQSxNQUNwQixVQUFVLFNBQVMsQ0FBQztBQUFBLE1BQ3BCLFVBQVUsU0FBUyxDQUFDO0FBQUEsTUFDcEIsVUFBVSxTQUFTLENBQUM7QUFBQSxJQUN0QixDQUFDO0FBQ0QsV0FBTztBQUFBLEVBQ1Q7QUFBQTtBQUFBO0FBQUE7QUFBQTtBQUFBO0FBQUEsRUFPQSxNQUFNLDJCQUEyQjtBQUMvQixVQUFNLE9BQU8sTUFBTSxLQUFLLG9CQUFvQjtBQUM1QyxVQUFNLFNBQVMsU0FBUyxjQUFjLFFBQVE7QUFDOUMsV0FBTyxRQUFRLEtBQUs7QUFDcEIsV0FBTyxTQUFTLEtBQUs7QUFDckIsVUFBTSxNQUFNLE9BQU8sV0FBVyxJQUFJO0FBQ2xDLFFBQUksRUFBRSxLQUFLLGtCQUFrQixjQUFjO0FBQ3pDLFlBQU0sSUFBSSxNQUFNLHlFQUF5RTtBQUFBLElBQzNGO0FBQ0EsVUFBTSxZQUFZLElBQUk7QUFBQSxNQUNwQixLQUFLO0FBQUEsTUFDTCxLQUFLO0FBQUEsTUFDTCxLQUFLLGFBQWEsa0JBQWtCO0FBQUEsSUFDdEM7QUFFQSxVQUFNLGdCQUFnQixLQUFLLFFBQVE7QUFDbkMsVUFBTSxtQkFBbUIsSUFBSSxrQkFBa0IsVUFBVSxNQUFNO0FBQy9ELGFBQVMsTUFBTSxHQUFHLE1BQU0sS0FBSyxRQUFRLE9BQU87QUFDMUMsdUJBQWlCO0FBQUEsUUFDZixVQUFVLFNBQVMsTUFBTSxnQkFBZ0IsTUFBTSxLQUFLLGFBQWE7QUFBQSxTQUNoRSxLQUFLLFNBQVMsSUFBSSxPQUFPO0FBQUEsTUFDNUI7QUFBQSxJQUNGO0FBQ0EsVUFBTSxZQUFZLElBQUksVUFBVSxrQkFBb0QsS0FBSyxPQUFPLEtBQUssTUFBTTtBQUMzRyxRQUFJLGFBQWEsV0FBVyxHQUFHLENBQUM7QUFDaEMsVUFBTSxVQUFVLE9BQU8sVUFBVSxXQUFXO0FBRTVDLFVBQU0sSUFBSSxTQUFTLGNBQWMsR0FBRztBQUNwQyxVQUFNLElBQUksU0FBUyxZQUFZLFlBQVk7QUFDM0MsTUFBRSxPQUFPO0FBQ1QsTUFBRSxXQUFXO0FBQ2IsTUFBRSxVQUFVLFNBQVMsTUFBTSxJQUFJO0FBQy9CLE1BQUUsY0FBYyxDQUFDO0FBQUEsRUFDbkI7QUFDRjsiLAogICJuYW1lcyI6IFsiX19lbmdpbmUiLCAiX193aWR0aCIsICJfX2hlaWdodCIsICJfX2ZibyJdCn0K

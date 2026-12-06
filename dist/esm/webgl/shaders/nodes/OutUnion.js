@@ -1,4 +1,4 @@
-import{ProcessApproach as n}from"../../../foundation/definitions/ProcessApproach.js";import{RaymarchingShaderPart as r}from"../RaymarchingShaderPart.js";var a=class extends r{constructor(t,e=[],i=[]){super(),this.gS=t,this.DS=[...e],this.jS=[...i]}getVertexShaderDefinitions(t){return""}get vertexShaderBody(){return""}getPixelShaderDefinitions(t){return t.engineState.currentProcessApproach===n.WebGPU?`
+import{RenderBackend as n}from"../../../foundation/definitions/RenderBackend.js";import{RaymarchingShaderPart as r}from"../RaymarchingShaderPart.js";var a=class extends r{constructor(t,e=[],i=[]){super(),this.gS=t,this.DS=[...e],this.jS=[...i]}getVertexShaderDefinitions(t){return""}get vertexShaderBody(){return""}getPixelShaderDefinitions(t){return t.engineState.currentRenderBackend===n.WebGPU?`
 fn ${this.gS}(value: f32, objectId: f32) {
   var distanceScale = 1.0;
 ${this.DS.map(e=>`  distanceScale = min(distanceScale, rnRaymarchDistanceScale(get_${e}(uniformDrawParameters.materialSid, 0u)));

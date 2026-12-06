@@ -3,13 +3,13 @@ import { RnObject } from "../../core/RnObject.js";
 var DeferredRenderPipeline = class extends RnObject {
   constructor() {
     super(...arguments);
-    this.qm = 0;
-    this.Ly = 0;
+    this.hm = 0;
+    this.yy = 0;
     this.qi = [];
   }
   async setup(canvasWidth, canvasHeight) {
-    this.qm = canvasWidth;
-    this.Ly = canvasHeight;
+    this.hm = canvasWidth;
+    this.yy = canvasHeight;
   }
   setExpressions(expressions) {
     this.qi = expressions;

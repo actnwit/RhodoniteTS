@@ -1,9 +1,7 @@
-import type { RenderingArgWebGL } from '../../../webgl/types/CommonTypes';
 import { ShaderSemanticsClass } from '../../definitions/ShaderSemantics';
 import type { Engine } from '../../system/Engine';
 import type { AbstractTexture } from '../../textures/AbstractTexture';
 import { AbstractMaterialContent } from '../core/AbstractMaterialContent';
-import type { Material } from '../core/Material';
 /**
  * Material content for synthesizing HDR textures with optional target region masking.
  * This material is commonly used for glare effects and other post-processing operations.
@@ -41,27 +39,6 @@ export declare class SynthesizeHdrMaterialContent extends AbstractMaterialConten
      * ```
      */
     constructor(engine: Engine, materialName: string, synthesizeTextures: AbstractTexture[]);
-    /**
-     * Sets internal WebGL-specific parameters for the material during rendering.
-     *
-     * This method is called during the WebGL rendering pipeline to configure
-     * shader uniforms and state specific to this material. It handles matrix
-     * transformations and synthesis coefficient updates.
-     *
-     * @param params - Configuration object containing material and rendering context
-     * @param params.material - The material instance being rendered
-     * @param params.shaderProgram - WebGL shader program to configure
-     * @param params.firstTime - Whether this is the first time setting parameters
-     * @param params.args - WebGL rendering arguments and context
-     *
-     * @internal This method is part of the internal rendering pipeline
-     */
-    _setInternalSettingParametersToGpuWebGLPerMaterial({ engine, material, shaderProgram, args, }: {
-        engine: Engine;
-        material: Material;
-        shaderProgram: WebGLProgram;
-        args: RenderingArgWebGL;
-    }): void;
     /**
      * Gets the number of textures configured for synthesis.
      *

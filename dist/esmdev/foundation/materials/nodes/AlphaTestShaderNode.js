@@ -21,12 +21,12 @@ var AlphaTestShaderNode = class extends AbstractShaderNode {
       codeWGSL: AlphaTestShaderityObjectWGSL.code
     });
     this.setShaderStage("Fragment");
-    this.is.push(new Socket("color", CompositionType.Vec4, ComponentType.Float, Vector4.fromCopy4(1, 1, 1, 1)));
-    this.is.push(
+    this.Zr.push(new Socket("color", CompositionType.Vec4, ComponentType.Float, Vector4.fromCopy4(1, 1, 1, 1)));
+    this.Zr.push(
       new Socket("alphaCutoff", CompositionType.Scalar, ComponentType.Float, Scalar.fromCopyNumber(0.01))
     );
-    this.is.push(new Socket("forceCutoff", CompositionType.Scalar, ComponentType.Bool));
-    this.ls.push(new Socket("outColor", CompositionType.Vec4, ComponentType.Float));
+    this.Zr.push(new Socket("forceCutoff", CompositionType.Scalar, ComponentType.Bool));
+    this.as.push(new Socket("outColor", CompositionType.Vec4, ComponentType.Float));
   }
   /**
    * Gets the input socket for connecting the alpha value.
@@ -35,7 +35,7 @@ var AlphaTestShaderNode = class extends AbstractShaderNode {
    * @returns The input socket that accepts a vec4 value
    */
   getSocketInput() {
-    return this.is[0];
+    return this.Zr[0];
   }
 };
 export {

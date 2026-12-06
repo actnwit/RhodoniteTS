@@ -1,32 +1,32 @@
 // src/foundation/math/AnimatedValueEvaluationState.ts
 var AnimatedValueEvaluationState = class {
   constructor() {
-    this.eu = false;
-    this.gu = 0;
-    this.hu = 0;
-    this.iu = 0;
+    this.Tt = false;
+    this.Vt = 0;
+    this.Wt = 0;
+    this.Xt = 0;
     /** Segment cursor for the first active sampler (used by keyframe search memoization). */
     this.firstCursor = { i: -1 };
     /** Segment cursor for the second active sampler (used by keyframe search memoization). */
     this.secondCursor = { i: -1 };
     /** Reused scratch buffers for two-track blending (double precision to match the previous math). */
-    this.fu = new Float64Array(0);
-    this.ju = new Float64Array(0);
+    this.Ut = new Float64Array(0);
+    this.Yt = new Float64Array(0);
   }
   /**
    * Ensures the blending scratch buffers can hold `length` components.
    */
   ensureScratch(length) {
-    if (this.fu.length < length) {
-      this.fu = new Float64Array(length);
-      this.ju = new Float64Array(length);
+    if (this.Ut.length < length) {
+      this.Ut = new Float64Array(length);
+      this.Yt = new Float64Array(length);
     }
   }
   get scratchFirst() {
-    return this.fu;
+    return this.Ut;
   }
   get scratchSecond() {
-    return this.ju;
+    return this.Yt;
   }
   /**
    * Returns true when the animated value must be re-evaluated.
@@ -35,13 +35,13 @@ var AnimatedValueEvaluationState = class {
    * @param hasSecondSampler - Whether a second sampler contributes to the result
    */
   shouldEvaluate(effectiveTime, blendingRatio, hasSecondSampler) {
-    if (!this.eu) {
+    if (!this.Tt) {
       return true;
     }
-    if (this.gu !== effectiveTime) {
+    if (this.Vt !== effectiveTime) {
       return true;
     }
-    if (hasSecondSampler && this.hu !== blendingRatio) {
+    if (hasSecondSampler && this.Wt !== blendingRatio) {
       return true;
     }
     return false;
@@ -50,16 +50,16 @@ var AnimatedValueEvaluationState = class {
    * Records a completed evaluation and increments the evaluation counter.
    */
   markEvaluated(effectiveTime, blendingRatio) {
-    this.eu = true;
-    this.gu = effectiveTime;
-    this.hu = blendingRatio;
-    this.iu++;
+    this.Tt = true;
+    this.Vt = effectiveTime;
+    this.Wt = blendingRatio;
+    this.Xt++;
   }
   /**
    * Drops the memoized result and resets the keyframe cursors.
    */
   invalidate() {
-    this.eu = false;
+    this.Tt = false;
     this.resetCursors();
   }
   /**
@@ -73,7 +73,7 @@ var AnimatedValueEvaluationState = class {
    * Number of actual interpolations performed. Intended for tests and benchmarks.
    */
   get evaluationCount() {
-    return this.iu;
+    return this.Xt;
   }
 };
 export {

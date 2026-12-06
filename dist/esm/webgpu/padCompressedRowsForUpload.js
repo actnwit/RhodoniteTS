@@ -1,0 +1,1 @@
+function l(r,i,n,p){let e=i*p,t=Math.ceil(e/256)*256,o=t*n;if(t===e&&r.length>=o)return{data:r,bytesPerRow:t};let s=new Uint8Array(o),w=Math.min(n,Math.floor(r.length/e));for(let a=0;a<w;a++){let d=a*e;s.set(r.subarray(d,d+e),a*t)}return{data:s,bytesPerRow:t}}export{l as padCompressedRowsForUpload};

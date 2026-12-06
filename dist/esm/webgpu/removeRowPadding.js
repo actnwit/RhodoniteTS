@@ -1,0 +1,1 @@
+var e=256;function f(_){return Math.ceil(_/256)*256}function u(_,n,a,i,t=!1){if(i===n&&!t)return _.slice(0,n*a);let s=new Uint8Array(n*a);for(let r=0;r<a;r++){let E=r*i,c=t?a-1-r:r;s.set(_.subarray(E,E+n),c*n)}return s}export{e as COPY_BYTES_PER_ROW_ALIGNMENT,f as alignBytesPerRow,u as removeRowPadding};

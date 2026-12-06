@@ -1,6 +1,6 @@
 import { type CompressionTextureTypeEnum } from '../../foundation/definitions/CompressionTextureType';
+import type { TextureData } from '../../foundation/renderer/CGAPIResourceRepository';
 import type { Engine } from '../../foundation/system/Engine';
-import type { TextureData } from '../WebGLResourceRepository';
 /**
  * A texture loader for KTX2 format files that handles transcoding of compressed texture data.
  *

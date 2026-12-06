@@ -6,8 +6,8 @@ import type { Mesh } from '../foundation/geometry/Mesh';
 import type { Primitive } from '../foundation/geometry/Primitive';
 import type { Material } from '../foundation/materials/core/Material';
 import type { Buffer } from '../foundation/memory/Buffer';
+import type { VertexHandles } from '../foundation/renderer/CGAPIResourceRepository';
 import type { PrimitiveUID } from '../types/CommonTypes';
-import type { VertexHandles } from './WebGLResourceRepository';
 /** One vertex attribute layout of a multi-draw group. */
 export type MultiDrawAttribute = {
     semantic: VertexAttributeSemanticsJoinedString;

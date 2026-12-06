@@ -1,4 +1,5 @@
 import type { CGAPIResourceHandle, Index } from '../../types/CommonTypes';
+import type { WebGLMeshResources } from '../../webgl/WebGLMeshResources';
 import type { MeshComponent } from '../components/Mesh/MeshComponent';
 import type { IMeshEntity } from '../helpers/EntityHelper';
 import { AABB } from '../math/AABB';
@@ -24,9 +25,6 @@ export declare class Mesh implements IMesh {
     private __blendWithoutZWritePrimitives;
     private __morphPrimitives;
     private __localAABB;
-    private __vaoUids;
-    /** Indices of __vaoUids that refer to a MultiDrawRepository-owned group VAO. */
-    private __multiDrawVaoIndices;
     private __variationVBOUid;
     /** Instance variation data of all the entities, in the order of `__variationEntityUIDs`. */
     private __variationEntityInfo?;
@@ -43,20 +41,8 @@ export declare class Mesh implements IMesh {
     private __computeDeformablePrimitiveCount;
     private __computeDeformablePositionUpdateCount;
     private __computeDeformableHasSkeletal;
-    /** Mirror of the current content of the variation VBO (WebGL). */
-    private __variationVBOContent?;
-    /** Scratch buffer to pack the instance variation data of the visible instances. */
-    private __packedVariationEntityInfo?;
-    /** Number of the instances packed at the front of the variation VBO. */
-    private __variationVBOInstanceCount;
-    /** Culling state the variation VBO content was packed for; used to skip redundant packing. */
-    private __variationVBOCulledEntityStamp?;
-    private __variationVBOCullTick;
-    /** Stable slot range in the engine-wide instance SID table (WebGL multi-draw). */
-    private __instanceSidBase;
-    private __instanceSidCount;
-    /** Id of the last culling pass that visited this mesh in the per-pass instance prepass. */
-    private __remapPrepassId;
+    /** The WebGL2 resources; created on first use when the engine renders with WebGL2 (see `_webglResources`). */
+    private __webglResources?;
     private __latestPrimitivePositionAccessorVersionForAABB;
     private __latestPrimitivePositionAccessorVersionForSetUpDone;
     private __belongToEntities;
@@ -185,57 +171,22 @@ export declare class Mesh implements IMesh {
      */
     getPrimitiveNumber(): number;
     /**
-     * Whether the WebGL instance SID texture path (multi-draw) is active for this mesh.
+     * Returns the WebGL2 resources of this mesh, creating them on first use. Undefined unless the engine renders
+     * with WebGL2.
      */
-    private __isInstanceSidTextureMode;
+    private __getWebGLResources;
     /**
-     * Ensures that this mesh owns a contiguous range of stable instance slots in the
-     * engine-wide instance SID table and writes the instance identity records.
-     * @returns The first stable slot index (instanceBase).
+     * The WebGL2 resources of this mesh: the VAOs, the multi-draw instance slots and the packing of the visible
+     * instances. Only for the WebGL2 backend.
      * @internal
      */
-    _ensureInstanceSidBase(): number;
-    /**
-     * Gets the first stable instance slot of this mesh (WebGL multi-draw).
-     * @internal
-     */
-    get _instanceSidBase(): number;
-    /**
-     * Visit stamp of the per-pass instance prepass (WebGL multi-draw).
-     * @internal
-     */
-    get _remapPrepassId(): number;
-    set _remapPrepassId(id: number);
+    get _webglResources(): WebGLMeshResources;
     /**
      * Updates the variation VBO (Vertex Buffer Object) for instancing.
      * @returns True if updated, false if not changed (not dirty)
      * @internal
      */
     updateVariationVBO(): boolean;
-    /**
-     * Packs the instance variation data of the instances that were not culled in a render pass
-     * into the front of the variation VBO, so that an instanced draw call renders only them.
-     * The VBO is rewritten only when its content changes. WebGL only.
-     *
-     * Instances whose entities are not handled by the render pass's culling keep being drawn.
-     *
-     * @param culledEntityStamp - Per-EntityUID stamps written by the culling of the render pass
-     *                            (undefined: draw all the instances)
-     * @param cullTick - The stamp value of the latest culling of the render pass
-     * @returns The number of the instances to draw
-     * @internal
-     */
-    _packVisibleInstancesToVariationVBO(culledEntityStamp: Uint32Array | undefined, cullTick: number): number;
-    /**
-     * Packs the visible instances into the engine-wide remap table so that the shader can
-     * resolve `instanceBase + gl_InstanceID` to a stable SID slot. WebGL multi-draw only.
-     *
-     * @param culledEntityStamp - Per-EntityUID stamps written by the render pass culling
-     * @param cullTick - The stamp value of the latest culling of the render pass
-     * @returns The number of visible instances
-     * @internal
-     */
-    _packVisibleInstancesToInstanceRemap(culledEntityStamp: Uint32Array | undefined, cullTick: number): number;
     /**
      * Deletes the variation VBO (Vertex Buffer Object).
      * @returns True if updated, false if not changed (not dirty)
@@ -251,12 +202,6 @@ export declare class Mesh implements IMesh {
      * Group VAOs are owned by the MultiDrawRepository and are skipped.
      */
     deleteVAO(): void;
-    /**
-     * Clears the VAO entries that point at multi-draw group VAOs. The groups own those
-     * VAOs and delete them, so the mesh must forget them before the group is released.
-     * @internal
-     */
-    _clearMultiDrawVaoUids(): void;
     /**
      * Performs ray casting against this mesh to find intersection points.
      * @param srcPointInLocal - The ray origin point in local space
@@ -287,6 +232,11 @@ export declare class Mesh implements IMesh {
      * @internal
      */
     get _variationEntityInfo(): Uint32Array | undefined;
+    /**
+     * EntityUIDs of the instances in `_variationEntityInfo`, in the same order.
+     * @internal
+     */
+    get _variationEntityUIDs(): Int32Array | undefined;
     /**
      * Whether the instances of this mesh can be culled on the GPU (WebGPU GPU culling).
      * The bounding boxes of the deformed instances (skinning, blend shapes) depend on the deformation: they are culled on
@@ -419,15 +369,15 @@ export declare class Mesh implements IMesh {
      */
     isSetUpDone(): boolean;
     /**
-     * Updates VBO (Vertex Buffer Object) and VAO (Vertex Array Object) for all primitives.
-     * @internal
-     */
-    /**
      * Marks this mesh's multi-draw groups (and the legacy setup) for a rebuild.
      * Called when a primitive's attributes or indices change.
      * @internal
      */
     _invalidateMultiDrawStructure(): void;
+    /**
+     * Updates VBO (Vertex Buffer Object) and VAO (Vertex Array Object) for all primitives.
+     * @internal
+     */
     _updateVBOAndVAO(): void;
     /**
      * Deletes all 3D API vertex data for this mesh.

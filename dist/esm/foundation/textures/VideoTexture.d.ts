@@ -50,6 +50,17 @@ export declare class VideoTexture extends AbstractTexture {
      */
     private __getResizedCanvas;
     /**
+     * Uploads the current frame of a video element and makes the texture ready.
+     *
+     * @param video - The video element that provides the frame
+     * @param options - Upload options
+     * @param options.internalFormat - Internal format of the texture
+     * @param options.format - Pixel format of the frame data
+     * @param options.type - Component type of the frame data
+     * @param options.generateMipmap - Whether to generate mipmaps
+     */
+    private __createTextureFromVideoElement;
+    /**
      * Generates a texture from an existing HTMLVideoElement.
      * Sets up the video element for playback and creates the corresponding WebGL texture.
      *

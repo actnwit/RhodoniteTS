@@ -1,0 +1,1 @@
+import{Logger as n}from"../misc/Logger.js";function a(e,t,o,r){let i=e.getImageTranscodedSizeInBytes(o,r,t.index),s=new Uint8Array(i);return e.transcodeImage(s,o,r,t.index,0,0)||n.default.error("failed to transcode the image."),s}export{a as decodeBasisImage};

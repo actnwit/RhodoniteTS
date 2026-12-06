@@ -9,8 +9,8 @@ var BlockEndShaderNode = class extends AbstractShaderNode {
    */
   constructor() {
     super("blockEnd", {});
-    this.ks += `_${this.os}`;
-    this.js = new BlockEndShader(this.ks, this.is, this.ls);
+    this.$r += `_${this.ds}`;
+    this._r = new BlockEndShader(this.$r, this.Zr, this.as);
   }
   /**
    * Adds a new input-output pair to the shader node with matching composition and component types.
@@ -24,15 +24,15 @@ var BlockEndShaderNode = class extends AbstractShaderNode {
     const input = {
       compositionType,
       componentType,
-      name: `value_${this.is.length}`
+      name: `value_${this.Zr.length}`
     };
     const output = {
       compositionType,
       componentType,
-      name: `outValue_${this.ls.length}`
+      name: `outValue_${this.as.length}`
     };
-    this.is.push(input);
-    this.ls.push(output);
+    this.Zr.push(input);
+    this.as.push(output);
   }
 };
 export {

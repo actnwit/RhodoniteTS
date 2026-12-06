@@ -27,7 +27,7 @@ export declare class MultiplyShaderNode extends AbstractShaderNode {
     /**
      * Gets the platform-specific shader function name for the multiplication operation.
      *
-     * @returns The appropriate shader function name based on the current process approach and input types
+     * @returns The appropriate shader function name based on the current render backend and input types
      *
      * @throws {Error} Throws an error if the combination of composition and component types is not implemented
      *

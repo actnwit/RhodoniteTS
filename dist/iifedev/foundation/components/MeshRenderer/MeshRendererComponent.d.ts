@@ -2,7 +2,7 @@ import type { CGAPIResourceHandle, ComponentSID, ComponentTID, Count, EntityUID,
 import { Component } from '../../core/Component';
 import type { IEntity } from '../../core/Entity';
 import { type EntityRepository } from '../../core/EntityRepository';
-import { type ProcessApproachEnum } from '../../definitions/ProcessApproach';
+import { type RenderBackendEnum } from '../../definitions/RenderBackend';
 import type { RenderPass } from '../../renderer/RenderPass';
 import type { Engine } from '../../system/Engine';
 import type { CubeTexture } from '../../textures/CubeTexture';
@@ -180,12 +180,12 @@ export declare class MeshRendererComponent extends Component {
      */
     setIBLCubeMap(diffuseCubeTexture: CubeTexture | RenderTargetTextureCube, specularCubeTexture: CubeTexture | RenderTargetTextureCube, sheenCubeTexture?: CubeTexture | RenderTargetTextureCube): void;
     /**
-     * Common loading method that initializes the rendering strategy based on the process approach.
+     * Common loading method that initializes the rendering strategy based on the render backend.
      * This method sets up either WebGPU or WebGL rendering strategies.
-     * @param processApproach - The graphics API approach to use (WebGPU or WebGL)
+     * @param renderBackend - The render backend to use (WebGPU or WebGL)
      */
-    static common_$load({ processApproach, engine }: {
-        processApproach: ProcessApproachEnum;
+    static common_$load({ renderBackend, engine }: {
+        renderBackend: RenderBackendEnum;
         engine: Engine;
     }): void;
     /**

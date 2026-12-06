@@ -1,5 +1,4 @@
 import type { Count } from '../../../types/CommonTypes';
-import type { RenderingArgWebGL } from '../../../webgl/types/CommonTypes';
 import { ShaderSemanticsClass } from '../../definitions/ShaderSemantics';
 import type { RenderPass } from '../../renderer/RenderPass';
 import type { Engine } from '../../system/Engine';
@@ -30,23 +29,4 @@ export declare class ColorGradingUsingLUTsMaterialContent extends AbstractMateri
      * If neither is provided, a dummy black texture will be used and a warning logged.
      */
     constructor(engine: Engine, materialName: string, targetRenderPass: RenderPass, colorAttachmentsNumber: Count, uri?: string, texture?: AbstractTexture);
-    /**
-     * Sets internal GPU parameters for WebGL rendering per material.
-     * This method configures world matrices, view information, and projection matrices
-     * required for the color grading shader to render correctly.
-     *
-     * @param params - The rendering parameters object
-     * @param params.material - The material instance being rendered
-     * @param params.shaderProgram - The WebGL shader program to configure
-     * @param params.firstTime - Whether this is the first time setting up this material
-     * @param params.args - WebGL rendering arguments containing matrices and render state
-     *
-     * @internal
-     * This method is called internally during the rendering pipeline.
-     */
-    _setInternalSettingParametersToGpuWebGLPerMaterial({ engine, shaderProgram, args, }: {
-        engine: Engine;
-        shaderProgram: WebGLProgram;
-        args: RenderingArgWebGL;
-    }): void;
 }

@@ -15,16 +15,16 @@ var AnimatedScalar = class extends Scalar {
   constructor(animationSamplers, activeAnimationTrackName) {
     super(new Float32Array(1));
     this.pc = 0;
-    this.Xt = new AnimatedValueEvaluationState();
+    this.Kt = new AnimatedValueEvaluationState();
     this.isLoop = true;
-    this.Yt = animationSamplers;
-    this.$t = activeAnimationTrackName;
-    this.au = activeAnimationTrackName;
-    const animationSampler = this.Yt.get(this.$t);
+    this.Lt = animationSamplers;
+    this.Ot = activeAnimationTrackName;
+    this.Pt = activeAnimationTrackName;
+    const animationSampler = this.Lt.get(this.Ot);
     if (animationSampler === void 0) {
       throw new Error("Animation channel not found");
     }
-    this._t = animationSampler;
+    this.Nt = animationSampler;
   }
   /**
    * Returns the scalar value as an array of numbers.
@@ -37,13 +37,13 @@ var AnimatedScalar = class extends Scalar {
    * Drops the memoized interpolation result. Call this after mutating sampler data directly.
    */
   invalidateAnimationCache() {
-    this.Xt.invalidate();
+    this.Kt.invalidate();
   }
   /**
    * Number of actual interpolations performed. Intended for tests and benchmarks.
    */
   getEvaluationCount() {
-    return this.Xt.evaluationCount;
+    return this.Kt.evaluationCount;
   }
   /**
    * Gets the internal value array without allocating a copy. Do not mutate the returned array.
@@ -55,7 +55,7 @@ var AnimatedScalar = class extends Scalar {
    * Sets the time and blending ratio and evaluates the value at most once.
    */
   setTimeAndBlendingRatio(time, blendingRatio) {
-    this.du = time;
+    this.St = time;
     this.pc = blendingRatio;
     this.update();
   }
@@ -68,7 +68,7 @@ var AnimatedScalar = class extends Scalar {
       return;
     }
     this._v = array;
-    this.Xt.invalidate();
+    this.Kt.invalidate();
     this.update();
   }
   /**
@@ -76,7 +76,7 @@ var AnimatedScalar = class extends Scalar {
    * @param time - The time value to set for animation sampling
    */
   setTime(time) {
-    this.du = time;
+    this.St = time;
     this.update();
   }
   /**
@@ -84,7 +84,7 @@ var AnimatedScalar = class extends Scalar {
    * When used with AnimationComponent, the time will be set via setTime() during animation processing.
    */
   useGlobalTime() {
-    this.du = void 0;
+    this.St = void 0;
     this.update();
   }
   /**
@@ -117,12 +117,12 @@ var AnimatedScalar = class extends Scalar {
    */
   update() {
     var _a;
-    let time = (_a = this.du) != null ? _a : 0;
+    let time = (_a = this.St) != null ? _a : 0;
     if (this.isLoop) {
-      const firstDuration = this._t.input[this._t.input.length - 1];
+      const firstDuration = this.Nt.input[this.Nt.input.length - 1];
       let duration = firstDuration > 0 ? firstDuration : Number.POSITIVE_INFINITY;
-      if (this.Zt !== void 0) {
-        const secondDuration = this.Zt.input[this.Zt.input.length - 1];
+      if (this.Mt !== void 0) {
+        const secondDuration = this.Mt.input[this.Mt.input.length - 1];
         if (secondDuration > 0) {
           duration = Math.min(duration, secondDuration);
         }
@@ -131,38 +131,38 @@ var AnimatedScalar = class extends Scalar {
         time = time % duration;
       }
     }
-    const hasSecondSampler = this.Zt !== void 0;
-    if (!this.Xt.shouldEvaluate(time, this.pc, hasSecondSampler)) {
+    const hasSecondSampler = this.Mt !== void 0;
+    if (!this.Kt.shouldEvaluate(time, this.pc, hasSecondSampler)) {
       return;
     }
-    if (this.Zt === void 0) {
+    if (this.Mt === void 0) {
       __interpolateTo(
-        this._t,
+        this.Nt,
         time,
         AnimationAttribute.Scalar.index,
         this._v,
-        this.Xt.firstCursor
+        this.Kt.firstCursor
       );
     } else {
-      const evaluation = this.Xt;
+      const evaluation = this.Kt;
       evaluation.ensureScratch(
         Math.max(
           this._v.length,
-          this._t.outputComponentN,
-          this.Zt.outputComponentN
+          this.Nt.outputComponentN,
+          this.Mt.outputComponentN
         )
       );
       const firstValue = evaluation.scratchFirst;
       const secondValue = evaluation.scratchSecond;
       __interpolateTo(
-        this._t,
+        this.Nt,
         time,
         AnimationAttribute.Scalar.index,
         firstValue,
         evaluation.firstCursor
       );
       __interpolateTo(
-        this.Zt,
+        this.Mt,
         time,
         AnimationAttribute.Scalar.index,
         secondValue,
@@ -170,7 +170,7 @@ var AnimatedScalar = class extends Scalar {
       );
       this._v[0] = firstValue[0] * (1 - this.blendingRatio) + secondValue[0] * this.blendingRatio;
     }
-    this.Xt.markEvaluated(time, this.pc);
+    this.Kt.markEvaluated(time, this.pc);
   }
   /**
    * Sets the first active animation track by name.
@@ -178,14 +178,14 @@ var AnimatedScalar = class extends Scalar {
    */
   setFirstActiveAnimationTrackName(animationTrackName) {
     AnimationStateRepository.markAnimationBindingChanged();
-    this.Xt.invalidate();
-    this.$t = animationTrackName;
-    const animationSampler = this.Yt.get(this.$t);
+    this.Kt.invalidate();
+    this.Ot = animationTrackName;
+    const animationSampler = this.Lt.get(this.Ot);
     if (animationSampler === void 0) {
       Logger.default.info("Animation channel not found");
     } else {
-      this._t = animationSampler;
-      this.au = animationTrackName;
+      this.Nt = animationSampler;
+      this.Pt = animationTrackName;
     }
   }
   /**
@@ -194,14 +194,14 @@ var AnimatedScalar = class extends Scalar {
    */
   setSecondActiveAnimationTrackName(animationTrackName) {
     AnimationStateRepository.markAnimationBindingChanged();
-    this.Xt.invalidate();
-    this.bu = animationTrackName;
-    const animationSampler = this.Yt.get(this.bu);
+    this.Kt.invalidate();
+    this.Qt = animationTrackName;
+    const animationSampler = this.Lt.get(this.Qt);
     if (animationSampler === void 0) {
       Logger.default.info("Animation channel not found");
     } else {
-      this.Zt = animationSampler;
-      this.cu = animationTrackName;
+      this.Mt = animationSampler;
+      this.Rt = animationTrackName;
     }
   }
   /**
@@ -209,20 +209,20 @@ var AnimatedScalar = class extends Scalar {
    * @returns The name of the first active animation track
    */
   getFirstActiveAnimationTrackName() {
-    return this.$t;
+    return this.Ot;
   }
   getFirstActiveAnimationSamplerTrackName() {
-    return this.au;
+    return this.Pt;
   }
   /**
    * Gets the name of the second active animation track.
    * @returns The name of the second active animation track, or undefined if not set
    */
   getSecondActiveAnimationTrackName() {
-    return this.bu;
+    return this.Qt;
   }
   getSecondActiveAnimationSamplerTrackName() {
-    return this.cu;
+    return this.Rt;
   }
   /**
    * Gets the minimum start time from the input keyframes of the specified animation track.
@@ -231,7 +231,7 @@ var AnimatedScalar = class extends Scalar {
    * @throws {Error} If the specified animation track is not found
    */
   getMinStartInputTime(trackName) {
-    const animationSampler = this.Yt.get(trackName);
+    const animationSampler = this.Lt.get(trackName);
     if (animationSampler === void 0) {
       throw new Error("Animation channel not found");
     }
@@ -244,7 +244,7 @@ var AnimatedScalar = class extends Scalar {
    * @throws {Error} If the specified animation track is not found
    */
   getMaxEndInputTime(trackName) {
-    const animationSampler = this.Yt.get(trackName);
+    const animationSampler = this.Lt.get(trackName);
     if (animationSampler === void 0) {
       throw new Error("Animation channel not found");
     }
@@ -255,7 +255,7 @@ var AnimatedScalar = class extends Scalar {
    * @returns An array containing all animation track names
    */
   getAllTrackNames() {
-    return Array.from(this.Yt.keys());
+    return Array.from(this.Lt.keys());
   }
   /**
    * Gets the animation sampler for the specified track name.
@@ -264,7 +264,7 @@ var AnimatedScalar = class extends Scalar {
    * @throws {Error} If the specified animation track is not found
    */
   getAnimationSampler(trackName) {
-    const animationSampler = this.Yt.get(trackName);
+    const animationSampler = this.Lt.get(trackName);
     if (animationSampler === void 0) {
       throw new Error("Animation channel not found");
     }
@@ -276,8 +276,8 @@ var AnimatedScalar = class extends Scalar {
    */
   deleteAnimationSampler(trackName) {
     AnimationStateRepository.markAnimationBindingChanged();
-    this.Xt.invalidate();
-    this.Yt.delete(trackName);
+    this.Kt.invalidate();
+    this.Lt.delete(trackName);
   }
   /**
    * Sets or updates an animation sampler for the specified track name.
@@ -286,16 +286,16 @@ var AnimatedScalar = class extends Scalar {
    */
   setAnimationSampler(animationTrackName, animationSampler) {
     AnimationStateRepository.markAnimationBindingChanged();
-    this.Yt.set(animationTrackName, animationSampler);
-    if (animationTrackName === this.au || animationTrackName === this.$t) {
-      this._t = animationSampler;
-      this.au = animationTrackName;
+    this.Lt.set(animationTrackName, animationSampler);
+    if (animationTrackName === this.Pt || animationTrackName === this.Ot) {
+      this.Nt = animationSampler;
+      this.Pt = animationTrackName;
     }
-    if (animationTrackName === this.cu || animationTrackName === this.bu) {
-      this.Zt = animationSampler;
-      this.cu = animationTrackName;
+    if (animationTrackName === this.Rt || animationTrackName === this.Qt) {
+      this.Mt = animationSampler;
+      this.Rt = animationTrackName;
     }
-    this.Xt.invalidate();
+    this.Kt.invalidate();
   }
 };
 export {

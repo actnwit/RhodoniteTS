@@ -1,14 +1,14 @@
-import { type ProcessApproachEnum } from '../definitions/ProcessApproach';
+import { type RenderBackendEnum } from '../definitions/RenderBackend';
 /**
  * Global engine state object that holds various runtime configuration and state information.
  * This object contains engine-wide settings that affect rendering behavior and performance.
  */
 export declare class EngineState {
     /**
-     * The current process approach being used for rendering operations.
+     * The current render backend being used for rendering operations.
      * Determines whether to use the WebGL2 data texture approach, WebGPU, or none.
      */
-    currentProcessApproach: ProcessApproachEnum;
+    currentRenderBackend: RenderBackendEnum;
     /**
      * The aspect ratio of the current viewport (width / height).
      * Used for camera projection calculations and responsive rendering.

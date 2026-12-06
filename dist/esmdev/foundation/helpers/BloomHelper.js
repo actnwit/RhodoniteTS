@@ -16,12 +16,12 @@ var Bloom = class {
    * @param engine - The engine instance to use for creating the bloom effect
    */
   constructor(engine) {
-    this.Jo = /* @__PURE__ */ new Map();
-    this.Ko = /* @__PURE__ */ new Map();
-    this.Lo = /* @__PURE__ */ new Map();
-    this.Fo = /* @__PURE__ */ new Map();
-    this.Go = /* @__PURE__ */ new Map();
-    this.Ho = /* @__PURE__ */ new Map();
+    this.Ao = /* @__PURE__ */ new Map();
+    this.Bo = /* @__PURE__ */ new Map();
+    this.Co = /* @__PURE__ */ new Map();
+    this.wo = /* @__PURE__ */ new Map();
+    this.xo = /* @__PURE__ */ new Map();
+    this.yo = /* @__PURE__ */ new Map();
     this.c = engine;
   }
   /**
@@ -60,11 +60,11 @@ var Bloom = class {
       // synthesizeCoefficient = [1.0 / 2, 1.0 / 4, 1.0 / 8, 1.0 / 16, 1.0 / 32, 1.0 / 64],
     }
   }) {
-    const renderPassDetectHighLuminance = this.Mo(
+    const renderPassDetectHighLuminance = this.Do(
       textureToBloom,
       luminanceCriterion
     );
-    const renderPassesBlurredHighLuminance = this.No(
+    const renderPassesBlurredHighLuminance = this.Eo(
       renderPassDetectHighLuminance,
       gaussianBlurLevelHighLuminance,
       gaussianKernelSize,
@@ -72,7 +72,7 @@ var Bloom = class {
       textureToBloom.width,
       textureToBloom.height
     );
-    const renderPassSynthesizeImage = this.Oo(
+    const renderPassSynthesizeImage = this.Fo(
       textureToBloom,
       renderPassesBlurredHighLuminance,
       synthesizeCoefficient
@@ -103,16 +103,16 @@ var Bloom = class {
    * @returns A render pass configured to detect high luminance areas
    * @private
    */
-  Mo(texture, luminanceCriterion) {
+  Do(texture, luminanceCriterion) {
     const materialKey = `${texture.width}_${texture.height}`;
-    let materialDetectHighLuminance = this.Jo.get(materialKey);
+    let materialDetectHighLuminance = this.Ao.get(materialKey);
     if (materialDetectHighLuminance == null) {
       materialDetectHighLuminance = createDetectHighLuminanceMaterial(
         this.c,
         { maxInstancesNumber: 1 },
         texture
       );
-      this.Jo.set(materialKey, materialDetectHighLuminance);
+      this.Ao.set(materialKey, materialDetectHighLuminance);
     } else {
       materialDetectHighLuminance.setTextureParameter("baseColorTexture", texture);
     }
@@ -123,7 +123,7 @@ var Bloom = class {
     );
     renderPassDetectHighLuminance.tryToSetUniqueName("renderPassDetectHighLuminance", true);
     const key = `${texture.width}_${texture.height}`;
-    let framebufferDetectHighLuminance = this.Go.get(key);
+    let framebufferDetectHighLuminance = this.xo.get(key);
     if (framebufferDetectHighLuminance == null) {
       framebufferDetectHighLuminance = RenderableHelper.createFrameBuffer(this.c, {
         width: texture.width,
@@ -132,7 +132,7 @@ var Bloom = class {
         textureFormats: [TextureFormat.RGBA8],
         createDepthBuffer: false
       });
-      this.Go.set(key, framebufferDetectHighLuminance);
+      this.xo.set(key, framebufferDetectHighLuminance);
     }
     renderPassDetectHighLuminance.setFramebuffer(framebufferDetectHighLuminance);
     return renderPassDetectHighLuminance;
@@ -153,14 +153,14 @@ var Bloom = class {
    * @returns Array of render passes for multi-level Gaussian blur
    * @private
    */
-  No(renderPassHighLuminance, gaussianBlurLevelHighLuminance, gaussianKernelSize, gaussianVariance, maxResolutionWidth, maxResolutionHeight) {
+  Eo(renderPassHighLuminance, gaussianBlurLevelHighLuminance, gaussianKernelSize, gaussianVariance, maxResolutionWidth, maxResolutionHeight) {
     const renderPasses = [];
     for (let i = 0; i < gaussianBlurLevelHighLuminance; i++) {
       const resolutionWidthBlur = Math.max(maxResolutionWidth >> i + 1, 1);
       const resolutionHeightBlur = Math.max(maxResolutionHeight >> i + 1, 1);
       let renderPassBlurH;
       if (i === 0) {
-        renderPassBlurH = this.Io(
+        renderPassBlurH = this.zo(
           renderPassHighLuminance,
           gaussianKernelSize,
           gaussianVariance,
@@ -169,7 +169,7 @@ var Bloom = class {
           resolutionHeightBlur
         );
       } else {
-        renderPassBlurH = this.Io(
+        renderPassBlurH = this.zo(
           renderPasses[renderPasses.length - 1],
           gaussianKernelSize,
           gaussianVariance,
@@ -179,7 +179,7 @@ var Bloom = class {
         );
       }
       renderPassBlurH.tryToSetUniqueName(`renderPassBlurH_${i}`, true);
-      const renderPassBlurHV = this.Io(
+      const renderPassBlurHV = this.zo(
         renderPassBlurH,
         gaussianKernelSize,
         gaussianVariance,
@@ -208,12 +208,12 @@ var Bloom = class {
    * @returns A configured Gaussian blur render pass
    * @private
    */
-  Io(renderPassBlurTarget, gaussianKernelSize, gaussianVariance, isHorizontal, resolutionWidthBlur, resolutionHeightBlur) {
+  zo(renderPassBlurTarget, gaussianKernelSize, gaussianVariance, isHorizontal, resolutionWidthBlur, resolutionHeightBlur) {
     const materialKey = `${resolutionWidthBlur}_${resolutionHeightBlur}_${isHorizontal}`;
-    let material = this.Ko.get(materialKey);
+    let material = this.Bo.get(materialKey);
     if (material == null) {
       material = createGaussianBlurMaterial(this.c);
-      this.Ko.set(materialKey, material);
+      this.Bo.set(materialKey, material);
     }
     const gaussianDistributionRatio = MathUtil.computeGaussianDistributionRatioWhoseSumIsOne({
       kernelSize: gaussianKernelSize,
@@ -233,7 +233,7 @@ var Bloom = class {
       TextureTarget
     );
     const key = `${resolutionWidthBlur}_${resolutionHeightBlur}_${isHorizontal}`;
-    let framebuffer = this.Fo.get(key);
+    let framebuffer = this.wo.get(key);
     if (framebuffer == null) {
       framebuffer = RenderableHelper.createFrameBuffer(this.c, {
         width: resolutionWidthBlur,
@@ -242,7 +242,7 @@ var Bloom = class {
         textureFormats: [TextureFormat.RGBA8],
         createDepthBuffer: false
       });
-      this.Fo.set(key, framebuffer);
+      this.wo.set(key, framebuffer);
     }
     renderPass.setFramebuffer(framebuffer);
     return renderPass;
@@ -260,7 +260,7 @@ var Bloom = class {
    * @returns A render pass that produces the final bloomed image
    * @private
    */
-  Oo(texture, renderPassesBlurredHighLuminance, synthesizeCoefficient) {
+  Fo(texture, renderPassesBlurredHighLuminance, synthesizeCoefficient) {
     const texturesSynthesize = [texture];
     for (let i = 1; i < renderPassesBlurredHighLuminance.length; i += 2) {
       texturesSynthesize.push(
@@ -269,7 +269,7 @@ var Bloom = class {
       );
     }
     const materialKey = `${texture.width}_${texture.height}_${texturesSynthesize.length}`;
-    let materialSynthesizeTextures = this.Lo.get(materialKey);
+    let materialSynthesizeTextures = this.Co.get(materialKey);
     if (materialSynthesizeTextures == null) {
       materialSynthesizeTextures = createSynthesizeHDRMaterial(
         this.c,
@@ -278,7 +278,7 @@ var Bloom = class {
         },
         texturesSynthesize
       );
-      this.Lo.set(materialKey, materialSynthesizeTextures);
+      this.Co.set(materialKey, materialSynthesizeTextures);
     } else {
       texturesSynthesize.forEach((tex, idx) => {
         materialSynthesizeTextures.setTextureParameter(`synthesize${idx}Texture`, tex);
@@ -291,7 +291,7 @@ var Bloom = class {
     );
     renderPassSynthesizeGlare.tryToSetUniqueName("renderPassSynthesizeGlare", true);
     const key = `${texture.width}_${texture.height}`;
-    let framebufferSynthesizeImages = this.Ho.get(key);
+    let framebufferSynthesizeImages = this.yo.get(key);
     if (framebufferSynthesizeImages == null) {
       framebufferSynthesizeImages = RenderableHelper.createFrameBuffer(this.c, {
         width: texture.width,
@@ -300,7 +300,7 @@ var Bloom = class {
         textureFormats: [TextureFormat.R11F_G11F_B10F],
         createDepthBuffer: false
       });
-      this.Ho.set(key, framebufferSynthesizeImages);
+      this.yo.set(key, framebufferSynthesizeImages);
     }
     renderPassSynthesizeGlare.setFramebuffer(framebufferSynthesizeImages);
     return renderPassSynthesizeGlare;
@@ -315,18 +315,18 @@ var Bloom = class {
    * @public
    */
   destroy3DAPIResources() {
-    this.Fo.forEach((framebuffer) => {
+    this.wo.forEach((framebuffer) => {
       framebuffer.destroy3DAPIResources();
     });
-    this.Go.forEach((framebuffer) => {
+    this.xo.forEach((framebuffer) => {
       framebuffer.destroy3DAPIResources();
     });
-    this.Ho.forEach((framebuffer) => {
+    this.yo.forEach((framebuffer) => {
       framebuffer.destroy3DAPIResources();
     });
-    this.Fo.clear();
-    this.Go.clear();
-    this.Ho.clear();
+    this.wo.clear();
+    this.xo.clear();
+    this.yo.clear();
   }
 };
 export {

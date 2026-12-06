@@ -26,7 +26,7 @@ export declare class CastToFloatShaderNode extends AbstractShaderNode {
      */
     constructor(compositionType: CompositionTypeEnum, inputComponentType: ComponentTypeEnum);
     /**
-     * Gets the derivative shader function name based on the current process approach,
+     * Gets the derivative shader function name based on the current render backend,
      * composition type, and input component type.
      *
      * For WebGPU, it generates specialized function names like:

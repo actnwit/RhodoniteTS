@@ -1,3 +1,5 @@
+export * from './AbstractReadableRenderTargetTexture';
+export * from './AbstractRenderTargetTexture';
 export * from './AbstractTexture';
 export * from './CubeTexture';
 export * from './IRenderable';

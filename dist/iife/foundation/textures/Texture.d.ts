@@ -1,10 +1,10 @@
 import type { ComponentTypeEnum } from '../../foundation/definitions/ComponentType';
 import type { Count, Index, Offset, Size, TypedArray } from '../../types/CommonTypes';
-import type { TextureData } from '../../webgl/WebGLResourceRepository';
 import type { CompressionTextureTypeEnum } from '../definitions/CompressionTextureType';
 import { type PixelFormatEnum } from '../definitions/PixelFormat';
 import { type TextureFormatEnum } from '../definitions/TextureFormat';
 import type { TextureParameterEnum } from '../definitions/TextureParameter';
+import type { TextureData } from '../renderer/CGAPIResourceRepository';
 import type { Engine } from '../system/Engine';
 import { AbstractTexture } from './AbstractTexture';
 /**
@@ -70,6 +70,24 @@ export declare class Texture extends AbstractTexture implements Disposable {
      * @param uniqueName - Unique name for debugging and logging purposes
      */
     private __setTextureResourceUid;
+    /**
+     * Sets the texture resource UID and creates the sampling view of the texture.
+     * @param textureResourceUid - The texture resource handle from the graphics API
+     */
+    private __setTextureResourceUidAndView;
+    /**
+     * Creates the texture of a loaded image and makes it ready: takes the size from the image,
+     * detects transparency when autoDetectTransparency is set, uploads the image and creates its view.
+     *
+     * @param img - The loaded image
+     * @param options - Upload options
+     * @param options.level - Mip level
+     * @param options.internalFormat - Internal format of the texture
+     * @param options.format - Pixel format of the image data
+     * @param options.type - Component type of the image data
+     * @param options.generateMipmap - Whether to generate mipmaps
+     */
+    private __generateTextureFromLoadedImage;
     /**
      * Generates a texture from Basis Universal compressed data.
      * Basis Universal is a supercompressed GPU texture codec that supports multiple formats.

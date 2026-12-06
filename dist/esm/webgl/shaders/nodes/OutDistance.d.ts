@@ -51,7 +51,7 @@ export declare class OutDistanceShader extends RaymarchingShaderPart {
     get vertexShaderBody(): string;
     /**
      * Gets the pixel/fragment shader function definitions for conditional discard.
-     * Returns appropriate function definition based on the current process approach (WebGL/WebGPU).
+     * Returns appropriate function definition based on the current render backend (WebGL/WebGPU).
      *
      * @returns Shader code string containing the conditionalDiscard function definition
      */

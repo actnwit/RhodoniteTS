@@ -1,30 +1,17 @@
 import getRenderingStrategy from './getRenderingStrategy';
 import { StandardShaderPart } from './shaders/StandardShaderPart';
 import { WebGLContextWrapper } from './WebGLContextWrapper';
+import { WebGLFrameRenderer } from './WebGLFrameRenderer';
+import { WebGLMeshResources } from './WebGLMeshResources';
 import { type VertexHandles as vertexHandles, WebGLResourceRepository } from './WebGLResourceRepository';
 import type { WebGLStrategy as webGLStrategy } from './WebGLStrategy';
 import { WebGLStrategyWebGL2 } from './WebGLStrategyWebGL2';
 declare const WebGL: Readonly<{
-    glslCommonChunks: Readonly<{
-        alphaProcess: string;
-        enableVertexExtensions: string;
-        fullscreen: string;
-        glslPrecision: string;
-        iblDefinition: string;
-        mainPrerequisites: string;
-        opticalDefinition: string;
-        outputSrgb: string;
-        pbrDefinition: string;
-        prerequisites: string;
-        processGeometry: string;
-        shadow: string;
-        vertexIn: string;
-        vertexInOut: string;
-        wireframe: string;
-    }>;
     getRenderingStrategy: typeof getRenderingStrategy;
     StandardShaderPart: typeof StandardShaderPart;
     WebGLContextWrapper: typeof WebGLContextWrapper;
+    WebGLFrameRenderer: typeof WebGLFrameRenderer;
+    WebGLMeshResources: typeof WebGLMeshResources;
     WebGLResourceRepository: typeof WebGLResourceRepository;
     WebGLStrategyWebGL2: typeof WebGLStrategyWebGL2;
 }>;

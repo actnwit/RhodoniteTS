@@ -1,7 +1,7 @@
 import type { BasisFile } from '../../types/BasisTexture';
 import type { CGAPIResourceHandle, Count, Index, Size, TypedArray } from '../../types/CommonTypes';
 import type { AttributeNames } from '../../webgl/types/CommonTypes';
-import type { TextureData, VertexHandles, WebGLResourceRepository } from '../../webgl/WebGLResourceRepository';
+import type { WebGLResourceRepository } from '../../webgl/WebGLResourceRepository';
 import type { WebGpuResourceRepository } from '../../webgpu/WebGpuResourceRepository';
 import type { Config } from '../core/Config';
 import { type CompressionTextureTypeEnum, type HdriFormatEnum, type TextureFormatEnum, type VertexAttributeEnum } from '../definitions';
@@ -31,13 +31,32 @@ export type ImageBitmapData = HTMLImageElement | HTMLVideoElement | HTMLCanvasEl
  * Abstract base class for Computer Graphics API Resource Repository.
  * Provides a unified interface for managing graphics resources across different APIs (WebGL, WebGPU).
  * This class serves as a factory and utility provider for accessing the appropriate resource repository
- * based on the current graphics API approach.
+ * based on the current render backend.
  */
+/**
+ * Handles of the vertex data of a primitive (vertex array object, index buffer and vertex buffers).
+ */
+export type VertexHandles = {
+    vaoHandle: CGAPIResourceHandle;
+    iboHandle?: CGAPIResourceHandle;
+    vboHandles: Array<CGAPIResourceHandle>;
+    attributesFlags: Array<boolean>;
+    setComplete: boolean;
+};
+/**
+ * One mip level of texture image data.
+ */
+export type TextureData = {
+    level: Count;
+    width: Count;
+    height: Count;
+    buffer: ArrayBufferView;
+};
 export declare abstract class CGAPIResourceRepository {
     /** Invalid resource handle constant used to indicate failed resource creation or invalid resources */
     static readonly InvalidCGAPIResourceUid = -1;
     /**
-     * Gets the appropriate Computer Graphics API Resource Repository instance based on the current process approach.
+     * Gets the appropriate Computer Graphics API Resource Repository instance based on the current render backend.
      * Automatically selects between WebGL and WebGPU implementations.
      *
      * @returns The active ICGAPIResourceRepository implementation
@@ -481,6 +500,53 @@ export interface ICGAPIResourceRepository {
      */
     deleteTexture(textureHandle: CGAPIResourceHandle): void;
     /**
+     * Creates a view of a 2D texture for sampling in shaders.
+     *
+     * @param textureHandle - Handle to the texture
+     * @returns Handle to the texture view, or -1 if the backend has no texture views
+     */
+    createTextureView2d(textureHandle: CGAPIResourceHandle): CGAPIResourceHandle;
+    /**
+     * Creates a view of the base mip level and the first layer of a texture, to render to.
+     *
+     * @param textureHandle - Handle to the texture
+     * @returns Handle to the texture view, or -1 if the backend has no texture views
+     */
+    createTextureViewAsRenderTarget(textureHandle: CGAPIResourceHandle): CGAPIResourceHandle;
+    /**
+     * Creates a view of a cube texture for sampling in shaders.
+     *
+     * @param textureHandle - Handle to the cube texture
+     * @returns Handle to the texture view, or -1 if the backend has no texture views
+     */
+    createTextureViewCube(textureHandle: CGAPIResourceHandle): CGAPIResourceHandle;
+    /**
+     * Creates a view of a 2D array texture for sampling in shaders.
+     *
+     * @param textureHandle - Handle to the array texture
+     * @param arrayLayerCount - Number of layers of the view
+     * @returns Handle to the texture view, or -1 if the backend has no texture views
+     */
+    createTextureView2dArray(textureHandle: CGAPIResourceHandle, arrayLayerCount: Count): CGAPIResourceHandle;
+    /**
+     * Creates a view of one layer and mip level of a 2D array texture, to render to.
+     *
+     * @param textureHandle - Handle to the array texture
+     * @param arrayIdx - Layer to render to
+     * @param mipLevel - Mip level to render to
+     * @returns Handle to the texture view, or -1 if the backend has no texture views
+     */
+    createTextureView2dArrayAsRenderTarget(textureHandle: CGAPIResourceHandle, arrayIdx: Index, mipLevel: Index): CGAPIResourceHandle;
+    /**
+     * Creates a view of one face and mip level of a cube texture, to render to.
+     *
+     * @param textureHandle - Handle to the cube texture
+     * @param faceIdx - Face to render to
+     * @param mipLevel - Mip level to render to
+     * @returns Handle to the texture view, or -1 if the backend has no texture views
+     */
+    createCubeTextureViewAsRenderTarget(textureHandle: CGAPIResourceHandle, faceIdx: Index, mipLevel: Index): CGAPIResourceHandle;
+    /**
      * Generates mipmaps for a 2D texture.
      * Mipmaps improve rendering quality and performance by providing pre-filtered texture versions.
      *
@@ -501,13 +567,14 @@ export interface ICGAPIResourceRepository {
     /**
      * Reads pixel data from a texture attached to a framebuffer.
      * This allows CPU access to rendered texture data for analysis or processing.
+     * The rows start from the bottom of the rendered image on every backend (as WebGL readPixels returns them).
      *
      * @param textureHandle - Handle to the texture to read from
      * @param width - Width of the region to read
      * @param height - Height of the region to read
      * @param frameBufferUid - Handle to the framebuffer containing the texture
      * @param colorAttachmentIndex - Index of the color attachment to read from
-     * @returns Promise resolving to the pixel data as a Uint8Array
+     * @returns Promise resolving to the pixel data as a Uint8Array, `width * 4` bytes per row, bottom row first
      */
     getTexturePixelData(textureHandle: CGAPIResourceHandle, width: number, height: number, frameBufferUid: CGAPIResourceHandle, colorAttachmentIndex: number): Promise<Uint8Array>;
     /**
@@ -527,6 +594,9 @@ export interface ICGAPIResourceRepository {
      * Reads pixel data directly from a 2D texture asynchronously.
      * This method works with both WebGL and WebGPU backends.
      * Creates a temporary framebuffer internally to read the texture data.
+     * The rows are in the same order on every backend: for a render target, `y` counts from the bottom of the rendered
+     * image and the bottom row comes first; for another texture, `y` counts from the first row of the uploaded image
+     * or data and that row comes first.
      *
      * @param textureHandle - Handle to the texture to read from
      * @param x - X offset to start reading from

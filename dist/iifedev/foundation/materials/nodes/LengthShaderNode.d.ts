@@ -47,7 +47,7 @@ export declare class LengthShaderNode extends AbstractShaderNode {
      */
     getSocketOutput(): Socket<string, CompositionTypeEnum, ComponentTypeEnum, import("../core/Socket").SocketDefaultValue>;
     /**
-     * Gets the appropriate shader function name based on the current rendering approach and input type.
+     * Gets the appropriate shader function name based on the current render backend and input type.
      * For WebGPU, returns a type-specific function name (e.g., '_lengthVec2f', '_lengthVec3f').
      * For WebGL, returns the base function name '_length'.
      *

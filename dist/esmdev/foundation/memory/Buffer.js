@@ -24,24 +24,24 @@ var Buffer = class {
     bufferUsage,
     indexOfTheBufferUsage
   }) {
-    this.Vu = 0;
-    this.Wu = 0;
-    this.Uu = 0;
-    this.Xu = "";
-    this.Ws = [];
-    this.Zu = BufferUse.CPUGeneric;
-    this._u = 0;
-    this.Xu = name;
-    this.Vu = byteLength;
-    this.Yu = byteAlign;
-    this.Zu = bufferUsage;
-    this._u = indexOfTheBufferUsage;
+    this.Iu = 0;
+    this.Ju = 0;
+    this.Hu = 0;
+    this.Ku = "";
+    this.Js = [];
+    this.Mu = BufferUse.CPUGeneric;
+    this.Nu = 0;
+    this.Ku = name;
+    this.Iu = byteLength;
+    this.Lu = byteAlign;
+    this.Mu = bufferUsage;
+    this.Nu = indexOfTheBufferUsage;
     if (buffer instanceof Uint8Array) {
       if (!(buffer.buffer instanceof ArrayBuffer)) {
         throw new Error("SharedArrayBuffer is not supported in this code path.");
       }
       this.Pj = buffer.buffer;
-      this.Wu = buffer.byteOffset;
+      this.Ju = buffer.byteOffset;
     } else {
       this.Pj = buffer;
     }
@@ -52,7 +52,7 @@ var Buffer = class {
    * @param str - The new name for the buffer
    */
   set name(str) {
-    this.Xu = str;
+    this.Ku = str;
   }
   /**
    * Gets the name of the buffer.
@@ -60,7 +60,7 @@ var Buffer = class {
    * @returns The current name of the buffer
    */
   get name() {
-    return this.Xu;
+    return this.Ku;
   }
   /**
    * Gets the underlying ArrayBuffer.
@@ -78,7 +78,7 @@ var Buffer = class {
    * @returns The number of padding bytes needed
    * @private
    */
-  $u(byteLengthToNeed, byteAlign) {
+  Ou(byteLengthToNeed, byteAlign) {
     const paddingSize = DataUtil.calcPaddingBytes(byteLengthToNeed, byteAlign);
     if (paddingSize > 0) {
       Logger.default.info("Padding bytes added to takenBytesIndex.");
@@ -110,10 +110,10 @@ var Buffer = class {
    */
   takeBufferView({ byteLengthToNeed, byteStride }) {
     const byteSizeToTake = byteLengthToNeed;
-    if (byteSizeToTake + this.Uu > this.byteLength) {
+    if (byteSizeToTake + this.Hu > this.byteLength) {
       const message = `The size of the BufferView you are trying to take exceeds the byte length left in the Buffer.
 Buffer.byteLength: ${this.byteLength}, Buffer.takenSizeInByte: ${this.takenSizeInByte},
-byteSizeToTake: ${byteSizeToTake}, the byte length left in the Buffer: ${this.Vu - this.Uu}`;
+byteSizeToTake: ${byteSizeToTake}, the byte length left in the Buffer: ${this.Iu - this.Hu}`;
       return new Err({
         message,
         error: {
@@ -124,14 +124,14 @@ byteSizeToTake: ${byteSizeToTake}, the byte length left in the Buffer: ${this.Vu
     }
     const bufferView = new BufferView({
       buffer: this,
-      byteOffsetInBuffer: this.Uu,
+      byteOffsetInBuffer: this.Hu,
       defaultByteStride: byteStride,
       byteLength: byteSizeToTake,
       raw: this.Pj
     });
-    this.Uu += byteSizeToTake;
-    this.Uu = DataUtil.addPaddingBytes(this.Uu, this.Yu);
-    this.Ws.push(bufferView);
+    this.Hu += byteSizeToTake;
+    this.Hu = DataUtil.addPaddingBytes(this.Hu, this.Lu);
+    this.Js.push(bufferView);
     return new Ok(bufferView);
   }
   /**
@@ -164,7 +164,7 @@ byteSizeToTake: ${byteSizeToTake}, the byte length left in the Buffer: ${this.Vu
     if (byteSizeToTake + byteOffset > this.byteLength) {
       const message = `The size of the BufferView you are trying to take exceeds the byte length left in the Buffer.
 Buffer.byteLength: ${this.byteLength}, Buffer.takenSizeInByte: ${this.takenSizeInByte},
-byteSizeToTake: ${byteLengthToNeed}, the byte length left in the Buffer: ${this.Vu - this.Uu}`;
+byteSizeToTake: ${byteLengthToNeed}, the byte length left in the Buffer: ${this.Iu - this.Hu}`;
       return new Err({
         message,
         error: void 0
@@ -178,10 +178,10 @@ byteSizeToTake: ${byteLengthToNeed}, the byte length left in the Buffer: ${this.
       raw: this.Pj
     });
     const takenBytesIndex = Uint8Array.BYTES_PER_ELEMENT * byteLengthToNeed + byteOffset;
-    if (this.Uu < takenBytesIndex) {
-      this.Uu = takenBytesIndex;
+    if (this.Hu < takenBytesIndex) {
+      this.Hu = takenBytesIndex;
     }
-    this.Ws.push(bufferView);
+    this.Js.push(bufferView);
     return new Ok(bufferView);
   }
   /**
@@ -192,7 +192,7 @@ byteSizeToTake: ${byteLengthToNeed}, the byte length left in the Buffer: ${this.
    * @internal
    */
   _addTakenByteIndex(value) {
-    this.Uu += value;
+    this.Hu += value;
   }
   /**
    * Gets the total byte length of the buffer.
@@ -200,7 +200,7 @@ byteSizeToTake: ${byteLengthToNeed}, the byte length left in the Buffer: ${this.
    * @returns The total capacity of the buffer in bytes
    */
   get byteLength() {
-    return this.Vu;
+    return this.Iu;
   }
   /**
    * Gets the number of bytes currently allocated from this buffer.
@@ -208,7 +208,7 @@ byteSizeToTake: ${byteLengthToNeed}, the byte length left in the Buffer: ${this.
    * @returns The number of bytes that have been taken from the buffer
    */
   get takenSizeInByte() {
-    return this.Uu;
+    return this.Hu;
   }
   /**
    * Gets the byte offset of this buffer within the raw ArrayBuffer.
@@ -217,7 +217,7 @@ byteSizeToTake: ${byteLengthToNeed}, the byte length left in the Buffer: ${this.
    * @returns The byte offset within the raw ArrayBuffer
    */
   get byteOffsetInRawArrayBuffer() {
-    return this.Wu;
+    return this.Ju;
   }
   /**
    * Creates a typed array view into the buffer at a specific offset.
@@ -247,9 +247,9 @@ byteSizeToTake: ${byteLengthToNeed}, the byte length left in the Buffer: ${this.
       Logger.default.warn("componentType is Invalid");
     }
     if (CompositionType.isArray(compositionType)) {
-      ret = new typedArray(this.Pj, this.Wu + offset4bytesUnit * 4, length);
+      ret = new typedArray(this.Pj, this.Ju + offset4bytesUnit * 4, length);
     } else {
-      ret = new typedArray(this.Pj, this.Wu + offset4bytesUnit * 4, 1);
+      ret = new typedArray(this.Pj, this.Ju + offset4bytesUnit * 4, 1);
     }
     return ret;
   }
@@ -274,10 +274,10 @@ byteSizeToTake: ${byteLengthToNeed}, the byte length left in the Buffer: ${this.
     return this.Pj === buffer.Pj;
   }
   get indexOfTheBufferUsage() {
-    return this._u;
+    return this.Nu;
   }
   get bufferUsage() {
-    return this.Zu;
+    return this.Mu;
   }
 };
 export {

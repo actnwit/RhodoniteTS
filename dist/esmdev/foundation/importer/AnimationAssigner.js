@@ -53,8 +53,8 @@ var AnimationAssigner = class {
    * @returns The root entity with assigned animations
    */
   assignAnimation(rootEntity, gltfModel, vrmModel, isSameSkeleton, retargetMode) {
-    this.Hp(rootEntity);
-    this.Op(rootEntity, gltfModel, vrmModel, isSameSkeleton, retargetMode);
+    this.wp(rootEntity);
+    this.Dp(rootEntity, gltfModel, vrmModel, isSameSkeleton, retargetMode);
     return rootEntity;
   }
   /**
@@ -76,9 +76,9 @@ var AnimationAssigner = class {
     if (rootVrm._version !== "0.x" && rootVrm._version !== "1.0") {
       throw new Error(`Unsupported VRM version '${rootVrm._version}' for VRMA animation assignment.`);
     }
-    const firstActiveAnimationTrackName = postfixToTrackName != null ? this.Kp(rootEntity) : void 0;
-    const secondActiveAnimationTrackName = postfixToTrackName != null ? this.Lp(rootEntity) : void 0;
-    const activeSamplerBindings = postfixToTrackName != null ? this.Pp(rootEntity, postfixToTrackName) : [];
+    const firstActiveAnimationTrackName = postfixToTrackName != null ? this.zp(rootEntity) : void 0;
+    const secondActiveAnimationTrackName = postfixToTrackName != null ? this.Ap(rootEntity) : void 0;
+    const activeSamplerBindings = postfixToTrackName != null ? this.Ep(rootEntity, postfixToTrackName) : [];
     const entityVrma = ModelConverter.convertToRhodoniteObjectSimple(this.c, vrmaModel);
     const rootMotion = (_a = options.rootMotion) != null ? _a : "preserve";
     const trackNames = /* @__PURE__ */ new Set();
@@ -100,11 +100,11 @@ var AnimationAssigner = class {
           if (nodeIndex == null) {
             continue;
           }
-          const humanBones = this.Ip(vrma);
+          const humanBones = this.xp(vrma);
           const humanoidBoneName = humanBones == null ? void 0 : humanBones.get(nodeIndex);
-          const expressionNames = (_c = this.Qp(vrma)) == null ? void 0 : _c.get(nodeIndex);
+          const expressionNames = (_c = this.Fp(vrma)) == null ? void 0 : _c.get(nodeIndex);
           if (channel.target.path === "translation" && expressionNames != null) {
-            this.Rp(
+            this.Gp(
               rootEntity,
               animation,
               channel,
@@ -116,7 +116,7 @@ var AnimationAssigner = class {
           if (rootMotion === "ignoreHipsTranslation" && humanoidBoneName === "hips" && ((_d = channel.target) == null ? void 0 : _d.path) === "translation") {
             continue;
           }
-          const rnEntity = this.Sp(rootEntity, vrma, nodeIndex);
+          const rnEntity = this.Hp(rootEntity, vrma, nodeIndex);
           if (rnEntity) {
             const newRnEntity = this.c.entityRepository.addComponentToEntity(AnimationComponent, rnEntity);
             const animationComponent = newRnEntity.getAnimation();
@@ -141,24 +141,24 @@ var AnimationAssigner = class {
       }
     };
     try {
-      this.Hp(rootEntity, postfixToTrackName);
+      this.wp(rootEntity, postfixToTrackName);
       setRetarget(vrmaModel);
       const firstActiveAnimationTrackWasReset = firstActiveAnimationTrackName != null && postfixToTrackName != null && firstActiveAnimationTrackName.endsWith(postfixToTrackName);
-      const firstActiveAnimationTrackStillExists = firstActiveAnimationTrackName != null && this.Jp(rootEntity, firstActiveAnimationTrackName);
+      const firstActiveAnimationTrackStillExists = firstActiveAnimationTrackName != null && this.yp(rootEntity, firstActiveAnimationTrackName);
       const requiresFirstActiveAnimationTrackRebind = firstActiveAnimationTrackName != null && (firstActiveAnimationTrackWasReset || !firstActiveAnimationTrackStillExists);
       const secondActiveAnimationTrackWasReset = secondActiveAnimationTrackName != null && postfixToTrackName != null && secondActiveAnimationTrackName.endsWith(postfixToTrackName);
-      const secondActiveAnimationTrackStillExists = secondActiveAnimationTrackName != null && this.Jp(rootEntity, secondActiveAnimationTrackName);
+      const secondActiveAnimationTrackStillExists = secondActiveAnimationTrackName != null && this.yp(rootEntity, secondActiveAnimationTrackName);
       const requiresSecondActiveAnimationTrackRebind = secondActiveAnimationTrackName != null && (secondActiveAnimationTrackWasReset || !secondActiveAnimationTrackStillExists);
-      const fallbackAnimationTrackName = (_b = trackNames.values().next().value) != null ? _b : this.Mp(rootEntity);
+      const fallbackAnimationTrackName = (_b = trackNames.values().next().value) != null ? _b : this.Bp(rootEntity);
       const expressionFirstActiveAnimationTrackName = firstActiveAnimationTrackName != null && firstActiveAnimationTrackStillExists ? firstActiveAnimationTrackName : fallbackAnimationTrackName;
       const replacementSecondActiveAnimationTrackName = secondActiveAnimationTrackName != null && secondActiveAnimationTrackStillExists ? secondActiveAnimationTrackName : fallbackAnimationTrackName;
-      this.Tp(
+      this.Ip(
         rootEntity,
         expressionFirstActiveAnimationTrackName,
         secondActiveAnimationTrackName != null ? replacementSecondActiveAnimationTrackName : void 0
       );
       if (postfixToTrackName != null) {
-        this.Up(activeSamplerBindings, trackNames, postfixToTrackName);
+        this.Jp(activeSamplerBindings, trackNames, postfixToTrackName);
       }
       const animationState = rootEntity.tryToGetAnimationState();
       if (requiresFirstActiveAnimationTrackRebind && firstActiveAnimationTrackName != null && expressionFirstActiveAnimationTrackName != null) {
@@ -197,7 +197,7 @@ var AnimationAssigner = class {
     if (suppliedSemantics.length === 0) {
       throw new Error("Character VRMA animation assignment requires at least one semantic VRMA animation.");
     }
-    this.Vp(rootEntity, vrmaAnimations, suppliedSemantics, rootMotion);
+    this.Kp(rootEntity, vrmaAnimations, suppliedSemantics, rootMotion);
     const mapping = {};
     const trackNames = {};
     const assignedPostfixes = [];
@@ -216,7 +216,7 @@ var AnimationAssigner = class {
       }
     } catch (error) {
       for (const postfix of assignedPostfixes) {
-        this.Hp(rootEntity, postfix);
+        this.wp(rootEntity, postfix);
       }
       throw error;
     }
@@ -229,7 +229,7 @@ var AnimationAssigner = class {
    * @param rootEntity - The root entity to reset
    * @param postfixToTrackName - Optional postfix to identify specific animation tracks to reset
    */
-  Hp(rootEntity, postfixToTrackName) {
+  wp(rootEntity, postfixToTrackName) {
     const vrmComponent = rootEntity.tryToGetVrm();
     const animationComponent = rootEntity.tryToGetAnimation();
     if (vrmComponent != null && animationComponent != null) {
@@ -278,7 +278,7 @@ var AnimationAssigner = class {
    * @param isSameSkeleton - Whether the source and target skeletons are identical
    * @returns The corresponding entity in the target skeleton, or undefined if not found
    */
-  Wp(rootEntity, gltfModel, vrmModel, nodeIndex, nodeName, isSameSkeleton) {
+  Lp(rootEntity, gltfModel, vrmModel, nodeIndex, nodeName, isSameSkeleton) {
     if (isSameSkeleton) {
       const rnEntities = rootEntity.getTagValue("rnEntitiesByNames");
       const node = gltfModel.nodes[nodeIndex];
@@ -340,8 +340,8 @@ var AnimationAssigner = class {
    * @param nodeIndex - The index of the node in the VRMA model
    * @returns The corresponding entity in the target skeleton, or undefined if not found
    */
-  Sp(rootEntity, gltfModel, nodeIndex) {
-    const humanBones = this.Ip(gltfModel);
+  Hp(rootEntity, gltfModel, nodeIndex) {
+    const humanBones = this.xp(gltfModel);
     const humanoidBoneName = humanBones == null ? void 0 : humanBones.get(nodeIndex);
     if (humanoidBoneName == null) {
       return void 0;
@@ -360,7 +360,7 @@ var AnimationAssigner = class {
     Logger.default.info(`humanoidBoneName: ${humanoidBoneName}, nodeIndex: ${nodeIndex}`);
     return void 0;
   }
-  Ip(vrmaModel) {
+  xp(vrmaModel) {
     var _a, _b;
     const vrmaExtension = (_a = vrmaModel.extensions) == null ? void 0 : _a.VRMC_vrm_animation;
     if (vrmaExtension == null) {
@@ -381,7 +381,7 @@ var AnimationAssigner = class {
     vrmaExtension.humanoidBoneNameMap = humanoidBoneNameMap;
     return humanoidBoneNameMap;
   }
-  Qp(vrmaModel) {
+  Fp(vrmaModel) {
     var _a;
     const vrmaExtension = (_a = vrmaModel.extensions) == null ? void 0 : _a.VRMC_vrm_animation;
     if (vrmaExtension == null) {
@@ -392,7 +392,7 @@ var AnimationAssigner = class {
     }
     return vrmaExtension.expressionNamesMap;
   }
-  Rp(rootEntity, animation, channel, expressionNames, postfixToTrackName, trackNames) {
+  Gp(rootEntity, animation, channel, expressionNames, postfixToTrackName, trackNames) {
     var _a, _b, _c, _d, _e, _f;
     const samplerObject = channel.samplerObject;
     const input = (_b = (_a = samplerObject == null ? void 0 : samplerObject.inputObject) == null ? void 0 : _a.extras) == null ? void 0 : _b.typedDataArray;
@@ -407,7 +407,7 @@ var AnimationAssigner = class {
     const rootVrm = rootEntity.tryToGetVrm();
     const trackName = `${(_e = animation.name) != null ? _e : "Untitled_Animation"}${postfixToTrackName != null ? postfixToTrackName : ""}`;
     let animationComponent = rootEntity.tryToGetAnimation();
-    const playbackStateSource = animationComponent == null ? this.Np(rootEntity) : void 0;
+    const playbackStateSource = animationComponent == null ? this.Cp(rootEntity) : void 0;
     for (const { name: expressionName, isPreset } of expressionNames) {
       const targetExpressionName = rootVrm._version === "0.x" && isPreset && Object.hasOwn(vrmaPresetNameToVrm0xPresetName, expressionName) ? vrmaPresetNameToVrm0xPresetName[expressionName] : expressionName;
       if (rootVrm.getExpressionWeight(targetExpressionName) == null) {
@@ -448,7 +448,7 @@ var AnimationAssigner = class {
    * newly active track, AnimatedScalar keeps its previous sampler and the previous clip's expression
    * can remain active.
    */
-  Tp(rootEntity, firstActiveAnimationTrackName, secondActiveAnimationTrackName) {
+  Ip(rootEntity, firstActiveAnimationTrackName, secondActiveAnimationTrackName) {
     var _a, _b;
     const trackTimeRanges = /* @__PURE__ */ new Map();
     const collectSamplers = (entity) => {
@@ -561,7 +561,7 @@ var AnimationAssigner = class {
       }
     }
   }
-  Pp(rootEntity, postfixToTrackName) {
+  Ep(rootEntity, postfixToTrackName) {
     const bindings = [];
     const collectBindings = (entity) => {
       const animationComponent = entity.tryToGetAnimation();
@@ -590,7 +590,7 @@ var AnimationAssigner = class {
     collectBindings(rootEntity);
     return bindings;
   }
-  Up(bindings, assignedTrackNames, postfixToTrackName) {
+  Jp(bindings, assignedTrackNames, postfixToTrackName) {
     for (const binding of bindings) {
       const animatedValue = binding.animationComponent.getAnimation(binding.pathName);
       if (animatedValue == null) {
@@ -617,7 +617,7 @@ var AnimationAssigner = class {
       restoreBinding(binding.second, (trackName) => animatedValue.setSecondActiveAnimationTrackName(trackName));
     }
   }
-  Kp(rootEntity) {
+  zp(rootEntity) {
     const animationComponent = rootEntity.tryToGetAnimation();
     if (animationComponent != null) {
       for (const [, channel] of animationComponent.getAnimationChannelsOfTrack()) {
@@ -625,27 +625,27 @@ var AnimationAssigner = class {
       }
     }
     for (const child of rootEntity.children) {
-      const firstActiveAnimationTrackName = this.Kp(child.entity);
+      const firstActiveAnimationTrackName = this.zp(child.entity);
       if (firstActiveAnimationTrackName != null) {
         return firstActiveAnimationTrackName;
       }
     }
     return void 0;
   }
-  Np(rootEntity) {
+  Cp(rootEntity) {
     const animationComponent = rootEntity.tryToGetAnimation();
     if (animationComponent != null) {
       return animationComponent;
     }
     for (const child of rootEntity.children) {
-      const childAnimationComponent = this.Np(child.entity);
+      const childAnimationComponent = this.Cp(child.entity);
       if (childAnimationComponent != null) {
         return childAnimationComponent;
       }
     }
     return void 0;
   }
-  Lp(rootEntity) {
+  Ap(rootEntity) {
     const animationComponent = rootEntity.tryToGetAnimation();
     if (animationComponent != null) {
       for (const [, channel] of animationComponent.getAnimationChannelsOfTrack()) {
@@ -656,14 +656,14 @@ var AnimationAssigner = class {
       }
     }
     for (const child of rootEntity.children) {
-      const secondActiveAnimationTrackName = this.Lp(child.entity);
+      const secondActiveAnimationTrackName = this.Ap(child.entity);
       if (secondActiveAnimationTrackName != null) {
         return secondActiveAnimationTrackName;
       }
     }
     return void 0;
   }
-  Mp(rootEntity) {
+  Bp(rootEntity) {
     const animationComponent = rootEntity.tryToGetAnimation();
     if (animationComponent != null) {
       for (const [, channel] of animationComponent.getAnimationChannelsOfTrack()) {
@@ -674,14 +674,14 @@ var AnimationAssigner = class {
       }
     }
     for (const child of rootEntity.children) {
-      const animationTrackName = this.Mp(child.entity);
+      const animationTrackName = this.Bp(child.entity);
       if (animationTrackName != null) {
         return animationTrackName;
       }
     }
     return void 0;
   }
-  Jp(rootEntity, trackName) {
+  yp(rootEntity, trackName) {
     const animationComponent = rootEntity.tryToGetAnimation();
     if (animationComponent != null) {
       for (const [, channel] of animationComponent.getAnimationChannelsOfTrack()) {
@@ -691,13 +691,13 @@ var AnimationAssigner = class {
       }
     }
     for (const child of rootEntity.children) {
-      if (this.Jp(child.entity, trackName)) {
+      if (this.yp(child.entity, trackName)) {
         return true;
       }
     }
     return false;
   }
-  Vp(rootEntity, vrmaAnimations, suppliedSemantics, rootMotion) {
+  Kp(rootEntity, vrmaAnimations, suppliedSemantics, rootMotion) {
     const rootVrm = rootEntity.tryToGetVrm();
     if (rootVrm == null) {
       throw new Error("Character VRMA animation assignment requires a VRM root entity.");
@@ -718,7 +718,7 @@ var AnimationAssigner = class {
       if (vrmaModel.animations == null || vrmaModel.animations.length === 0) {
         throw new Error(`Character VRMA animation '${semantic}' does not contain any animations.`);
       }
-      const humanoidBoneMap = this.Ip(vrmaModel);
+      const humanoidBoneMap = this.xp(vrmaModel);
       if (humanoidBoneMap == null) {
         throw new Error(`Character VRMA animation '${semantic}' does not define VRMC_vrm_animation humanoid bones.`);
       }
@@ -757,7 +757,7 @@ var AnimationAssigner = class {
    * @param nodeIndex - The index of the node to check
    * @returns True if the node represents the hips bone, false otherwise
    */
-  Xp(_rootEntity, vrmModel, nodeIndex) {
+  Mp(_rootEntity, vrmModel, nodeIndex) {
     const srcMapNodeIdName = /* @__PURE__ */ new Map();
     if (Is.exist(vrmModel.extensions.VRM)) {
       const humanBones = vrmModel.extensions.VRM.humanoid.humanBones;
@@ -787,7 +787,7 @@ var AnimationAssigner = class {
    * @param isSameSkeleton - Whether the source and target skeletons are identical
    * @param retargetMode - The retargeting mode to apply
    */
-  Op(rootEntity, gltfModel, vrmModel, isSameSkeleton, retargetMode) {
+  Dp(rootEntity, gltfModel, vrmModel, isSameSkeleton, retargetMode) {
     var _a, _b, _c, _d;
     if (gltfModel.animations == null || gltfModel.animations.length === 0) {
       return;
@@ -805,7 +805,7 @@ var AnimationAssigner = class {
         const animOutputArray = (_d = (_c = channel.samplerObject) == null ? void 0 : _c.outputObject) == null ? void 0 : _d.extras.typedDataArray;
         const interpolation = channel.samplerObject.interpolation != null ? channel.samplerObject.interpolation : "LINEAR";
         const node = gltfModel.nodes[channel.target.node];
-        const rnEntity = this.Wp(
+        const rnEntity = this.Lp(
           rootEntity,
           gltfModel,
           vrmModel,
@@ -837,7 +837,7 @@ var AnimationAssigner = class {
               });
               const newAnimatedValue = new AnimatedQuaternion(animationSamplers, trackName);
               animationComponent.setAnimation(animationAttributeType, newAnimatedValue);
-            } else if (animationAttributeType === "translate" && this.Xp(rootEntity, vrmModel, channel.target.node)) {
+            } else if (animationAttributeType === "translate" && this.Mp(rootEntity, vrmModel, channel.target.node)) {
               const animationSamplers = /* @__PURE__ */ new Map();
               const trackName = Is.exist(animation.name) ? animation.name : "Untitled";
               animationSamplers.set(trackName, {

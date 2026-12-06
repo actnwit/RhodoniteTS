@@ -20,7 +20,7 @@ export declare class TransformShaderNode extends AbstractShaderNode {
      */
     constructor(lhsCompositionType: CompositionTypeEnum, lhsComponentType: ComponentTypeEnum, rhsCompositionType: CompositionTypeEnum, rhsComponentType: ComponentTypeEnum);
     /**
-     * Gets the appropriate shader function name derivative based on the current process approach.
+     * Gets the appropriate shader function name derivative based on the current render backend.
      * For WebGPU, returns a specific function name based on matrix and vector dimensions.
      * For other approaches, returns the base shader function name.
      *

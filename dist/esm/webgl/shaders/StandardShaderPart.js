@@ -1,4 +1,4 @@
-import{ComponentType as h}from"../../foundation/definitions/ComponentType.js";import{ProcessApproach as p}from"../../foundation/definitions/ProcessApproach.js";import{AbstractShaderNode as y}from"../../foundation/materials/core/AbstractShaderNode.js";import g from"../../webgpu/shaderity_shaders/common/vertexInput.wgsl.js";import _ from"../shaderity_shaders/common/morphVariables.glsl.js";import{CommonShaderPart as S}from"./CommonShaderPart.js";var v=typeof __RN_WEBGPU__=="undefined"||__RN_WEBGPU__?g:void 0,l=class extends S{getMainBegin(r,t){return r.engineState.currentProcessApproach===p.WebGPU?t?`
+import{ComponentType as y}from"../../foundation/definitions/ComponentType.js";import{RenderBackend as c}from"../../foundation/definitions/RenderBackend.js";import{AbstractShaderNode as g}from"../../foundation/materials/core/AbstractShaderNode.js";import h from"../../webgpu/shaderity_shaders/common/vertexInput.wgsl.js";import _ from"../shaderity_shaders/common/morphVariables.glsl.js";import{CommonShaderPart as S}from"./CommonShaderPart.js";var v=typeof __RN_WEBGPU__=="undefined"||__RN_WEBGPU__?h:void 0,l=class extends S{getMainBegin(r,t){return r.engineState.currentRenderBackend===c.WebGPU?t?`
 var<private> output : VertexOutput;
 @vertex
 fn main(
@@ -20,7 +20,7 @@ void main() {
 `:`
 void main() {
   /* shaderity: @{mainPrerequisites} */
-  `}getMainEnd(r,t){return r.engineState.currentProcessApproach===p.WebGPU?t?`
+  `}getMainEnd(r,t){return r.engineState.currentRenderBackend===c.WebGPU?t?`
   return output;
 }
 `:`
@@ -30,13 +30,13 @@ void main() {
 }
 `}getMaterialSIDForWebGL(){return`
   uint materialSID = uint(u_currentComponentSIDs[0]); // index 0 data is the materialSID
-`}getVertexPrerequisites(r,t){if(r.engineState.currentProcessApproach===p.WebGPU){let n=this.q_(t),i="";return i+=`
+`}getVertexPrerequisites(r,t){if(r.engineState.currentRenderBackend===c.WebGPU){let i=this.y_(t),n="";return n+=`
 /* shaderity: @{definitions} */
 #define RN_IS_NODE_SHADER
 
 struct VertexOutput {
   @builtin(position) position : vec4<f32>,
-  ${n}
+  ${i}
 }
 
 /* shaderity: @{prerequisites} */
@@ -48,7 +48,7 @@ struct VertexOutput {
 /* shaderity: @{pbrDefinition} */
 /* shaderity: @{iblDefinition} */
 
-`,i}let e="";return e+=`
+`,n}let e="";return e+=`
 #version 300 es
 precision highp float;
 precision highp int;
@@ -82,14 +82,14 @@ in vec4 a_weight;
 in vec4 a_baryCentricCoord;
 in vec4 a_tangent;
 flat out uvec4 v_instanceIds;
-`,e+="/* shaderity: @{getters} */",e+="/* shaderity: @{matricesGetters} */",e+="/* shaderity: @{opticalDefinition} */",e+="/* shaderity: @{shadowDefinition} */",e+="/* shaderity: @{pbrDefinition} */",e+="/* shaderity: @{iblDefinition} */",e}q_(r){let t=[],e=new Set;for(let i=0;i<r.length;i++){let o=r[i];for(let a=0;a<o.inputConnections.length;a++){let d=o.inputConnections[a];if(d==null)continue;let s=o.getInputs()[a],c=y.getShaderNodeByUid(d.shaderNodeUid);if(c.getShaderStage()==="Vertex"&&o.getShaderStage()==="Fragment"){let m=s.compositionType.toWGSLType(s.componentType),u=`${c.shaderFunctionName}_${c.shaderNodeUid}_${d.outputNameOfPrev}`;if(e.has(u))continue;e.add(u);let f=s.componentType.isInteger()||s.componentType.isUnsignedInteger()||s.componentType===h.Bool;t.push({type:m,name:u,needsFlat:f})}}}t.sort((i,o)=>i.name<o.name?-1:1);let n="";for(let i=0;i<t.length;i++){let o=t[i].needsFlat?" @interpolate(flat)":"";n+=`@location(${i})${o} ${t[i].name}: ${t[i].type},
-`}return n+=`@location(${t.length}) @interpolate(flat) instanceIds: vec4<u32>,`,n}getPixelPrerequisites(r,t){if(r.engineState.currentProcessApproach===p.WebGPU){let n=this.q_(t),i="";return i+=`
+`,e+="/* shaderity: @{getters} */",e+="/* shaderity: @{matricesGetters} */",e+="/* shaderity: @{opticalDefinition} */",e+="/* shaderity: @{shadowDefinition} */",e+="/* shaderity: @{pbrDefinition} */",e+="/* shaderity: @{iblDefinition} */",e}y_(r){let t=[],e=new Set;for(let n=0;n<r.length;n++){let o=r[n];for(let a=0;a<o.inputConnections.length;a++){let d=o.inputConnections[a];if(d==null)continue;let s=o.getInputs()[a],u=g.getShaderNodeByUid(d.shaderNodeUid);if(u.getShaderStage()==="Vertex"&&o.getShaderStage()==="Fragment"){let m=s.compositionType.toWGSLType(s.componentType),p=`${u.shaderFunctionName}_${u.shaderNodeUid}_${d.outputNameOfPrev}`;if(e.has(p))continue;e.add(p);let f=s.componentType.isInteger()||s.componentType.isUnsignedInteger()||s.componentType===y.Bool;t.push({type:m,name:p,needsFlat:f})}}}t.sort((n,o)=>n.name<o.name?-1:1);let i="";for(let n=0;n<t.length;n++){let o=t[n].needsFlat?" @interpolate(flat)":"";i+=`@location(${n})${o} ${t[n].name}: ${t[n].type},
+`}return i+=`@location(${t.length}) @interpolate(flat) instanceIds: vec4<u32>,`,i}getPixelPrerequisites(r,t){if(r.engineState.currentRenderBackend===c.WebGPU){let i=this.y_(t),n="";return n+=`
 /* shaderity: @{definitions} */
 #define RN_IS_NODE_SHADER
 
 struct VertexOutput {
   @builtin(position) position : vec4<f32>,
-  ${n}
+  ${i}
   @builtin(front_facing) isFront: bool,
 }
 
@@ -101,7 +101,7 @@ struct VertexOutput {
 /* shaderity: @{shadowDefinition} */
 /* shaderity: @{pbrDefinition} */
 /* shaderity: @{iblDefinition} */
-`,i}let e="";return e+=`
+`,n}let e="";return e+=`
       #version 300 es
       precision highp float;
       precision highp int;
@@ -109,12 +109,12 @@ struct VertexOutput {
       #define RN_IS_NODE_SHADER
   /* shaderity: @{prerequisites} */
       flat in uvec4 v_instanceIds;
-`,e+="/* shaderity: @{getters} */",e+="/* shaderity: @{matricesGetters} */",e+="/* shaderity: @{opticalDefinition} */",e+="/* shaderity: @{shadowDefinition} */",e+="/* shaderity: @{pbrDefinition} */",e+="/* shaderity: @{iblDefinition} */",e+="layout(location = 0) out vec4 rt0;",e}getAssignmentStatement(r,t,e){if(r.engineState.currentProcessApproach===p.WebGPU){let a=e.compositionType.toWGSLType(e.componentType),d=e.compositionType.getWgslInitialValue(e.componentType),s;return d==="unknown"?s=`var ${t}: ${a};
+`,e+="/* shaderity: @{getters} */",e+="/* shaderity: @{matricesGetters} */",e+="/* shaderity: @{opticalDefinition} */",e+="/* shaderity: @{shadowDefinition} */",e+="/* shaderity: @{pbrDefinition} */",e+="/* shaderity: @{iblDefinition} */",e+="layout(location = 0) out vec4 rt0;",e}getAssignmentStatement(r,t,e){if(r.engineState.currentRenderBackend===c.WebGPU){let a=e.compositionType.toWGSLType(e.componentType),d=e.compositionType.getWgslInitialValue(e.componentType),s;return d==="unknown"?s=`var ${t}: ${a};
 `:s=`var ${t}: ${a} = ${d};
-`,s}let n=e.compositionType.getGlslStr(e.componentType);n.startsWith("struct ")&&(n=n.replace("struct ",""));let i=e.compositionType.getGlslInitialValue(e.componentType),o;return i==="unknown"?o=`${n} ${t};
-`:o=`${n} ${t} = ${i};
-`,o}getAssignmentVaryingStatementInPixelShader(r,t,e,n,i){if(r.engineState.currentProcessApproach===p.WebGPU){let d=e.compositionType.toWGSLType(e.componentType);return`var ${t}: ${d} = input.${n.shaderFunctionName}_${n.shaderNodeUid}_${i};
-`}return`${e.compositionType.getGlslStr(e.componentType)} ${t} = v_${n.shaderFunctionName}_${n.shaderNodeUid}_${i};
-`}getAssignmentVaryingStatementInVertexShader(r,t,e,n){return r.engineState.currentProcessApproach===p.WebGPU?`output.${t.shaderFunctionName}_${t.shaderNodeUid} = ${e[n]};
-`:`v_${t.shaderFunctionName}_${t.shaderNodeUid} = ${e[n]};
+`,s}let i=e.compositionType.getGlslStr(e.componentType);i.startsWith("struct ")&&(i=i.replace("struct ",""));let n=e.compositionType.getGlslInitialValue(e.componentType),o;return n==="unknown"?o=`${i} ${t};
+`:o=`${i} ${t} = ${n};
+`,o}getAssignmentVaryingStatementInPixelShader(r,t,e,i,n){if(r.engineState.currentRenderBackend===c.WebGPU){let d=e.compositionType.toWGSLType(e.componentType);return`var ${t}: ${d} = input.${i.shaderFunctionName}_${i.shaderNodeUid}_${n};
+`}return`${e.compositionType.getGlslStr(e.componentType)} ${t} = v_${i.shaderFunctionName}_${i.shaderNodeUid}_${n};
+`}getAssignmentVaryingStatementInVertexShader(r,t,e,i){return r.engineState.currentRenderBackend===c.WebGPU?`output.${t.shaderFunctionName}_${t.shaderNodeUid} = ${e[i]};
+`:`v_${t.shaderFunctionName}_${t.shaderNodeUid} = ${e[i]};
 `}get attributeNames(){return[]}get attributeSemantics(){return[]}get attributeCompositions(){return[]}getVertexShaderDefinitions(r){return""}getPixelShaderDefinitions(r){return""}};export{l as StandardShaderPart};

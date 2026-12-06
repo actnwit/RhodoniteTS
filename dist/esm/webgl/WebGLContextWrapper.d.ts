@@ -74,12 +74,7 @@ export declare class WebGLContextWrapper {
     readonly webgl2ExtClipCtrl?: any;
     readonly webgl2ExtGmanWM?: any;
     readonly webgl2ExtMD?: WEBGL_multi_draw | null;
-    private __activeTextureBackup;
-    private __activeTextures2D;
-    private __activeTextures2DArray;
-    private __activeTexturesCube;
-    private __boundTextures;
-    private __boundSamplers;
+    private __textureUnits;
     private __viewport_left;
     private __viewport_top;
     private __viewport_width;
@@ -219,59 +214,21 @@ export declare class WebGLContextWrapper {
      * @param buffers - Array of render buffer targets to draw to
      */
     drawBuffers(buffers: RenderBufferTargetEnum[]): void;
-    /**
-     * Activates a texture unit for subsequent texture operations.
-     * Optimized to avoid redundant state changes.
-     * @param activeTextureIndex - The texture unit index to activate
-     */
-    private __activeTexture;
-    /**
-     * Binds a 2D texture to a specific texture unit.
-     * Optimized to avoid redundant state changes.
-     * @param activeTextureIndex - The texture unit index
-     * @param texture - The 2D texture to bind
-     */
+    /** Binds a 2D texture to a specific texture unit. */
     bindTexture2D(activeTextureIndex: Index, texture: WebGLTexture): void;
-    /**
-     * Binds a 2D array texture to a specific texture unit.
-     * Optimized to avoid redundant state changes.
-     * @param activeTextureIndex - The texture unit index
-     * @param texture - The 2D array texture to bind
-     */
+    /** Binds a 2D array texture to a specific texture unit. */
     bindTexture2DArray(activeTextureIndex: Index, texture: WebGLTexture): void;
-    /**
-     * Binds a sampler object to a specific texture unit.
-     * Optimized to avoid redundant state changes.
-     * @param activeTextureIndex - The texture unit index
-     * @param sampler - The sampler object to bind
-     */
+    /** Binds a sampler object to a specific texture unit. */
     bindTextureSampler(activeTextureIndex: Index, sampler: WebGLSampler): void;
-    /**
-     * Binds a cube map texture to a specific texture unit.
-     * Optimized to avoid redundant state changes.
-     * @param activeTextureIndex - The texture unit index
-     * @param texture - The cube map texture to bind
-     */
+    /** Binds a cube map texture to a specific texture unit. */
     bindTextureCube(activeTextureIndex: Index, texture: WebGLTexture): void;
-    /**
-     * Unbinds a 2D texture from a specific texture unit.
-     * @param activeTextureIndex - The texture unit index
-     */
+    /** Unbinds a 2D texture from a specific texture unit. */
     unbindTexture2D(activeTextureIndex: Index): void;
-    /**
-     * Unbinds a 2D array texture from a specific texture unit.
-     * @param activeTextureIndex - The texture unit index
-     */
+    /** Unbinds a 2D array texture from a specific texture unit. */
     unbindTexture2DArray(activeTextureIndex: Index): void;
-    /**
-     * Unbinds a cube map texture from a specific texture unit.
-     * @param activeTextureIndex - The texture unit index
-     */
+    /** Unbinds a cube map texture from a specific texture unit. */
     unbindTextureCube(activeTextureIndex: Index): void;
-    /**
-     * Unbinds all currently bound textures from all texture units.
-     * This is useful for cleanup operations.
-     */
+    /** Unbinds all currently bound textures from all texture units. */
     unbindTextures(): void;
     /**
      * Gets a WebGL extension and caches it for future use.

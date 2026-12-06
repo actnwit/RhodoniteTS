@@ -1,23 +1,23 @@
 import type { Config } from '../foundation/core/Config';
 import type { ComponentTypeEnum } from '../foundation/definitions/ComponentType';
 import type { CompressionTextureTypeEnum } from '../foundation/definitions/CompressionTextureType';
-import { type HdriFormatEnum } from '../foundation/definitions/HdriFormat';
-import { type PixelFormatEnum } from '../foundation/definitions/PixelFormat';
+import type { HdriFormatEnum } from '../foundation/definitions/HdriFormat';
+import type { PixelFormatEnum } from '../foundation/definitions/PixelFormat';
 import type { ShaderSemanticsInfo } from '../foundation/definitions/ShaderSemanticsInfo';
-import { type TextureFormatEnum } from '../foundation/definitions/TextureFormat';
-import { type TextureParameterEnum } from '../foundation/definitions/TextureParameter';
-import { type VertexAttributeEnum } from '../foundation/definitions/VertexAttribute';
+import type { TextureFormatEnum } from '../foundation/definitions/TextureFormat';
+import type { TextureParameterEnum } from '../foundation/definitions/TextureParameter';
+import type { VertexAttributeEnum } from '../foundation/definitions/VertexAttribute';
 import type { Primitive } from '../foundation/geometry/Primitive';
 import type { Material } from '../foundation/materials/core/Material';
-import { Vector4 } from '../foundation/math/Vector4';
+import type { Vector4 } from '../foundation/math/Vector4';
 import type { Accessor } from '../foundation/memory/Accessor';
-import { CGAPIResourceRepository, type DirectTextureData, type ICGAPIResourceRepository, type ImageBitmapData } from '../foundation/renderer/CGAPIResourceRepository';
+import { CGAPIResourceRepository, type DirectTextureData, type ICGAPIResourceRepository, type ImageBitmapData, type TextureData, type VertexHandles } from '../foundation/renderer/CGAPIResourceRepository';
 import type { FrameBuffer } from '../foundation/renderer/FrameBuffer';
 import type { RenderPass } from '../foundation/renderer/RenderPass';
 import type { Engine } from '../foundation/system/Engine.js';
 import type { AbstractTexture } from '../foundation/textures/AbstractTexture';
 import type { IRenderable } from '../foundation/textures/IRenderable';
-import { Sampler } from '../foundation/textures/Sampler';
+import type { Sampler } from '../foundation/textures/Sampler';
 import type { BasisFile } from '../types/BasisTexture';
 import type { ArrayType, Byte, CGAPIResourceHandle, Count, Index, Offset, Size, TypedArray, WebGLResourceHandle, WebGPUResourceHandle } from '../types/CommonTypes';
 import { InstanceSidTable } from './InstanceSidTable';
@@ -25,20 +25,8 @@ import type { MultiDrawGroup } from './MultiDraw';
 import { MultiDrawRepository } from './MultiDrawRepository';
 import type { AttributeNames } from './types';
 import { WebGLContextWrapper } from './WebGLContextWrapper';
-import type { RnWebGLProgram } from './WebGLExtendedTypes';
-export type VertexHandles = {
-    vaoHandle: CGAPIResourceHandle;
-    iboHandle?: CGAPIResourceHandle;
-    vboHandles: Array<CGAPIResourceHandle>;
-    attributesFlags: Array<boolean>;
-    setComplete: boolean;
-};
-export type TextureData = {
-    level: Count;
-    width: Count;
-    height: Count;
-    buffer: ArrayBufferView;
-};
+import { WebGLCubeTextures } from './WebGLCubeTextures';
+export type { TextureData, VertexHandles } from '../foundation/renderer/CGAPIResourceRepository';
 export type WebGLStates = {
     depthTest: boolean;
     stencilTest: boolean;
@@ -127,17 +115,17 @@ export declare class WebGLResourceRepository extends CGAPIResourceRepository imp
     private __instanceSidTable?;
     private __multiDrawRepository?;
     /** See __getCanvasContextAttributes(). */
-    private __canvasContextAttributes?;
-    private __canvasContextAttributesOwner?;
     private __resourceCounter;
     private __webglResources;
-    private __samplerClampToEdgeLinearUid;
-    private __samplerClampToEdgeNearestUid;
-    private __samplerRepeatNearestUid;
-    private __samplerRepeatLinearUid;
-    private __samplerShadowUid;
-    private __samplerRepeatTriLinearUid;
-    private __samplerRepeatAnisotropyLinearUid;
+    private __uniforms;
+    private __framebuffers;
+    private __vertexBuffers;
+    private __externalState;
+    private __uniformBuffers;
+    private __drawState;
+    private __shaderPrograms;
+    private __textures;
+    private __cubeTextures;
     private constructor();
     /**
      * Gets the singleton instance of WebGLResourceRepository.
@@ -343,28 +331,6 @@ export declare class WebGLResourceRepository extends CGAPIResourceRepository imp
         onError?: (message: string) => void;
     }): WebGPUResourceHandle;
     /**
-     * Validates shader compilation status and logs errors if compilation fails.
-     *
-     * @param engine - The engine instance for logging
-     * @param materialTypeName - The name of the material type for error context
-     * @param shader - The compiled shader object to check
-     * @param shaderText - The shader source code for error reporting
-     * @param onError - Optional error callback function
-     * @returns True if compilation succeeded, false otherwise
-     */
-    private __checkShaderCompileStatus;
-    /**
-     * Validates shader program linking status and logs errors if linking fails.
-     *
-     * @param engine - The engine instance for logging
-     * @param materialTypeName - The name of the material type for error context
-     * @param shaderProgram - The linked shader program to check
-     * @param vertexShaderText - The vertex shader source code for error reporting
-     * @param fragmentShaderText - The fragment shader source code for error reporting
-     * @returns True if linking succeeded, false otherwise
-     */
-    private __checkShaderProgramLinkStatus;
-    /**
      * Sets up uniform locations for a shader program based on shader semantics information.
      * This method extracts uniform locations from the compiled shader program and stores them
      * for efficient access during rendering.
@@ -412,20 +378,10 @@ export declare class WebGLResourceRepository extends CGAPIResourceRepository imp
      * Internal method for setting uniform values with proper WebGL calls based on data type.
      * This method handles the actual WebGL uniform* calls with appropriate type conversion.
      *
-     * @param shaderProgram - The shader program to set the uniform for
-     * @param semanticStr - The semantic string identifying the uniform
-     * @param info - The shader semantics information
-     * @param isMatrix - Whether the value is a matrix
-     * @param componentNumber - Number of components in the value
-     * @param isVector - Whether the value is a vector/array
-     * @param param6 - Object containing the value components
-     * @param param6.x - Primary value component
-     * @param param6.y - Second value component (optional)
-     * @param param6.z - Third value component (optional)
-     * @param param6.w - Fourth value component (optional)
+     * @see WebGLUniforms.setUniformValueInner
      * @returns True if the uniform was successfully set, false if location not found
      */
-    setUniformValueInner(shaderProgram: WebGLProgram, semanticStr: string, info: ShaderSemanticsInfo, isMatrix: boolean, componentNumber: number, isVector: boolean, { x, y, z, w, }: {
+    setUniformValueInner(shaderProgram: WebGLProgram, semanticStr: string, info: ShaderSemanticsInfo, isMatrix: boolean, componentNumber: number, isVector: boolean, value: {
         x: number | ArrayType | boolean;
         y?: number | boolean;
         z?: number | boolean;
@@ -443,7 +399,7 @@ export declare class WebGLResourceRepository extends CGAPIResourceRepository imp
      * @param instanceIDBufferUid - Handle to instance ID buffer for instanced rendering (optional)
      * @throws Error if required buffers are not found
      */
-    setVertexDataToPipeline({ vaoHandle, iboHandle, vboHandles, }: {
+    setVertexDataToPipeline(handles: {
         vaoHandle: WebGLResourceHandle;
         iboHandle?: WebGLResourceHandle;
         vboHandles: Array<WebGLResourceHandle>;
@@ -502,26 +458,12 @@ export declare class WebGLResourceRepository extends CGAPIResourceRepository imp
      */
     createOrGetTextureSamplerClampToEdgeLinear(): number;
     /**
-     * Creates or returns an existing texture sampler with clamp-to-edge wrapping and nearest filtering.
-     * This method implements a singleton pattern for commonly used sampler configurations.
-     *
-     * @returns The handle of the clamp-to-edge nearest sampler
-     */
-    createOrGetTextureSamplerClampToEdgeNearest(): number;
-    /**
      * Creates or returns an existing texture sampler with repeat wrapping and nearest filtering.
      * This method implements a singleton pattern for commonly used sampler configurations.
      *
      * @returns The handle of the repeat nearest sampler
      */
     createOrGetTextureSamplerRepeatNearest(): number;
-    /**
-     * Creates or returns an existing texture sampler with repeat wrapping and linear filtering.
-     * This method implements a singleton pattern for commonly used sampler configurations.
-     *
-     * @returns The handle of the repeat linear sampler
-     */
-    createOrGetTextureSamplerRepeatLinear(): number;
     /**
      * Creates or returns an existing texture sampler with repeat wrapping and trilinear filtering.
      * This method implements a singleton pattern for commonly used sampler configurations.
@@ -536,13 +478,6 @@ export declare class WebGLResourceRepository extends CGAPIResourceRepository imp
      * @returns The handle of the shadow sampler
      */
     createOrGetTextureSamplerShadow(): number;
-    /**
-     * Creates or returns an existing texture sampler with repeat wrapping, anisotropic filtering, and linear filtering.
-     * This method implements a singleton pattern for commonly used sampler configurations.
-     *
-     * @returns The handle of the repeat anisotropy linear sampler
-     */
-    createOrGetTextureSamplerRepeatAnisotropyLinear(): number;
     /**
      * Creates a 2D texture from ImageBitmap data with specified parameters.
      * This method allocates texture storage and uploads the image data to the GPU.
@@ -565,16 +500,6 @@ export declare class WebGLResourceRepository extends CGAPIResourceRepository imp
         type: ComponentTypeEnum;
         generateMipmap: boolean;
     }): Promise<WebGLResourceHandle>;
-    /**
-     * Internal helper method for common texture setup operations.
-     * This method handles mipmap generation and texture parameter setup.
-     *
-     * @param gl - The WebGL2 rendering context
-     * @param width - Width of the texture
-     * @param height - Height of the texture
-     * @param generateMipmap - Whether to generate mipmaps
-     */
-    private __generateMipmapsAndUnbind;
     /**
      * Creates a 2D texture from an HTML image element with specified parameters.
      * This method allocates texture storage and uploads the image data to the GPU.
@@ -702,17 +627,6 @@ export declare class WebGLResourceRepository extends CGAPIResourceRepository imp
         border: Size;
     }): WebGLResourceHandle;
     /**
-     * Decodes a specific image and mip level from a Basis Universal file to the target compression format.
-     * This method handles the transcoding process from Basis format to hardware-specific formats.
-     *
-     * @param basisFile - The Basis Universal file containing the texture data
-     * @param basisCompressionType - The target compression format to transcode to
-     * @param imageIndex - Index of the image to decode (for texture arrays)
-     * @param levelIndex - Mip level index to decode
-     * @returns Uint8Array containing the transcoded texture data
-     */
-    private decodeBasisImage;
-    /**
      * Creates a new framebuffer object for off-screen rendering.
      * Framebuffers are used for render-to-texture operations and post-processing effects.
      *
@@ -772,15 +686,6 @@ export declare class WebGLResourceRepository extends CGAPIResourceRepository imp
      */
     attachDepthStencilBufferToFrameBufferObject(framebuffer: FrameBuffer, renderable: IRenderable): void;
     /**
-     * Internal method for attaching depth or stencil buffers to framebuffers.
-     * This method handles the common logic for depth, stencil, and depth-stencil attachments.
-     *
-     * @param framebuffer - The framebuffer to attach to
-     * @param renderable - The texture or renderbuffer to attach
-     * @param attachmentType - The WebGL attachment type constant
-     */
-    private __attachDepthOrStencilBufferToFrameBufferObject;
-    /**
      * create Renderbuffer
      */
     createRenderBuffer(width: Size, height: Size, internalFormat: TextureParameterEnum, isMSAA: boolean, sampleCountMSAA: Count): number;
@@ -794,10 +699,6 @@ export declare class WebGLResourceRepository extends CGAPIResourceRepository imp
      * @param framebuffer
      */
     bindFramebuffer(framebuffer?: FrameBuffer): void;
-    /**
-     * unbind Framebuffer
-     */
-    unbindFramebuffer(): void;
     /**
      * create a RenderTargetTexture
      * @param param0
@@ -855,24 +756,11 @@ export declare class WebGLResourceRepository extends CGAPIResourceRepository imp
      * @returns the WebGLResourceHandle for the generated Cube Texture
      */
     createCubeTextureFromFiles(engine: Engine, baseUri: string, mipLevelCount: Count, isNamePosNeg: boolean, hdriFormat: HdriFormatEnum): Promise<[number, Sampler, number, number]>;
-    /**
-     * Reads back an RGB9_E5 PNG image (hdrpng.js layout, little-endian packed word) and repacks it
-     * to the native UNSIGNED_INT_5_9_9_9_REV layout: E[31:27], B[26:18], G[17:9], R[8:0].
-     */
-    private __decodeRgb9E5PngToNative;
-    createCubeTextureFromBasis(basisFile: BasisFile, { magFilter, minFilter, wrapS, wrapT, border, }: {
-        border?: number | undefined;
-        magFilter?: TextureParameterEnum | undefined;
-        minFilter?: TextureParameterEnum | undefined;
-        wrapS?: TextureParameterEnum | undefined;
-        wrapT?: TextureParameterEnum | undefined;
-    }): {
+    createCubeTextureFromBasis(basisFile: BasisFile, options: Parameters<WebGLCubeTextures['createCubeTextureFromBasis']>[1]): {
         resourceHandle: number;
         width: number;
         height: number;
     };
-    createDummyBlackCubeTexture(engine: Engine): [number, Sampler];
-    createDummyCubeTexture(engine: Engine, rgbaStr?: string): [number, Sampler];
     setWebGLTextureDirectly(webGLTexture: WebGLTexture): number;
     createTextureFromDataUri(dataUri: string, { internalFormat, format, type, generateMipmap, }: {
         internalFormat: TextureParameterEnum;
@@ -880,12 +768,6 @@ export declare class WebGLResourceRepository extends CGAPIResourceRepository imp
         type: ComponentTypeEnum;
         generateMipmap: boolean;
     }): Promise<WebGLResourceHandle>;
-    updateLevel0TextureAndGenerateMipmap(textureUid: WebGLResourceHandle, textureData: DirectTextureData, { width, height, format, type, }: {
-        width: Size;
-        height: Size;
-        format: PixelFormatEnum;
-        type: ComponentTypeEnum;
-    }): void;
     updateTexture(textureUid: WebGLResourceHandle, textureData: DirectTextureData, { level, offsetX, offsetY, width, height, format, type, }: {
         level: Index;
         offsetX: Offset;
@@ -897,14 +779,70 @@ export declare class WebGLResourceRepository extends CGAPIResourceRepository imp
     }): void;
     deleteFrameBufferObject(frameBufferObjectHandle: WebGLResourceHandle): void;
     deleteRenderBuffer(renderBufferUid: WebGLResourceHandle): void;
+    /**
+     * WebGL has no texture views: returns -1.
+     *
+     * @param _textureHandle - Handle to the texture
+     * @returns -1
+     */
+    createTextureView2d(_textureHandle: WebGLResourceHandle): WebGLResourceHandle;
+    /**
+     * WebGL has no texture views: returns -1.
+     *
+     * @param _textureHandle - Handle to the texture
+     * @returns -1
+     */
+    createTextureViewAsRenderTarget(_textureHandle: WebGLResourceHandle): WebGLResourceHandle;
+    /**
+     * WebGL has no texture views: returns -1.
+     *
+     * @param _textureHandle - Handle to the cube texture
+     * @returns -1
+     */
+    createTextureViewCube(_textureHandle: WebGLResourceHandle): WebGLResourceHandle;
+    /**
+     * WebGL has no texture views: returns -1.
+     *
+     * @param _textureHandle - Handle to the array texture
+     * @param _arrayLayerCount - Number of layers of the view
+     * @returns -1
+     */
+    createTextureView2dArray(_textureHandle: WebGLResourceHandle, _arrayLayerCount: Count): WebGLResourceHandle;
+    /**
+     * WebGL has no texture views: returns -1. Layers are attached with
+     * attachColorBufferLayerToFrameBufferObject instead.
+     *
+     * @param _textureHandle - Handle to the array texture
+     * @param _arrayIdx - Layer to render to
+     * @param _mipLevel - Mip level to render to
+     * @returns -1
+     */
+    createTextureView2dArrayAsRenderTarget(_textureHandle: WebGLResourceHandle, _arrayIdx: Index, _mipLevel: Index): WebGLResourceHandle;
+    /**
+     * WebGL has no texture views: returns -1. Faces are attached with
+     * attachColorBufferCubeToFrameBufferObject instead.
+     *
+     * @param _textureHandle - Handle to the cube texture
+     * @param _faceIdx - Face to render to
+     * @param _mipLevel - Mip level to render to
+     * @returns -1
+     */
+    createCubeTextureViewAsRenderTarget(_textureHandle: WebGLResourceHandle, _faceIdx: Index, _mipLevel: Index): WebGLResourceHandle;
     deleteTexture(textureHandle: WebGLResourceHandle): void;
-    createDummyTexture(rgbaStr?: string): Promise<number>;
-    createDummyBlackTexture(): number;
-    createDummyWhiteTexture(): number;
-    createDummyNormalTexture(): number;
-    __createDummyTextureInner(base64: string): number;
     generateMipmaps2d(textureHandle: WebGLResourceHandle, width: number, height: number): void;
     generateMipmapsCube(textureHandle: WebGLResourceHandle, _width: number, _height: number): void;
+    /**
+     * Reads the pixels of a render target texture as RGBA8, from the frame buffer object it is attached to.
+     * Normalized fixed-point buffers are read as stored; floating-point buffers are clamped to [0, 1] and converted
+     * to 8 bits, as the WebGPU backend does.
+     *
+     * @param _textureHandle - Not used: the texture is read through its frame buffer object
+     * @param width - Width of the region to read
+     * @param height - Height of the region to read
+     * @param frameBufferUid - Handle to the frame buffer object the texture is attached to
+     * @param colorAttachmentIndex - Index of the color attachment of the texture
+     * @returns Promise that resolves to the pixel data, `width * 4` bytes per row, starting from the bottom row
+     */
     getTexturePixelData(_textureHandle: WebGLResourceHandle, width: number, height: number, frameBufferUid: WebGLResourceHandle, colorAttachmentIndex: number): Promise<Uint8Array>;
     /**
      * Reads pixel data from a specific face of a cube texture.
@@ -918,23 +856,8 @@ export declare class WebGLResourceRepository extends CGAPIResourceRepository imp
      * @returns Promise resolving to the pixel data as a Uint8Array (RGBA format)
      */
     getCubeTexturePixelData(textureHandle: WebGLResourceHandle, width: number, height: number, faceIndex: number): Promise<Uint8Array>;
-    /**
-     * Reads cube texture data using a shader-based approach.
-     * This is used for HDR/float textures that cannot be read directly.
-     *
-     * @param gl - WebGL2 rendering context
-     * @param cubeTexture - The cube texture to read from
-     * @param width - Width of the face texture
-     * @param height - Height of the face texture
-     * @param faceIndex - Index of the cube face (0=+X, 1=-X, 2=+Y, 3=-Y, 4=+Z, 5=-Z)
-     * @param isHdrFormat - Whether the texture is HDR format (applies tone mapping and gamma correction if true)
-     */
-    private __readCubeTextureWithShader;
-    createUniformBuffer(): number;
     createUniformBufferWithBufferView(bufferView: TypedArray | DataView): number;
     updateUniformBuffer(uboUid: WebGLResourceHandle, typedArray: TypedArray, offsetByte: Byte, arrayLength: Byte): void;
-    bindUniformBlock(shaderProgramUid: WebGLResourceHandle, blockName: string, blockIndex: Index): void;
-    bindUniformBufferBase(blockIndex: Index, uboUid: WebGLResourceHandle): void;
     deleteUniformBuffer(uboUid: WebGLResourceHandle): void;
     setupUniformBufferDataArea(typedArray?: TypedArray): number;
     setUniformBlockBindingForMorphOffsetsAndWeights(shaderProgramUid: WebGLResourceHandle, morphOffsetsUBOUid: WebGLResourceHandle, morphWeightsUBOUid: WebGLResourceHandle): void;
@@ -942,7 +865,6 @@ export declare class WebGLResourceRepository extends CGAPIResourceRepository imp
     getGlslRenderTargetBeginString(renderTargetNumber: number): string;
     getGlslDataUBODefinitionString(): string;
     getGlslDataUBOVec4SizeString(): string;
-    createMultiviewFramebuffer(width: number, height: number, samples: number): [WebGLResourceHandle, WebGLResourceHandle];
     createTransformFeedback(): number;
     deleteTransformFeedback(transformFeedbackUid: WebGLResourceHandle): void;
     setViewport(engine: Engine, viewport?: Vector4): void;
@@ -957,23 +879,28 @@ export declare class WebGLResourceRepository extends CGAPIResourceRepository imp
      */
     setScissorRect(renderPass?: RenderPass): void;
     clearFrameBuffer(engine: Engine, renderPass: RenderPass, _?: number): void;
-    /**
-     * Whether the canvas (default framebuffer) has a depth / stencil buffer. Cached because
-     * getContextAttributes() allocates a new object on every call. While the context is lost the
-     * attributes are unknown, so both are reported as present and nothing is skipped.
-     */
-    private __getCanvasContextAttributes;
     deleteVertexDataResources(vertexHandles: VertexHandles): void;
     deleteVertexArray(vaoHandle: WebGLResourceHandle): void;
     deleteVertexBuffer(vboUid: WebGLResourceHandle): void;
     resizeCanvas(width: Size, height: Size): void;
     getCanvasSize(): [Size, Size];
     switchDepthTest(flag: boolean): void;
-    rebuildProgramBySpector(this: RnWebGLProgram, engine: Engine, updatedVertexSourceCode: string, // The new vertex shader source
-    updatedFragmentSourceCode: string, // The new fragment shader source
-    onCompiled: (program: WebGLProgram) => void, // Callback triggered by your engine when the compilation is successful. It needs to send back the new linked program.
-    onError: (message: string) => void): boolean;
-    getPixelDataFromTexture(texUid: WebGLResourceHandle, x: number, y: number, width: number, height: number): Uint8Array<ArrayBuffer>;
+    /**
+     * Reads a region of mip level 0 of a 2D texture as RGBA8, through a temporary frame buffer object.
+     * Normalized fixed-point textures are read as stored; floating-point textures are clamped to [0, 1] and converted
+     * to 8 bits, as the WebGPU backend does. Texels outside the texture are returned as zero.
+     *
+     * @param texUid - Handle to the texture to read from
+     * @param x - X offset of the region, in texels from the left
+     * @param y - Y offset of the region, in texels from texel row 0 (the bottom row of a render target, the first row of
+     * the uploaded image or data of another texture)
+     * @param width - Width of the region to read
+     * @param height - Height of the region to read
+     * @returns The pixel data, `width * 4` bytes per row from texel row `y`, or an empty array for a missing texture or
+     * an empty region
+     * @throws When the texture cannot be attached as a color buffer (e.g. a depth, compressed or RGB float texture)
+     */
+    getPixelDataFromTexture(texUid: WebGLResourceHandle, x: number, y: number, width: number, height: number): Uint8Array<ArrayBufferLike>;
     /**
      * Reads pixel data directly from a 2D texture asynchronously.
      * This is the async version of getPixelDataFromTexture for API consistency with WebGPU.
@@ -1009,12 +936,7 @@ export declare class WebGLResourceRepository extends CGAPIResourceRepository imp
         currentProgram: WebGLProgram | null;
     }): void;
     setWebGLStateToDefaultForEffekseer(): void;
-    setWebGLStateToDefault(): void;
-    restoreWebGLStates(webGLStates: WebGLStates): void;
-    getCurrentWebGLStates(): WebGLStates;
     unbindTextureSamplers(): void;
     isSupportMultiViewVRRendering(engine: Engine): boolean;
-    blitToTexture2dFromTexture2dArray(srcTextureUid: WebGLResourceHandle, dstFboUid: WebGLResourceHandle, dstWidth: number, dstHeight: number): void;
     blitToTexture2dFromTexture2dArrayFake(srcTextureUid: WebGLResourceHandle, dstFboUid: WebGLResourceHandle, dstWidth: number, dstHeight: number): void;
-    blitToTexture2dFromTexture2dArray2(srcTextureUid: WebGLResourceHandle, dstTextureUid: WebGLResourceHandle, dstWidth: number, dstHeight: number): void;
 }

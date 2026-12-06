@@ -15,7 +15,7 @@ var DiscardShaderNode = class extends AbstractShaderNode {
       commonPart: DiscardShader.getInstance()
     });
     this.setShaderStage("Fragment");
-    this.is.push(new Socket("condition", CompositionType.Scalar, ComponentType.Bool));
+    this.Zr.push(new Socket("condition", CompositionType.Scalar, ComponentType.Bool));
   }
   /**
    * Gets the input socket for connecting the discard condition.
@@ -24,7 +24,7 @@ var DiscardShaderNode = class extends AbstractShaderNode {
    * @returns The input socket that accepts a boolean condition
    */
   getSocketInput() {
-    return this.is[0];
+    return this.Zr[0];
   }
 };
 export {

@@ -1,0 +1,1 @@
+function e(t){return t.getTagValue("type")!=="background-assets"}function r(t){try{let n=t.getLight;return typeof n=="function"&&n.call(t)!=null}catch{return!1}}export{r as isLightEntity,e as isShadowCaster};

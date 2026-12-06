@@ -26,7 +26,7 @@ export declare class EndShader extends StandardShaderPart {
     static getInstance(): EndShader;
     /**
      * Gets the vertex shader function definitions for position output.
-     * Returns appropriate function definition based on the current process approach (WebGL/WebGPU).
+     * Returns appropriate function definition based on the current render backend (WebGL/WebGPU).
      *
      * @returns Shader code string containing the outPosition function definition
      */
@@ -40,7 +40,7 @@ export declare class EndShader extends StandardShaderPart {
     get vertexShaderBody(): string;
     /**
      * Gets the pixel/fragment shader function definitions for color output and discard.
-     * Returns appropriate function definition based on the current process approach (WebGL/WebGPU).
+     * Returns appropriate function definition based on the current render backend (WebGL/WebGPU).
      *
      * @returns Shader code string containing the outColor and conditionalDiscard function definitions
      */

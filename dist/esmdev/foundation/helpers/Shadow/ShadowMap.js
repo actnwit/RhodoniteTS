@@ -12,7 +12,7 @@ var ShadowMap = class {
    */
   constructor(engine) {
     this.c = engine;
-    this.Qo = RenderableHelper.createFrameBuffer(engine, {
+    this.Ho = RenderableHelper.createFrameBuffer(engine, {
       width: 1024,
       height: 1024,
       textureNum: 1,
@@ -39,7 +39,7 @@ var ShadowMap = class {
     shadowMomentRenderPass.toClearDepthBuffer = true;
     shadowMomentRenderPass.cameraComponent = lightEntity.getCamera();
     shadowMomentRenderPass.addEntities(entities);
-    shadowMomentRenderPass.setFramebuffer(this.Qo);
+    shadowMomentRenderPass.setFramebuffer(this.Ho);
     shadowMomentRenderPass.setMaterial(this.To);
     return [shadowMomentRenderPass];
   }
@@ -51,7 +51,7 @@ var ShadowMap = class {
    * @returns The shadow moment framebuffer containing depth moment texture data
    */
   getShadowMomentFramebuffer() {
-    return this.Qo;
+    return this.Ho;
   }
 };
 export {

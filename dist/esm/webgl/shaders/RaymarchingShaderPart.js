@@ -1,4 +1,4 @@
-import{ProcessApproach as l}from"../../foundation/definitions/ProcessApproach.js";import v from"../../webgpu/shaderity_shaders/nodes/PbrShader.wgsl.js";import u from"../shaderity_shaders/nodes/PbrShader.glsl.js";import{CommonShaderPart as h}from"./CommonShaderPart.js";var g=typeof __RN_WEBGPU__=="undefined"||__RN_WEBGPU__?v:void 0,p=class m extends h{getMainBegin(r,a){return r.engineState.currentProcessApproach===l.WebGPU?a?`
+import{RenderBackend as l}from"../../foundation/definitions/RenderBackend.js";import v from"../../webgpu/shaderity_shaders/nodes/PbrShader.wgsl.js";import u from"../shaderity_shaders/nodes/PbrShader.glsl.js";import{CommonShaderPart as h}from"./CommonShaderPart.js";var g=typeof __RN_WEBGPU__=="undefined"||__RN_WEBGPU__?v:void 0,f=class m extends h{getMainBegin(r,a){return r.engineState.currentRenderBackend===l.WebGPU?a?`
 var<private> output : VertexOutput;
 @vertex
 fn main(
@@ -19,12 +19,12 @@ void main() {
 float map(vec3 p){
     g_rayPosition = p;
     g_distance = 1e20;
-  `}get hasShadingSection(){return!0}getShadingFunctionNamePrefix(){return"shade"}getShadingSectionBegin(r,a){return r.engineState.currentProcessApproach===l.WebGPU?`
+  `}get hasShadingSection(){return!0}getShadingFunctionNamePrefix(){return"shade"}getShadingSectionBegin(r,a){return r.engineState.currentRenderBackend===l.WebGPU?`
 fn ${a}() {
 `:`
 void ${a}() {
 `}getShadingSectionEnd(r){return`}
-`}getMainEnd(r,a,e){let t=e!=null?e:[],n=t.map(i=>this.getShadingSectionBegin(r,i.functionName)+i.body+this.getShadingSectionEnd(r)).join("");if(r.engineState.currentProcessApproach===l.WebGPU){if(a)return`
+`}getMainEnd(r,a,e){let t=e!=null?e:[],n=t.map(i=>this.getShadingSectionBegin(r,i.functionName)+i.body+this.getShadingSectionEnd(r)).join("");if(r.engineState.currentRenderBackend===l.WebGPU){if(a)return`
 `;let i=`
       #ifdef RN_USE_PBR
         color = raymarchingPbr(p, normal).rgb;
@@ -47,7 +47,7 @@ ${i}`:`
     g_hitNormal = normal;
     let hitObjectId = i32(g_hitObjectId + 0.5);
     var color = vec3f(0.0);
-${t.map((d,f)=>`    ${f===0?"if":"else if"} (hitObjectId == ${d.objectId}) {
+${t.map((d,p)=>`    ${p===0?"if":"else if"} (hitObjectId == ${d.objectId}) {
       ${d.functionName}();
       color = g_shadingColor.rgb;
     }
@@ -261,7 +261,7 @@ ${c}
 }
 `}getMaterialSIDForWebGL(){return`
   uint materialSID = uint(u_currentComponentSIDs[0]); // index 0 data is the materialSID
-`}getVertexPrerequisites(r,a){if(r.engineState.currentProcessApproach===l.WebGPU){let t="";return t+=`
+`}getVertexPrerequisites(r,a){if(r.engineState.currentRenderBackend===l.WebGPU){let t="";return t+=`
 /* shaderity: @{definitions} */
 #define RN_IS_NODE_SHADER
 // Shading runs only for hit points (non-uniform control flow), where WGSL forbids derivatives.
@@ -291,7 +291,7 @@ precision highp int;
 out vec2 v_texcoord_0;
 /* shaderity: @{getters} */
 /* shaderity: @{matricesGetters} */
-`,e}getEmbeddedShaderFunctionNames(){return["pbrShader"]}getPixelPrerequisites(r,a){if(r.engineState.currentProcessApproach===l.WebGPU){let t="";return t+=`
+`,e}getEmbeddedShaderFunctionNames(){return["pbrShader"]}getPixelPrerequisites(r,a){if(r.engineState.currentRenderBackend===l.WebGPU){let t="";return t+=`
 /* shaderity: @{definitions} */
 #define RN_IS_NODE_SHADER
 // Shading runs only for hit points (non-uniform control flow), where WGSL forbids derivatives.
@@ -788,10 +788,10 @@ vec4 raymarchingPbr(vec3 positionInWorld, vec3 normalInWorld) {
   return outColor;
 }
 #endif // RN_USE_PBR
-`}getAssignmentStatement(r,a,e){if(r.engineState.currentProcessApproach===l.WebGPU){let c=e.compositionType.toWGSLType(e.componentType),i=e.compositionType.getWgslInitialValue(e.componentType),o;return i==="unknown"?o=`var ${a}: ${c};
+`}getAssignmentStatement(r,a,e){if(r.engineState.currentRenderBackend===l.WebGPU){let c=e.compositionType.toWGSLType(e.componentType),i=e.compositionType.getWgslInitialValue(e.componentType),o;return i==="unknown"?o=`var ${a}: ${c};
 `:o=`var ${a}: ${c} = ${i};
 `,o}let t=e.compositionType.getGlslStr(e.componentType);t.startsWith("struct ")&&(t=t.replace("struct ",""));let n=e.compositionType.getGlslInitialValue(e.componentType),s;return n==="unknown"?s=`${t} ${a};
 `:s=`${t} ${a} = ${n};
-`,s}getAssignmentVaryingStatementInPixelShader(r,a,e,t,n){if(r.engineState.currentProcessApproach===l.WebGPU){let i=e.compositionType.toWGSLType(e.componentType);return`var ${a}: ${i} = input.${t.shaderFunctionName}_${t.shaderNodeUid}_${n};
+`,s}getAssignmentVaryingStatementInPixelShader(r,a,e,t,n){if(r.engineState.currentRenderBackend===l.WebGPU){let i=e.compositionType.toWGSLType(e.componentType);return`var ${a}: ${i} = input.${t.shaderFunctionName}_${t.shaderNodeUid}_${n};
 `}return`${e.compositionType.getGlslStr(e.componentType)} ${a} = v_${t.shaderFunctionName}_${t.shaderNodeUid}_${n};
-`}getVertexShaderDefinitions(r){return""}getPixelShaderDefinitions(r){return""}};export{p as RaymarchingShaderPart};
+`}getVertexShaderDefinitions(r){return""}getPixelShaderDefinitions(r){return""}};export{f as RaymarchingShaderPart};

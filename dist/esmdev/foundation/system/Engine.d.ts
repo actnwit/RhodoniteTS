@@ -1,14 +1,18 @@
 import type { ObjectUID } from '../../types/CommonTypes';
 import type { WebGLResourceRepository } from '../../webgl/WebGLResourceRepository';
 import type { WebGpuResourceRepository } from '../../webgpu/WebGpuResourceRepository';
+import type { WebARSystem } from '../../xr/WebARSystem';
+import type { WebXRSystem } from '../../xr/WebXRSystem';
 import { ComponentMemoryRegistry } from '../core/ComponentMemoryRegistry';
 import { ComponentRepository } from '../core/ComponentRepository';
 import { Config } from '../core/Config';
 import { EntityRepository } from '../core/EntityRepository';
 import { GlobalDataRepository } from '../core/GlobalDataRepository';
 import { MemoryManager } from '../core/MemoryManager';
-import { type ProcessApproachEnum } from '../definitions/ProcessApproach';
+import { RnObject } from '../core/RnObject';
+import { type RenderBackendEnum } from '../definitions/RenderBackend';
 import { DummyTextures } from '../materials/core/DummyTextures';
+import { MaterialRepository } from '../materials/core/MaterialRepository';
 import { Vector4 } from '../math/Vector4';
 import { Logger } from '../misc/Logger';
 import { type ICGAPIResourceRepository } from '../renderer/CGAPIResourceRepository';
@@ -16,15 +20,11 @@ import { Expression } from '../renderer/Expression';
 import { Frame } from '../renderer/Frame';
 import type { ILightClusterSystem } from '../renderer/lightCluster/LightClusterSystemStub';
 import { EngineState } from './EngineState';
-import type { WebARSystem } from '../../xr/WebARSystem';
-import type { WebXRSystem } from '../../xr/WebXRSystem';
-import { RnObject } from '../core/RnObject';
-import { MaterialRepository } from '../materials/core/MaterialRepository';
 /**
  * The argument type for Engine.init() method.
  */
 interface EngineInitDescription {
-    approach: ProcessApproachEnum;
+    backend: RenderBackendEnum;
     canvas: HTMLCanvasElement;
     webglOption?: WebGLContextAttributes;
     notToDisplayRnInfoAtInit?: boolean;
@@ -42,7 +42,7 @@ interface EngineInitDescription {
  * @example
  * ```
  * const engine = await Rn.Engine.init({
- *   approach: Rn.ProcessApproach.WebGL2,
+ *   backend: Rn.RenderBackend.WebGL2,
  *   canvas: document.getElementById('world') as HTMLCanvasElement,
  * });
  *
@@ -56,7 +56,7 @@ interface EngineInitDescription {
 export declare class Engine extends RnObject {
     private __expressionForProcessAuto?;
     private __renderPassForProcessAuto?;
-    private __processApproach;
+    private __renderBackend;
     private __cgApiResourceRepository;
     private __webglResourceRepository?;
     private __webGpuResourceRepository?;
@@ -97,7 +97,8 @@ export declare class Engine extends RnObject {
     /** Shader program cache map for this engine instance. Maps shader text to program UIDs. */
     private __shaderProgramCache;
     private __gpuTimerEnabled;
-    private __webglGpuTimer?;
+    /** Runs the Render stage; undefined for RenderBackend.None. */
+    private __frameRenderer?;
     private static __engines;
     private static __engineCount;
     private __engineUid;
@@ -210,31 +211,19 @@ export declare class Engine extends RnObject {
      * Like {@link gpuTimeMilliseconds}, the value lags behind by a few frames.
      */
     get gpuPassTimesMilliseconds(): ReadonlyMap<string, number> | undefined;
-    private __getWebGLGpuTimer;
-    private __beginGpuTimer;
-    private __endGpuTimer;
-    private __processRenderPassWebGPU;
-    private __renderDeferredEffekseerEffectsAfterResolveWebGPU;
-    private __renderMeshesWebGPU;
-    private _processWebGPU;
+    /**
+     * Runs the process stages of the components. The frame renderer of the backend runs the Render stage; the
+     * other stages run only when a component changed since the last frame, or when the frame renderer requires them.
+     */
+    private __processStages;
     private __processComponentRuntimeHooksBeginFrame;
     private __isComponentRuntimeHookDirty;
     private __processComponentRuntimeHooksMarkUpdated;
     private __cleanupComponentRuntimeHooks;
-    private _processWebGL;
     static get processTime(): number;
     static get timeAtProcessBegin(): number;
     static get timeAtProcessEnd(): number;
     static createCamera(engine: Engine): void;
-    private setViewportForNormalRendering;
-    /**
-     * Applies the pass's scissor rectangle for normal (non-XR) rendering.
-     *
-     * The scissor is a culling hint; XR/AR passes use their own viewports, so they
-     * run without one.
-     */
-    private setScissorForNormalRendering;
-    private bindFramebufferWebGL;
     private __displayRnInfo;
     /**
      * Initialize the Rhodonite system.
@@ -245,7 +234,7 @@ export declare class Engine extends RnObject {
      * @example
      * ```
      * const engine = await Rn.Engine.init({
-     *   approach: Rn.ProcessApproach.WebGL2,
+     *   backend: Rn.RenderBackend.WebGL2,
      *   canvas: document.getElementById('world') as HTMLCanvasElement,
      * });
      * ```
@@ -266,7 +255,7 @@ export declare class Engine extends RnObject {
      */
     private static __registerCoreComponentClasses;
     static init(desc: EngineInitDescription): Promise<Engine>;
-    get processApproach(): import("..").ProcessApproachClass;
+    get renderBackend(): import("..").RenderBackendClass;
     resizeCanvas(width: number, height: number): void;
     getCanvasSize(): [number, number];
     getCurrentWebGLContextWrapper(): import("../..").WebGLContextWrapper | undefined;

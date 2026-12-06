@@ -7,33 +7,33 @@ import { Is } from "../../misc/Is.js";
 var _CapsuleCollider = class _CapsuleCollider {
   constructor(engine, position, radius, tail, baseSceneGraph) {
     /** The position of the capsule's head in local space */
-    this.qu = Vector3.zero();
+    this.du = Vector3.zero();
     /** The radius of the capsule */
-    this.Bu = 0;
+    this.ou = 0;
     /** The position of the capsule's tail in local space */
-    this.jx = Vector3.zero();
+    this.Yw = Vector3.zero();
     this.mf = MutableMatrix44.dummy();
-    this.lx = MutableVector3.zero();
-    this.ix = MutableVector3.zero();
-    this.mx = 0;
+    this._w = MutableVector3.zero();
+    this.Xw = MutableVector3.zero();
+    this.$w = 0;
     this.c = engine;
-    this.qu = position;
-    this.Bu = radius;
-    this.jx = tail;
-    this.kx = baseSceneGraph;
+    this.du = position;
+    this.ou = radius;
+    this.Yw = tail;
+    this.Zw = baseSceneGraph;
   }
   /**
    * Updates cached world positions for the capsule.
    * Should be called once per frame before collision checks.
    */
   updateWorldState() {
-    this.mf = this.kx.matrixInner;
-    this.mf.multiplyVector3To(this.qu, this.lx);
-    this.mf.multiplyVector3To(this.jx, this.ix);
-    Vector3.subtractTo(this.ix, this.lx, this.ix);
-    this.mx = this.ix.lengthSquared();
-    if (Is.exist(this.hx) && this.hx.isVisible) {
-      this.hx._update();
+    this.mf = this.Zw.matrixInner;
+    this.mf.multiplyVector3To(this.du, this._w);
+    this.mf.multiplyVector3To(this.Yw, this.Xw);
+    Vector3.subtractTo(this.Xw, this._w, this.Xw);
+    this.$w = this.Xw.lengthSquared();
+    if (Is.exist(this.Ww) && this.Ww.isVisible) {
+      this.Ww._update();
     }
   }
   /**
@@ -46,18 +46,18 @@ var _CapsuleCollider = class _CapsuleCollider {
    *          The direction points from the capsule surface towards the bone center.
    */
   collision(bonePosition, boneRadius) {
-    const spherePosWorld = this.lx;
-    const tailPosWorld = this.ix;
+    const spherePosWorld = this._w;
+    const tailPosWorld = this.Xw;
     let direction = Vector3.subtractTo(bonePosition, spherePosWorld, _CapsuleCollider.Mg);
     const dot = tailPosWorld.dot(direction);
     if (dot <= 0) {
-    } else if (this.mx <= dot) {
+    } else if (this.$w <= dot) {
       direction = Vector3.subtractTo(direction, tailPosWorld, _CapsuleCollider.Mg);
     } else {
-      Vector3.multiplyTo(tailPosWorld, dot / this.mx, _CapsuleCollider.Ng);
+      Vector3.multiplyTo(tailPosWorld, dot / this.$w, _CapsuleCollider.Ng);
       direction = Vector3.subtractTo(direction, _CapsuleCollider.Ng, _CapsuleCollider.Mg);
     }
-    const radius = this.Bu + boneRadius;
+    const radius = this.ou + boneRadius;
     const distance = direction.length() - radius;
     direction = Vector3.normalizeTo(direction, direction);
     return { direction, distance };
@@ -67,42 +67,42 @@ var _CapsuleCollider = class _CapsuleCollider {
    * @returns The local position vector
    */
   get position() {
-    return this.qu;
+    return this.du;
   }
   /**
    * Gets the local position of the capsule's tail.
    * @returns The local tail position vector
    */
   get tail() {
-    return this.jx;
+    return this.Yw;
   }
   /**
    * Gets the radius of the capsule.
    * @returns The radius value
    */
   get radius() {
-    return this.Bu;
+    return this.ou;
   }
   /**
    * Gets the base scene graph component.
    * @returns The base scene graph component
    */
   get baseSceneGraph() {
-    return this.kx;
+    return this.Zw;
   }
   /**
    * Gets the gizmo used to visualize this collider.
    * @returns The gizmo instance, or undefined if not set
    */
   get gizmo() {
-    return this.hx;
+    return this.Ww;
   }
   /**
    * Sets the gizmo used to visualize this collider.
    * @param gizmo - The gizmo instance to set
    */
   set gizmo(gizmo) {
-    this.hx = gizmo;
+    this.Ww = gizmo;
   }
   /**
    * Sets the visibility of the collider's gizmo.
@@ -110,11 +110,11 @@ var _CapsuleCollider = class _CapsuleCollider {
    * @param visible - Whether the gizmo should be visible
    */
   setGizmoVisible(visible) {
-    if (this.hx == null) {
-      this.hx = new (_getGizmoClass("capsuleCollider"))(this.c, this);
-      this.hx._setup();
+    if (this.Ww == null) {
+      this.Ww = new (_getGizmoClass("capsuleCollider"))(this.c, this);
+      this.Ww._setup();
     }
-    this.hx.isVisible = visible;
+    this.Ww.isVisible = visible;
   }
   /**
    * Gets whether the gizmo is currently visible.
@@ -122,15 +122,15 @@ var _CapsuleCollider = class _CapsuleCollider {
    */
   get isGizmoVisible() {
     var _a, _b;
-    return (_b = (_a = this.hx) == null ? void 0 : _a.isVisible) != null ? _b : false;
+    return (_b = (_a = this.Ww) == null ? void 0 : _a.isVisible) != null ? _b : false;
   }
   /**
    * Destroys the gizmo if it exists.
    */
   destroyGizmo() {
-    if (this.hx != null) {
-      this.hx._destroy();
-      this.hx = void 0;
+    if (this.Ww != null) {
+      this.Ww._destroy();
+      this.Ww = void 0;
     }
   }
 };
