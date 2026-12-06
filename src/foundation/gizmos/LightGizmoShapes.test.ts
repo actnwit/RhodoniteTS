@@ -2,7 +2,7 @@ import Rn from '../../../dist/esm';
 
 describe('Light gizmo shapes', async () => {
   const engine = await Rn.Engine.init({
-    approach: Rn.ProcessApproach.None,
+    backend: Rn.RenderBackend.None,
     canvas: null as unknown as HTMLCanvasElement,
     notToDisplayRnInfoAtInit: true,
   });

@@ -1,5 +1,5 @@
 import type { CompositionTypeEnum } from '../../../foundation/definitions/CompositionType';
-import { ProcessApproach } from '../../../foundation/definitions/ProcessApproach';
+import { RenderBackend } from '../../../foundation/definitions/RenderBackend';
 import type { VertexAttributeEnum } from '../../../foundation/definitions/VertexAttribute';
 import { getTextureAndSamplerNames } from '../../../foundation/helpers/ShaderHelper';
 import type { Engine } from '../../../foundation/system/Engine';
@@ -25,7 +25,7 @@ export class Texture2DShader extends StandardShaderPart {
     // WebGPU
     // Note: In vertex shaders, we must use textureSampleLevel instead of textureSample
     // because textureSample requires implicit derivatives which are only available in fragment shaders
-    if (engine.engineState.currentProcessApproach === ProcessApproach.WebGPU) {
+    if (engine.engineState.currentRenderBackend === RenderBackend.WebGPU) {
       const { textureName, samplerName } = getTextureAndSamplerNames(this.__variableName);
       return `
 fn ${this.__functionName}(uv: vec2f, scale: vec2f, offset: vec2f, rotation: f32, lod: f32, rgba: ptr<function, vec4<f32>>, rgb: ptr<function, vec3<f32>>, r: ptr<function, f32>, g: ptr<function, f32>, b: ptr<function, f32>, a: ptr<function, f32>, uvOut: ptr<function, vec2f>) {
@@ -74,7 +74,7 @@ void ${this.__functionName}(vec2 uv, vec2 scale, vec2 offset, float rotation, fl
 
   getPixelShaderDefinitions(engine: Engine) {
     // WebGPU
-    if (engine.engineState.currentProcessApproach === ProcessApproach.WebGPU) {
+    if (engine.engineState.currentRenderBackend === RenderBackend.WebGPU) {
       const { textureName, samplerName } = getTextureAndSamplerNames(this.__variableName);
       return `
 fn ${this.__functionName}(uv: vec2f, scale: vec2f, offset: vec2f, rotation: f32, lod: f32, rgba: ptr<function, vec4<f32>>, rgb: ptr<function, vec3<f32>>, r: ptr<function, f32>, g: ptr<function, f32>, b: ptr<function, f32>, a: ptr<function, f32>, uvOut: ptr<function, vec2f>) {

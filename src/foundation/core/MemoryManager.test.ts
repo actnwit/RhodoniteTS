@@ -1,7 +1,7 @@
 import { describe, expect, test, vi } from 'vitest';
 import { BufferUse } from '../definitions/BufferUse';
 import { PrimitiveMode } from '../definitions/PrimitiveMode';
-import { ProcessApproach } from '../definitions/ProcessApproach';
+import { RenderBackend } from '../definitions/RenderBackend';
 import { VertexAttribute } from '../definitions/VertexAttribute';
 import { Primitive } from '../geometry/Primitive';
 import { Engine } from '../system/Engine';
@@ -19,7 +19,7 @@ vi.mock('../helpers/materials/createClassicUberMaterial', () => ({
 
 async function createEngine() {
   return await Engine.init({
-    approach: ProcessApproach.None,
+    backend: RenderBackend.None,
     canvas: document.createElement('canvas'),
     notToDisplayRnInfoAtInit: true,
   });

@@ -14,7 +14,7 @@ info.textContent = `mode=${mode} light=${lightType} castShadow=${castShadow}`;
 
 const canvas = document.getElementById('world') as HTMLCanvasElement;
 const engine = await Rn.Engine.init({
-  approach: mode === 'webgpu' ? Rn.ProcessApproach.WebGPU : Rn.ProcessApproach.WebGL2,
+  backend: mode === 'webgpu' ? Rn.RenderBackend.WebGPU : Rn.RenderBackend.WebGL2,
   canvas,
   config: new Rn.Config({ cgApiDebugConsoleOutput: true, logLevel: Rn.LogLevel.Info, maxLightNumber: 4 }),
 });

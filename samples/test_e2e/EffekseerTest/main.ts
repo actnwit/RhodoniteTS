@@ -1,12 +1,12 @@
 import Rn from '../../../dist/esmdev/index.js';
-import { getProcessApproach } from '../common/testHelpers.js';
+import { getRenderBackend } from '../common/testHelpers.js';
 
 let p: any;
 
 declare const window: any;
 
 const mode = new URLSearchParams(window.location.search).get('mode');
-const processApproach = mode == null ? Rn.ProcessApproach.WebGL2 : getProcessApproach(Rn);
+const renderBackend = mode == null ? Rn.RenderBackend.WebGL2 : getRenderBackend(Rn);
 const moduleManager = Rn.ModuleManager.getInstance();
 const effekseerModule = await moduleManager.loadModule('effekseer', {
   wasmWebGL: '../../../vendor/effekseer-webgl.wasm',
@@ -16,7 +16,7 @@ const effekseerModule = await moduleManager.loadModule('effekseer', {
 });
 
 const engine = await Rn.Engine.init({
-  approach: processApproach,
+  backend: renderBackend,
   canvas: document.getElementById('world') as HTMLCanvasElement,
   config: new Rn.Config({ cgApiDebugConsoleOutput: true, logLevel: Rn.LogLevel.Info }),
 });

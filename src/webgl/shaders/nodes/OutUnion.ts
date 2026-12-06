@@ -1,5 +1,5 @@
 import type { CompositionTypeEnum } from '../../../foundation/definitions/CompositionType';
-import { ProcessApproach } from '../../../foundation/definitions/ProcessApproach';
+import { RenderBackend } from '../../../foundation/definitions/RenderBackend';
 import type { VertexAttributeEnum } from '../../../foundation/definitions/VertexAttribute';
 import type { Engine } from '../../../foundation/system/Engine';
 import type { AttributeNames } from '../../types/CommonTypes';
@@ -53,7 +53,7 @@ export class OutUnionShader extends RaymarchingShaderPart {
   }
 
   getPixelShaderDefinitions(engine: Engine) {
-    if (engine.engineState.currentProcessApproach === ProcessApproach.WebGPU) {
+    if (engine.engineState.currentRenderBackend === RenderBackend.WebGPU) {
       return `
 fn ${this.__shaderFunctionName}(value: f32, objectId: f32) {
   var distanceScale = 1.0;

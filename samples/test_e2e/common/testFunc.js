@@ -96,7 +96,7 @@ const compareWithDiagnostics = (expect, image, threshold, noParam, diagnostics) 
 };
 
 /**
- * Returns true when the sample rendered through the WebGPU process approach.
+ * Returns true when the sample rendered through the WebGPU render backend.
  * A canvas that already owns a WebGPU context returns it from `getContext('webgpu')`,
  * while a canvas that owns a WebGL2 context returns null, so this detects the
  * rendering backend without knowing which sample is being tested.

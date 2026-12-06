@@ -14,7 +14,7 @@ import {
   CompressionTextureType,
   type CompressionTextureTypeEnum,
 } from '../../foundation/definitions/CompressionTextureType';
-import { ProcessApproach } from '../../foundation/definitions/ProcessApproach';
+import { RenderBackend } from '../../foundation/definitions/RenderBackend';
 import { Logger } from '../../foundation/misc/Logger';
 import type { TextureData } from '../../foundation/renderer/CGAPIResourceRepository';
 import type { Engine } from '../../foundation/system/Engine';
@@ -380,7 +380,7 @@ export class KTX2TextureLoader {
         : transcoderModule.TextureFormat.ETC1S;
 
     const { transcodeTargetStr, compressionTextureType } =
-      engine.engineState.currentProcessApproach === ProcessApproach.WebGPU
+      engine.engineState.currentRenderBackend === RenderBackend.WebGPU
         ? this.__getDeviceDependentParametersWebGPU(engine, hasAlpha)
         : this.__getDeviceDependentParametersWebGL(engine, hasAlpha);
 

@@ -76,8 +76,8 @@ $ npm install rhodonite
 
 ## Migration to WebGL2 mode
 
-- `ProcessApproach.Uniform` was removed. Use `ProcessApproach.WebGL2`.
-- `ProcessApproach.DataTexture` was renamed to `ProcessApproach.WebGL2` (mode name `"WebGL2"`).
+- `RenderBackend.Uniform` was removed. Use `RenderBackend.WebGL2`.
+- `RenderBackend.DataTexture` was renamed to `RenderBackend.WebGL2` (mode name `"WebGL2"`).
 - `WebGLStrategyDataTexture` was renamed to `WebGLStrategyWebGL2`.
 - The shader define `RN_IS_DATATEXTURE_MODE` was renamed to `RN_IS_WEBGL2_MODE`.
 - `Config.maxSkeletalBoneNumberForUniformMode` and the `setUniform` rendering argument were removed.
@@ -93,7 +93,7 @@ $ npm install rhodonite
   <script>
   // Init Rhodonite
   const engine = await Rn.Engine.init({
-    approach: Rn.ProcessApproach.WebGL2,
+    backend: Rn.RenderBackend.WebGL2,
     canvas: document.getElementById('world'),
   });
 
@@ -127,7 +127,7 @@ import Rn from 'rhodonite';
 
 // Init Rhodonite
 const engine = await Rn.Engine.init({
-  approach: Rn.ProcessApproach.WebGL2,
+  backend: Rn.RenderBackend.WebGL2,
   canvas: document.getElementById('world') as HTMLCanvasElement,
 });
 
@@ -162,7 +162,7 @@ import Rn from 'rhodonite/dist/esm/index.js';
 
 // Init Rhodonite
 const engine = await Rn.Engine.init({
-  approach: Rn.ProcessApproach.WebGL2,
+  backend: Rn.RenderBackend.WebGL2,
   canvas: document.getElementById('world') as HTMLCanvasElement,
 });
 
@@ -218,10 +218,10 @@ Rollup, Rolldown, webpack, esbuild, ...), import what you use by name and the bu
 out of your bundle:
 
 ```typescript
-import { Engine, MeshHelper, ProcessApproach, Vector3 } from 'rhodonite';
+import { Engine, MeshHelper, RenderBackend, Vector3 } from 'rhodonite';
 
 const engine = await Engine.init({
-  approach: ProcessApproach.WebGL2,
+  backend: RenderBackend.WebGL2,
   canvas: document.getElementById('world') as HTMLCanvasElement,
 });
 const planeEntity = MeshHelper.createPlane(engine);
@@ -252,19 +252,19 @@ export default {
 ```
 
 `esbuild` takes the same `define` option, and webpack takes `new webpack.DefinePlugin({ __RN_WEBGPU__: 'false' })`.
-`Engine.init` throws when the requested process approach was excluded this way.
+`Engine.init` throws when the requested render backend was excluded this way.
 
 With named imports, two optional features are enabled explicitly (the default `Rn` export enables both
 automatically):
 
 ```typescript
-import { Engine, ProcessApproach, registerGizmos } from 'rhodonite';
+import { Engine, RenderBackend, registerGizmos } from 'rhodonite';
 
 // Gizmos (isTranslationGizmoVisible, isLightGizmoVisible, isShapeGizmoVisible, ...)
 registerGizmos();
 
 // WebXR / WebAR: load the XR support at init, or later with `await engine.enableXR()`
-const engine = await Engine.init({ approach: ProcessApproach.WebGL2, canvas, xr: true });
+const engine = await Engine.init({ backend: RenderBackend.WebGL2, canvas, xr: true });
 ```
 
 Without them, showing a gizmo or reading `engine.webXRSystem` throws an error that says what to call.

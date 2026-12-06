@@ -55,7 +55,7 @@ test('dummy', async () => {
 
 describe('MeshComponent mesh assignment', async () => {
   const engine = await Rn.Engine.init({
-    approach: Rn.ProcessApproach.None,
+    backend: Rn.RenderBackend.None,
     canvas: null as unknown as HTMLCanvasElement,
     notToDisplayRnInfoAtInit: true,
   });

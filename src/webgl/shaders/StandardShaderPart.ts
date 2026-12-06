@@ -1,6 +1,6 @@
 import { ComponentType, type ComponentTypeEnum } from '../../foundation/definitions/ComponentType';
 import type { CompositionTypeEnum } from '../../foundation/definitions/CompositionType';
-import { ProcessApproach } from '../../foundation/definitions/ProcessApproach';
+import { RenderBackend } from '../../foundation/definitions/RenderBackend';
 import type { VertexAttributeEnum } from '../../foundation/definitions/VertexAttribute';
 import { AbstractShaderNode } from '../../foundation/materials/core/AbstractShaderNode';
 import type { Socket, SocketDefaultValue } from '../../foundation/materials/core/Socket';
@@ -27,7 +27,7 @@ export class StandardShaderPart extends CommonShaderPart {
    * @returns The shader code string for the main function beginning
    */
   getMainBegin(engine: Engine, isVertexStage: boolean) {
-    if (engine.engineState.currentProcessApproach === ProcessApproach.WebGPU) {
+    if (engine.engineState.currentRenderBackend === RenderBackend.WebGPU) {
       if (isVertexStage) {
         let str = `
 var<private> output : VertexOutput;
@@ -73,7 +73,7 @@ void main() {
    * @returns The shader code string for the main function ending
    */
   getMainEnd(engine: Engine, isVertexStage: boolean) {
-    if (engine.engineState.currentProcessApproach === ProcessApproach.WebGPU) {
+    if (engine.engineState.currentRenderBackend === RenderBackend.WebGPU) {
       if (isVertexStage) {
         return `
   return output;
@@ -98,14 +98,14 @@ void main() {
 
   /**
    * Generates vertex shader prerequisites including definitions, vertex inputs, and uniform declarations.
-   * Creates appropriate code for both WebGL (GLSL) and WebGPU (WGSL) based on the current process approach.
+   * Creates appropriate code for both WebGL (GLSL) and WebGPU (WGSL) based on the current render backend.
    *
    * @param engine - The engine instance
    * @param shaderNodes - Array of shader nodes used to generate varying variables for WebGPU
    * @returns The complete vertex shader prerequisites code string
    */
   getVertexPrerequisites(engine: Engine, shaderNodes: AbstractShaderNode[]) {
-    if (engine.engineState.currentProcessApproach === ProcessApproach.WebGPU) {
+    if (engine.engineState.currentRenderBackend === RenderBackend.WebGPU) {
       const varyingVariables = this.__makeVaryingVariablesWGSL(shaderNodes);
       let vertexShaderPrerequisites = '';
       vertexShaderPrerequisites += `
@@ -239,14 +239,14 @@ flat out uvec4 v_instanceIds;
 
   /**
    * Generates fragment/pixel shader prerequisites including definitions and varying variable declarations.
-   * Creates appropriate code for both WebGL (GLSL) and WebGPU (WGSL) based on the current process approach.
+   * Creates appropriate code for both WebGL (GLSL) and WebGPU (WGSL) based on the current render backend.
    *
    * @param engine - The engine instance
    * @param shaderNodes - Array of shader nodes used to generate varying variables for WebGPU
    * @returns The complete fragment shader prerequisites code string
    */
   getPixelPrerequisites(engine: Engine, shaderNodes: AbstractShaderNode[]) {
-    if (engine.engineState.currentProcessApproach === ProcessApproach.WebGPU) {
+    if (engine.engineState.currentRenderBackend === RenderBackend.WebGPU) {
       const varyingVariables = this.__makeVaryingVariablesWGSL(shaderNodes);
 
       let pixelShaderPrerequisites = '';
@@ -293,7 +293,7 @@ struct VertexOutput {
 
   /**
    * Generates variable assignment statement with proper type declaration.
-   * Creates appropriate syntax for both WebGL (GLSL) and WebGPU (WGSL) based on the current process approach.
+   * Creates appropriate syntax for both WebGL (GLSL) and WebGPU (WGSL) based on the current render backend.
    *
    * @param engine - The engine instance
    * @param varName - The name of the variable to declare
@@ -305,7 +305,7 @@ struct VertexOutput {
     varName: string,
     inputSocket: Socket<string, CompositionTypeEnum, ComponentTypeEnum, SocketDefaultValue>
   ) {
-    if (engine.engineState.currentProcessApproach === ProcessApproach.WebGPU) {
+    if (engine.engineState.currentRenderBackend === RenderBackend.WebGPU) {
       const wgslTypeStr = inputSocket!.compositionType.toWGSLType(inputSocket!.componentType);
       const wgslInitialValue = inputSocket!.compositionType.getWgslInitialValue(inputSocket!.componentType);
       // For struct types (where getWgslInitialValue returns 'unknown'), declare without initialization
@@ -350,7 +350,7 @@ struct VertexOutput {
     inputNode: AbstractShaderNode,
     outputNameOfPrev: string
   ) {
-    if (engine.engineState.currentProcessApproach === ProcessApproach.WebGPU) {
+    if (engine.engineState.currentRenderBackend === RenderBackend.WebGPU) {
       const wgslTypeStr = inputSocket!.compositionType.toWGSLType(inputSocket!.componentType);
       const rowStr = `var ${varName}: ${wgslTypeStr} = input.${inputNode.shaderFunctionName}_${inputNode.shaderNodeUid}_${outputNameOfPrev};\n`;
       return rowStr;
@@ -376,7 +376,7 @@ struct VertexOutput {
     varNames: string[],
     j: number
   ) {
-    if (engine.engineState.currentProcessApproach === ProcessApproach.WebGPU) {
+    if (engine.engineState.currentRenderBackend === RenderBackend.WebGPU) {
       return `output.${inputNode.shaderFunctionName}_${inputNode.shaderNodeUid} = ${varNames[j]};\n`;
     }
     return `v_${inputNode.shaderFunctionName}_${inputNode.shaderNodeUid} = ${varNames[j]};\n`;

@@ -27,8 +27,8 @@ import { GlobalDataRepository } from '../core/GlobalDataRepository';
 import { MemoryManager } from '../core/MemoryManager';
 import { RnObject } from '../core/RnObject';
 import { CameraType } from '../definitions/CameraType';
-import { ProcessApproach, type ProcessApproachEnum } from '../definitions/ProcessApproach';
 import { ProcessStage } from '../definitions/ProcessStage';
+import { RenderBackend, type RenderBackendEnum } from '../definitions/RenderBackend';
 import { Primitive } from '../geometry/Primitive';
 import { _cleanupGizmosForEngine } from '../gizmos/GizmoRegistry';
 import type { ISceneGraphEntity } from '../helpers/EntityHelper';
@@ -58,7 +58,7 @@ import { ModuleManager } from './ModuleManager';
  * The argument type for Engine.init() method.
  */
 interface EngineInitDescription {
-  approach: ProcessApproachEnum;
+  backend: RenderBackendEnum;
   canvas: HTMLCanvasElement;
   webglOption?: WebGLContextAttributes;
   notToDisplayRnInfoAtInit?: boolean;
@@ -77,7 +77,7 @@ interface EngineInitDescription {
  * @example
  * ```
  * const engine = await Rn.Engine.init({
- *   approach: Rn.ProcessApproach.WebGL2,
+ *   backend: Rn.RenderBackend.WebGL2,
  *   canvas: document.getElementById('world') as HTMLCanvasElement,
  * });
  *
@@ -91,7 +91,7 @@ interface EngineInitDescription {
 export class Engine extends RnObject {
   private __expressionForProcessAuto?: Expression;
   private __renderPassForProcessAuto?: RenderPass;
-  private __processApproach: ProcessApproachEnum = ProcessApproach.None;
+  private __renderBackend: RenderBackendEnum = RenderBackend.None;
   private __cgApiResourceRepository: ICGAPIResourceRepository;
   private __webglResourceRepository?: WebGLResourceRepository;
   private __webGpuResourceRepository?: WebGpuResourceRepository;
@@ -133,14 +133,14 @@ export class Engine extends RnObject {
   /** Shader program cache map for this engine instance. Maps shader text to program UIDs. */
   private __shaderProgramCache: Map<string, number> = new Map();
   private __gpuTimerEnabled = false;
-  /** Runs the Render stage; undefined for ProcessApproach.None. */
+  /** Runs the Render stage; undefined for RenderBackend.None. */
   private __frameRenderer?: FrameRenderer;
   private static __engines: Map<ObjectUID, Engine> = new Map();
   private static __engineCount = 0;
   private __engineUid: Index = -1;
 
   private constructor(
-    processApproach: ProcessApproachEnum,
+    renderBackend: RenderBackendEnum,
     cgApiResourceRepository: ICGAPIResourceRepository,
     maxGPUDataStorageSize: Byte,
     config?: Config,
@@ -151,7 +151,7 @@ export class Engine extends RnObject {
     this.__logger = new Logger();
     this.__logger.logLevel = this.__config.logLevel;
     this.__engineUid = Engine.__engineCount;
-    this.__processApproach = processApproach;
+    this.__renderBackend = renderBackend;
     this.__cgApiResourceRepository = cgApiResourceRepository;
     this.__componentMemoryRegistry = new ComponentMemoryRegistry();
     this.__componentRepository = new ComponentRepository(this);
@@ -553,7 +553,7 @@ export class Engine extends RnObject {
           const componentClass_commonMethod = (componentClass as any)[commonMethodName];
           if (componentClass_commonMethod) {
             componentClass_commonMethod({
-              processApproach: this.__processApproach,
+              renderBackend: this.__renderBackend,
               renderPass: void 0,
               processStage: stage,
               renderPassTickCount: this.__renderPassTickCount,
@@ -633,7 +633,7 @@ export class Engine extends RnObject {
 
   private __displayRnInfo() {
     console.log(
-      `%cRhodonite%cWeb3D Library%c %cversion%c${VERSION.version}%c %cbranch%c${VERSION.branch}%c %cmode%c${this.__processApproach.str}`,
+      `%cRhodonite%cWeb3D Library%c %cversion%c${VERSION.version}%c %cbranch%c${VERSION.branch}%c %cmode%c${this.__renderBackend.str}`,
       'font-weight: bold; padding: 4px 8px; border-radius: 6px 0px 0px 6px; background: linear-gradient(to right, #ff0084 0%,#ff0022 100%);',
       'padding: 4px; border-radius: 0px 6px 6px 0px; background: linear-gradient(to right, #8400ff 0%,#4400ff 100%);',
       '',
@@ -657,7 +657,7 @@ export class Engine extends RnObject {
    * @example
    * ```
    * const engine = await Rn.Engine.init({
-   *   approach: Rn.ProcessApproach.WebGL2,
+   *   backend: Rn.RenderBackend.WebGL2,
    *   canvas: document.getElementById('world') as HTMLCanvasElement,
    * });
    * ```
@@ -693,21 +693,21 @@ export class Engine extends RnObject {
 
   public static async init(desc: EngineInitDescription): Promise<Engine> {
     if (
-      desc.approach !== ProcessApproach.None &&
-      desc.approach !== ProcessApproach.WebGL2 &&
-      desc.approach !== ProcessApproach.WebGPU
+      desc.backend !== RenderBackend.None &&
+      desc.backend !== RenderBackend.WebGL2 &&
+      desc.backend !== RenderBackend.WebGPU
     ) {
-      const value = (desc.approach as any)?.str ?? String(desc.approach);
+      const value = (desc.backend as any)?.str ?? String(desc.backend);
       throw new Error(
-        `Unsupported process approach "${value}". The "Uniform" and "DataTexture" modes were removed. Use ProcessApproach.WebGL2 ("WebGL2") or ProcessApproach.WebGPU ("WebGPU").`
+        `Unsupported render backend "${value}". The "Uniform" and "DataTexture" modes were removed. Use RenderBackend.WebGL2 ("WebGL2") or RenderBackend.WebGPU ("WebGPU").`
       );
     }
 
-    if (desc.approach === ProcessApproach.WebGL2 && typeof __RN_WEBGL__ !== 'undefined' && !__RN_WEBGL__) {
-      throw new Error('ProcessApproach.WebGL2 is unavailable: this build was bundled with __RN_WEBGL__ = false.');
+    if (desc.backend === RenderBackend.WebGL2 && typeof __RN_WEBGL__ !== 'undefined' && !__RN_WEBGL__) {
+      throw new Error('RenderBackend.WebGL2 is unavailable: this build was bundled with __RN_WEBGL__ = false.');
     }
-    if (desc.approach === ProcessApproach.WebGPU && typeof __RN_WEBGPU__ !== 'undefined' && !__RN_WEBGPU__) {
-      throw new Error('ProcessApproach.WebGPU is unavailable: this build was bundled with __RN_WEBGPU__ = false.');
+    if (desc.backend === RenderBackend.WebGPU && typeof __RN_WEBGPU__ !== 'undefined' && !__RN_WEBGPU__) {
+      throw new Error('RenderBackend.WebGPU is unavailable: this build was bundled with __RN_WEBGPU__ = false.');
     }
 
     Engine.__registerCoreComponentClasses();
@@ -720,7 +720,7 @@ export class Engine extends RnObject {
     let maxGPUDataStorageSize: Byte = 0;
     let cgApiResourceRepository: ICGAPIResourceRepository | undefined;
     let gpuIdentity: GpuIdentity | undefined;
-    if (desc.approach === ProcessApproach.WebGPU) {
+    if (desc.backend === RenderBackend.WebGPU) {
       // WebGPU
       await ModuleManager.getInstance().loadModule('webgpu');
 
@@ -760,7 +760,7 @@ export class Engine extends RnObject {
       webGpuResourceRepository.recreateSystemDepthTexture();
       webGpuResourceRepository.createBindGroupLayoutForDrawParameters();
       cgApiResourceRepository = webGpuResourceRepository;
-    } else if (desc.approach === ProcessApproach.WebGL2) {
+    } else if (desc.backend === RenderBackend.WebGL2) {
       // WebGL
       await ModuleManager.getInstance().loadModule('webgl');
 
@@ -780,15 +780,15 @@ export class Engine extends RnObject {
       maxGPUDataStorageSize = 1024 ** 2 * 4 /* rgba */ * 4 /* byte */;
     }
 
-    const engine = new Engine(desc.approach, cgApiResourceRepository!, maxGPUDataStorageSize, desc.config, rnXRModule);
-    engine.__engineState.currentProcessApproach = desc.approach;
+    const engine = new Engine(desc.backend, cgApiResourceRepository!, maxGPUDataStorageSize, desc.config, rnXRModule);
+    engine.__engineState.currentRenderBackend = desc.backend;
     engine.__config.eventTargetDom = engine.__config.eventTargetDom ?? desc.canvas;
-    if (desc.approach === ProcessApproach.WebGPU) {
+    if (desc.backend === RenderBackend.WebGPU) {
       engine.__webGpuResourceRepository = cgApiResourceRepository as WebGpuResourceRepository;
       const webgpuModule = ModuleManager.getInstance().getModule('webgpu') as RnWebGpu;
       engine.__frameRenderer = new webgpuModule.WebGpuFrameRenderer(engine);
     }
-    if (desc.approach === ProcessApproach.WebGL2) {
+    if (desc.backend === RenderBackend.WebGL2) {
       engine.__webglResourceRepository = cgApiResourceRepository as WebGLResourceRepository;
       const webglModule = ModuleManager.getInstance().getModule('webgl') as RnWebGL;
       engine.__frameRenderer = new webglModule.WebGLFrameRenderer(engine);
@@ -815,9 +815,9 @@ export class Engine extends RnObject {
     }
 
     const globalDataRepository = engine.__globalDataRepository;
-    globalDataRepository.initialize(desc.approach);
+    globalDataRepository.initialize(desc.backend);
 
-    if (desc.canvas != null && desc.approach === ProcessApproach.WebGL2) {
+    if (desc.canvas != null && desc.backend === RenderBackend.WebGL2) {
       // Deal with WebGL context lost and restore
       desc.canvas.addEventListener(
         'webglcontextlost',
@@ -846,8 +846,8 @@ export class Engine extends RnObject {
     return engine;
   }
 
-  public get processApproach() {
-    return this.__processApproach;
+  public get renderBackend() {
+    return this.__renderBackend;
   }
 
   public resizeCanvas(width: number, height: number) {

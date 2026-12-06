@@ -2,7 +2,7 @@ import Random_HashPRNGShaderityObjectGLSL_ from '../../../webgl/shaderity_shader
 import Random_HashPRNGShaderityObjectWGSL_ from '../../../webgpu/shaderity_shaders/nodes/Random_HashPRNG.wgsl';
 import { ComponentType } from '../../definitions/ComponentType';
 import { CompositionType } from '../../definitions/CompositionType';
-import { ProcessApproach } from '../../definitions/ProcessApproach';
+import { RenderBackend } from '../../definitions/RenderBackend';
 import { Vector3 } from '../../math/Vector3';
 import type { Engine } from '../../system/Engine';
 import { AbstractShaderNode } from '../core/AbstractShaderNode';
@@ -122,7 +122,7 @@ export class Random_HashPRNGShaderNode extends AbstractShaderNode {
 
       // Build output arguments with proper WebGPU reference handling
       const outputArguments = [...varOutputNames[i]];
-      if (engine.engineState.currentProcessApproach === ProcessApproach.WebGPU) {
+      if (engine.engineState.currentRenderBackend === RenderBackend.WebGPU) {
         for (let j = 0; j < outputArguments.length; j++) {
           outputArguments[j] = `&${outputArguments[j]}`;
         }

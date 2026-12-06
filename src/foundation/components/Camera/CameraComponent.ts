@@ -7,8 +7,8 @@ import { CameraType, type CameraTypeEnum } from '../../definitions/CameraType';
 import { ComponentType } from '../../definitions/ComponentType';
 import { CompositionType } from '../../definitions/CompositionType';
 import { LightType } from '../../definitions/LightType';
-import { ProcessApproach } from '../../definitions/ProcessApproach';
 import { ProcessStage } from '../../definitions/ProcessStage';
+import { RenderBackend } from '../../definitions/RenderBackend';
 import { ShaderType } from '../../definitions/ShaderType';
 import { Frustum } from '../../geometry/Frustum';
 import type { ICameraEntity } from '../../helpers/EntityHelper';
@@ -816,7 +816,7 @@ export class CameraComponent extends Component {
     const zNear = this._parametersInner.x;
     const zFar = this._parametersInner.y;
 
-    if (this.__engine.engineState.currentProcessApproach === ProcessApproach.WebGPU) {
+    if (this.__engine.engineState.currentRenderBackend === RenderBackend.WebGPU) {
       if (this.type === CameraType.Perspective) {
         const fovy = this._parametersInner.z;
         let aspect = this._parametersInner.w;
@@ -1172,7 +1172,7 @@ export class CameraComponent extends Component {
    */
   get biasViewProjectionMatrix() {
     MutableMatrix44.multiplyTo(this._projectionMatrix, this._viewMatrix, CameraComponent.__tmpMatrix44_0);
-    if (this.__engine.engineState.currentProcessApproach === ProcessApproach.WebGPU) {
+    if (this.__engine.engineState.currentRenderBackend === RenderBackend.WebGPU) {
       return MutableMatrix44.multiplyTo(
         CameraComponent.__biasMatrixWebGPU,
         CameraComponent.__tmpMatrix44_0,

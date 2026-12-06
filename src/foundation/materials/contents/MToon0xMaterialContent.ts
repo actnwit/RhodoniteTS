@@ -20,7 +20,7 @@ import mToonSingleShaderFragmentWebGpu_ from '../../../webgpu/shaderity_shaders/
 import mToonSingleShaderVertexWebGpu_ from '../../../webgpu/shaderity_shaders/MToon0xSingleShader/MToon0xSingleShader.vert.wgsl';
 import { CameraComponent } from '../../components/Camera/CameraComponent';
 import { WellKnownComponentTIDs } from '../../components/WellKnownComponentTIDs';
-import { HdriFormat, ProcessApproach, TextureParameter } from '../../definitions';
+import { HdriFormat, RenderBackend, TextureParameter } from '../../definitions';
 import { AlphaMode } from '../../definitions/AlphaMode';
 import { Blend } from '../../definitions/Blend';
 import { ComponentType } from '../../definitions/ComponentType';
@@ -835,7 +835,7 @@ export class MToon0xMaterialContent extends AbstractMaterialContent {
    * @private
    */
   private static __getUsableBlendEquationModeAlpha(engine: Engine): number {
-    if (engine.engineState.currentProcessApproach === ProcessApproach.WebGPU) {
+    if (engine.engineState.currentRenderBackend === RenderBackend.WebGPU) {
       return 32776; // gl.MAX
     }
     const webGLResourceRepository = engine.webglResourceRepository;

@@ -1,6 +1,6 @@
 import Rn from '../../../dist/esmdev/index.js';
 import { loadHDR } from '../../../vendor/hdrpngts.js';
-import { getProcessApproach } from '../common/testHelpers.js';
+import { getRenderBackend } from '../common/testHelpers.js';
 
 declare const window: any;
 declare const HDRImage: any;
@@ -8,9 +8,9 @@ declare const HDRImage: any;
 const cubeMapSize = 512;
 
 // Init Rhodonite
-const processApproach = getProcessApproach(Rn);
+const renderBackend = getRenderBackend(Rn);
 const engine = await Rn.Engine.init({
-  approach: processApproach,
+  backend: renderBackend,
   canvas: document.getElementById('world') as HTMLCanvasElement,
   config: new Rn.Config({ cgApiDebugConsoleOutput: true, logLevel: Rn.LogLevel.Info }),
 });

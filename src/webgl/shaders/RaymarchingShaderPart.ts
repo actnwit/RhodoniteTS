@@ -1,6 +1,6 @@
 import type { ComponentTypeEnum } from '../../foundation/definitions/ComponentType';
 import type { CompositionTypeEnum } from '../../foundation/definitions/CompositionType';
-import { ProcessApproach } from '../../foundation/definitions/ProcessApproach';
+import { RenderBackend } from '../../foundation/definitions/RenderBackend';
 import type { AbstractShaderNode } from '../../foundation/materials/core/AbstractShaderNode';
 import type { Socket, SocketDefaultValue } from '../../foundation/materials/core/Socket';
 import type { Engine } from '../../foundation/system/Engine';
@@ -26,7 +26,7 @@ export class RaymarchingShaderPart extends CommonShaderPart {
    * @returns The shader code string for the main function beginning
    */
   getMainBegin(engine: Engine, isVertexStage: boolean) {
-    if (engine.engineState.currentProcessApproach === ProcessApproach.WebGPU) {
+    if (engine.engineState.currentRenderBackend === RenderBackend.WebGPU) {
       if (isVertexStage) {
         let str = `
 var<private> output : VertexOutput;
@@ -75,7 +75,7 @@ float map(vec3 p){
    * component that are reachable to its OutShadingColor node.
    */
   getShadingSectionBegin(engine: Engine, functionName: string): string {
-    if (engine.engineState.currentProcessApproach === ProcessApproach.WebGPU) {
+    if (engine.engineState.currentRenderBackend === RenderBackend.WebGPU) {
       return `
 fn ${functionName}() {
 `;
@@ -108,7 +108,7 @@ void ${functionName}() {
           this.getShadingSectionBegin(engine, section.functionName) + section.body + this.getShadingSectionEnd(engine)
       )
       .join('');
-    if (engine.engineState.currentProcessApproach === ProcessApproach.WebGPU) {
+    if (engine.engineState.currentRenderBackend === RenderBackend.WebGPU) {
       if (isVertexStage) {
         return `
 `;
@@ -392,7 +392,7 @@ ${hitShading}
    * @returns The complete vertex shader prerequisites code string for Raymarching shader
    */
   getVertexPrerequisites(engine: Engine, _shaderNodes: AbstractShaderNode[]) {
-    if (engine.engineState.currentProcessApproach === ProcessApproach.WebGPU) {
+    if (engine.engineState.currentRenderBackend === RenderBackend.WebGPU) {
       let vertexShaderPrerequisites = '';
       vertexShaderPrerequisites += `
 /* shaderity: @{definitions} */
@@ -435,7 +435,7 @@ out vec2 v_texcoord_0;
 
   /**
    * Generates fragment/pixel shader prerequisites including definitions and varying variable declarations.
-   * Creates appropriate code for both WebGL (GLSL) and WebGPU (WGSL) based on the current process approach.
+   * Creates appropriate code for both WebGL (GLSL) and WebGPU (WGSL) based on the current render backend.
    *
    * @param engine - The engine instance
    * @param shaderNodes - Array of shader nodes used to generate varying variables for WebGPU
@@ -450,7 +450,7 @@ out vec2 v_texcoord_0;
   }
 
   getPixelPrerequisites(engine: Engine, _shaderNodes: AbstractShaderNode[]) {
-    if (engine.engineState.currentProcessApproach === ProcessApproach.WebGPU) {
+    if (engine.engineState.currentRenderBackend === RenderBackend.WebGPU) {
       let pixelShaderPrerequisites = '';
       pixelShaderPrerequisites += `
 /* shaderity: @{definitions} */
@@ -973,7 +973,7 @@ vec4 raymarchingPbr(vec3 positionInWorld, vec3 normalInWorld) {
 
   /**
    * Generates variable assignment statement with proper type declaration.
-   * Creates appropriate syntax for both WebGL (GLSL) and WebGPU (WGSL) based on the current process approach.
+   * Creates appropriate syntax for both WebGL (GLSL) and WebGPU (WGSL) based on the current render backend.
    *
    * @param engine - The engine instance
    * @param varName - The name of the variable to declare
@@ -985,7 +985,7 @@ vec4 raymarchingPbr(vec3 positionInWorld, vec3 normalInWorld) {
     varName: string,
     inputSocket: Socket<string, CompositionTypeEnum, ComponentTypeEnum, SocketDefaultValue>
   ) {
-    if (engine.engineState.currentProcessApproach === ProcessApproach.WebGPU) {
+    if (engine.engineState.currentRenderBackend === RenderBackend.WebGPU) {
       const wgslTypeStr = inputSocket!.compositionType.toWGSLType(inputSocket!.componentType);
       const wgslInitialValue = inputSocket!.compositionType.getWgslInitialValue(inputSocket!.componentType);
       // For struct types (where getWgslInitialValue returns 'unknown'), declare without initialization
@@ -1030,7 +1030,7 @@ vec4 raymarchingPbr(vec3 positionInWorld, vec3 normalInWorld) {
     inputNode: AbstractShaderNode,
     outputNameOfPrev: string
   ) {
-    if (engine.engineState.currentProcessApproach === ProcessApproach.WebGPU) {
+    if (engine.engineState.currentRenderBackend === RenderBackend.WebGPU) {
       const wgslTypeStr = inputSocket!.compositionType.toWGSLType(inputSocket!.componentType);
       const rowStr = `var ${varName}: ${wgslTypeStr} = input.${inputNode.shaderFunctionName}_${inputNode.shaderNodeUid}_${outputNameOfPrev};\n`;
       return rowStr;

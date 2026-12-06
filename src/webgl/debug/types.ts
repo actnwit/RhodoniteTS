@@ -77,7 +77,7 @@ export type MaterialParameterReport = {
   available: boolean;
   reason?: string;
   backend: ShaderParameterBackend;
-  processApproach: string;
+  renderBackend: string;
   materialTypeName: string;
   materialUID: number;
   materialSID: number;
@@ -98,7 +98,7 @@ export type GlobalParameterReport = {
   available: boolean;
   reason?: string;
   backend: ShaderParameterBackend;
-  processApproach: string;
+  renderBackend: string;
   /** Data-texture width in WebGL2. Zero in WebGPU. */
   bufferWidth: number;
   shaderProgramUid: number;

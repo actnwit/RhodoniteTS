@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { CompositionType } from '../definitions/CompositionType';
-import { ProcessApproach } from '../definitions/ProcessApproach';
+import { RenderBackend } from '../definitions/RenderBackend';
 import { Engine } from '../system/Engine';
 import { MaterialHelper } from './MaterialHelper';
 
@@ -44,7 +44,7 @@ function createSphereGraph(): any {
 
 test('raymarching material enables PBR shading and its material parameters', async () => {
   const engine = await Engine.init({
-    approach: ProcessApproach.None,
+    backend: RenderBackend.None,
     canvas: document.createElement('canvas'),
   });
 
@@ -102,7 +102,7 @@ test('raymarching material enables PBR shading and its material parameters', asy
 
 test('raymarching material exposes Texture2D semantics and enables normal mapping', async () => {
   const engine = await Engine.init({
-    approach: ProcessApproach.None,
+    backend: RenderBackend.None,
     canvas: document.createElement('canvas'),
   });
 
@@ -220,7 +220,7 @@ test('raymarching material exposes Texture2D semantics and enables normal mappin
 
 test('enables the PBR extension features connected to the PbrShader node', async () => {
   const engine = await Engine.init({
-    approach: ProcessApproach.None,
+    backend: RenderBackend.None,
     canvas: document.createElement('canvas'),
   });
 
@@ -336,7 +336,7 @@ test('enables the PBR extension features connected to the PbrShader node', async
 
 test('enables transmission and volume with the back buffer texture used by refraction', async () => {
   const engine = await Engine.init({
-    approach: ProcessApproach.None,
+    backend: RenderBackend.None,
     canvas: document.createElement('canvas'),
   });
 

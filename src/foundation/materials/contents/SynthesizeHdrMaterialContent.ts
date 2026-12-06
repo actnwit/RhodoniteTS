@@ -5,7 +5,7 @@ import SynthesizeHDRTextureShaderFragmentWebGpu_ from '../../../webgpu/shaderity
 import SynthesizeHDRTextureShaderVertexWebGpu_ from '../../../webgpu/shaderity_shaders/SynthesizeHDRTextureShader/SynthesizeHDRTextureShader.vert';
 import { ComponentType } from '../../definitions/ComponentType';
 import { CompositionType } from '../../definitions/CompositionType';
-import { ProcessApproach } from '../../definitions/ProcessApproach';
+import { RenderBackend } from '../../definitions/RenderBackend';
 import { ShaderSemanticsClass } from '../../definitions/ShaderSemantics';
 import type { ShaderSemanticsInfo } from '../../definitions/ShaderSemanticsInfo';
 import { ShaderType } from '../../definitions/ShaderType';
@@ -163,7 +163,7 @@ export class SynthesizeHdrMaterialContent extends AbstractMaterialContent {
       },
     ];
 
-    if (engine.engineState.currentProcessApproach === ProcessApproach.WebGPU) {
+    if (engine.engineState.currentRenderBackend === RenderBackend.WebGPU) {
       this.setVertexShaderityObject(SynthesizeHDRTextureShaderVertexWebGpu);
       this.setPixelShaderityObject(SynthesizeHDRTextureShaderFragmentWebGpu);
     } else {

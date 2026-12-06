@@ -1,6 +1,6 @@
 import { createDefaultContainer, KHR_SUPERCOMPRESSION_NONE, KHR_SUPERCOMPRESSION_ZSTD, write } from 'ktx-parse';
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import { ProcessApproach } from '../../foundation/definitions/ProcessApproach';
+import { RenderBackend } from '../../foundation/definitions/RenderBackend';
 import { Logger } from '../../foundation/misc/Logger';
 import type { Engine } from '../../foundation/system/Engine';
 import { KTX2TextureLoader } from './KTX2TextureLoader';
@@ -93,7 +93,7 @@ function createUastcKtx2(width: number, height: number, levelCount: number, supe
 
 function createEngine() {
   return {
-    engineState: { currentProcessApproach: ProcessApproach.WebGPU },
+    engineState: { currentRenderBackend: RenderBackend.WebGPU },
     webGpuResourceRepository: {
       getWebGpuDeviceWrapper: () => ({ gpuAdapter: { features: new Set(['texture-compression-astc']) } }),
     },

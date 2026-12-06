@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { ProcessApproach } from '../../definitions/ProcessApproach';
+import { RenderBackend } from '../../definitions/RenderBackend';
 import { SdfShapeType, type SdfShapeTypeEnum } from '../../definitions/SdfShapeType';
 import { Engine } from '../../system/Engine';
 import { createRaymarchingEntity } from './createRaymarchingEntity';
@@ -17,7 +17,7 @@ const presetNodeNames = presetCases.map(([, nodeName]) => nodeName);
 
 async function createRaymarchingComponent(): Promise<RaymarchingComponent> {
   const engine = await Engine.init({
-    approach: ProcessApproach.None,
+    backend: RenderBackend.None,
     canvas: document.createElement('canvas'),
     notToDisplayRnInfoAtInit: true,
   });

@@ -3,13 +3,13 @@
 // the bundle that scripts/build-tree-shaking-sample.mjs creates with esbuild, so the bundler tree-shakes everything
 // this file does not use, and `__RN_WEBGPU__: false` drops the WGSL shaders. The E2E test checks both the rendering
 // and the contents of that bundle.
-import { Config, createPlane, Engine, ProcessApproach, Vector3 } from 'rhodonite';
+import { Config, createPlane, Engine, RenderBackend, Vector3 } from 'rhodonite';
 
 declare const window: any;
 
 // Init Rhodonite
 const engine = await Engine.init({
-  approach: ProcessApproach.WebGL2,
+  backend: RenderBackend.WebGL2,
   canvas: document.getElementById('world') as HTMLCanvasElement,
   config: new Config({ cgApiDebugConsoleOutput: true }),
 });

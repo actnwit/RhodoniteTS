@@ -1,7 +1,7 @@
 import ShaderityModule, { type ShaderityObject } from 'shaderity';
 import { RnObject } from '../../core/RnObject';
 import { CompositionType } from '../../definitions/CompositionType';
-import { ProcessApproach } from '../../definitions/ProcessApproach';
+import { RenderBackend } from '../../definitions/RenderBackend';
 import type { ShaderSemanticsInfo } from '../../definitions/ShaderSemanticsInfo';
 import { ShaderType, type ShaderTypeEnum } from '../../definitions/ShaderType';
 import type { Primitive } from '../../geometry/Primitive';
@@ -447,7 +447,7 @@ export abstract class AbstractMaterialContent extends RnObject {
       shaderSemanticsInfoArray: ShaderSemanticsInfo[];
       shaderityObject: ShaderityObject;
     };
-    if (engine.processApproach === ProcessApproach.WebGPU) {
+    if (engine.renderBackend === RenderBackend.WebGPU) {
       const preprocessedVertexShader = Shaderity.processPragma(vertexShaderWebGpu!, false, definitions);
       const preprocessedPixelShader = Shaderity.processPragma(pixelShaderWebGpu!, false, definitions);
 

@@ -6,7 +6,7 @@ function generateEntity(engine: Rn.Engine) {
 
 test('addEntities and get entities', async () => {
   const engine = await Rn.Engine.init({
-    approach: Rn.ProcessApproach.None,
+    backend: Rn.RenderBackend.None,
     canvas: document.getElementById('world') as HTMLCanvasElement,
   });
 
@@ -38,7 +38,7 @@ test('addEntities and get entities', async () => {
 
 test('clearEntities and get entities', async () => {
   const engine = await Rn.Engine.init({
-    approach: Rn.ProcessApproach.None,
+    backend: Rn.RenderBackend.None,
     canvas: document.getElementById('world') as HTMLCanvasElement,
   });
 
@@ -57,7 +57,7 @@ test('clearEntities and get entities', async () => {
 
 test('clearEntities clears the collected top-level scene graph components', async () => {
   const engine = await Rn.Engine.init({
-    approach: Rn.ProcessApproach.None,
+    backend: Rn.RenderBackend.None,
     canvas: document.getElementById('world') as HTMLCanvasElement,
   });
 
@@ -75,7 +75,7 @@ test('clearEntities clears the collected top-level scene graph components', asyn
 
 test('clearEntities does not retain scene graph components added by previous addEntities calls', async () => {
   const engine = await Rn.Engine.init({
-    approach: Rn.ProcessApproach.None,
+    backend: Rn.RenderBackend.None,
     canvas: document.getElementById('world') as HTMLCanvasElement,
   });
 

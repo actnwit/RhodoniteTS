@@ -1,4 +1,4 @@
-import { ProcessApproach } from '../foundation/definitions/ProcessApproach';
+import { RenderBackend } from '../foundation/definitions/RenderBackend';
 import { VertexAttribute } from '../foundation/definitions/VertexAttribute';
 import type { Mesh } from '../foundation/geometry/Mesh';
 import { Primitive } from '../foundation/geometry/Primitive';
@@ -73,7 +73,7 @@ export class MultiDrawRepository {
     const repository = engine.webglResourceRepository;
     const enabled =
       engine.config.isMultiDrawEnabled &&
-      ProcessApproach.isWebGL2Approach(engine.engineState.currentProcessApproach) &&
+      RenderBackend.isWebGL2Backend(engine.engineState.currentRenderBackend) &&
       repository.isInstanceSidTextureCapable;
 
     // Release the previous groups and detach their primitives.

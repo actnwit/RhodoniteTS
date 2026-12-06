@@ -2,7 +2,7 @@ import Random_SinHashShaderityObjectGLSL_ from '../../../webgl/shaderity_shaders
 import Random_SinHashShaderityObjectWGSL_ from '../../../webgpu/shaderity_shaders/nodes/Random_SinHash.wgsl';
 import { ComponentType } from '../../definitions/ComponentType';
 import { CompositionType } from '../../definitions/CompositionType';
-import { ProcessApproach } from '../../definitions/ProcessApproach';
+import { RenderBackend } from '../../definitions/RenderBackend';
 import { Vector2 } from '../../math/Vector2';
 import type { Engine } from '../../system/Engine';
 import { AbstractShaderNode } from '../core/AbstractShaderNode';
@@ -119,7 +119,7 @@ export class Random_SinHashShaderNode extends AbstractShaderNode {
 
       // Build output arguments with proper WebGPU reference handling
       const outputArguments = [...varOutputNames[i]];
-      if (engine.engineState.currentProcessApproach === ProcessApproach.WebGPU) {
+      if (engine.engineState.currentRenderBackend === RenderBackend.WebGPU) {
         for (let j = 0; j < outputArguments.length; j++) {
           outputArguments[j] = `&${outputArguments[j]}`;
         }

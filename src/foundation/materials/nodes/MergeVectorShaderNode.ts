@@ -2,7 +2,7 @@ import MergeVectorShaderityObjectGLSL_ from '../../../webgl/shaderity_shaders/no
 import MergeVectorShaderityObjectWGSL_ from '../../../webgpu/shaderity_shaders/nodes/MergeVector.wgsl';
 import { ComponentType, type ComponentTypeEnum } from '../../definitions/ComponentType';
 import { CompositionType } from '../../definitions/CompositionType';
-import { ProcessApproach } from '../../definitions/ProcessApproach';
+import { RenderBackend } from '../../definitions/RenderBackend';
 import type { Engine } from '../../system/Engine';
 import { AbstractShaderNode } from '../core/AbstractShaderNode';
 
@@ -127,7 +127,7 @@ export class MergeVectorShaderNode extends AbstractShaderNode {
    */
   getShaderFunctionNameDerivative(engine: Engine) {
     let typeSuffix = '';
-    if (engine.engineState.currentProcessApproach === ProcessApproach.WebGPU) {
+    if (engine.engineState.currentRenderBackend === RenderBackend.WebGPU) {
       if (this.__componentType === ComponentType.Int) {
         typeSuffix = 'I32';
       } else if (this.__componentType === ComponentType.UnsignedInt) {
@@ -203,7 +203,7 @@ export class MergeVectorShaderNode extends AbstractShaderNode {
       // Use varOutputNames directly - ShaderGraphResolver already orders them correctly
       // and generates dummy variables for unconnected outputs
       const outputArguments = [...varOutputNames[i]];
-      if (engine.engineState.currentProcessApproach === ProcessApproach.WebGPU) {
+      if (engine.engineState.currentRenderBackend === RenderBackend.WebGPU) {
         for (let j = 0; j < outputArguments.length; j++) {
           outputArguments[j] = `&${outputArguments[j]}`;
         }

@@ -3,8 +3,8 @@ import { WebGLFrameRenderer } from '../../webgl/WebGLFrameRenderer';
 import { WebGpuFrameRenderer } from '../../webgpu/WebGpuFrameRenderer';
 import { createCameraEntity } from '../components/Camera/createCameraEntity';
 import { TransformComponent } from '../components/Transform/TransformComponent';
-import { ProcessApproach } from '../definitions/ProcessApproach';
 import { ProcessStage } from '../definitions/ProcessStage';
+import { RenderBackend } from '../definitions/RenderBackend';
 import { Vector3 } from '../math/Vector3';
 import { Expression } from '../renderer/Expression';
 import { Frame } from '../renderer/Frame';
@@ -34,7 +34,7 @@ class FakeFrameRenderer implements FrameRenderer {
  */
 async function createEngine(frameRenderer?: FrameRenderer) {
   const engine = await Engine.init({
-    approach: ProcessApproach.None,
+    backend: RenderBackend.None,
     canvas: document.createElement('canvas'),
     notToDisplayRnInfoAtInit: true,
   });
@@ -107,7 +107,7 @@ describe('Engine.process stages', () => {
     }
   });
 
-  test('renders nothing without a frame renderer (ProcessApproach.None)', async () => {
+  test('renders nothing without a frame renderer (RenderBackend.None)', async () => {
     const engine = await createEngine(undefined);
     const stages = spyOnStages();
     try {

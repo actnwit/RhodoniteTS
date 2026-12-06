@@ -6,7 +6,7 @@ import { BufferUse } from '../definitions/BufferUse';
 import { ComponentType } from '../definitions/ComponentType';
 import { CompositionType } from '../definitions/CompositionType';
 import { PrimitiveMode } from '../definitions/PrimitiveMode';
-import { ProcessApproach } from '../definitions/ProcessApproach';
+import { RenderBackend } from '../definitions/RenderBackend';
 import { VertexAttribute } from '../definitions/VertexAttribute';
 import type { IMeshEntity } from '../helpers/EntityHelper';
 import { AABB } from '../math/AABB';
@@ -298,7 +298,7 @@ export class Mesh implements IMesh {
   private __getWebGLResources(): WebGLMeshResources | undefined {
     if (
       this.__webglResources === undefined &&
-      this.__engine.engineState.currentProcessApproach === ProcessApproach.WebGL2
+      this.__engine.engineState.currentRenderBackend === RenderBackend.WebGL2
     ) {
       const webglModule = ModuleManager.getInstance().getModule('webgl') as RnWebGL;
       this.__webglResources = new webglModule.WebGLMeshResources(this.__engine, this);
@@ -1138,7 +1138,7 @@ export class Mesh implements IMesh {
     }
     this.updateVariationVBO();
 
-    if (this.__engine.engineState.currentProcessApproach !== ProcessApproach.WebGPU) {
+    if (this.__engine.engineState.currentRenderBackend !== RenderBackend.WebGPU) {
       this.updateVAO();
     }
   }

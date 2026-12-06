@@ -13,7 +13,7 @@ recent rendering features, see [design-notes/](./design-notes/README.md).
 | Resource repositories | GPU resource management per API | `src/webgl/WebGLResourceRepository.ts`, `src/webgpu/WebGpuResourceRepository.ts` |
 | Optional modules | Backends, PBR data, XR and Effekseer are loaded on demand | `src/foundation/system/ModuleManager.ts`, `src/pbr/`, `src/xr/`, `src/effekseer/` |
 
-`ProcessApproach` selects the backend: `WebGL2`, `WebGPU`, or `None` (no rendering, used by unit tests).
+`RenderBackend` selects the backend: `WebGL2`, `WebGPU`, or `None` (no rendering, used by unit tests).
 
 ## Where a frame goes
 
@@ -56,7 +56,7 @@ src/
 │   ├── physics/              # PhysicsBackend registry, Rapier strategy, VRM spring bones
 │   ├── gizmos/               # Gizmos (registered on demand by registerGizmos())
 │   ├── constraints/          # VRM constraints
-│   ├── definitions/          # Enums (ProcessApproach, ComponentType, ShaderSemantics, ...)
+│   ├── definitions/          # Enums (RenderBackend, ComponentType, ShaderSemantics, ...)
 │   ├── memory/, misc/, enhanced_js_objects/
 ├── webgl/                    # WebGL2 backend: strategy, resource repository, multi-draw, GLSL shaders,
 │                             # textureLoader/ (KTX2)

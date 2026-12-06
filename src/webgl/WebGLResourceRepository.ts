@@ -3,7 +3,7 @@ import type { ComponentTypeEnum } from '../foundation/definitions/ComponentType'
 import type { CompressionTextureTypeEnum } from '../foundation/definitions/CompressionTextureType';
 import type { HdriFormatEnum } from '../foundation/definitions/HdriFormat';
 import type { PixelFormatEnum } from '../foundation/definitions/PixelFormat';
-import { ProcessApproach } from '../foundation/definitions/ProcessApproach';
+import { RenderBackend } from '../foundation/definitions/RenderBackend';
 import type { ShaderSemanticsInfo } from '../foundation/definitions/ShaderSemanticsInfo';
 import type { TextureFormatEnum } from '../foundation/definitions/TextureFormat';
 import type { TextureParameterEnum } from '../foundation/definitions/TextureParameter';
@@ -1688,7 +1688,7 @@ export class WebGLResourceRepository extends CGAPIResourceRepository implements 
   }
 
   isSupportMultiViewVRRendering(engine: Engine): boolean {
-    if (engine.engineState.currentProcessApproach === ProcessApproach.WebGL2) {
+    if (engine.engineState.currentRenderBackend === RenderBackend.WebGL2) {
       return this.__glw!.isMultiview(engine.config);
     }
     return false;

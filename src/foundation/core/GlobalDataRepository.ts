@@ -1,4 +1,4 @@
-import type { ProcessApproachEnum } from '../../foundation/definitions/ProcessApproach';
+import type { RenderBackendEnum } from '../../foundation/definitions/RenderBackend';
 import type { Byte, CGAPIResourceHandle, Count, Index, IndexOf16Bytes } from '../../types/CommonTypes';
 import { WellKnownComponentTIDs } from '../components/WellKnownComponentTIDs';
 import { BufferUse } from '../definitions/BufferUse';
@@ -42,12 +42,12 @@ export class GlobalDataRepository {
   /**
    * Initializes the GlobalDataRepository with all required global properties.
    * Sets up data structures for camera matrices, lighting, skeletal animation,
-   * and other rendering parameters based on the specified process approach.
+   * and other rendering parameters based on the specified render backend.
    *
    * @param approach - The processing approach that determines
    *                   how data is organized and accessed in shaders
    */
-  initialize(_approach: ProcessApproachEnum) {
+  initialize(_backend: RenderBackendEnum) {
     // CurrentComponentSIDs
     const currentComponentSIDsInfo = {
       semantic: 'currentComponentSIDs',

@@ -1,6 +1,6 @@
 import type { CGAPIResourceHandle, Index, Size } from '../../types/CommonTypes';
 import { RnObject } from '../core/RnObject';
-import { ProcessApproach } from '../definitions/ProcessApproach';
+import { RenderBackend } from '../definitions/RenderBackend';
 import { RenderBufferTarget, type RenderBufferTargetEnum } from '../definitions/RenderBufferTarget';
 import type { Engine } from '../system/Engine';
 import type { IRenderable } from '../textures/IRenderable';
@@ -161,7 +161,7 @@ export class FrameBuffer extends RnObject {
     this.__colorAttachments[index] = renderable;
 
     const cgApiResourceRepository = this.__engine.cgApiResourceRepository;
-    if (this.__engine.engineState.currentProcessApproach === ProcessApproach.WebGPU) {
+    if (this.__engine.engineState.currentRenderBackend === RenderBackend.WebGPU) {
       if (renderable instanceof RenderTargetTexture2DArray) {
         renderable.changeRenderTargetLayerWebGPU(layerIndex);
       }

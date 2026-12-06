@@ -17,7 +17,7 @@ await Promise.all([
 ]);
 
 const engine = await Rn.Engine.init({
-  approach: Rn.ProcessApproach.WebGPU,
+  backend: Rn.RenderBackend.WebGPU,
   canvas: document.getElementById('world') as HTMLCanvasElement,
   config: new Rn.Config({ cgApiDebugConsoleOutput: true, logLevel: Rn.LogLevel.Info, isGpuCullingEnabled }),
 });

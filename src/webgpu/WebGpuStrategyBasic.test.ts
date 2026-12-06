@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest';
 import { CameraComponent } from '../foundation/components/Camera/CameraComponent';
 import { createCameraEntity } from '../foundation/components/Camera/createCameraEntity';
 import { Component } from '../foundation/core/Component';
-import { ProcessApproach } from '../foundation/definitions/ProcessApproach';
+import { RenderBackend } from '../foundation/definitions/RenderBackend';
 import { ShaderType } from '../foundation/definitions/ShaderType';
 import { Engine } from '../foundation/system/Engine';
 import { WebGpuStrategyBasic } from './WebGpuStrategyBasic';
@@ -10,7 +10,7 @@ import { WebGpuStrategyBasic } from './WebGpuStrategyBasic';
 describe('WebGpuStrategyBasic', () => {
   test('declares the buffer view offset tables at module scope', async () => {
     const engine = await Engine.init({
-      approach: ProcessApproach.None,
+      backend: RenderBackend.None,
       canvas: document.createElement('canvas'),
       notToDisplayRnInfoAtInit: true,
     });

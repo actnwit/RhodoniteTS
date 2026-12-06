@@ -1,5 +1,5 @@
 import type { CompositionTypeEnum } from '../../../foundation/definitions/CompositionType';
-import { ProcessApproach } from '../../../foundation/definitions/ProcessApproach';
+import { RenderBackend } from '../../../foundation/definitions/RenderBackend';
 import { ShaderNode } from '../../../foundation/definitions/ShaderNode';
 import type { VertexAttributeEnum } from '../../../foundation/definitions/VertexAttribute';
 import type { Engine } from '../../../foundation/system/Engine';
@@ -44,7 +44,7 @@ export class DiscardShader extends StandardShaderPart {
    * @returns Shader code string containing a no-op conditionalDiscard function
    */
   getVertexShaderDefinitions(engine: Engine) {
-    if (engine.engineState.currentProcessApproach === ProcessApproach.WebGPU) {
+    if (engine.engineState.currentRenderBackend === RenderBackend.WebGPU) {
       return `
       fn conditionalDiscard(condition: bool) {
         // discard is not available in vertex shader
@@ -70,12 +70,12 @@ export class DiscardShader extends StandardShaderPart {
 
   /**
    * Gets the pixel/fragment shader function definitions for conditional discard.
-   * Returns appropriate function definition based on the current process approach (WebGL/WebGPU).
+   * Returns appropriate function definition based on the current render backend (WebGL/WebGPU).
    *
    * @returns Shader code string containing the conditionalDiscard function definition
    */
   getPixelShaderDefinitions(engine: Engine) {
-    if (engine.engineState.currentProcessApproach === ProcessApproach.WebGPU) {
+    if (engine.engineState.currentRenderBackend === RenderBackend.WebGPU) {
       return `
       fn conditionalDiscard(condition: bool) {
         if (condition) {

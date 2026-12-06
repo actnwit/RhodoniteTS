@@ -261,8 +261,8 @@ export class WebGLShaderPrograms {
       return false;
     }
 
-    const processApproach = engine.engineState.currentProcessApproach;
-    const renderingStrategy = getRenderingStrategy(this._engine, processApproach);
+    const renderBackend = engine.engineState.currentRenderBackend;
+    const renderingStrategy = getRenderingStrategy(this._engine, renderBackend);
 
     const modifiedVertexSourceCode = updatedVertexSourceCode.replace(/! =/g, '!=');
     const modifiedPixelSourceCode = updatedFragmentSourceCode.replace(/! =/g, '!=');

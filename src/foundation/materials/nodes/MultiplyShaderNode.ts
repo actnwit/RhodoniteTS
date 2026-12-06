@@ -3,7 +3,7 @@ import type { CompositionTypeEnum } from '../../../foundation/definitions/Compos
 import MultiplyShaderityObjectGLSL_ from '../../../webgl/shaderity_shaders/nodes/Multiply.glsl';
 import MultiplyShaderityObjectWGSL_ from '../../../webgpu/shaderity_shaders/nodes/Multiply.wgsl';
 import { CompositionType } from '../../definitions/CompositionType';
-import { ProcessApproach } from '../../definitions/ProcessApproach';
+import { RenderBackend } from '../../definitions/RenderBackend';
 import type { Engine } from '../../system/Engine';
 import { AbstractShaderNode } from '../core/AbstractShaderNode';
 
@@ -60,7 +60,7 @@ export class MultiplyShaderNode extends AbstractShaderNode {
   /**
    * Gets the platform-specific shader function name for the multiplication operation.
    *
-   * @returns The appropriate shader function name based on the current process approach and input types
+   * @returns The appropriate shader function name based on the current render backend and input types
    *
    * @throws {Error} Throws an error if the combination of composition and component types is not implemented
    *
@@ -74,7 +74,7 @@ export class MultiplyShaderNode extends AbstractShaderNode {
    * - Mat2, Mat3, Mat4: Float matrices
    */
   getShaderFunctionNameDerivative(engine: Engine): string {
-    if (engine.engineState.currentProcessApproach === ProcessApproach.WebGPU) {
+    if (engine.engineState.currentRenderBackend === RenderBackend.WebGPU) {
       if (
         this.__inputs[0].compositionType === CompositionType.Scalar &&
         this.__inputs[1].compositionType === CompositionType.Scalar

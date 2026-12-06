@@ -17,7 +17,7 @@ import { wireframeWgsl } from './shaderity_shaders/common/wireframe';
  * Common WGSL chunks that WebGpuShaderProgramBuilder fills into the shader templates of every material.
  *
  * @remarks
- * The chunks are part of the webgpu module, which the engine loads only for its process approach,
+ * The chunks are part of the webgpu module, which the engine loads only for its render backend,
  * so an application bundles and downloads only the chunks of the backend it uses.
  */
 export const wgslCommonChunks = Object.freeze({

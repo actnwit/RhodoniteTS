@@ -7,7 +7,7 @@ import type { Expression } from './Expression';
  * `Engine.process` runs the Load and Logic stages itself, the same way for every backend, and hands the
  * Render stage to the frame renderer of the backend it was initialized with (`WebGLFrameRenderer` or
  * `WebGpuFrameRenderer`, provided by the backend modules). An engine without a backend
- * (`ProcessApproach.None`) has no frame renderer and renders nothing.
+ * (`RenderBackend.None`) has no frame renderer and renders nothing.
  *
  * @internal
  */

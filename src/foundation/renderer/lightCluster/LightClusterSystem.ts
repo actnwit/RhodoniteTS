@@ -1,7 +1,7 @@
 import { CameraComponent } from '../../components/Camera/CameraComponent';
 import { LightComponent } from '../../components/Light/LightComponent';
 import { BufferUse } from '../../definitions/BufferUse';
-import { ProcessApproach } from '../../definitions/ProcessApproach';
+import { RenderBackend } from '../../definitions/RenderBackend';
 import { Logger } from '../../misc/Logger';
 import type { Engine } from '../../system/Engine';
 import type { Expression } from '../Expression';
@@ -164,7 +164,7 @@ export class LightClusterSystem {
   get isGpuBuild() {
     return (
       this.__engine.config.clusteredForwardBuildMode === 'auto' &&
-      this.__engine.engineState.currentProcessApproach === ProcessApproach.WebGPU
+      this.__engine.engineState.currentRenderBackend === RenderBackend.WebGPU
     );
   }
 

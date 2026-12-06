@@ -12,11 +12,11 @@ type TestLightDesc = {
 };
 
 async function createScene(config: Rn.Config, lightDescs: TestLightDesc[]) {
-  // The None approach allocates 16 MB of GPU instance data, which is less than one view region of the default grid
+  // The None backend allocates 16 MB of GPU instance data, which is less than one view region of the default grid
   // and capacity (about 25 MB). Add a layer that is large enough for it.
   config.bufferSizeDivisionRatiosForGPUInstanceDataUsage = [1 / 32, 5 / 32, 6 / 32, 12 / 32, 2];
   const engine = await Rn.Engine.init({
-    approach: Rn.ProcessApproach.None,
+    backend: Rn.RenderBackend.None,
     canvas: document.getElementById('world') as HTMLCanvasElement,
     config,
     notToDisplayRnInfoAtInit: true,

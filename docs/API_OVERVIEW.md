@@ -14,7 +14,7 @@ named imports (`import { Engine, ... } from 'rhodonite'`), the names are the sam
 import Rn from 'rhodonite';
 
 const engine = await Rn.Engine.init({
-  approach: Rn.ProcessApproach.WebGL2, // or Rn.ProcessApproach.WebGPU
+  backend: Rn.RenderBackend.WebGL2, // or Rn.RenderBackend.WebGPU
   canvas: document.getElementById('world') as HTMLCanvasElement,
   config: new Rn.Config({ logLevel: Rn.LogLevel.Info }), // optional
   // webglOption: { ... },  // WebGLContextAttributes (WebGL2 only)

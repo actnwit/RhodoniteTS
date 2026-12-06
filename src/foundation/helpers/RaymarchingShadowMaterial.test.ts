@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { createRaymarchingEntity } from '../components/Raymarching/createRaymarchingEntity';
-import { ProcessApproach } from '../definitions/ProcessApproach';
+import { RenderBackend } from '../definitions/RenderBackend';
 import { SdfShapeType } from '../definitions/SdfShapeType';
 import { Engine } from '../system/Engine';
 import { MaterialHelper } from './MaterialHelper';
@@ -86,7 +86,7 @@ function createSphereGraph(): any {
 
 test('creates the shadow caster materials with the distance-only shader', async () => {
   const engine = await Engine.init({
-    approach: ProcessApproach.None,
+    backend: RenderBackend.None,
     canvas: document.createElement('canvas'),
   });
 
@@ -150,7 +150,7 @@ test('creates the shadow caster materials with the distance-only shader', async 
 
 test('collectRrnJson with castShadowOnly excludes non-casting components', async () => {
   const engine = await Engine.init({
-    approach: ProcessApproach.None,
+    backend: RenderBackend.None,
     canvas: document.createElement('canvas'),
   });
 

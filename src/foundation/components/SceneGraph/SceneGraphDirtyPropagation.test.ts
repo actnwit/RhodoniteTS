@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { ProcessApproach } from '../../definitions/ProcessApproach';
+import { RenderBackend } from '../../definitions/RenderBackend';
 import { Vector3 } from '../../math/Vector3';
 import { Engine } from '../../system/Engine';
 import { createGroupEntity } from './createGroupEntity';
@@ -7,7 +7,7 @@ import type { SceneGraphComponent } from './SceneGraphComponent';
 
 describe('SceneGraph dirty propagation', async () => {
   const engine = await Engine.init({
-    approach: ProcessApproach.None,
+    backend: RenderBackend.None,
     canvas: null as unknown as HTMLCanvasElement,
     notToDisplayRnInfoAtInit: true,
   });

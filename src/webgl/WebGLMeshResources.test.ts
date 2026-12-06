@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import { ProcessApproach } from '../foundation/definitions/ProcessApproach';
+import { RenderBackend } from '../foundation/definitions/RenderBackend';
 import { Mesh } from '../foundation/geometry/Mesh';
 import type { Primitive } from '../foundation/geometry/Primitive';
 import type { IMeshEntity } from '../foundation/helpers/EntityHelper';
@@ -52,7 +52,7 @@ function createEngine({ multiDraw = false } = {}) {
   };
   const engine = {
     config: { isMultiDrawEnabled: true },
-    engineState: { currentProcessApproach: ProcessApproach.WebGL2 },
+    engineState: { currentRenderBackend: RenderBackend.WebGL2 },
     webglResourceRepository: repository,
   } as unknown as Engine;
   return { engine, repository, table, multiDrawRepository, groupVaos };
@@ -280,10 +280,10 @@ describe('Mesh WebGL resources', () => {
     return created as unknown as FakeResources[];
   }
 
-  function createEngineFor(approach: typeof ProcessApproach.WebGL2) {
+  function createEngineFor(backend: typeof RenderBackend.WebGL2) {
     let nextVbo = 50;
     return {
-      engineState: { currentProcessApproach: approach },
+      engineState: { currentRenderBackend: backend },
       cgApiResourceRepository: {
         createVertexBufferFromTypedArray: vi.fn(() => nextVbo++),
         deleteVertexBuffer: vi.fn(),
@@ -294,13 +294,13 @@ describe('Mesh WebGL resources', () => {
 
   test('creates the WebGL resources once, and only for WebGL2', () => {
     const created = stubWebGLModule();
-    const webgpuMesh = new Mesh(createEngineFor(ProcessApproach.WebGPU));
+    const webgpuMesh = new Mesh(createEngineFor(RenderBackend.WebGPU));
     expect(webgpuMesh.getVaoUids(0)).toBe(INVALID);
     webgpuMesh.updateVAO();
     webgpuMesh.deleteVAO();
     expect(created).toHaveLength(0);
 
-    const mesh = new Mesh(createEngineFor(ProcessApproach.WebGL2));
+    const mesh = new Mesh(createEngineFor(RenderBackend.WebGL2));
     expect(mesh.getVaoUids(0)).toBe(7);
     mesh.updateVAO();
     expect(created).toHaveLength(1);
@@ -310,7 +310,7 @@ describe('Mesh WebGL resources', () => {
 
   test('marks the multi-draw groups dirty when an instance joins or leaves', () => {
     const created = stubWebGLModule();
-    const mesh = new Mesh(createEngineFor(ProcessApproach.WebGL2));
+    const mesh = new Mesh(createEngineFor(RenderBackend.WebGL2));
     const meshComponent = { entity: createEntity(10) } as Parameters<Mesh['_belongToMeshComponent']>[0];
 
     mesh._belongToMeshComponent(meshComponent);
@@ -322,7 +322,7 @@ describe('Mesh WebGL resources', () => {
 
   test('hands the rebuilt variation data to the WebGL resources', () => {
     const created = stubWebGLModule();
-    const engine = createEngineFor(ProcessApproach.WebGL2);
+    const engine = createEngineFor(RenderBackend.WebGL2);
     const mesh = new Mesh(engine);
     mesh._belongToMeshComponent({ entity: createEntity(10) } as Parameters<Mesh['_belongToMeshComponent']>[0]);
     const resources = created[0];

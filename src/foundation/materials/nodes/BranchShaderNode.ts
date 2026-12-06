@@ -2,7 +2,7 @@ import BranchShaderityObjectGLSL_ from '../../../webgl/shaderity_shaders/nodes/B
 import BranchShaderityObjectWGSL_ from '../../../webgpu/shaderity_shaders/nodes/Branch.wgsl';
 import { ComponentType, type ComponentTypeEnum } from '../../definitions/ComponentType';
 import { CompositionType, type CompositionTypeEnum } from '../../definitions/CompositionType';
-import { ProcessApproach } from '../../definitions/ProcessApproach';
+import { RenderBackend } from '../../definitions/RenderBackend';
 import { Scalar } from '../../math/Scalar';
 import { Vector2 } from '../../math/Vector2';
 import { Vector3 } from '../../math/Vector3';
@@ -129,7 +129,7 @@ export class BranchShaderNode extends AbstractShaderNode {
    * @throws {Error} Throws an error if the input socket type combination is not implemented
    */
   getShaderFunctionNameDerivative(engine: Engine) {
-    if (engine.engineState.currentProcessApproach === ProcessApproach.WebGPU) {
+    if (engine.engineState.currentRenderBackend === RenderBackend.WebGPU) {
       const ifTrueSocket = this.__inputs[1];
       if (ifTrueSocket.compositionType === CompositionType.Scalar) {
         if (ifTrueSocket.componentType === ComponentType.Float) {

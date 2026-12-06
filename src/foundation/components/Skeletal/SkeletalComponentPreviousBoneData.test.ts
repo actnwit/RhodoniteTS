@@ -1,12 +1,12 @@
 import { expect, test } from 'vitest';
-import { ProcessApproach } from '../../definitions/ProcessApproach';
+import { RenderBackend } from '../../definitions/RenderBackend';
 import { Engine } from '../../system/Engine';
 import { createGroupEntity } from '../SceneGraph/createGroupEntity';
 import type { SceneGraphComponent } from '../SceneGraph/SceneGraphComponent';
 import { createSkeletalEntity } from './createSkeletalEntity';
 
 const engine = await Engine.init({
-  approach: ProcessApproach.None,
+  backend: RenderBackend.None,
   canvas: document.createElement('canvas'),
   notToDisplayRnInfoAtInit: true,
 });
