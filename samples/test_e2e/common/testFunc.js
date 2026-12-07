@@ -1,4 +1,5 @@
 import { toMatchImageSnapshot } from 'jest-image-snapshot';
+import { expect, test } from 'vitest';
 
 export const testFunc = async (browser, _url, expect) => {
   const page = await browser.newPage();

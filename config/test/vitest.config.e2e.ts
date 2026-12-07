@@ -11,7 +11,6 @@ export default defineConfig({
   test: {
     exclude: ['**/node_modules/**', '**/dist/**', '**/.pnpm-store/**'],
     include: ['samples/test_e2e/**/*test.js'],
-    globals: true,
     // One Chrome instance and one test at a time: visual regression tests must run in a
     // stable environment, and spawning a browser per CPU core saturates the machine
     // (CPU/GPU) without improving the results.

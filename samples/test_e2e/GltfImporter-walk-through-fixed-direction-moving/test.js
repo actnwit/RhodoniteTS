@@ -1,3 +1,4 @@
+import { expect, test } from 'vitest';
 import { matchCanvasImageSnapshot } from '../common/testFunc';
 
 test('regression test GltfImporter-walk-through-fixed-direction-moving', async () => {
