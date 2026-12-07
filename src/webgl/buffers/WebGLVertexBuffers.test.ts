@@ -37,6 +37,7 @@ function setup({ withContext = true } = {}) {
           return buffer;
         }
         calls.push([property, ...args.map(name)]);
+        return undefined;
       };
     },
   });

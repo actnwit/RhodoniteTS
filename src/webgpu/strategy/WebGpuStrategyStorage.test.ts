@@ -48,7 +48,7 @@ function setup() {
     createStorageBuffer: vi.fn(() => 200),
     deleteStorageBlendShapeBuffer: vi.fn(),
     updateStorageBlendShapeBuffer: vi.fn(),
-    createStorageBlendShapeBuffer: vi.fn(() => 201),
+    createStorageBlendShapeBuffer: vi.fn((_data: Float32Array) => 201),
     _getStorageBuffer: vi.fn(() => ({ id: 'storageBuffer' })),
     _getGpuTimer: vi.fn(() => ({ id: 'timer' })),
     getWebGpuDeviceWrapper: vi.fn(() => ({ gpuDevice: { id: 'device' } })),
@@ -179,7 +179,7 @@ describe('WebGpuStrategyStorage blend shape buffers', () => {
 
     context.storage.createOrUpdateStorageBlendShapeBuffer();
 
-    const uploaded = context.repository.createStorageBlendShapeBuffer.mock.calls[0][0] as Float32Array;
+    const uploaded = context.repository.createStorageBlendShapeBuffer.mock.calls[0][0];
     expect(Array.from(uploaded)).toEqual([1, 2, 3, 4]);
     expect(context.repository.updateUniformMorphOffsetsBuffer).toHaveBeenCalledWith(expect.any(Uint32Array), 0);
 

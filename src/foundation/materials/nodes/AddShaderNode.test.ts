@@ -34,13 +34,12 @@ test.skip('AttributePosition works correctly 1', async () => {
   outPositionNode.addInputConnection(a_position, a_position.getSocketOutput(), outPositionNode.getSocketInput());
 
   // nodes are intentionally made the order random
-  const commonShaderPart = new Rn.CommonShaderPart();
+  const commonShaderPart = new Rn.StandardShaderPart();
   const retVal = Rn.ShaderGraphResolver.createVertexShaderCode(
     engine,
     [outPositionNode, a_position],
     [],
-    commonShaderPart,
-    false
+    commonShaderPart
   );
 
   expect(retVal!.replace(/\s+/g, '')).toEqual(

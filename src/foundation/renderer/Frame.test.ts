@@ -2,17 +2,24 @@ import { beforeAll, describe, expect, test } from 'vitest';
 import Rn from '../../../dist/esm';
 
 describe('Frame Test', () => {
-  beforeAll(() => {
-    Rn.MemoryManager.createInstanceIfNotCreated(1024 * 1024 * 4 /* rgba */ * 4 /* byte */);
+  let engine: Rn.Engine;
+
+  beforeAll(async () => {
+    engine = await Rn.Engine.init({
+      backend: Rn.RenderBackend.None,
+      canvas: document.createElement('canvas'),
+      notToDisplayRnInfoAtInit: true,
+    });
+    Rn.MemoryManager.createInstanceIfNotCreated(engine, 1024 * 1024 * 4 /* rgba */ * 4 /* byte */);
   });
 
   test.skip('Frame', () => {
     const frame = new Rn.Frame();
 
     const expression0 = new Rn.Expression();
-    const renderPass0_0 = new Rn.RenderPass();
+    const renderPass0_0 = new Rn.RenderPass(engine);
     expression0.addRenderPasses([renderPass0_0]);
-    const framebuffer_0 = Rn.RenderableHelper.createFrameBuffer({
+    const framebuffer_0 = Rn.RenderableHelper.createFrameBuffer(engine, {
       width: 800,
       height: 600,
       textureNum: 1,
@@ -22,9 +29,9 @@ describe('Frame Test', () => {
     renderPass0_0.setFramebuffer(framebuffer_0);
 
     const expression1 = new Rn.Expression();
-    const planeEntity = Rn.createMeshEntity();
-    const planeMesh = new Rn.Mesh();
-    const planePrimitive = new Rn.Plane();
+    const planeEntity = Rn.createMeshEntity(engine);
+    const planeMesh = new Rn.Mesh(engine);
+    const planePrimitive = new Rn.Plane(engine);
     planeMesh.addPrimitive(planePrimitive);
     planeEntity.getMesh().setMesh(planeMesh);
     planePrimitive.generate({

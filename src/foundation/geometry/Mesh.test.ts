@@ -1,12 +1,12 @@
 import { expect, test } from 'vitest';
 import Rn from '../../../dist/esm';
 
-function _generatePrimitive() {
+function _generatePrimitive(engine: Rn.Engine) {
   const indices = new Uint32Array([0, 1, 3, 3, 1, 2]);
 
   const positions = new Float32Array([-1.5, -0.5, 0.0, -0.5, -0.5, 0.0, -0.5, 0.5, 0.0, -1.5, 0.5, 0.0]);
 
-  const primitive = Rn.Primitive.createPrimitive({
+  const primitive = Rn.Primitive.createPrimitive(engine, {
     indices: indices,
     attributeSemantics: [Rn.VertexAttribute.Position.XYZ],
     attributes: [positions],

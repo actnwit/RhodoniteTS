@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest';
 import Rn from '../../../../dist/esm';
 
 describe('TriggerComponent logical overlaps', async () => {
-  const engine = await Rn.Engine.init({ backend: Rn.RenderBackend.None });
+  const engine = await Rn.Engine.init({ backend: Rn.RenderBackend.None, canvas: document.createElement('canvas') });
 
   test('aggregates physical pairs and emits enter, stay, and exit once per logical overlap', () => {
     const triggerEntity = engine.entityRepository.addComponentToEntity(
@@ -40,7 +40,10 @@ describe('TriggerComponent logical overlaps', async () => {
   });
 
   test('keeps a logical overlap active while its sensor collider is rebuilt', async () => {
-    const rebuildEngine = await Rn.Engine.init({ backend: Rn.RenderBackend.None });
+    const rebuildEngine = await Rn.Engine.init({
+      backend: Rn.RenderBackend.None,
+      canvas: document.createElement('canvas'),
+    });
     const triggerEntity = rebuildEngine.entityRepository.addComponentToEntity(
       Rn.TriggerComponent,
       Rn.createGroupEntity(rebuildEngine)
@@ -114,7 +117,10 @@ describe('TriggerComponent logical overlaps', async () => {
   });
 
   test('ignores collisions between sensors owned by the same compound trigger', async () => {
-    const compoundEngine = await Rn.Engine.init({ backend: Rn.RenderBackend.None });
+    const compoundEngine = await Rn.Engine.init({
+      backend: Rn.RenderBackend.None,
+      canvas: document.createElement('canvas'),
+    });
     const triggerEntity = compoundEngine.entityRepository.addComponentToEntity(
       Rn.TriggerComponent,
       Rn.createGroupEntity(compoundEngine)
@@ -207,8 +213,14 @@ describe('TriggerComponent logical overlaps', async () => {
   });
 
   test('isolates identical sensor ownership keys across engines', async () => {
-    const firstEngine = await Rn.Engine.init({ backend: Rn.RenderBackend.None });
-    const secondEngine = await Rn.Engine.init({ backend: Rn.RenderBackend.None });
+    const firstEngine = await Rn.Engine.init({
+      backend: Rn.RenderBackend.None,
+      canvas: document.createElement('canvas'),
+    });
+    const secondEngine = await Rn.Engine.init({
+      backend: Rn.RenderBackend.None,
+      canvas: document.createElement('canvas'),
+    });
     const firstTriggerEntity = firstEngine.entityRepository.addComponentToEntity(
       Rn.TriggerComponent,
       Rn.createGroupEntity(firstEngine)
@@ -247,8 +259,14 @@ describe('TriggerComponent logical overlaps', async () => {
   });
 
   test('publishes stay events only for the processed engine', async () => {
-    const firstEngine = await Rn.Engine.init({ backend: Rn.RenderBackend.None });
-    const secondEngine = await Rn.Engine.init({ backend: Rn.RenderBackend.None });
+    const firstEngine = await Rn.Engine.init({
+      backend: Rn.RenderBackend.None,
+      canvas: document.createElement('canvas'),
+    });
+    const secondEngine = await Rn.Engine.init({
+      backend: Rn.RenderBackend.None,
+      canvas: document.createElement('canvas'),
+    });
     const firstTriggerEntity = firstEngine.entityRepository.addComponentToEntity(
       Rn.TriggerComponent,
       Rn.createGroupEntity(firstEngine)
@@ -287,8 +305,14 @@ describe('TriggerComponent logical overlaps', async () => {
   });
 
   test('distinguishes overlapping entities with identical UIDs across engines', async () => {
-    const firstEngine = await Rn.Engine.init({ backend: Rn.RenderBackend.None });
-    const secondEngine = await Rn.Engine.init({ backend: Rn.RenderBackend.None });
+    const firstEngine = await Rn.Engine.init({
+      backend: Rn.RenderBackend.None,
+      canvas: document.createElement('canvas'),
+    });
+    const secondEngine = await Rn.Engine.init({
+      backend: Rn.RenderBackend.None,
+      canvas: document.createElement('canvas'),
+    });
     const triggerEntity = firstEngine.entityRepository.addComponentToEntity(
       Rn.TriggerComponent,
       Rn.createGroupEntity(firstEngine)

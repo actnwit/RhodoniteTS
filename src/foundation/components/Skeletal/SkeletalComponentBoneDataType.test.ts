@@ -87,7 +87,7 @@ function decodeLocation(skeletal: Rn.SkeletalComponent) {
   return v[0] * Rn.Component._variableLengthLocationRadix + v[1];
 }
 
-function locationOf(typedArray: Float32Array) {
+function locationOf(typedArray: Rn.TypedArray) {
   const memoryManager = engine.memoryManager;
   const buffers = memoryManager.getBuffers(Rn.BufferUse.GPUInstanceData);
   const layer = buffers.findIndex(buffer => buffer.getArrayBuffer() === typedArray.buffer);

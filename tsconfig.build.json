@@ -1,0 +1,8 @@
+{
+  // Declarations for the published package are emitted from this project (see config/esbuild/build.mjs).
+  // Test files are excluded here on purpose: they must not become `*.test.d.ts` inside `dist/esm`,
+  // which package.json ships as the package's types. Tests are type-checked by tsconfig.json instead
+  // (the project editors open), so `tsc -p tsconfig.json` covers them without polluting the build.
+  "extends": "./tsconfig.json",
+  "exclude": ["./dist", "./samples", "*/**/*.test.ts", "node_modules"]
+}

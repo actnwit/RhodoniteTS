@@ -64,6 +64,9 @@
     "emitDecoratorMetadata": true /* Enables experimental support for emitting type metadata for decorators. */
     // "incremental": true
   },
-  "exclude": ["./dist", "./samples", "*/**/*.test.ts", "node_modules"],
+  // Test files are intentionally part of this project so editors and `pnpm typecheck`
+  // type-check them. Declarations are emitted from tsconfig.build.json (tests excluded),
+  // so never emit from this project: use `pnpm typecheck` (--noEmit) or `pnpm build`.
+  "exclude": ["./dist", "./samples", "node_modules"],
   "include": ["./src"]
 }

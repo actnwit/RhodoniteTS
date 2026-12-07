@@ -1,5 +1,5 @@
 import { describe, expect, test, vi } from 'vitest';
-import { ComponentType } from '../../foundation/definitions/ComponentType';
+import { ComponentType, type ComponentTypeEnum } from '../../foundation/definitions/ComponentType';
 import { AttributeReader } from './AttributeReader';
 
 /** An accessor whose components are read from a flat array. */
@@ -9,6 +9,12 @@ function accessor({
   componentType = ComponentType.Float,
   normalized = false,
   values = [] as number[],
+}: {
+  numberOfComponents?: number;
+  componentSizeInBytes?: number;
+  componentType?: ComponentTypeEnum;
+  normalized?: boolean;
+  values?: number[];
 } = {}) {
   return {
     numberOfComponents,

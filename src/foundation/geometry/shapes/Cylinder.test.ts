@@ -2,7 +2,11 @@ import { expect, test } from 'vitest';
 import Rn from '../../../../dist/esm';
 
 test('Cylinder generates centered bounds for symmetric and asymmetric radii', async () => {
-  const engine = await Rn.Engine.init({ backend: Rn.RenderBackend.None });
+  const engine = await Rn.Engine.init({
+    backend: Rn.RenderBackend.None,
+    canvas: document.createElement('canvas'),
+    notToDisplayRnInfoAtInit: true,
+  });
   const cylinder = new Rn.Cylinder(engine);
   cylinder.generate({ height: 2, radiusBottom: 1, radiusTop: 0.5, radialSegments: 16 });
 
@@ -13,7 +17,11 @@ test('Cylinder generates centered bounds for symmetric and asymmetric radii', as
 });
 
 test('Cylinder duplicates side vertices at the UV seam', async () => {
-  const engine = await Rn.Engine.init({ backend: Rn.RenderBackend.None });
+  const engine = await Rn.Engine.init({
+    backend: Rn.RenderBackend.None,
+    canvas: document.createElement('canvas'),
+    notToDisplayRnInfoAtInit: true,
+  });
   const cylinder = new Rn.Cylinder(engine);
   const radialSegments = 8;
   cylinder.generate({ radialSegments, includeCaps: false });
@@ -45,7 +53,11 @@ test('Cylinder duplicates side vertices at the UV seam', async () => {
 });
 
 test('Cylinder rejects degenerate dimensions', async () => {
-  const engine = await Rn.Engine.init({ backend: Rn.RenderBackend.None });
+  const engine = await Rn.Engine.init({
+    backend: Rn.RenderBackend.None,
+    canvas: document.createElement('canvas'),
+    notToDisplayRnInfoAtInit: true,
+  });
   const cylinder = new Rn.Cylinder(engine);
   expect(() => cylinder.generate({ height: 0, radiusBottom: 0, radiusTop: 0 })).toThrow('Cylinder dimensions');
 });
@@ -53,14 +65,22 @@ test('Cylinder rejects degenerate dimensions', async () => {
 test.each([3.5, Number.NaN, Number.POSITIVE_INFINITY])(
   'Cylinder rejects a non-finite or fractional radialSegments value: %s',
   async radialSegments => {
-    const engine = await Rn.Engine.init({ backend: Rn.RenderBackend.None });
+    const engine = await Rn.Engine.init({
+      backend: Rn.RenderBackend.None,
+      canvas: document.createElement('canvas'),
+      notToDisplayRnInfoAtInit: true,
+    });
     const cylinder = new Rn.Cylinder(engine);
     expect(() => cylinder.generate({ radialSegments })).toThrow('Cylinder radialSegments must be a finite integer.');
   }
 );
 
 test('Cylinder uses 32-bit indices when its vertex indices exceed the Uint16 range', async () => {
-  const engine = await Rn.Engine.init({ backend: Rn.RenderBackend.None });
+  const engine = await Rn.Engine.init({
+    backend: Rn.RenderBackend.None,
+    canvas: document.createElement('canvas'),
+    notToDisplayRnInfoAtInit: true,
+  });
   const cylinder = new Rn.Cylinder(engine);
   cylinder.generate({ radialSegments: 16384 });
 
@@ -75,7 +95,11 @@ test('Cylinder uses 32-bit indices when its vertex indices exceed the Uint16 ran
 });
 
 test('Cylinder uses outward-facing counter-clockwise triangle winding', async () => {
-  const engine = await Rn.Engine.init({ backend: Rn.RenderBackend.None });
+  const engine = await Rn.Engine.init({
+    backend: Rn.RenderBackend.None,
+    canvas: document.createElement('canvas'),
+    notToDisplayRnInfoAtInit: true,
+  });
   const cylinder = new Rn.Cylinder(engine);
   cylinder.generate({ height: 2, radiusBottom: 1, radiusTop: 0.5, radialSegments: 8 });
 

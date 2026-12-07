@@ -1,14 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import Rn from '../../../../dist/esm';
 
-function _generateEntity() {
-  const entity = Rn.EntityRepository.createEntity();
-  const entity1 = Rn.EntityRepository.addComponentToEntity(Rn.TransformComponent, entity);
-  const entity2 = Rn.EntityRepository.addComponentToEntity(Rn.SceneGraphComponent, entity1);
-  const entity3 = Rn.EntityRepository.addComponentToEntity(Rn.MeshComponent, entity2);
-  return entity3;
-}
-
 // test('Use translate simply', async () => {
 //   await Rn.ModuleManager.getInstance().loadModule('webgl');
 

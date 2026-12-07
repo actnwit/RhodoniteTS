@@ -9,7 +9,7 @@ test('AbstractMatrix::isTheSourceSame', () => {
   const matAnother = new Matrix22(mat_source2);
   const matAnother2 = Matrix22.fromCopy4RowMajor(0, 0, 0, 0);
 
-  expect(mat1.isTheSourceSame(mat2._v.buffer)).toBe(true);
-  expect(mat1.isTheSourceSame(matAnother._v.buffer)).toBe(false);
-  expect(mat1.isTheSourceSame(matAnother2._v.buffer)).toBe(false);
+  expect(mat1.isTheSourceSame(mat2._v.buffer as ArrayBuffer)).toBe(true);
+  expect(mat1.isTheSourceSame(matAnother._v.buffer as ArrayBuffer)).toBe(false);
+  expect(mat1.isTheSourceSame(matAnother2._v.buffer as ArrayBuffer)).toBe(false);
 });

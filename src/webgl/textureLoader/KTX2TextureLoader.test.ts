@@ -1,4 +1,10 @@
-import { createDefaultContainer, KHR_SUPERCOMPRESSION_NONE, KHR_SUPERCOMPRESSION_ZSTD, write } from 'ktx-parse';
+import {
+  createDefaultContainer,
+  KHR_SUPERCOMPRESSION_NONE,
+  KHR_SUPERCOMPRESSION_ZSTD,
+  type Supercompression,
+  write,
+} from 'ktx-parse';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { RenderBackend } from '../../foundation/definitions/RenderBackend';
 import { Logger } from '../../foundation/misc/Logger';
@@ -52,7 +58,7 @@ function createTranscoderModule(failingLevels: number[] = []) {
 }
 
 /** A 2D UASTC KTX2 file whose level `n` holds `width >> n` x `height >> n` pixels of numbered blocks. */
-function createUastcKtx2(width: number, height: number, levelCount: number, supercompressionScheme: number) {
+function createUastcKtx2(width: number, height: number, levelCount: number, supercompressionScheme: Supercompression) {
   const container = createDefaultContainer();
   container.pixelWidth = width;
   container.pixelHeight = height;
@@ -127,7 +133,7 @@ afterEach(() => {
 });
 
 describe('KTX2TextureLoader.transcode for UASTC', () => {
-  test.each([
+  test.each<[string, Supercompression]>([
     ['Zstandard supercompressed (bytesPlane is 0)', KHR_SUPERCOMPRESSION_ZSTD],
     ['not supercompressed', KHR_SUPERCOMPRESSION_NONE],
   ])('passes the whole blocks of every level to the transcoder when %s', async (_name, supercompressionScheme) => {
@@ -150,7 +156,9 @@ describe('KTX2TextureLoader.transcode for UASTC', () => {
       { level: 2, width: 5, height: 2 },
       { level: 3, width: 2, height: 1 },
     ]);
-    expect(Array.from(result.mipmapData[1].buffer.subarray(0, 4))).toEqual([1, 2, 3, 4]);
+    // The loader uploads the transcoded bytes as a Uint8Array view.
+    const level1 = result.mipmapData[1].buffer as Uint8Array;
+    expect(Array.from(level1.subarray(0, 4))).toEqual([1, 2, 3, 4]);
   });
 
   test('warns about a level that fails to transcode and skips it', async () => {

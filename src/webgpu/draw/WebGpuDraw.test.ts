@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { MeshRendererComponent } from '../../foundation/components/MeshRenderer/MeshRendererComponent';
+import type { Primitive } from '../../foundation/geometry/Primitive';
+import type { Material } from '../../foundation/materials/core/Material';
 import type { RenderPass } from '../../foundation/renderer/RenderPass';
 import type { Engine } from '../../foundation/system/Engine';
 import { WebGpuDraw } from './WebGpuDraw';
@@ -17,7 +19,8 @@ function setup({ gpuCulling = undefined as any } = {}) {
     })),
   };
   const renderPipelines = {
-    getOrCreateRenderPipeline: vi.fn(() => [{ id: 'pipeline' }, false]),
+    // The finger print is the first argument of the real call; typing it keeps the record readable.
+    getOrCreateRenderPipeline: vi.fn((_fingerPrint: string) => [{ id: 'pipeline' }, false] as const),
   };
   const renderBundles = {
     setBindGroup: vi.fn((index: number) => order.push(`bindGroup${index}`)),
@@ -68,12 +71,21 @@ const bufferlessPrimitive = () =>
     attributeAccessors: [{ elementCount: 3 }],
   }) as any;
 
+/**
+ * The mock primitives and materials below only carry the members the draw reads, so they are cast at the
+ * boundary to what the module takes: the real objects are far larger.
+ */
+const asPrimitive = (primitive: object) => primitive as unknown as Primitive;
+const asMaterial = (material: object) => material as unknown as Material;
+
 const bufferlessMaterial = () =>
   ({
     _getFingerPrint: () => 'material',
     __materialTypeName: 'TestMaterial',
     getTextureParameter: () => undefined,
   }) as any;
+
+type MockVertexHandles = { vboHandles: number[]; iboHandle: number } | null;
 
 /** A mesh-backed primitive with two vertex buffers and an index buffer. */
 function setupMeshPrimitive({ hasIndices = true, gpuCullable = false } = {} as any) {
@@ -91,7 +103,8 @@ function setupMeshPrimitive({ hasIndices = true, gpuCullable = false } = {} as a
   };
   const primitive = {
     mesh,
-    _vertexHandles: { vboHandles: [1, 2], iboHandle: 3 },
+    // Null-able so that a test can drop the handles, as a primitive without a vertex buffer has.
+    _vertexHandles: { vboHandles: [1, 2], iboHandle: 3 } as MockVertexHandles,
     _getFingerPrint: () => 'primitive',
     hasIndices: () => hasIndices,
     indicesAccessor: { elementCount: 6 },
@@ -152,7 +165,7 @@ describe('WebGpuDraw.draw', () => {
     const context = setup();
     const { primitive, material, renderPass, meshRenderer } = setupMeshPrimitive();
 
-    context.draw.draw(context.engine, primitive, material, renderPass, 7, false, 0);
+    context.draw.draw(context.engine, asPrimitive(primitive), asMaterial(material), renderPass, 7, false, 0);
 
     expect(material._materialContent._setInternalSettingParametersToGpuWebGpu).toHaveBeenCalledWith({
       engine: context.engine,
@@ -189,7 +202,7 @@ describe('WebGpuDraw.draw', () => {
     const context = setup();
     const { primitive, material, renderPass } = setupMeshPrimitive({ hasIndices: false });
 
-    context.draw.draw(context.engine, primitive, material, renderPass, 7, false, 0);
+    context.draw.draw(context.engine, asPrimitive(primitive), asMaterial(material), renderPass, 7, false, 0);
 
     expect(context.renderBundles.drawIndexed).not.toHaveBeenCalled();
     expect(context.renderBundles.draw).toHaveBeenCalledWith(9, 5);
@@ -207,7 +220,7 @@ describe('WebGpuDraw.draw', () => {
     vi.spyOn(MeshRendererComponent, '_isGpuCullingActive').mockReturnValue(true);
     const { primitive, material, renderPass } = setupMeshPrimitive({ gpuCullable: true });
 
-    context.draw.draw(context.engine, primitive, material, renderPass, 7, false, 0);
+    context.draw.draw(context.engine, asPrimitive(primitive), asMaterial(material), renderPass, 7, false, 0);
 
     expect(gpuCulling.registerDraw).toHaveBeenCalledWith(context.engine, primitive.mesh, primitive, 7, 6);
     expect(context.drawParameters.selectDeformedVertexOffset).toHaveBeenCalledWith(7);
@@ -227,7 +240,7 @@ describe('WebGpuDraw.draw', () => {
     vi.spyOn(MeshRendererComponent, '_isGpuCullingActive').mockReturnValue(true);
     const { primitive, material, renderPass } = setupMeshPrimitive({ hasIndices: false, gpuCullable: true });
 
-    context.draw.draw(context.engine, primitive, material, renderPass, 7, false, 0);
+    context.draw.draw(context.engine, asPrimitive(primitive), asMaterial(material), renderPass, 7, false, 0);
 
     expect(gpuCulling.registerDraw).toHaveBeenCalledWith(context.engine, primitive.mesh, primitive, 7, 9);
     expect(context.renderBundles.drawIndirect).toHaveBeenCalledWith(indirect.indirectBuffer, 8);
@@ -238,7 +251,7 @@ describe('WebGpuDraw.draw', () => {
     const { primitive, material, renderPass } = setupMeshPrimitive();
     primitive._vertexHandles = null;
 
-    context.draw.draw(context.engine, primitive, material, renderPass, 7, false, 0);
+    context.draw.draw(context.engine, asPrimitive(primitive), asMaterial(material), renderPass, 7, false, 0);
 
     expect(context.renderBundles.setPipeline).not.toHaveBeenCalled();
     expect(context.bindGroups.getDrawBindGroups).not.toHaveBeenCalled();
@@ -249,7 +262,7 @@ describe('WebGpuDraw.draw', () => {
     const context = setup({ gpuCulling });
     const { primitive, material, renderPass } = setupMeshPrimitive({ gpuCullable: true });
 
-    context.draw.draw(context.engine, primitive, material, renderPass, 7, false, 0);
+    context.draw.draw(context.engine, asPrimitive(primitive), asMaterial(material), renderPass, 7, false, 0);
 
     expect(gpuCulling.registerDraw).not.toHaveBeenCalled();
     expect(context.renderBundles.drawIndexed).toHaveBeenCalledWith(6, 5);

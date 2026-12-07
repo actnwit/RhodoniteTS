@@ -3,6 +3,7 @@ import { createRaymarchingEntity } from '../../components/Raymarching/createRaym
 import { RenderBackend } from '../../definitions/RenderBackend';
 import type { Material } from '../../materials/core/Material';
 import { AABB } from '../../math/AABB';
+import type { IMatrix44 } from '../../math/IMatrix';
 import { Matrix44 } from '../../math/Matrix44';
 import { Vector3 } from '../../math/Vector3';
 import { Engine } from '../../system/Engine';
@@ -193,7 +194,7 @@ describe('RaymarchingRenderer AABB cache', () => {
 
 describe('RaymarchingRenderer scissor rectangle', () => {
   /** An engine whose current camera projects with the given view projection matrix. */
-  function createRenderer(viewProjectionMatrix: Matrix44, width = 100, height = 100) {
+  function createRenderer(viewProjectionMatrix: IMatrix44, width = 100, height = 100) {
     const stubEngine = {
       engineUid: -1,
       componentRepository: { getComponent: () => ({ viewProjectionMatrix }) },

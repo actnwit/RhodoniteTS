@@ -73,9 +73,11 @@ const mangleCache = {};
 
 async function emitDeclarations() {
   const command = process.platform === 'win32' ? 'tsc.cmd' : 'tsc';
+  // `tsconfig.build.json` is `tsconfig.json` minus the test files: declarations are published from
+  // `dist/esm`, so tests must not be emitted as `*.test.d.ts` there.
   const args = [
     '-p',
-    'tsconfig.json',
+    'tsconfig.build.json',
     '--emitDeclarationOnly',
     '--declaration',
     '--declarationDir',

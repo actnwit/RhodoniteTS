@@ -92,7 +92,7 @@ function setup({ multiview = 'none' as 'none' | 'multisampled' | 'plain', withCo
 function renderable<T>(cls: abstract new (...args: any[]) => T, textureResourceUid: number, arrayLength = 0): T {
   const obj = Object.create(cls.prototype);
   Object.defineProperty(obj, '_textureResourceUid', { value: textureResourceUid });
-  if (cls === RenderTargetTexture2DArray) {
+  if ((cls as unknown) === (RenderTargetTexture2DArray as unknown)) {
     Object.defineProperty(obj, 'arrayLength', { value: arrayLength });
   }
   return obj;
