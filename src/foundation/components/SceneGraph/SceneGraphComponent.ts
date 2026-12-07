@@ -56,6 +56,12 @@ export class SceneGraphComponent extends Component {
    * either can break the "this node and all ancestors are AABB-dirty" guarantee of a mark.
    */
   private static __aabbDirtyChainEpoch = 1;
+  /**
+   * Validity epoch of the per-node `__aabbDirtyChainEpochWithSkeletal` marks. Kept apart from
+   * `__aabbDirtyChainEpoch` because a chain marked by {@link setWorldAABBDirtyWithSkeletalParentRecursively}
+   * only guarantees the skeletal flag, not the non-skeletal one.
+   */
+  private static __aabbDirtyChainEpochWithSkeletal = 1;
   private _worldMatrix: MutableMatrix44 = MutableMatrix44.dummy();
   private _worldMatrixRest: MutableMatrix44 = MutableMatrix44.identity();
   private _normalMatrix: MutableMatrix33 = MutableMatrix33.dummy();
@@ -83,6 +89,12 @@ export class SceneGraphComponent extends Component {
    * so an upward propagation reaching this node can stop here.
    */
   private __aabbDirtyChainEpoch = 0;
+  /**
+   * Epoch at which this node was last visited by {@link setWorldAABBDirtyWithSkeletalParentRecursively}.
+   * While it equals the static epoch, this node and all of its ancestors are known to have the skeletal
+   * AABB dirty, so an upward propagation reaching this node can stop here.
+   */
+  private __aabbDirtyChainEpochWithSkeletal = 0;
   /** `__worldMatrixVersion` when logicForce last ran; while unchanged, $logic has nothing to update. */
   private __settledWorldMatrixVersion = -1;
   /** Component creation count when logicForce last ran (a mesh may have been attached since). */
@@ -474,6 +486,7 @@ export class SceneGraphComponent extends Component {
   private static __bumpHierarchyVersion(): void {
     SceneGraphComponent.__hierarchyVersion++;
     SceneGraphComponent.__aabbDirtyChainEpoch++;
+    SceneGraphComponent.__aabbDirtyChainEpochWithSkeletal++;
   }
 
   static get componentTID() {
@@ -593,14 +606,39 @@ export class SceneGraphComponent extends Component {
    */
   setWorldAABBDirtyParentRecursively() {
     const epoch = SceneGraphComponent.__aabbDirtyChainEpoch;
+    const epochWithSkeletal = SceneGraphComponent.__aabbDirtyChainEpochWithSkeletal;
     let node: SceneGraphComponent | undefined = this;
     while (node != null) {
       node.__isWorldAABBDirty = true;
       node.__isWorldAABBDirtyWithSkeletal = true;
+      node.__aabbDirtyChainEpochWithSkeletal = epochWithSkeletal;
       if (node.__aabbDirtyChainEpoch === epoch) {
         return;
       }
       node.__aabbDirtyChainEpoch = epoch;
+      node = node.__parent;
+    }
+  }
+
+  /**
+   * Marks only the world AABB with skeletal of this node and all of its ancestors as dirty.
+   *
+   * Used when the skeletal transforms change (the joint matrix of a `SkeletalComponent`): those move the
+   * AABB with skeletal of the skinned mesh, while the non-skeletal AABB — which is built from the static
+   * mesh transform — stays valid.
+   *
+   * The walk stops at the first node already marked in the current epoch, like
+   * {@link setWorldAABBDirtyParentRecursively}.
+   */
+  setWorldAABBDirtyWithSkeletalParentRecursively() {
+    const epoch = SceneGraphComponent.__aabbDirtyChainEpochWithSkeletal;
+    let node: SceneGraphComponent | undefined = this;
+    while (node != null) {
+      node.__isWorldAABBDirtyWithSkeletal = true;
+      if (node.__aabbDirtyChainEpochWithSkeletal === epoch) {
+        return;
+      }
+      node.__aabbDirtyChainEpochWithSkeletal = epoch;
       node = node.__parent;
     }
   }
@@ -1085,6 +1123,7 @@ export class SceneGraphComponent extends Component {
       this.calcWorldMergedAABB();
       this.__isWorldAABBDirty = false;
       SceneGraphComponent.__aabbDirtyChainEpoch++;
+      SceneGraphComponent.__aabbDirtyChainEpochWithSkeletal++;
     }
     return this.__worldMergedAABB;
   }
@@ -1143,6 +1182,7 @@ export class SceneGraphComponent extends Component {
       this.calcWorldMergedAABBWithSkeletal();
       this.__isWorldAABBDirtyWithSkeletal = false;
       SceneGraphComponent.__aabbDirtyChainEpoch++;
+      SceneGraphComponent.__aabbDirtyChainEpochWithSkeletal++;
     }
     return this.__worldMergedAABBWithSkeletal;
   }
