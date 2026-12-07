@@ -1,6 +1,5 @@
 import { afterEach, expect, test, vi } from 'vitest';
 import type { AnimationPathName, AnimationSampler, RnM2, RnM2Vrma } from '../../types';
-import type { ExpressionPreset } from '../../types/VRMC_vrm_animation';
 import { AnimationComponent } from '../components/Animation/AnimationComponent';
 import { AnimationInterpolation } from '../definitions/AnimationInterpolation';
 import type { ISceneGraphEntity } from '../helpers/EntityHelper';
@@ -451,7 +450,7 @@ test('uses the first track for every expression on the initial multi-animation V
   vrma.extensions.VRMC_vrm_animation.expressions = {
     preset: {
       happy: { node: 2 },
-    } as unknown as Record<ExpressionPreset, { node: number }>,
+    },
     custom: {
       smirk: { node: 3 },
     },
@@ -1223,7 +1222,7 @@ test('keeps preset and custom VRMA expressions distinct when they share a name f
   vrma.extensions.VRMC_vrm_animation.expressions = {
     preset: {
       happy: { node: 2 },
-    } as unknown as Record<ExpressionPreset, { node: number }>,
+    },
     custom: {
       happy: { node: 2 },
     },

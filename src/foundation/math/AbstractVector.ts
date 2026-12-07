@@ -197,7 +197,7 @@ export abstract class AbstractVector implements IVector {
    * @param arrayBuffer - The ArrayBuffer to compare against
    * @returns True if the same ArrayBuffer is used, false otherwise
    */
-  isTheSourceSame(arrayBuffer: ArrayBuffer): boolean {
+  isTheSourceSame(arrayBuffer: ArrayBufferLike): boolean {
     return this._v.buffer === arrayBuffer;
   }
 

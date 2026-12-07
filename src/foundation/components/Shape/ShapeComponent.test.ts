@@ -1,8 +1,9 @@
 import { describe, expect, test, vi } from 'vitest';
 import Rn from '../../../../dist/esm';
 
-// MeshHelper.createSphere(s) always attaches a ShapeComponent, but the declared return type
-// (IMeshEntity) does not include getShape(). Narrow at this mock/helper boundary.
+// This file imports the built package (dist/esm), whose declarations predate the fix that made
+// createSphere/createSpheres return `IMeshEntity & IShapeEntity`. Narrow at this boundary until the
+// next build refreshes dist; src-based tests can call getShape() directly.
 const shapeOf = (entity: Rn.IMeshEntity) => (entity as unknown as Rn.IShapeEntity).getShape();
 
 describe('ShapeComponent', async () => {
