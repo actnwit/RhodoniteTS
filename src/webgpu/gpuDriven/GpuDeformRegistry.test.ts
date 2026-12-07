@@ -1,3 +1,4 @@
+import { expect, test } from 'vitest';
 import { decodeOrderedFloat, encodeOrderedFloat, GpuDeformChunkSize, GpuDeformRegistry } from './GpuDeformRegistry';
 
 const capacities = { sourceVertices: 1000, deformedVertices: 4000, bounds: 16, chunks: 64 };

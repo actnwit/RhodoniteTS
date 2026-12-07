@@ -1,3 +1,4 @@
+import { describe, expect, test, vi } from 'vitest';
 import Rn from '../../../../dist/esm';
 import { _getPhysicsBackend, _setPhysicsBackend } from '../../physics/PhysicsBackend';
 import type { Engine } from '../../system/Engine';

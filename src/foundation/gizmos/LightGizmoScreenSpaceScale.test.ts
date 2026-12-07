@@ -1,3 +1,4 @@
+import { describe, expect, test } from 'vitest';
 import Rn from '../../../dist/esm';
 
 describe('Light gizmo screen-space scale', async () => {

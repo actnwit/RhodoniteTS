@@ -1,3 +1,4 @@
+import { expect, test } from 'vitest';
 import { Is } from './Is';
 
 // Is.defined

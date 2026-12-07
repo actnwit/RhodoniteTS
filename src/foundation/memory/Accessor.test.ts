@@ -1,3 +1,4 @@
+import { expect, test } from 'vitest';
 import type { Byte } from '../../types/CommonTypes';
 import { ComponentType } from '../definitions/ComponentType';
 import { CompositionType } from '../definitions/CompositionType';

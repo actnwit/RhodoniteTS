@@ -1,3 +1,4 @@
+import { test } from 'vitest';
 import { convertFloat32ToFloat16Bits } from './convertFloat32ToFloat16Bits';
 
 test('converts representative values to IEEE 754 half-float bits', () => {

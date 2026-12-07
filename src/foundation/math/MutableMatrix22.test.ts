@@ -1,3 +1,4 @@
+import { expect, test } from 'vitest';
 import { MutableMatrix22 } from './MutableMatrix22';
 
 test('MutableMatrix22.identity', () => {

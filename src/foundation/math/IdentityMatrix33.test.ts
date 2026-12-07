@@ -1,3 +1,4 @@
+import { expect, test } from 'vitest';
 import { IdentityMatrix33 } from './IdentityMatrix33';
 import { Matrix33 } from './Matrix33';
 import { MutableMatrix33 } from './MutableMatrix33';

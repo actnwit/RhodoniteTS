@@ -1,3 +1,4 @@
+import { expect, test } from 'vitest';
 import { Vector4 } from './Vector4';
 
 test('Vector4 is immutable', () => {

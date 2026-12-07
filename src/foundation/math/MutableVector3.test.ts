@@ -1,3 +1,4 @@
+import { expect, test } from 'vitest';
 import { MutableVector3 } from './MutableVector3';
 import { Vector3 } from './Vector3';
 

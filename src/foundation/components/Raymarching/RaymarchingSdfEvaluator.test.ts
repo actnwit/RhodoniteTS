@@ -1,3 +1,4 @@
+import { describe, expect, test } from 'vitest';
 import type { NodeJSON, NodeJSONConnection, NodeJSONNode } from '../../../types/NodeJSON';
 import { Matrix44 } from '../../math/Matrix44';
 import { Vector3 } from '../../math/Vector3';

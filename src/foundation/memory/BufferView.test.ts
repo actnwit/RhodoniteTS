@@ -1,3 +1,4 @@
+import { expect, test } from 'vitest';
 import { ComponentType } from '../definitions/ComponentType';
 import { CompositionType } from '../definitions/CompositionType';
 import { Accessor } from './Accessor';

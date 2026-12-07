@@ -1,3 +1,4 @@
+import { expect, test } from 'vitest';
 import Rn from '../../../../dist/esm';
 
 test('Cylinder generates centered bounds for symmetric and asymmetric radii', async () => {

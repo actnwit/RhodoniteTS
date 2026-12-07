@@ -1,3 +1,4 @@
+import { expect, test } from 'vitest';
 import { Vector3 } from '.';
 import { Quaternion } from './Quaternion';
 

@@ -1,3 +1,4 @@
+import { expect, test, vi } from 'vitest';
 import type { ISceneGraphEntity } from '../../helpers/EntityHelper';
 import { type IMutableQuaternion, Quaternion, Vector3 } from '../../math';
 import { PhysicsWorldQuery } from '../PhysicsWorldQuery';

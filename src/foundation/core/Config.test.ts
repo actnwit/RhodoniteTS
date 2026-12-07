@@ -1,3 +1,4 @@
+import { expect, test } from 'vitest';
 import { Config } from './Config';
 
 test('Config.maxLightNumber accepts 0 (no shadow slots) and treats negative values as 0', () => {

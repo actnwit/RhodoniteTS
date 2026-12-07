@@ -1,4 +1,5 @@
 import type { ShaderityObject } from 'shaderity';
+import { expect, test } from 'vitest';
 import Rn from '../../../../dist/esm';
 import { ShaderityUtilityWebGL } from './ShaderityUtilityWebGL';
 

@@ -1,3 +1,4 @@
+import { expect, test, vi } from 'vitest';
 import { TriggerComponent } from '../../components/Trigger/TriggerComponent';
 import type { Config } from '../../core/Config';
 import { PhysicsShape } from '../../definitions/PhysicsShapeType';

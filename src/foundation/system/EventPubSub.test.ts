@@ -1,3 +1,4 @@
+import { expect, test } from 'vitest';
 import { EventPubSub } from './EventPubSub';
 
 test('Basic Usage', () => {

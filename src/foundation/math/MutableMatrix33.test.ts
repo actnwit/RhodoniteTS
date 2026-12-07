@@ -1,3 +1,4 @@
+import { expect, test } from 'vitest';
 import { Matrix33 } from './Matrix33';
 import { Vector3 } from './Vector3';
 

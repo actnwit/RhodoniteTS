@@ -1,3 +1,4 @@
+import { expect, test, vi } from 'vitest';
 import Rn from '../../../../dist/esm';
 
 /**

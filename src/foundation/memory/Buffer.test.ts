@@ -1,3 +1,4 @@
+import { expect, test } from 'vitest';
 import type { Byte } from '../../types/CommonTypes';
 import { Buffer } from './Buffer';
 import { BufferView } from './BufferView';

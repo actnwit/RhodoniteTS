@@ -1,3 +1,4 @@
+import { expect, test } from 'vitest';
 import Rn from '../../../../dist/esm/';
 
 test.skip('AttributePosition works correctly 1', async () => {

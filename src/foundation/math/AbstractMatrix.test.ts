@@ -1,3 +1,4 @@
+import { expect, test } from 'vitest';
 import { Matrix22 } from './Matrix22';
 
 test('AbstractMatrix::isTheSourceSame', () => {

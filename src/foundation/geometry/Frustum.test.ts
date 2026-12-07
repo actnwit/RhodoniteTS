@@ -1,3 +1,4 @@
+import { expect, test } from 'vitest';
 import type { MeshComponent } from '../components/Mesh/MeshComponent';
 import { AABB } from '../math/AABB';
 import { Matrix44 } from '../math/Matrix44';

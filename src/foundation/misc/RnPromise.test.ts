@@ -1,3 +1,4 @@
+import { expect, test } from 'vitest';
 import { RnPromise, type RnPromiseCallbackObj } from './RnPromise';
 
 test('works with RnPromise.all', () => {

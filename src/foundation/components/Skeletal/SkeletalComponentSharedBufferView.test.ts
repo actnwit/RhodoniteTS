@@ -1,3 +1,4 @@
+import { expect, test } from 'vitest';
 import Rn from '../../../../dist/esm';
 
 // Skeletal components share a buffer view by default (Config.skeletalComponentCountPerBufferView)

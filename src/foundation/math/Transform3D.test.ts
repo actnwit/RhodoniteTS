@@ -1,3 +1,4 @@
+import { expect, test } from 'vitest';
 import { Quaternion } from './Quaternion';
 import { Transform3D } from './Transform3D';
 import { Vector3 } from './Vector3';
