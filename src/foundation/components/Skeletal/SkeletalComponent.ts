@@ -98,6 +98,13 @@ export class SkeletalComponent extends Component {
   private __boneDataArrayLength = 0;
   private __boneTranslateScaleWork = new Float32Array(0);
   private __jointMatrix = MutableMatrix44.identity();
+  /**
+   * `__jointMatrix` as of the last invalidation of the world AABB with skeletal. Frustum culling and the
+   * AABB gizmo read that AABB, which `SceneGraphComponent.getWorldAABBWithSkeletal` builds from
+   * `__jointMatrix`, so a change has to invalidate the cached AABB (see
+   * {@link __invalidateWorldAABBWithSkeletalIfJointMatrixChanged}).
+   */
+  private __lastAABBJointMatrix = MutableMatrix44.identity();
   private __isWorldMatrixVanilla = true;
   _isCulled = false;
   private static __skinCalculationCache: Map<string, SkinningCache> = new Map();
@@ -579,6 +586,10 @@ export class SkeletalComponent extends Component {
     if (this._isCulled) {
       // Force a recomputation when this component becomes visible again.
       this.__invalidateSkinComputeSignature();
+      // Keep the joint matrix — and with it the world AABB with skeletal used by the frustum culling —
+      // following the pose, so that the mesh can come back into view when it moves into the frustum.
+      this.__updateJointMatrixWhileCulled();
+      this.__invalidateWorldAABBWithSkeletalIfJointMatrixChanged();
       // A culled skin is neither computed nor drawn. Let its joints skip animation while a visible
       // SkeletalComponent with the same cache key (the leader) computes the shared skinning result.
       // Otherwise, culled models would keep animating all their joints every frame.
@@ -801,10 +812,79 @@ export class SkeletalComponent extends Component {
       this.__setBoneDataInfo(1, 1, 1, boneDataType);
     }
 
+    // The joint matrix drives the world AABB with skeletal (see
+    // __invalidateWorldAABBWithSkeletalIfJointMatrixChanged).
+    this.__invalidateWorldAABBWithSkeletalIfJointMatrixChanged();
+
     if (cacheKey) {
       SkeletalComponent.__skinCalculationCache.set(cacheKey, this.__createSkinningCache(currentProcessFrameToken));
     }
     this.__recordSkinComputeSignature(cacheKey);
+  }
+
+  /**
+   * Updates `__jointMatrix` from the current pose while the skin is frustum-culled.
+   *
+   * `__jointMatrix` approximates the transform of the whole skinned mesh: `getWorldAABBWithSkeletal`
+   * applies it to the local mesh AABB, and frustum culling tests that AABB. Because the skinned mesh node
+   * itself usually keeps a static world matrix, nothing else invalidates the cached AABB while the
+   * skeleton animates. Without this update the AABB would stay at the pose of the last visible frame, so a
+   * mesh culled once (e.g. while it walked out of the view) could never come back into view.
+   */
+  private __updateJointMatrixWhileCulled(): void {
+    const joints = this.__joints;
+    const inverseBindMatricesAccessor = this.__inverseBindMatricesAccessor;
+    if (joints.length === 0 || inverseBindMatricesAccessor == null) {
+      return;
+    }
+    // The same joint the skinning loop copies into __jointMatrix: joint 0 when it is animated,
+    // otherwise joint 1 (a root joint without animation is common and the next joint then carries the
+    // motion of the model).
+    const jointIndex = joints[0].entity.tryToGetAnimation() != null ? 0 : 1;
+    if (jointIndex >= joints.length) {
+      return;
+    }
+    const inverseGlobalTransform = MutableMatrix44.invertTo(this.entity.matrixInner, SkeletalComponent.__tmp_mat4_2);
+    const jointMatrix = MutableMatrix44.multiplyTo(
+      inverseGlobalTransform,
+      MutableMatrix44.multiplyTypedArrayTo(
+        joints[jointIndex].matrixInner,
+        inverseBindMatricesAccessor.getTypedArray(),
+        SkeletalComponent.__tmp_mat4,
+        jointIndex
+      ),
+      SkeletalComponent.__tmp_mat4_3
+    );
+    if (this._bindShapeMatrix) {
+      // glTF1 skins: the bind shape matrix is applied to vertices before the inverse bind matrix
+      jointMatrix.multiply(this._bindShapeMatrix);
+    }
+    this.__jointMatrix.copyComponents(jointMatrix);
+    this.__isWorldMatrixVanilla = false;
+  }
+
+  /**
+   * Marks the world AABB with skeletal of the skinned mesh as dirty when `__jointMatrix` changed.
+   *
+   * The AABB is cached per scene graph node and invalidated only through the transform hierarchy, but the
+   * skinned mesh node does not move when its skeleton does. Consumers (frustum culling, the AABB gizmo,
+   * camera controllers, the shadow auto fit) would otherwise keep using the AABB of an old pose.
+   */
+  private __invalidateWorldAABBWithSkeletalIfJointMatrixChanged(): void {
+    const jointMatrix = this.__jointMatrix._v;
+    const lastJointMatrix = this.__lastAABBJointMatrix._v;
+    let isChanged = false;
+    for (let i = 0; i < jointMatrix.length; i++) {
+      if (jointMatrix[i] !== lastJointMatrix[i]) {
+        isChanged = true;
+        break;
+      }
+    }
+    if (!isChanged) {
+      return;
+    }
+    lastJointMatrix.set(jointMatrix);
+    this.entity.tryToGetSceneGraph()?.setWorldAABBDirtyWithSkeletalParentRecursively();
   }
 
   /**
@@ -987,6 +1067,9 @@ export class SkeletalComponent extends Component {
     this.topOfJointsHierarchy = component.topOfJointsHierarchy;
     this.isSkinning = component.isSkinning;
     this.__jointMatrix.copyComponents(component.__jointMatrix);
+    // The AABB with skeletal is invalidated separately when the scene graph is shallow-copied, so the
+    // copied joint matrix is the baseline for detecting later changes.
+    this.__lastAABBJointMatrix.copyComponents(component.__jointMatrix);
     this.__isWorldMatrixVanilla = component.__isWorldMatrixVanilla;
     this.__inverseBindMatricesSignature = component.__inverseBindMatricesSignature;
     this.__jointListKey = component.__jointListKey;
@@ -1429,6 +1512,7 @@ export class SkeletalComponent extends Component {
   private __applySkinningCache(cache: SkinningCache) {
     this.__isWorldMatrixVanilla = cache.isWorldMatrixVanilla;
     this.__jointMatrix._v.set(cache.jointMatrix);
+    this.__invalidateWorldAABBWithSkeletalIfJointMatrixChanged();
     if (cache.boneData == null) {
       return;
     }

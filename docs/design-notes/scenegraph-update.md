@@ -9,7 +9,11 @@ Code: `src/foundation/components/SceneGraph/SceneGraphComponent.ts`, `ComponentR
   `ComponentRepository._componentCreationCount`.
 - **Pruned upward AABB invalidation.** `setWorldAABBDirtyParentRecursively` marks each visited node with the current
   `__aabbDirtyChainEpoch`, and stops at a node already marked in this epoch. Advancing the static epoch invalidates
-  every mark at once.
+  every mark at once. `setWorldAABBDirtyWithSkeletalParentRecursively` is the same walk for the skeletal AABB only
+  (its own epoch pair): the skeletal transforms of a skinned mesh move its AABB with skeletal, while the non-skeletal
+  AABB, built from the static mesh transform, stays valid. `SkeletalComponent` calls it when its joint matrix changes,
+  including while the skin is frustum-culled — the mesh node itself does not move, so nothing else would invalidate
+  the cached AABB and a culled mesh could not come back into view.
 
 ## Rejected
 
