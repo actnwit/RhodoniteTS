@@ -345,10 +345,14 @@ export class Primitive extends RnObject {
    * @param mode - The primitive mode of this primitive
    */
   private __setPrimitiveTypeSortKey(mode: PrimitiveModeEnum) {
+    // The material setter runs before setData assigns the real mode, so the
+    // mode can still be PrimitiveMode.Unknown (index -1) here. setData writes
+    // the type bits again once the mode is known.
+    const primitiveType = mode.index >= 0 ? mode.index : 0;
     this.setSortKey(
       PrimitiveSortKey_BitOffset_PrimitiveType,
       PrimitiveSortKey_BitLength_PrimitiveType,
-      this.__material.isBlend() ? 0 : mode.index
+      this.__material.isBlend() ? 0 : primitiveType
     );
   }
 
@@ -368,11 +372,8 @@ export class Primitive extends RnObject {
    * @param value - The value to encode in the specified bit range
    */
   setSortKey(offset: PrimitiveSortKeyOffset, length: PrimitiveSortKeyLength, value: number) {
-    const offsetValue = value << offset;
-    this._sortkey |= offsetValue;
-
     // Creates a mask with the specified bit length
-    let mask = (1 << length) - 1;
+    const mask = (1 << length) - 1;
     // Clear designated offset bits
     this._sortkey &= ~(mask << offset);
     // Writes a value to the specified offset
