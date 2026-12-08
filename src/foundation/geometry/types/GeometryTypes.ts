@@ -59,6 +59,12 @@ export interface RaycastResultEx2 {
  *
  * Depth Field:
  * 32 bits: Depth
+ *
+ * Sorting compares the sort key first and uses the view depth as the tiebreak.
+ * Blend primitives zero their Material UID and Primitive Type bits, so within
+ * a blend bucket the sort keys are equal and the depth tiebreak orders them
+ * back-to-front. The Render Queue bits stay usable as an explicit override
+ * inside a bucket.
  */
 export type PrimitiveSortKey = number;
 export const PrimitiveSortKey_BitLength_TranslucencyType = 2;

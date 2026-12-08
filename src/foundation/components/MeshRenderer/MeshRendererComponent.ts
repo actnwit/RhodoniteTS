@@ -981,15 +981,6 @@ export class MeshRendererComponent extends Component {
 
   /** Sort comparator shared by every render pass (avoids allocating a closure per frame). */
   private static __comparePrimitives(a: Primitive, b: Primitive) {
-    // Blend primitives must be composited back-to-front. Keep the translucency
-    // classes (opaque / translucent / blend with or without ZWrite) grouped by
-    // the sort key, but order primitives within the same blend class by view
-    // depth instead of by material.
-    const aBlendClass = isBlendWithZWrite(a) ? 1 : isBlendWithoutZWrite(a) ? 2 : 0;
-    const bBlendClass = isBlendWithZWrite(b) ? 1 : isBlendWithoutZWrite(b) ? 2 : 0;
-    if (aBlendClass !== 0 && aBlendClass === bBlendClass) {
-      return a._viewDepth - b._viewDepth;
-    }
     const delta = a._sortkey - b._sortkey;
     if (delta !== 0) {
       return delta;
