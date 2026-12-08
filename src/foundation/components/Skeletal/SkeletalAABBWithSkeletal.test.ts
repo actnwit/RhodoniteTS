@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'vitest';
+import { BufferUse } from '../../definitions/BufferUse';
 import { ComponentType } from '../../definitions/ComponentType';
 import { CompositionType } from '../../definitions/CompositionType';
 import { RenderBackend } from '../../definitions/RenderBackend';
@@ -32,6 +33,8 @@ function createInverseBindMatricesAccessor(jointCount: number) {
     buffer: new ArrayBuffer(byteLength),
     name: 'InverseBindMatrices',
     byteAlign: 4,
+    bufferUsage: BufferUse.CPUGeneric,
+    indexOfTheBufferUsage: 0,
   });
   const accessor = buffer
     .takeBufferView({ byteLengthToNeed: byteLength, byteStride: 0 })

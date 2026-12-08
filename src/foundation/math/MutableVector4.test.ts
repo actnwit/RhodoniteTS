@@ -1,3 +1,4 @@
+import { expect, test } from 'vitest';
 import { MutableVector4 } from './MutableVector4';
 
 test('Test isEqual', () => {

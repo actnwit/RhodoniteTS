@@ -12,7 +12,7 @@ const engine = await Rn.Engine.init({
 });
 
 // Point Light 1
-let pointLight = Rn.MeshHelper.createSphere(engine) as Rn.IMeshEntity & Rn.ILightEntityMethods;
+let pointLight = Rn.MeshHelper.createSphere(engine) as unknown as Rn.IMeshEntity & Rn.ILightEntityMethods;
 pointLight = engine.entityRepository.tryToAddComponentToEntityByTID(
   Rn.WellKnownComponentTIDs.LightComponentTID,
   pointLight
@@ -29,7 +29,7 @@ pointGroupEntity.localPosition = Rn.Vector3.fromCopyArray([2, 0, 2]);
 pointLight.localPosition = Rn.Vector3.fromCopyArray([2, 2, 3]);
 
 // Point Light 2
-let pointLight2 = Rn.MeshHelper.createSphere(engine) as Rn.IMeshEntity & Rn.ILightEntityMethods;
+let pointLight2 = Rn.MeshHelper.createSphere(engine) as unknown as Rn.IMeshEntity & Rn.ILightEntityMethods;
 pointLight2 = engine.entityRepository.tryToAddComponentToEntityByTID(
   Rn.WellKnownComponentTIDs.LightComponentTID,
   pointLight2
@@ -46,7 +46,9 @@ pointGroupEntity2.localPosition = Rn.Vector3.fromCopyArray([-2, 0, 2]);
 pointLight2.localPosition = Rn.Vector3.fromCopyArray([-2, 2, 3]);
 
 // Spot Light 1
-let spotLight = Rn.MeshHelper.createSphere(engine) as Rn.IMeshEntity & Rn.ILightEntityMethods & Rn.ICameraEntityMethods;
+let spotLight = Rn.MeshHelper.createSphere(engine) as unknown as Rn.IMeshEntity &
+  Rn.ILightEntityMethods &
+  Rn.ICameraEntityMethods;
 spotLight = engine.entityRepository.tryToAddComponentToEntityByTID(
   Rn.WellKnownComponentTIDs.LightComponentTID,
   spotLight
@@ -65,7 +67,7 @@ spotLight.localEulerAngles = Rn.Vector3.fromCopy3(-Math.PI / 2, 0, 0);
 spotLight.localPosition = Rn.Vector3.fromCopy3(0.0, 6.0, 0.0);
 
 // Spot Light 2
-let spotLight2 = Rn.MeshHelper.createSphere(engine) as Rn.IMeshEntity &
+let spotLight2 = Rn.MeshHelper.createSphere(engine) as unknown as Rn.IMeshEntity &
   Rn.ILightEntityMethods &
   Rn.ICameraEntityMethods;
 spotLight2 = engine.entityRepository.tryToAddComponentToEntityByTID(

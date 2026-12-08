@@ -1,4 +1,10 @@
+import { describe, expect, test, vi } from 'vitest';
 import Rn from '../../../../dist/esm';
+
+// This file imports the built package (dist/esm), whose declarations predate the fix that made
+// createSphere/createSpheres return `IMeshEntity & IShapeEntity`. Narrow at this boundary until the
+// next build refreshes dist; src-based tests can call getShape() directly.
+const shapeOf = (entity: Rn.IMeshEntity) => (entity as unknown as Rn.IShapeEntity).getShape();
 
 describe('ShapeComponent', async () => {
   const engine = await Rn.Engine.init({
@@ -269,18 +275,18 @@ describe('ShapeComponent', async () => {
     const sphere = Rn.MeshHelper.createSphere(engine, { radius: 0 });
     const spheres = Rn.MeshHelper.createSpheres(engine, 2, { radius: 0 });
 
-    expect(sphere.getShape().getShape(0)?.shape).toEqual({ type: 'sphere', radius: 0.001 });
-    expect(spheres[0].getShape().getShape(0)?.shape).toEqual({ type: 'sphere', radius: 0.001 });
-    expect(spheres[0].getShape().getShape(0)?.shape).toBe(spheres[1].getShape().getShape(0)?.shape);
+    expect(shapeOf(sphere).getShape(0)?.shape).toEqual({ type: 'sphere', radius: 0.001 });
+    expect(shapeOf(spheres[0]).getShape(0)?.shape).toEqual({ type: 'sphere', radius: 0.001 });
+    expect(shapeOf(spheres[0]).getShape(0)?.shape).toBe(shapeOf(spheres[1]).getShape(0)?.shape);
   });
 
   test('MeshHelper registers the absolute radius for inward-facing sphere meshes', () => {
     const sphere = Rn.MeshHelper.createSphere(engine, { radius: -2 });
     const spheres = Rn.MeshHelper.createSpheres(engine, 2, { radius: -3 });
 
-    expect(sphere.getShape().getShape(0)?.shape).toEqual({ type: 'sphere', radius: 2 });
-    expect(spheres[0].getShape().getShape(0)?.shape).toEqual({ type: 'sphere', radius: 3 });
-    expect(spheres[0].getShape().getShape(0)?.shape).toBe(spheres[1].getShape().getShape(0)?.shape);
+    expect(shapeOf(sphere).getShape(0)?.shape).toEqual({ type: 'sphere', radius: 2 });
+    expect(shapeOf(spheres[0]).getShape(0)?.shape).toEqual({ type: 'sphere', radius: 3 });
+    expect(shapeOf(spheres[0]).getShape(0)?.shape).toBe(shapeOf(spheres[1]).getShape(0)?.shape);
   });
 
   test('CharacterController creates a compatible capsule for legacy radius and height options', () => {

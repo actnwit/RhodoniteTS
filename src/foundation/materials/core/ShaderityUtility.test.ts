@@ -1,5 +1,8 @@
 import type { ShaderityObject } from 'shaderity';
+import { expect, test } from 'vitest';
 import Rn from '../../../../dist/esm';
+import { RenderBackend } from '../../definitions/RenderBackend';
+import { Engine } from '../../system/Engine';
 import { ShaderityUtilityWebGL } from './ShaderityUtilityWebGL';
 
 test.skip('ShaderityUtility parse rn_data correctly', async () => {
@@ -30,7 +33,12 @@ void main() {
 `;
   const shaderityObject = { code: shaderText } as ShaderityObject;
 
-  const array = ShaderityUtilityWebGL.getShaderDataReflection(shaderityObject);
+  const engine = await Engine.init({
+    backend: RenderBackend.None,
+    canvas: document.createElement('canvas'),
+    notToDisplayRnInfoAtInit: true,
+  });
+  const array = ShaderityUtilityWebGL.getShaderDataReflection(engine, shaderityObject);
   expect(array.shaderSemanticsInfoArray[0].semantic).toBe('worldMatrix');
   expect(array.shaderSemanticsInfoArray[0].componentType).toBe(Rn.ComponentType.Float);
   expect(array.shaderSemanticsInfoArray[0].compositionType).toBe(Rn.CompositionType.Scalar);

@@ -1,3 +1,4 @@
+import { describe, expect, test, vi } from 'vitest';
 import Rn from '../../../../dist/esm';
 import { _getPhysicsBackend, _setPhysicsBackend } from '../../physics/PhysicsBackend';
 import type { Engine } from '../../system/Engine';
@@ -6,7 +7,10 @@ import { CharacterControllerComponent } from '../CharacterController/CharacterCo
 import { PhysicsComponent } from './PhysicsComponent';
 
 describe('PhysicsComponent shape bindings', async () => {
-  const engine = await Rn.Engine.init({ backend: Rn.RenderBackend.None });
+  const engine = await Rn.Engine.init({
+    backend: Rn.RenderBackend.None,
+    canvas: document.createElement('canvas'),
+  });
 
   function createFixture(multiple = true) {
     const shapeEntity = Rn.createShapeEntity(engine);
@@ -17,7 +21,7 @@ describe('PhysicsComponent shape bindings', async () => {
     const calls: Array<readonly Rn.PhysicsShapeInstanceBinding[]> = [];
     const motionCalls: Array<Rn.PhysicsMotionProperty | undefined> = [];
     let clearCount = 0;
-    const strategy = {
+    const strategy: Rn.PhysicsStrategy = {
       update: () => {},
       setShapeInstances: multiple
         ? (bindings: readonly Rn.PhysicsShapeInstanceBinding[], _entity, _scale, motion) => {

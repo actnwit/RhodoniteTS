@@ -1,4 +1,6 @@
+import { expect, test } from 'vitest';
 import type { Byte } from '../../types/CommonTypes';
+import { BufferUse } from '../definitions/BufferUse';
 import { Buffer } from './Buffer';
 import { BufferView } from './BufferView';
 
@@ -9,6 +11,8 @@ function createBuffer(byteSize: Byte) {
     buffer: arrayBuffer,
     name: 'TestBuffer',
     byteAlign: 4,
+    bufferUsage: BufferUse.CPUGeneric,
+    indexOfTheBufferUsage: 0,
   });
 
   return buffer;

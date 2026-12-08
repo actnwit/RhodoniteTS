@@ -1,3 +1,4 @@
+import { describe, expect, test } from 'vitest';
 import { Vector2, Vector2D } from './Vector2';
 import { Vector4 } from './Vector4';
 

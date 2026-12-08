@@ -1,3 +1,4 @@
+import { describe, expect, test } from 'vitest';
 import { CompositionType } from '../definitions/CompositionType';
 import { Scalar, ScalarD } from './Scalar';
 

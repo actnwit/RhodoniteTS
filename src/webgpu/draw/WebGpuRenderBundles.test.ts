@@ -150,7 +150,7 @@ describe('WebGpuRenderBundles.createRenderBundleEncoder', () => {
 
   test('recreates the encoder and resets the recorded state when the descriptor changes', () => {
     const context = setup();
-    const pipeline = { id: 'pipeline' };
+    const pipeline = { id: 'pipeline' } as unknown as GPURenderPipeline;
     context.renderBundles.createRenderBundleEncoder(context.engine, context.renderPass, 0);
     context.renderBundles.setPipeline(pipeline);
 
@@ -178,14 +178,14 @@ describe('WebGpuRenderBundles.createRenderBundleEncoder', () => {
 });
 
 describe('WebGpuRenderBundles command recording', () => {
-  const range = { buffer: { id: 'buffer' }, offset: 16, size: 32 };
+  const range = { buffer: { id: 'buffer' } as unknown as GPUBuffer, offset: 16, size: 32 };
 
   test('skips commands that would set the state already set', () => {
     const context = setup();
     context.renderBundles.createRenderBundleEncoder(context.engine, context.renderPass, 0);
     const encoder = lastEncoder(context.device);
-    const pipeline = { id: 'pipeline' };
-    const group = { id: 'bindGroup' };
+    const pipeline = { id: 'pipeline' } as unknown as GPURenderPipeline;
+    const group = { id: 'bindGroup' } as unknown as GPUBindGroup;
 
     context.renderBundles.setPipeline(pipeline);
     context.renderBundles.setPipeline(pipeline);
@@ -214,14 +214,14 @@ describe('WebGpuRenderBundles command recording', () => {
     const context = setup();
     context.renderBundles.createRenderBundleEncoder(context.engine, context.renderPass, 0);
     const encoder = lastEncoder(context.device);
-    const indirectBuffer = { id: 'indirect' };
+    const indirectBuffer = { id: 'indirect' } as unknown as GPUBuffer;
 
     context.renderBundles.draw(3);
     context.renderBundles.draw(3, 4);
     context.renderBundles.drawIndexed(6);
     context.renderBundles.drawIndexed(6, 2);
-    context.renderBundles.drawIndirect(indirectBuffer as any, 0);
-    context.renderBundles.drawIndexedIndirect(indirectBuffer as any, 8);
+    context.renderBundles.drawIndirect(indirectBuffer, 0);
+    context.renderBundles.drawIndexedIndirect(indirectBuffer, 8);
 
     expect(encoder.draw.mock.calls).toEqual([[3], [3, 4]]);
     expect(encoder.drawIndexed.mock.calls).toEqual([[6], [6, 2]]);

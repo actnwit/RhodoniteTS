@@ -1,3 +1,4 @@
+import { expect, test } from 'vitest';
 import type { RnM2 } from '../../types';
 import { Gltf2Importer } from './Gltf2Importer';
 

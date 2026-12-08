@@ -149,7 +149,7 @@ describe('Texture resource setup', () => {
       new Uint8Array(4) as any,
       4,
       4,
-      CompressionTextureType.S3TC_DXT1
+      CompressionTextureType.S3TC_RGB_DXT1
     );
 
     expect(texture._textureResourceUid).toBe(23);

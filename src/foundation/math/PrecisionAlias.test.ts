@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'vitest';
 import { LogQuaternion, LogQuaternionD, LogQuaternionF } from './LogQuaternion';
 import { Matrix22, Matrix22D, Matrix22F } from './Matrix22';
 import { Matrix33, Matrix33D, Matrix33F } from './Matrix33';

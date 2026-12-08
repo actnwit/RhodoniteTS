@@ -53,7 +53,7 @@ describe('_getTemporalAACamera', () => {
   // `_getTemporalAACamera` only reads the camera and the entities of a pass.
   function fakeRenderPass(
     engine: Engine,
-    cameraComponent: ReturnType<typeof createCameraEntity>['getCamera'] | undefined,
+    cameraComponent: ReturnType<ReturnType<typeof createCameraEntity>['getCamera']> | undefined,
     entityCount: number
   ) {
     const entities = Array.from({ length: entityCount }, () => createGroupEntity(engine));

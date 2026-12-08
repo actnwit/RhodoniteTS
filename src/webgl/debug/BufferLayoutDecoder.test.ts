@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'vitest';
 import { ComponentType } from '../../foundation/definitions/ComponentType';
 import { CompositionType } from '../../foundation/definitions/CompositionType';
 import type { ShaderSemanticsInfo } from '../../foundation/definitions/ShaderSemanticsInfo';

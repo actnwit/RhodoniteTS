@@ -3,13 +3,11 @@ import type { Engine } from '../../system/Engine';
 import { BlendShapeComponent } from './BlendShapeComponent';
 
 function createComponent(componentSID: number): BlendShapeComponent {
-  const component = Object.create(BlendShapeComponent.prototype) as BlendShapeComponent & {
-    __weights: number[];
-    __targetNames: string[];
-  };
+  const component = Object.create(BlendShapeComponent.prototype) as BlendShapeComponent;
   Object.defineProperty(component, 'componentSID', { value: componentSID, configurable: true });
-  component.__weights = [];
-  component.__targetNames = [];
+  // Initialize the private array fields that the constructor would normally create.
+  Object.defineProperty(component, '__weights', { value: [], writable: true, configurable: true });
+  Object.defineProperty(component, '__targetNames', { value: [], writable: true, configurable: true });
   return component;
 }
 

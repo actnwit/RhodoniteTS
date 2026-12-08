@@ -1,3 +1,4 @@
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { Matrix44 } from './Matrix44';
 import { MutableQuaternion } from './MutableQuaternion';
 import { Quaternion } from './Quaternion';

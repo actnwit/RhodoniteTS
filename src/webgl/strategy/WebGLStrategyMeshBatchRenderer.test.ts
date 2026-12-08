@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { MeshRendererComponent } from '../../foundation/components/MeshRenderer/MeshRendererComponent';
 import type { Engine } from '../../foundation/system/Engine';
-import { WebGLStrategyMeshBatchRenderer } from './WebGLStrategyMeshBatchRenderer';
+import { type WebGLMeshBatchRendererResources, WebGLStrategyMeshBatchRenderer } from './WebGLStrategyMeshBatchRenderer';
 
 const GL = { UNSIGNED_INT: 0x1405, TRIANGLES: 4 };
 
@@ -18,7 +18,8 @@ function setup({ multiDraw = true, sidCapable = true } = {}) {
     config: { isMultiDrawEnabled: multiDraw },
     webglResourceRepository: { isInstanceSidTextureCapable: sidCapable },
   } as unknown as Engine;
-  const renderInner = vi.fn(() => true);
+  // Typed with the arguments of the real callback so that the recorded calls keep their types.
+  const renderInner = vi.fn((..._args: Parameters<WebGLMeshBatchRendererResources['renderInner']>) => true);
   const setupShaderProgram = vi.fn();
   const batchRenderer = new WebGLStrategyMeshBatchRenderer(engine, { renderInner, setupShaderProgram });
   const renderPass = { getAppropriateMaterial: vi.fn((primitive: any) => primitive.material) } as any;

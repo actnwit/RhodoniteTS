@@ -22,7 +22,7 @@ import { Is } from '../misc';
 import { _getRequiredPhysicsBackend, type ShapePhysicsOptions } from '../physics/PhysicsBackend';
 import type { PhysicsEngineType } from '../physics/PhysicsProperty';
 import type { Engine } from '../system/Engine';
-import type { IMeshEntity, ISceneGraphEntity } from './EntityHelper';
+import type { IMeshEntity, ISceneGraphEntity, IShapeEntity } from './EntityHelper';
 
 /**
  * Binds the shapes of a ShapeComponent to the physics world as a rigid body.
@@ -395,7 +395,7 @@ export const createCubes = (engine: Engine, numberToCreate: number, desc: CubeDe
  * });
  * ```
  */
-export const createSphere = (engine: Engine, desc: SphereDescriptor = {}): IMeshEntity => {
+export const createSphere = (engine: Engine, desc: SphereDescriptor = {}): IMeshEntity & IShapeEntity => {
   const primitive = new Sphere(engine);
   primitive.generate(desc);
   const entity = createShape(engine, primitive);
@@ -436,14 +436,18 @@ export const createSphere = (engine: Engine, desc: SphereDescriptor = {}): IMesh
  * });
  * ```
  */
-export const createSpheres = (engine: Engine, numberToCreate: number, desc: SphereDescriptor = {}): IMeshEntity[] => {
+export const createSpheres = (
+  engine: Engine,
+  numberToCreate: number,
+  desc: SphereDescriptor = {}
+): (IMeshEntity & IShapeEntity)[] => {
   const primitive = new Sphere(engine);
   primitive.generate(desc);
   const mesh = new Mesh(engine);
   mesh.addPrimitive(primitive);
   const sharedShape = normalizeShapeDescriptor({ type: 'sphere', radius: resolveSphereRadius(desc.radius) });
 
-  const entities: IMeshEntity[] = [];
+  const entities: (IMeshEntity & IShapeEntity)[] = [];
 
   for (let i = 0; i < numberToCreate; i++) {
     const entity = createMeshEntity(engine);

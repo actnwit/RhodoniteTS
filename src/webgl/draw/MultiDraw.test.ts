@@ -1,3 +1,4 @@
+import { expect, test } from 'vitest';
 import { ComponentType } from '../../foundation/definitions/ComponentType';
 import { CompositionType } from '../../foundation/definitions/CompositionType';
 import { PrimitiveMode } from '../../foundation/definitions/PrimitiveMode';

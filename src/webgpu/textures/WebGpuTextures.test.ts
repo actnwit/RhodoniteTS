@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { TextureFormat } from '../../foundation/definitions/TextureFormat';
 import { TextureParameter } from '../../foundation/definitions/TextureParameter';
 import type { WebGpuDeviceWrapper } from '../context/WebGpuDeviceWrapper';
+import type { WebGpuResource } from '../resources/WebGpuResourceRepository';
 import { WebGpuTextures } from './WebGpuTextures';
 
 const USAGE = { TEXTURE_BINDING: 1, COPY_DST: 2, COPY_SRC: 4, RENDER_ATTACHMENT: 8 };
@@ -35,7 +36,7 @@ function setup() {
     },
   };
   const mipmapGenerator = { generateMipmaps: vi.fn() };
-  const resources = new Map<number, unknown>();
+  const resources = new Map<number, WebGpuResource>();
   let nextHandle = 0;
   const textures = new WebGpuTextures({
     getDeviceWrapper: () => ({ gpuDevice: device }) as unknown as WebGpuDeviceWrapper,

@@ -1,3 +1,4 @@
+import { describe, expect, test } from 'vitest';
 import { Matrix44 } from './Matrix44';
 import { Quaternion } from './Quaternion';
 import { Vector3, Vector3D } from './Vector3';

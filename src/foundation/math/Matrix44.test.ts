@@ -1,3 +1,4 @@
+import { expect, test } from 'vitest';
 import { MathUtil } from './MathUtil';
 import { Matrix44 } from './Matrix44';
 import { MutableMatrix44 } from './MutableMatrix44';

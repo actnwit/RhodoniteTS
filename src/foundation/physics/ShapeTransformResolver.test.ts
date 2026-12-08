@@ -1,3 +1,4 @@
+import { expect, test } from 'vitest';
 import { Quaternion, Vector3 } from '../math';
 import { resolveScaledBox } from './ShapeTransformResolver';
 

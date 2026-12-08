@@ -180,7 +180,8 @@ describe('WebGpuVertexBuffers', () => {
     for (const vboHandle of handles.vboHandles) {
       expect(vertexBuffers._getVertexBufferRange(vboHandle)).toBeUndefined();
     }
-    expect(vertexBuffers._getVertexBufferRange(handles.iboHandle)).toBeUndefined();
+    // The primitive has indices, so the create call returned an index buffer handle.
+    expect(vertexBuffers._getVertexBufferRange(handles.iboHandle!)).toBeUndefined();
   });
 });
 

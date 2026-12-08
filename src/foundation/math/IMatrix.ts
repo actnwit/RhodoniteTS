@@ -74,7 +74,7 @@ export interface IMatrix {
    * @param arrayBuffer - Array buffer to compare against
    * @returns True if the source is the same
    */
-  isTheSourceSame(arrayBuffer: ArrayBuffer): boolean;
+  isTheSourceSame(arrayBuffer: ArrayBufferLike): boolean;
 }
 
 /**

@@ -1,3 +1,4 @@
+import { expect, test } from 'vitest';
 import { VertexAttribute } from './VertexAttribute';
 
 test('Vertex Attributes with Positions', async () => {

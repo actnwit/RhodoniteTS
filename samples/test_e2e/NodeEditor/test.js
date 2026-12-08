@@ -1,3 +1,5 @@
+import { expect, test } from 'vitest';
+
 // NOTE: the expected shader strings below were generated before the WebGL2 rename.
 // Regenerate them from the NodeEditor sample after the engine build changes.
 test.skip('regression test NodeEditor', async () => {

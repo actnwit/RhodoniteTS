@@ -213,7 +213,9 @@ function createExpressionAssignerFixture(availableExpressions = new Set(['happy'
 
 function mockModelConversion() {
   vi.spyOn(ModelConverter, 'convertToRhodoniteObjectSimple').mockReturnValue({ entityUID: 99 } as any);
-  vi.spyOn(ModelConverter, '_readBinaryFromAccessorAndSetItToAccessorExtras').mockImplementation(() => {});
+  vi.spyOn(ModelConverter, '_readBinaryFromAccessorAndSetItToAccessorExtras').mockImplementation(
+    () => new Float32Array(0)
+  );
 }
 
 afterEach(() => vi.restoreAllMocks());
@@ -231,10 +233,10 @@ test('assigns a complete character VRMA set with root-scoped semantic tracks and
   }
   expect(hipsRetarget).toHaveBeenCalledTimes(semantics.length);
   expect(spineRetarget).toHaveBeenCalledTimes(semantics.length);
-  for (const [, , excludedPathNames] of hipsRetarget.mock.calls as RetargetCall[]) {
+  for (const [, , excludedPathNames] of hipsRetarget.mock.calls as unknown as RetargetCall[]) {
     expect(excludedPathNames).toEqual(['translate']);
   }
-  for (const [, , excludedPathNames] of spineRetarget.mock.calls as RetargetCall[]) {
+  for (const [, , excludedPathNames] of spineRetarget.mock.calls as unknown as RetargetCall[]) {
     expect(excludedPathNames).toBeUndefined();
   }
   expect(entityRepository.deleteEntityRecursively).toHaveBeenCalledTimes(semantics.length);
@@ -821,7 +823,7 @@ test.each(['first', 'second'] as const)(
       boneAnimationValue.setSecondActiveAnimationTrackName(expressionTrackName);
     }
     const boneAnimationChannels = new Map<AnimationPathName, any>([
-      ['rotate', { animatedValue: boneAnimationValue, target: { pathName: 'rotate' } }],
+      ['quaternion', { animatedValue: boneAnimationValue, target: { pathName: 'quaternion' } }],
     ]);
     const boneAnimation = {
       getAnimation: (pathName: AnimationPathName) => boneAnimationChannels.get(pathName)?.animatedValue,
@@ -882,6 +884,7 @@ test.each(['first', 'second'] as const)(
     replacement.animations[0].name = 'Body';
     const samplerObject = replacement.animations[0].samplers[0];
     replacement.animations[0].channels.push({
+      sampler: 0,
       samplerObject,
       target: { node: 0, path: 'rotation' },
     });
@@ -971,6 +974,7 @@ test('applies a replacement fallback track to the animation state and bone chann
   replacement.animations[0].name = 'New';
   const samplerObject = replacement.animations[0].samplers[0];
   replacement.animations[0].channels.push({
+    sampler: 0,
     samplerObject,
     target: { node: 0, path: 'rotation' },
   });

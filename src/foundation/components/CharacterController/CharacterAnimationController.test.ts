@@ -172,7 +172,7 @@ test('uses every explicit semantic track generated from a VRMA animation set', (
     new Map(Object.values(tracks).map(track => [track, { name: track, minStartInputTime: 0, maxEndInputTime: 1 }]))
   );
   const characterState: { motionState: CharacterMotionState } = { motionState: createMotion('grounded') };
-  const mapping = Object.fromEntries(semantics.map(semantic => [semantic, [tracks[semantic]]])) as Record<
+  const mapping = Object.fromEntries(semantics.map(semantic => [semantic, [tracks[semantic]]])) as unknown as Record<
     (typeof semantics)[number],
     readonly string[]
   >;

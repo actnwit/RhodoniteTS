@@ -84,7 +84,7 @@ describe('Engine.process stages', () => {
       expect(stages.countRuns(ProcessStage.Load)).toBe(0);
       expect(stages.countRuns(ProcessStage.Logic)).toBe(0);
 
-      engine.entityRepository._getEntities()[0].getTransform().localPosition = Vector3.fromCopy3(1, 2, 3);
+      engine.entityRepository._getEntities()[0].tryToGetTransform()!.localPosition = Vector3.fromCopy3(1, 2, 3);
       engine.process([]);
       expect(stages.countRuns(ProcessStage.Load)).toBe(1);
       expect(stages.countRuns(ProcessStage.Logic)).toBe(1);

@@ -1,3 +1,4 @@
+import { describe, expect, test } from 'vitest';
 import Rn from '../../../dist/esm';
 
 describe('Light gizmo screen-space scale', async () => {
@@ -28,7 +29,7 @@ describe('Light gizmo screen-space scale', async () => {
       .searchByTags({ Being: 'gizmo' })
       .find(entity => entity.uniqueName === `LightGizmo_of_${lightEntity.uniqueName}`);
     expect(gizmoEntity).toBeDefined();
-    return gizmoEntity!.getTransform()!.localScale.x;
+    return gizmoEntity!.tryToGetTransform()!.localScale.x;
   };
 
   test('the world size follows the camera depth instead of being fixed', () => {

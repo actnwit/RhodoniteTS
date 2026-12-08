@@ -1,3 +1,4 @@
+import { expect, test } from 'vitest';
 import { GpuCullingChunkSize, GpuCullingRegistry } from './GpuCullingRegistry';
 
 const capacities = { instances: 16, groups: 4, draws: 8, chunks: 16 };

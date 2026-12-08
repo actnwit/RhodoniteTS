@@ -1,3 +1,4 @@
+import { expect, test, vi } from 'vitest';
 import Rn from '../../../../dist/esm';
 
 /**
@@ -43,6 +44,8 @@ function createInverseBindMatricesAccessor(matrices: Mat[]) {
     buffer: new ArrayBuffer(byteLength),
     name: 'InverseBindMatrices',
     byteAlign: 4,
+    bufferUsage: Rn.BufferUse.CPUGeneric,
+    indexOfTheBufferUsage: 0,
   });
   const accessor = buffer
     .takeBufferView({ byteLengthToNeed: byteLength, byteStride: 0 })

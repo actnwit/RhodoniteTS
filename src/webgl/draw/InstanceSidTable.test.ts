@@ -1,3 +1,4 @@
+import { expect, test } from 'vitest';
 import type { WebGLContextWrapper } from '../context/WebGLContextWrapper';
 import { InstanceSidTable } from './InstanceSidTable';
 

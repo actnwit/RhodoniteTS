@@ -1,3 +1,4 @@
+import { expect, test } from 'vitest';
 import Rn from '../../../../dist/esmdev';
 
 const engine = await Rn.Engine.init({

@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { HdriFormat } from '../../foundation/definitions/HdriFormat';
 import { Logger } from '../../foundation/misc/Logger';
 import type { Engine } from '../../foundation/system/Engine';
-import { WebGLCubeTextureFileLoader } from './WebGLCubeTextureFileLoader';
+import { WebGLCubeTextureFileLoader, type WebGLCubeTextureFileLoaderResources } from './WebGLCubeTextureFileLoader';
 
 /** A DOM image that fires onload (or onerror) when its src is set. */
 class FakeImage {
@@ -65,7 +65,10 @@ function setup() {
     getRawContext: () => gl,
     getRawContextAsWebGL2: () => gl2,
   };
-  const createCubeTexture = vi.fn(() => [7, 'sampler'] as const);
+  // Typed with the arguments of the real call so that the recorded calls keep their types.
+  const createCubeTexture = vi.fn(
+    (..._args: Parameters<WebGLCubeTextureFileLoaderResources['createCubeTexture']>) => [7, 'sampler'] as const
+  );
   const loader = new WebGLCubeTextureFileLoader({
     getContextWrapper: () => glw as any,
     createCubeTexture: createCubeTexture as any,
@@ -152,7 +155,13 @@ describe('WebGLCubeTextureFileLoader.createCubeTextureFromFiles', () => {
     expect(context.gl2.deleteFramebuffer).toHaveBeenCalledTimes(1);
 
     const [, , imageArgs] = context.createCubeTexture.mock.calls[0];
-    const face = imageArgs[0].posX;
+    // The RGB9_E5 faces are uploaded as the repacked native word array, not as the image.
+    const face = imageArgs[0].posX as unknown as {
+      hdriFormat: unknown;
+      width: number;
+      height: number;
+      rgb9e5: Uint32Array;
+    };
     expect(face.hdriFormat).toBe(HdriFormat.RGB9_E5_PNG);
     expect(face.width).toBe(4);
     expect(face.height).toBe(2);

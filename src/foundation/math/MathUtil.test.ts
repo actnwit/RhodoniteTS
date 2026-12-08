@@ -1,3 +1,4 @@
+import { expect, test } from 'vitest';
 import { MathUtil } from './MathUtil';
 
 /** Decodes a snorm16 value packed by MathUtil.packSnormVec4ToUVec2 (same as unpackSnorm2x16 / unpack2x16snorm) */

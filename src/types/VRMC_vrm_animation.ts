@@ -50,7 +50,7 @@ export interface VRMC_vrm_animation {
     humanBones: Record<HumanBoneNames, { node: number }>;
   };
   expressions?: {
-    preset?: Record<ExpressionPreset, { node: number }>;
+    preset?: Partial<Record<ExpressionPreset, { node: number }>>;
     custom?: Record<string, { node: number }>;
   };
   lookAt?: {

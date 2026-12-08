@@ -1,3 +1,4 @@
+import { expect, test } from 'vitest';
 import { matchCanvasImageSnapshot } from '../common/testFunc';
 
 test('regression test GltfImporter-ibl-1', async () => {

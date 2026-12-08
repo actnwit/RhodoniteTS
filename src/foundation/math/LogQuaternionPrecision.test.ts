@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'vitest';
 import { LogQuaternion, LogQuaternionD } from './LogQuaternion';
 import { Quaternion, QuaternionD } from './Quaternion';
 import { Vector3 } from './Vector3';

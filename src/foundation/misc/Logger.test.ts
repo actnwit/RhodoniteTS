@@ -1,3 +1,4 @@
+import { expect, test } from 'vitest';
 import { Logger, LogLevel } from './Logger';
 
 test('LogLevel.Debug', () => {

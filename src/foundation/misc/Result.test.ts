@@ -1,3 +1,4 @@
+import { expect, test } from 'vitest';
 import { Err, Ok, type Result, type RnError } from './Result';
 import { RnException } from './RnException';
 

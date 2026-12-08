@@ -9,7 +9,7 @@ import type { WebGpuResource } from '../resources/WebGpuResourceRepository';
 const DEFAULT_DEPTH_FORMAT = 'depth32float' as GPUTextureFormat;
 
 /** The part of a buffer range that a vertex or index buffer binding needs. */
-type BufferRangeBinding = { buffer: GPUBuffer; offset: number; size: number };
+export type BufferRangeBinding = { buffer: GPUBuffer; offset: number; size: number };
 
 /**
  * What `WebGpuRenderBundles` needs from the resource repository that owns it.

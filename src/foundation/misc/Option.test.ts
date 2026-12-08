@@ -1,3 +1,4 @@
+import { expect, test } from 'vitest';
 import { None, type Option, Some } from './Option';
 
 test('unwrapOrDefault', () => {
@@ -54,7 +55,7 @@ test('has and get', () => {
   if (val2.has()) {
     expect(val2.get()).toEqual(1);
   } else {
-    fail('val2 should have a value');
+    expect.unreachable('val2 should have a value');
   }
 });
 
@@ -69,7 +70,7 @@ test('doesNotHave', () => {
   if (val2.doesNotHave()) {
     expect(val2.has()).toBe(false);
   } else {
-    fail('val2 should not have a value');
+    expect.unreachable('val2 should not have a value');
   }
 });
 
@@ -290,7 +291,7 @@ test('match', () => {
       expect(val).toEqual(0);
     },
     None: () => {
-      fail('this is not executed');
+      expect.unreachable('this is not executed');
     },
   });
   expect(val).toBeUndefined();
@@ -298,7 +299,7 @@ test('match', () => {
   const none = new None();
   const val2 = none.match({
     Some: _val => {
-      fail('this is not executed');
+      expect.unreachable('this is not executed');
     },
     None: () => {
       expect(none.doesNotHave()).toBe(true);

@@ -1,3 +1,4 @@
+import { expect, test } from 'vitest';
 import { RangeAllocator } from './RangeAllocator';
 
 test('RangeAllocator allocates aligned, non-overlapping ranges', () => {

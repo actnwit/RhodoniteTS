@@ -1,3 +1,4 @@
+import { expect, test } from 'vitest';
 import { add3, add3_offset, add4, add4_offset, get3_offsetAsComposition } from './raw_extension';
 
 test('Array extensions', () => {

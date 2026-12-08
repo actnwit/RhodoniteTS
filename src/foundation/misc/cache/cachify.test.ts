@@ -1,3 +1,4 @@
+import { expect, test } from 'vitest';
 import { primitiveCachify1 } from './cachify';
 
 let realCallCount = 0;
