@@ -2,13 +2,13 @@
 import { TextureParameter } from "../../foundation/definitions/TextureParameter.js";
 var WebGpuSamplers = class {
   constructor(resources) {
-    this.VC = resources;
+    this.WC = resources;
   }
-  get PG() {
-    return this.VC.getDeviceWrapper();
+  get QG() {
+    return this.WC.getDeviceWrapper();
   }
-  ZC(obj) {
-    return this.VC.registerResource(obj);
+  _C(obj) {
+    return this.WC.registerResource(obj);
   }
   /**
    * Creates a texture sampler with the specified filtering and wrapping parameters.
@@ -31,7 +31,7 @@ var WebGpuSamplers = class {
     wrapR,
     anisotropy
   }) {
-    const gpuDevice = this.PG.gpuDevice;
+    const gpuDevice = this.QG.gpuDevice;
     const maxAnisotropy = anisotropy ? 4 : 1;
     const desc = {
       magFilter: magFilter.webgpu,
@@ -48,7 +48,7 @@ var WebGpuSamplers = class {
       desc.maxAnisotropy = 1;
     }
     const sampler = gpuDevice.createSampler(desc);
-    const samplerHandle = this.ZC(sampler);
+    const samplerHandle = this._C(sampler);
     return samplerHandle;
   }
 };

@@ -31,7 +31,7 @@ var VrmImporter = class _VrmImporter {
    * @param renderPasses - Array of render passes to add the imported model to
    * @returns Promise that resolves when the import process is complete
    */
-  static async qq(engine, gltfModel, renderPasses) {
+  static async rq(engine, gltfModel, renderPasses) {
     var _a, _b, _c, _d, _e, _f, _g, _h;
     const defaultMaterialHelperArgumentArray = (_c = (_b = (_a = gltfModel.asset.extras) == null ? void 0 : _a.rnLoaderOptions) == null ? void 0 : _b.defaultMaterialHelperArgumentArray) != null ? _c : [{}];
     const textures = await this._createTextures(engine, gltfModel);
@@ -41,7 +41,7 @@ var VrmImporter = class _VrmImporter {
       defaultMaterialHelperArgumentArray[0].samplers = (_e = defaultMaterialHelperArgumentArray[0].samplers) != null ? _e : samplers;
       defaultMaterialHelperArgumentArray[0].isLighting = (_f = defaultMaterialHelperArgumentArray[0].isLighting) != null ? _f : true;
     }
-    const existOutline = this.wr(gltfModel, textures.length);
+    const existOutline = this.xr(gltfModel, textures.length);
     let rootGroup;
     if (existOutline) {
       renderPasses[1] = (_g = renderPasses[1]) != null ? _g : new RenderPass(engine);
@@ -264,12 +264,12 @@ var VrmImporter = class _VrmImporter {
         if (spring.center != null && spring.center !== -1) {
           vrmSpring.center = gltfModel.asset.extras.rnEntities[spring.center].getSceneGraph();
         }
-        this.ur(vrmSpring, jointRootEntity, addedEntities);
+        this.vr(vrmSpring, jointRootEntity, addedEntities);
         springs.push(vrmSpring);
       }
     }
     for (const spring of springs) {
-      this.vr(spring, spring.rootBone);
+      this.wr(spring, spring.rootBone);
     }
   }
   /**
@@ -280,7 +280,7 @@ var VrmImporter = class _VrmImporter {
    * @param entity - The current entity to process
    * @param addedEntities - Array of entities that have already been processed
    */
-  static ur(vrmSpring, entity, addedEntities) {
+  static vr(vrmSpring, entity, addedEntities) {
     const sg = entity.getSceneGraph();
     const children = sg.children;
     if (!addedEntities.includes(entity)) {
@@ -289,7 +289,7 @@ var VrmImporter = class _VrmImporter {
       addedEntities.push(entity);
     }
     for (const child of children) {
-      this.ur(vrmSpring, child.entity, addedEntities);
+      this.vr(vrmSpring, child.entity, addedEntities);
     }
   }
   /**
@@ -299,7 +299,7 @@ var VrmImporter = class _VrmImporter {
    * @param spring - The VRM spring configuration
    * @param sg - The scene graph component to add physics to
    */
-  static vr(spring, sg) {
+  static wr(spring, sg) {
     const entity = sg.entity;
     const newEntity = entity.engine.entityRepository.addComponentToEntity(PhysicsComponent, entity);
     const physicsComponent = newEntity.getPhysics();
@@ -366,7 +366,7 @@ var VrmImporter = class _VrmImporter {
    * @param texturesLength - The number of textures in the model
    * @returns True if any material requires outline rendering, false otherwise
    */
-  static wr(gltfModel, _texturesLength) {
+  static xr(gltfModel, _texturesLength) {
     var _a;
     let isOutline = false;
     for (const material of gltfModel.materials) {
@@ -401,7 +401,7 @@ var VrmImporter = class _VrmImporter {
           delete options.files[file];
         }
       }
-      options.hq = true;
+      options.iq = true;
       if (options.defaultMaterialHelperArgumentArray == null) {
         options.defaultMaterialHelperArgumentArray = [{}];
       }
@@ -426,7 +426,7 @@ var VrmImporter = class _VrmImporter {
             isTextureImageToLoadPreMultipliedAlpha: false
           }
         ],
-        hq: true,
+        iq: true,
         __importedType: "vrm1"
       };
     }

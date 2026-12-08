@@ -20,10 +20,10 @@ var AttributeTexcoordShaderNode = class extends AbstractShaderNode {
       codeWGSL: AttributeTexcoordShaderityObjectWGSL.code
     });
     this.setShaderStage("Vertex");
-    this.bs.push(
+    this.cs.push(
       new Socket("texcoordIndex", CompositionType.Scalar, ComponentType.UnsignedInt, Scalar.fromCopyNumber(0))
     );
-    this.es.push({
+    this.fs.push({
       compositionType: CompositionType.Vec3,
       componentType: ComponentType.Float,
       name: "outValue"

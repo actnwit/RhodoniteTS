@@ -4,34 +4,34 @@ import { CompositionType } from "../../foundation/definitions/CompositionType.js
 import { Logger } from "../../foundation/misc/Logger.js";
 var WebGLUniforms = class {
   constructor(resources) {
-    this.VC = resources;
+    this.WC = resources;
   }
-  get UC() {
-    return this.VC.currentWebGLContextWrapper;
+  get VC() {
+    return this.WC.currentWebGLContextWrapper;
   }
   get currentWebGLContextWrapper() {
-    return this.VC.currentWebGLContextWrapper;
+    return this.WC.currentWebGLContextWrapper;
   }
   getWebGLResource(handle) {
-    return this.VC.getWebGLResource(handle);
+    return this.WC.getWebGLResource(handle);
   }
   bindTexture2D(textureSlotIndex, textureUid) {
-    this.VC.bindTexture2D(textureSlotIndex, textureUid);
+    this.WC.bindTexture2D(textureSlotIndex, textureUid);
   }
   bindTextureCube(textureSlotIndex, textureUid) {
-    this.VC.bindTextureCube(textureSlotIndex, textureUid);
+    this.WC.bindTextureCube(textureSlotIndex, textureUid);
   }
   bindTexture2DArray(textureSlotIndex, textureUid) {
-    this.VC.bindTexture2DArray(textureSlotIndex, textureUid);
+    this.WC.bindTexture2DArray(textureSlotIndex, textureUid);
   }
   bindTextureSampler(textureSlotIndex, samplerUid) {
-    this.VC.bindTextureSampler(textureSlotIndex, samplerUid);
+    this.WC.bindTextureSampler(textureSlotIndex, samplerUid);
   }
   createOrGetTextureSamplerClampToEdgeLinear() {
-    return this.VC.createOrGetTextureSamplerClampToEdgeLinear();
+    return this.WC.createOrGetTextureSamplerClampToEdgeLinear();
   }
   createOrGetTextureSamplerShadow() {
-    return this.VC.createOrGetTextureSamplerShadow();
+    return this.WC.createOrGetTextureSamplerShadow();
   }
   /**
    * Sets up uniform locations for a shader program based on shader semantics information.
@@ -44,7 +44,7 @@ var WebGLUniforms = class {
    * @returns The WebGL program object with configured uniform locations
    */
   setupUniformLocations(config, shaderProgramUid, infoArray) {
-    const glw = this.UC;
+    const glw = this.VC;
     const gl = glw.getRawContext();
     const shaderProgram = this.getWebGLResource(shaderProgramUid);
     const infoArrayLen = infoArray.length;
@@ -103,7 +103,7 @@ var WebGLUniforms = class {
     }
     const textureUnit = value[0];
     if (textureUnits.get(semanticStr) !== textureUnit) {
-      const gl = this.UC.getRawContext();
+      const gl = this.VC.getRawContext();
       const loc = shaderProgram[semanticStr];
       gl.uniform1i(loc, textureUnit);
       textureUnits.set(semanticStr, textureUnit);
@@ -188,7 +188,7 @@ var WebGLUniforms = class {
       return;
     }
     const sampler = value[2];
-    const samplerUid = sampler != null ? sampler._samplerResourceUid : this.xD(compositionType, value[1]);
+    const samplerUid = sampler != null ? sampler._samplerResourceUid : this.yD(compositionType, value[1]);
     this.bindTextureSampler(value[0], samplerUid);
   }
   /**
@@ -196,7 +196,7 @@ var WebGLUniforms = class {
    * `Texture2DShadow`, the recommended sampler of a cube texture (-1 unbinds the sampler when it has none), and a
    * clamp-to-edge linear sampler otherwise.
    */
-  xD(compositionType, texture) {
+  yD(compositionType, texture) {
     var _a, _b;
     if (compositionType === CompositionType.Texture2DShadow) {
       return this.createOrGetTextureSamplerShadow();
@@ -233,7 +233,7 @@ var WebGLUniforms = class {
     if (loc == null) {
       return false;
     }
-    const gl = this.UC.getRawContext();
+    const gl = this.VC.getRawContext();
     if (isMatrix) {
       if (componentNumber === 4) {
         gl.uniformMatrix4fv(loc, false, x);

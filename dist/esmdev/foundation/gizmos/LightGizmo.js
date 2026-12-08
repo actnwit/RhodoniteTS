@@ -19,7 +19,7 @@ var _LightGizmo = class _LightGizmo extends Gizmo {
    * @returns True if the gizmo's top entity exists and setup is complete, false otherwise
    */
   get isSetup() {
-    if (this.qm != null) {
+    if (this.rm != null) {
       return true;
     }
     return false;
@@ -30,14 +30,14 @@ var _LightGizmo = class _LightGizmo extends Gizmo {
    * @param val - The ratio of the viewport height (for example, 0.12 for 12%)
    */
   set screenSpaceRatio(val) {
-    _LightGizmo.Qm = val;
+    _LightGizmo.Rm = val;
   }
   /**
    * Gets the gizmo size as a fraction of the viewport height.
    * @returns The ratio of the viewport height occupied by the unit gizmo length
    */
   get screenSpaceRatio() {
-    return _LightGizmo.Qm;
+    return _LightGizmo.Rm;
   }
   ///
   ///
@@ -51,18 +51,18 @@ var _LightGizmo = class _LightGizmo extends Gizmo {
    * @internal
    */
   _setup() {
-    if (this.sm()) {
+    if (this.tm()) {
       return;
     }
-    this.qm = createGroupEntity(this.c);
-    this.qm.tryToSetUniqueName(`LightGizmo_of_${this.rm.uniqueName}`, true);
-    this.qm.getSceneGraph().toMakeWorldMatrixTheSameAsLocalMatrix = true;
-    this.rm.getSceneGraph()._addGizmoChild(this.qm.getSceneGraph());
-    this.Om = _LightGizmo.an(this.c);
-    this.Mm = this.Wm("main");
-    this.Nm = this.Wm("innerCone", this.Om.cone);
+    this.rm = createGroupEntity(this.c);
+    this.rm.tryToSetUniqueName(`LightGizmo_of_${this.sm.uniqueName}`, true);
+    this.rm.getSceneGraph().toMakeWorldMatrixTheSameAsLocalMatrix = true;
+    this.sm.getSceneGraph()._addGizmoChild(this.rm.getSceneGraph());
+    this.Pm = _LightGizmo.bn(this.c);
+    this.Nm = this.Xm("main");
+    this.Om = this.Xm("innerCone", this.Pm.cone);
     this.setGizmoTag();
-    this.qm.tryToSetTag({ tag: "Gizmo", value: "Light" });
+    this.rm.tryToSetTag({ tag: "Gizmo", value: "Light" });
     this._update();
   }
   /**
@@ -73,30 +73,30 @@ var _LightGizmo = class _LightGizmo extends Gizmo {
    * @internal
    */
   _update() {
-    if (this.qm == null || this.Mm == null) {
+    if (this.rm == null || this.Nm == null) {
       return;
     }
-    const sg = this.rm.getSceneGraph();
+    const sg = this.sm.getSceneGraph();
     const aabb = sg.worldMergedAABBWithSkeletal;
     const worldPosition = aabb.isVanilla() ? sg.position : aabb.centerPoint;
-    const transform = this.qm.getTransform();
+    const transform = this.rm.getTransform();
     transform.localPosition = worldPosition;
     transform.localRotation = sg.rotation;
-    const scale = Gizmo.Am(this.c, worldPosition, _LightGizmo.Qm);
+    const scale = Gizmo.Bm(this.c, worldPosition, _LightGizmo.Rm);
     transform.localScale = Vector3.fromCopy3(scale, scale, scale);
-    this.bn();
-    this.zm();
+    this.cn();
+    this.Am();
   }
   /**
    * Destroys the gizmo and cleans up its resources.
    * @internal
    */
   _destroy() {
-    this.tm();
-    this.Om = void 0;
-    this.Mm = void 0;
+    this.um();
+    this.Pm = void 0;
     this.Nm = void 0;
-    this.Rm = void 0;
+    this.Om = void 0;
+    this.Sm = void 0;
   }
   ///
   ///
@@ -108,36 +108,36 @@ var _LightGizmo = class _LightGizmo extends Gizmo {
    * @param name - Name of the shape, used in the entity's unique name
    * @param mesh - The mesh to assign, or undefined when the mesh is assigned later
    */
-  Wm(name, mesh) {
+  Xm(name, mesh) {
     const entity = createMeshEntity(this.c);
-    entity.tryToSetUniqueName(`LightGizmo_${name}_of_${this.rm.uniqueName}`, true);
+    entity.tryToSetUniqueName(`LightGizmo_${name}_of_${this.sm.uniqueName}`, true);
     if (mesh != null) {
       entity.getMesh().setMesh(mesh);
     }
-    this.qm.getSceneGraph().addChild(entity.getSceneGraph());
+    this.rm.getSceneGraph().addChild(entity.getSceneGraph());
     return entity;
   }
   /**
    * Applies the mesh and the cone scales that fit the current light type.
    */
-  bn() {
+  cn() {
     var _a;
-    const light = this.rm.tryToGetLight();
+    const light = this.sm.tryToGetLight();
     const lightType = (_a = light == null ? void 0 : light.type) != null ? _a : LightType.Directional;
-    if (lightType !== this.Rm) {
-      this.Rm = lightType;
-      this.Mm.getMesh().setMesh(_LightGizmo.cn(this.Om, lightType));
+    if (lightType !== this.Sm) {
+      this.Sm = lightType;
+      this.Nm.getMesh().setMesh(_LightGizmo.dn(this.Pm, lightType));
     }
     if (lightType !== LightType.Spot || light == null) {
-      this.Pm(this.Mm, 1);
-      this.Pm(this.Nm, 0);
-      this.Xm(this.Nm, false);
+      this.Qm(this.Nm, 1);
+      this.Qm(this.Om, 0);
+      this.Ym(this.Om, false);
       return;
     }
-    this.Pm(this.Mm, _LightGizmo.Ym(light.outerConeAngle));
-    const innerConeRadius = _LightGizmo.Ym(light.innerConeAngle);
-    this.Pm(this.Nm, innerConeRadius);
-    this.Xm(this.Nm, innerConeRadius > 0);
+    this.Qm(this.Nm, _LightGizmo.Zm(light.outerConeAngle));
+    const innerConeRadius = _LightGizmo.Zm(light.innerConeAngle);
+    this.Qm(this.Om, innerConeRadius);
+    this.Ym(this.Om, innerConeRadius > 0);
   }
   /**
    * Scales a cone-shaped entity radially. The z axis keeps the unit height of the cone.
@@ -145,7 +145,7 @@ var _LightGizmo = class _LightGizmo extends Gizmo {
    * @param entity - The mesh entity to scale
    * @param radius - Radius of the cone base in gizmo space
    */
-  Pm(entity, radius) {
+  Qm(entity, radius) {
     if (entity == null) {
       return;
     }
@@ -158,7 +158,7 @@ var _LightGizmo = class _LightGizmo extends Gizmo {
    * @param entity - The mesh entity to toggle
    * @param visible - True to show the entity
    */
-  Xm(entity, visible) {
+  Ym(entity, visible) {
     const sceneGraph = entity == null ? void 0 : entity.getSceneGraph();
     if (sceneGraph == null) {
       return;
@@ -176,18 +176,18 @@ var _LightGizmo = class _LightGizmo extends Gizmo {
    * Returns the shared meshes of an engine, creating them on first use.
    * @param engine - The engine that owns the meshes
    */
-  static an(engine) {
+  static bn(engine) {
     const engineUID = engine.objectUID;
-    let meshes = _LightGizmo.Vm.get(engineUID);
+    let meshes = _LightGizmo.Wm.get(engineUID);
     if (meshes == null) {
       const directional = new Mesh(engine);
-      directional.addPrimitive(_LightGizmo.dn(engine));
+      directional.addPrimitive(_LightGizmo.en(engine));
       const point = new Mesh(engine);
-      point.addPrimitive(_LightGizmo.en(engine));
+      point.addPrimitive(_LightGizmo.fn(engine));
       const cone = new Mesh(engine);
-      cone.addPrimitive(_LightGizmo.fn(engine));
+      cone.addPrimitive(_LightGizmo.gn(engine));
       meshes = { directional, point, cone };
-      _LightGizmo.Vm.set(engineUID, meshes);
+      _LightGizmo.Wm.set(engineUID, meshes);
     }
     return meshes;
   }
@@ -196,7 +196,7 @@ var _LightGizmo = class _LightGizmo extends Gizmo {
    * @param meshes - The shared meshes of the engine
    * @param lightType - The light type to draw
    */
-  static cn(meshes, lightType) {
+  static dn(meshes, lightType) {
     if (lightType === LightType.Directional) {
       return meshes.directional;
     }
@@ -210,18 +210,18 @@ var _LightGizmo = class _LightGizmo extends Gizmo {
    * @param angle - The half angle in radian
    * @returns The base radius, or 0 for a non-positive or invalid angle
    */
-  static Ym(angle) {
+  static Zm(angle) {
     if (!Number.isFinite(angle) || angle <= 0) {
       return 0;
     }
-    return Math.tan(Math.min(angle, _LightGizmo.$m));
+    return Math.tan(Math.min(angle, _LightGizmo.an));
   }
   /**
    * Creates a line primitive from raw position data.
    * @param engine - The engine that owns the primitive
    * @param positions - The vertex positions as xyz triples
    */
-  static Sm(engine, positions) {
+  static Tm(engine, positions) {
     return Primitive.createPrimitive(engine, {
       attributeSemantics: [VertexAttribute.Position.XYZ],
       attributes: [new Float32Array(positions)],
@@ -232,8 +232,8 @@ var _LightGizmo = class _LightGizmo extends Gizmo {
    * Generates the directional light shape: a line with an arrow pointing along the local -Z axis.
    * @param engine - The engine that owns the primitive
    */
-  static dn(engine) {
-    const length = _LightGizmo.Zm;
+  static en(engine) {
+    const length = _LightGizmo._m;
     const positions = [
       // Z axis
       0,
@@ -257,15 +257,15 @@ var _LightGizmo = class _LightGizmo extends Gizmo {
       0,
       -length + 0.2
     ];
-    return _LightGizmo.Sm(engine, positions);
+    return _LightGizmo.Tm(engine, positions);
   }
   /**
    * Generates the point light shape: three great circles of a wireframe sphere.
    * @param engine - The engine that owns the primitive
    */
-  static en(engine) {
-    const radius = _LightGizmo._m;
-    const segments = _LightGizmo.Tm;
+  static fn(engine) {
+    const radius = _LightGizmo.$m;
+    const segments = _LightGizmo.Um;
     const positions = [];
     const addCircle = (plane) => {
       for (let i = 0; i < segments; i++) {
@@ -287,41 +287,41 @@ var _LightGizmo = class _LightGizmo extends Gizmo {
     addCircle("xy");
     addCircle("yz");
     addCircle("zx");
-    return _LightGizmo.Sm(engine, positions);
+    return _LightGizmo.Tm(engine, positions);
   }
   /**
    * Generates the spot light shape: a unit cone (height 1 along -Z, base radius 1).
    * The entity that draws it scales the base by tan(half angle).
    * @param engine - The engine that owns the primitive
    */
-  static fn(engine) {
-    const segments = _LightGizmo.Tm;
+  static gn(engine) {
+    const segments = _LightGizmo.Um;
     const positions = [];
     for (let i = 0; i < segments; i++) {
       const angle0 = i / segments * Math.PI * 2;
       const angle1 = (i + 1) / segments * Math.PI * 2;
       positions.push(Math.cos(angle0), Math.sin(angle0), -1, Math.cos(angle1), Math.sin(angle1), -1);
     }
-    for (let i = 0; i < _LightGizmo.Um; i++) {
-      const angle = i / _LightGizmo.Um * Math.PI * 2;
+    for (let i = 0; i < _LightGizmo.Vm; i++) {
+      const angle = i / _LightGizmo.Vm * Math.PI * 2;
       positions.push(0, 0, 0, Math.cos(angle), Math.sin(angle), -1);
     }
-    return _LightGizmo.Sm(engine, positions);
+    return _LightGizmo.Tm(engine, positions);
   }
 };
-_LightGizmo.Zm = 1;
+_LightGizmo._m = 1;
 /** Radius of the point light sphere in gizmo space. */
-_LightGizmo._m = 0.2;
+_LightGizmo.$m = 0.2;
 /** Segments per circle of the point light sphere and of the spot cone base. */
-_LightGizmo.Tm = 32;
+_LightGizmo.Um = 32;
 /** Number of lines drawn from the spot cone apex to its base circle. */
-_LightGizmo.Um = 8;
+_LightGizmo.Vm = 8;
 /** Largest half angle used for the spot cone, kept below 90 degrees so that tan() stays finite. */
-_LightGizmo.$m = Math.PI / 2 - 0.01;
+_LightGizmo.an = Math.PI / 2 - 0.01;
 /** Gizmo size as a fraction of the viewport height (unit gizmo length). */
-_LightGizmo.Qm = 0.12;
+_LightGizmo.Rm = 0.12;
 /** Meshes shared by every light gizmo of the same engine. */
-_LightGizmo.Vm = /* @__PURE__ */ new Map();
+_LightGizmo.Wm = /* @__PURE__ */ new Map();
 var LightGizmo = _LightGizmo;
 export {
   LightGizmo

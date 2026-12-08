@@ -3,13 +3,13 @@ import { BasisCompressionType } from "../../foundation/definitions/BasisCompress
 import { decodeBasisImage } from "../../foundation/textures/decodeBasisImage.js";
 var WebGLCompressedTextures = class {
   constructor(resources) {
-    this.VC = resources;
+    this.WC = resources;
   }
-  get UC() {
-    return this.VC.getContextWrapper();
+  get VC() {
+    return this.WC.getContextWrapper();
   }
-  ZC(obj) {
-    return this.VC.registerResource(obj);
+  _C(obj) {
+    return this.WC.registerResource(obj);
   }
   /**
    * Creates a compressed texture from pre-transcoded texture data for multiple mip levels.
@@ -20,10 +20,10 @@ var WebGLCompressedTextures = class {
    * @returns Promise that resolves to the handle of the created compressed texture
    */
   async createCompressedTexture(textureDataArray, compressionTextureType) {
-    const gl = this.UC.getRawContext();
+    const gl = this.VC.getRawContext();
     const texture = gl.createTexture();
-    const resourceHandle = this.ZC(texture);
-    this.UC.bindTexture2D(15, texture);
+    const resourceHandle = this._C(texture);
+    this.VC.bindTexture2D(15, texture);
     const internalFormat = compressionTextureType.index;
     for (const textureData of textureDataArray) {
       gl.compressedTexImage2D(
@@ -36,7 +36,7 @@ var WebGLCompressedTextures = class {
         textureData.buffer
       );
     }
-    this.UC.unbindTexture2D(15);
+    this.VC.unbindTexture2D(15);
     return resourceHandle;
   }
   /**
@@ -54,10 +54,10 @@ var WebGLCompressedTextures = class {
   }) {
     let basisCompressionType;
     let compressionType;
-    const gl = this.UC.getRawContext();
+    const gl = this.VC.getRawContext();
     const texture = gl.createTexture();
-    const resourceHandle = this.ZC(texture);
-    this.UC.bindTexture2D(15, texture);
+    const resourceHandle = this._C(texture);
+    this.VC.bindTexture2D(15, texture);
     const s3tc = gl.getExtension("WEBGL_compressed_texture_s3tc");
     if (s3tc) {
       basisCompressionType = BasisCompressionType.BC3;
@@ -95,7 +95,7 @@ var WebGLCompressedTextures = class {
       const textureSource = decodeBasisImage(basisFile, basisCompressionType, 0, i);
       gl.compressedTexImage2D(gl.TEXTURE_2D, i, compressionType, width, height, border, textureSource);
     }
-    this.UC.unbindTexture2D(15);
+    this.VC.unbindTexture2D(15);
     return resourceHandle;
   }
 };

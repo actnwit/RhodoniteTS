@@ -5,13 +5,13 @@ import { assertArrayBufferView } from "../helpers/assertArrayBufferView.js";
 import { padCompressedRowsForUpload } from "../helpers/padCompressedRowsForUpload.js";
 var WebGpuCompressedTextures = class {
   constructor(resources) {
-    this.VC = resources;
+    this.WC = resources;
   }
-  get PG() {
-    return this.VC.getDeviceWrapper();
+  get QG() {
+    return this.WC.getDeviceWrapper();
   }
-  ZC(obj) {
-    return this.VC.registerResource(obj);
+  _C(obj) {
+    return this.WC.registerResource(obj);
   }
   /**
    * create CompressedTextureFromBasis
@@ -24,8 +24,8 @@ var WebGpuCompressedTextures = class {
     const mipmapDepth = basisFile.getNumLevels(0);
     const width = basisFile.getImageWidth(0, 0);
     const height = basisFile.getImageHeight(0, 0);
-    const gpuDevice = this.PG.gpuDevice;
-    const gpuAdapter = this.PG.gpuAdapter;
+    const gpuDevice = this.QG.gpuDevice;
+    const gpuAdapter = this.QG.gpuAdapter;
     const s3tc = gpuAdapter.features.has("texture-compression-bc");
     const etc2 = gpuAdapter.features.has("texture-compression-etc2");
     const astc = gpuAdapter.features.has("texture-compression-astc");
@@ -90,7 +90,7 @@ var WebGpuCompressedTextures = class {
         }
       );
     }
-    const textureHandle = this.ZC(gpuTexture);
+    const textureHandle = this._C(gpuTexture);
     return textureHandle;
   }
   /**
@@ -99,7 +99,7 @@ var WebGpuCompressedTextures = class {
    * @param compressionTextureType
    */
   async createCompressedTexture(textureDataArray, compressionTextureType) {
-    const gpuDevice = this.PG.gpuDevice;
+    const gpuDevice = this.QG.gpuDevice;
     const blockInfo = compressionTextureType.blockInfo || { byteSize: 4, width: 1, height: 1 };
     const textureDataLevel0 = textureDataArray[0];
     const textureDescriptor = {
@@ -145,7 +145,7 @@ var WebGpuCompressedTextures = class {
       );
     }
     await gpuDevice.queue.onSubmittedWorkDone();
-    const textureHandle = this.ZC(texture);
+    const textureHandle = this._C(texture);
     return textureHandle;
   }
 };

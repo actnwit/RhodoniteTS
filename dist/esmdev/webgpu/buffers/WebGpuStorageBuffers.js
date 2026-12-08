@@ -3,35 +3,35 @@ import { subtractByteRanges } from "../../foundation/renderer/lightCluster/Light
 import { assertArrayBufferView } from "../helpers/assertArrayBufferView.js";
 var WebGpuStorageBuffers = class {
   constructor(resources) {
-    this.VC = resources;
+    this.WC = resources;
   }
-  get PG() {
-    return this.VC.getDeviceWrapper();
+  get QG() {
+    return this.WC.getDeviceWrapper();
   }
-  ZC(obj) {
-    return this.VC.registerResource(obj);
+  _C(obj) {
+    return this.WC.registerResource(obj);
   }
-  QG(handle) {
-    return this.VC.getResource(handle);
+  RG(handle) {
+    return this.WC.getResource(handle);
   }
-  TG(handle) {
-    this.VC.deleteResource(handle);
+  UG(handle) {
+    this.WC.deleteResource(handle);
   }
   /** The storage buffer of the GPU instance data (bound at group 0, binding 0 of the render pipelines). */
   getStorageBuffer() {
-    return this.UG;
+    return this.VG;
   }
   /** The storage buffer of the blend shape data (bound at group 0). */
   getStorageBlendShapeBuffer() {
-    return this.VG;
+    return this.WG;
   }
   /** The uniform buffer of the morph target offsets (bound at group 0 and read by the vertex deformer). */
   getUniformMorphOffsetsBuffer() {
-    return this.RG;
+    return this.SG;
   }
   /** The uniform buffer of the morph target weights (bound at group 0 and read by the vertex deformer). */
   getUniformMorphWeightsBuffer() {
-    return this.SG;
+    return this.TG;
   }
   /**
    * Creates a storage buffer from a Float32Array and registers it as a WebGPU resource.
@@ -41,7 +41,7 @@ var WebGpuStorageBuffers = class {
    * @returns Handle to the created storage buffer resource
    */
   createStorageBuffer(gpuInstanceDataBuffers) {
-    const gpuDevice = this.PG.gpuDevice;
+    const gpuDevice = this.QG.gpuDevice;
     const storageBuffer = gpuDevice.createBuffer({
       size: gpuInstanceDataBuffers.reduce((acc, buffer) => acc + buffer.byteLength, 0),
       usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC
@@ -55,8 +55,8 @@ var WebGpuStorageBuffers = class {
       gpuDevice.queue.writeBuffer(storageBuffer, offset, inputArray, 0, copySize / 4);
       offset += copySize;
     }
-    this.UG = storageBuffer;
-    const storageBufferHandle = this.ZC(storageBuffer);
+    this.VG = storageBuffer;
+    const storageBufferHandle = this._C(storageBuffer);
     return storageBufferHandle;
   }
   /**
@@ -67,8 +67,8 @@ var WebGpuStorageBuffers = class {
    * @param gpuInstanceDataBuffers - New data to write to the buffer
    */
   updateStorageBuffer(storageBufferHandle, gpuInstanceDataBuffers, excludedByteRanges = []) {
-    const gpuDevice = this.PG.gpuDevice;
-    const storageBuffer = this.QG(storageBufferHandle);
+    const gpuDevice = this.QG.gpuDevice;
+    const storageBuffer = this.RG(storageBufferHandle);
     let offset = 0;
     for (let i = 0; i < gpuInstanceDataBuffers.length; i++) {
       const buffer = gpuInstanceDataBuffers[i];
@@ -89,8 +89,8 @@ var WebGpuStorageBuffers = class {
    * @param byteRanges - The ranges `[start, end)` in the concatenated layers. A range must not span layers.
    */
   updateStorageBufferRanges(storageBufferHandle, gpuInstanceDataBuffers, byteRanges) {
-    const gpuDevice = this.PG.gpuDevice;
-    const storageBuffer = this.QG(storageBufferHandle);
+    const gpuDevice = this.QG.gpuDevice;
+    const storageBuffer = this.RG(storageBufferHandle);
     for (const [start, end] of byteRanges) {
       let layerStart = 0;
       for (const buffer of gpuInstanceDataBuffers) {
@@ -105,84 +105,84 @@ var WebGpuStorageBuffers = class {
     }
   }
   destroyStorageBuffer(storageBufferHandle) {
-    const storageBuffer = this.QG(storageBufferHandle);
+    const storageBuffer = this.RG(storageBufferHandle);
     if (storageBuffer == null) {
       return;
     }
     storageBuffer.destroy();
-    this.TG(storageBufferHandle);
+    this.UG(storageBufferHandle);
   }
   createStorageBlendShapeBuffer(inputArray) {
-    const gpuDevice = this.PG.gpuDevice;
+    const gpuDevice = this.QG.gpuDevice;
     const storageBuffer = gpuDevice.createBuffer({
       size: inputArray.byteLength,
       usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.STORAGE
     });
     assertArrayBufferView(inputArray);
     gpuDevice.queue.writeBuffer(storageBuffer, 0, inputArray);
-    this.VG = storageBuffer;
-    const storageBufferHandle = this.ZC(storageBuffer);
+    this.WG = storageBuffer;
+    const storageBufferHandle = this._C(storageBuffer);
     return storageBufferHandle;
   }
   deleteStorageBlendShapeBuffer(storageBufferHandle) {
-    const storageBuffer = this.QG(storageBufferHandle);
+    const storageBuffer = this.RG(storageBufferHandle);
     if (storageBuffer == null) {
       return;
     }
     storageBuffer.destroy();
-    this.TG(storageBufferHandle);
+    this.UG(storageBufferHandle);
   }
   updateStorageBlendShapeBuffer(storageBufferHandle, inputArray, updateComponentSize) {
-    const gpuDevice = this.PG.gpuDevice;
-    const storageBuffer = this.QG(storageBufferHandle);
+    const gpuDevice = this.QG.gpuDevice;
+    const storageBuffer = this.RG(storageBufferHandle);
     assertArrayBufferView(inputArray);
     gpuDevice.queue.writeBuffer(storageBuffer, 0, inputArray, 0, updateComponentSize);
   }
   createUniformMorphOffsetsBuffer(sizeInByte) {
-    const gpuDevice = this.PG.gpuDevice;
-    const uniformBuffer = gpuDevice.createBuffer({
-      size: sizeInByte,
-      // STORAGE: also read by the vertex deformation compute shader (WebGpuVertexDeformer).
-      usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.UNIFORM | GPUBufferUsage.STORAGE
-    });
-    this.RG = uniformBuffer;
-    const uniformBufferHandle = this.ZC(uniformBuffer);
-    return uniformBufferHandle;
-  }
-  updateUniformMorphOffsetsBuffer(inputArray, elementNum) {
-    const gpuDevice = this.PG.gpuDevice;
-    if (this.RG == null) {
-      throw new Error("Not found uniform morph buffer.");
-    }
-    assertArrayBufferView(inputArray);
-    gpuDevice.queue.writeBuffer(this.RG, 0, inputArray, 0, elementNum);
-  }
-  createUniformMorphWeightsBuffer(sizeInByte) {
-    const gpuDevice = this.PG.gpuDevice;
+    const gpuDevice = this.QG.gpuDevice;
     const uniformBuffer = gpuDevice.createBuffer({
       size: sizeInByte,
       // STORAGE: also read by the vertex deformation compute shader (WebGpuVertexDeformer).
       usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.UNIFORM | GPUBufferUsage.STORAGE
     });
     this.SG = uniformBuffer;
-    const uniformBufferHandle = this.ZC(uniformBuffer);
+    const uniformBufferHandle = this._C(uniformBuffer);
     return uniformBufferHandle;
   }
-  updateUniformMorphWeightsBuffer(inputArray, elementNum) {
-    const gpuDevice = this.PG.gpuDevice;
+  updateUniformMorphOffsetsBuffer(inputArray, elementNum) {
+    const gpuDevice = this.QG.gpuDevice;
     if (this.SG == null) {
       throw new Error("Not found uniform morph buffer.");
     }
     assertArrayBufferView(inputArray);
     gpuDevice.queue.writeBuffer(this.SG, 0, inputArray, 0, elementNum);
   }
+  createUniformMorphWeightsBuffer(sizeInByte) {
+    const gpuDevice = this.QG.gpuDevice;
+    const uniformBuffer = gpuDevice.createBuffer({
+      size: sizeInByte,
+      // STORAGE: also read by the vertex deformation compute shader (WebGpuVertexDeformer).
+      usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.UNIFORM | GPUBufferUsage.STORAGE
+    });
+    this.TG = uniformBuffer;
+    const uniformBufferHandle = this._C(uniformBuffer);
+    return uniformBufferHandle;
+  }
+  updateUniformMorphWeightsBuffer(inputArray, elementNum) {
+    const gpuDevice = this.QG.gpuDevice;
+    if (this.TG == null) {
+      throw new Error("Not found uniform morph buffer.");
+    }
+    assertArrayBufferView(inputArray);
+    gpuDevice.queue.writeBuffer(this.TG, 0, inputArray, 0, elementNum);
+  }
   deleteUniformBuffer(uniformBufferHandle) {
-    const uniformBuffer = this.QG(uniformBufferHandle);
+    const uniformBuffer = this.RG(uniformBufferHandle);
     if (uniformBuffer == null) {
       return;
     }
     uniformBuffer.destroy();
-    this.TG(uniformBufferHandle);
+    this.UG(uniformBufferHandle);
   }
 };
 export {

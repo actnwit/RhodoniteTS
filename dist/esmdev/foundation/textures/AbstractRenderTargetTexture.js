@@ -8,7 +8,7 @@ var AbstractRenderTargetTexture = class extends AbstractTexture {
    * @param fbo - The FrameBuffer object to associate with this texture
    */
   set _fbo(fbo) {
-    this.dC = fbo;
+    this.eC = fbo;
   }
   /**
    * Gets the framebuffer object associated with this render target texture.
@@ -16,7 +16,7 @@ var AbstractRenderTargetTexture = class extends AbstractTexture {
    * @returns The associated FrameBuffer object, or undefined if not set
    */
   get fbo() {
-    return this.dC;
+    return this.eC;
   }
   /**
    * Resizes the render target texture to the specified dimensions.
@@ -27,9 +27,9 @@ var AbstractRenderTargetTexture = class extends AbstractTexture {
    */
   resize(width, height) {
     this.destroy3DAPIResources();
-    this.lm = width;
-    this.Cy = height;
-    this.eC();
+    this.mm = width;
+    this.Dy = height;
+    this.fC();
   }
   /**
    * Destroys all 3D API resources associated with this render target texture.

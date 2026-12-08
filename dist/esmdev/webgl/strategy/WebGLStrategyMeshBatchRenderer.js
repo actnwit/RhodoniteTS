@@ -10,14 +10,14 @@ import {
 var WebGLStrategyMeshBatchRenderer = class {
   constructor(engine, resources) {
     /** Reused numeric run plan of the current bucket (no per-frame allocation). */
-    this.LF = {
+    this.MF = {
       starts: new Int32Array(0),
       counts: new Int32Array(0),
       keys: new Int32Array(0),
       count: 0
     };
     this.c = engine;
-    this.VC = resources;
+    this.WC = resources;
   }
   /**
    * Renders a bucket range, batching consecutive primitives that share a multi-draw
@@ -28,7 +28,7 @@ var WebGLStrategyMeshBatchRenderer = class {
     let renderedSomething = false;
     if (!useMultiDraw) {
       for (let i = start; step > 0 ? i <= end : i >= end; i += step) {
-        renderedSomething = this.VC.renderInner(
+        renderedSomething = this.WC.renderInner(
           primitiveUids[i],
           glw,
           renderPass,
@@ -55,14 +55,14 @@ var WebGLStrategyMeshBatchRenderer = class {
       }
       return getMultiDrawStateKeyId(primitive, material, getPrimitiveMeshRendererFingerPrintId(primitive));
     };
-    const plan = planMultiDrawRunsInto(start, end, step, getRunKey, this.LF);
+    const plan = planMultiDrawRunsInto(start, end, step, getRunKey, this.MF);
     for (let r = 0; r < plan.count; r++) {
       const runStart = plan.starts[r];
       const runCount = plan.counts[r];
       if (plan.keys[r] === -1 || runCount < 2) {
         for (let k = 0; k < runCount; k++) {
           const index = runStart + k * step;
-          renderedSomething = this.VC.renderInner(
+          renderedSomething = this.WC.renderInner(
             primitiveUids[index],
             glw,
             renderPass,
@@ -73,7 +73,7 @@ var WebGLStrategyMeshBatchRenderer = class {
           ) || renderedSomething;
         }
       } else {
-        renderedSomething = this.MF(
+        renderedSomething = this.NF(
           primitiveUids,
           primitives,
           runStart,
@@ -92,7 +92,7 @@ var WebGLStrategyMeshBatchRenderer = class {
    * (shader program, material, VAO, textures) is prepared by rendering the first
    * primitive with a deferred draw.
    */
-  MF(primitiveUids, primitives, firstIndex, runCount, step, glw, renderPass, displayCount) {
+  NF(primitiveUids, primitives, firstIndex, runCount, step, glw, renderPass, displayCount) {
     var _a;
     const firstPrimitive = primitives != null ? primitives[firstIndex] : Primitive.getPrimitive(primitiveUids[firstIndex]);
     if (firstPrimitive == null || firstPrimitive._multiDrawGroup == null) {
@@ -109,7 +109,7 @@ var WebGLStrategyMeshBatchRenderer = class {
       offset: 0,
       instanceCount: 0
     };
-    const renderedFirst = this.VC.renderInner(
+    const renderedFirst = this.WC.renderInner(
       primitiveUids[firstIndex],
       glw,
       renderPass,
@@ -122,7 +122,7 @@ var WebGLStrategyMeshBatchRenderer = class {
       let rendered = false;
       for (let k = 1; k < runCount; k++) {
         const index = firstIndex + k * step;
-        rendered = this.VC.renderInner(
+        rendered = this.WC.renderInner(
           primitiveUids[index],
           glw,
           renderPass,
@@ -160,7 +160,7 @@ var WebGLStrategyMeshBatchRenderer = class {
       }
       const material = renderPass.getAppropriateMaterial(primitive);
       if (material.getShaderProgramUid(primitive) === -1) {
-        this.VC.setupShaderProgram(material, primitive);
+        this.WC.setupShaderProgram(material, primitive);
       }
       if (isSkipDrawing(material, primitive)) {
         continue;

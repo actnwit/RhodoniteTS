@@ -18,22 +18,22 @@ var PbrClearcoatPropsShaderNode = class extends AbstractShaderNode {
       codeGLSL: PbrClearcoatPropsShaderityObjectGLSL.code,
       codeWGSL: PbrClearcoatPropsShaderityObjectWGSL.code
     });
-    this.bs.push(
+    this.cs.push(
       new Socket("clearcoatFactor", CompositionType.Scalar, ComponentType.Float, Scalar.fromCopyNumber(0))
     );
-    this.bs.push(
+    this.cs.push(
       new Socket("clearcoatTexture", CompositionType.Vec4, ComponentType.Float, Vector4.fromCopy4(1, 1, 1, 1))
     );
-    this.bs.push(
+    this.cs.push(
       new Socket("clearcoatRoughnessFactor", CompositionType.Scalar, ComponentType.Float, Scalar.fromCopyNumber(0))
     );
-    this.bs.push(
+    this.cs.push(
       new Socket("clearcoatRoughnessTexture", CompositionType.Vec4, ComponentType.Float, Vector4.fromCopy4(1, 1, 1, 1))
     );
-    this.bs.push(
+    this.cs.push(
       new Socket("clearcoatNormalTexture", CompositionType.Vec4, ComponentType.Float, Vector4.fromCopy4(0.5, 0.5, 1, 1))
     );
-    this.es.push(new Socket("outClearcoatProps", CompositionType.ClearcoatProps, ComponentType.Unknown));
+    this.fs.push(new Socket("outClearcoatProps", CompositionType.ClearcoatProps, ComponentType.Unknown));
   }
   /**
    * Gets the output socket that contains the result of the PBR shading operation.
@@ -41,7 +41,7 @@ var PbrClearcoatPropsShaderNode = class extends AbstractShaderNode {
    * @returns The output socket containing the PBR shading result
    */
   getSocketOutput() {
-    return this.es[0];
+    return this.fs[0];
   }
 };
 export {

@@ -22,25 +22,25 @@ import { Gizmo } from "./Gizmo.js";
 var _RotationGizmo = class _RotationGizmo extends Gizmo {
   constructor() {
     super(...arguments);
-    this.ln = false;
-    this.xn = Vector3.zero();
-    this.rn = Quaternion.identity();
-    this.nn = Quaternion.identity();
-    this.Sn = this.Tn.bind(this);
-    this.Un = this.Vn.bind(this);
-    this.Dn = this.Wn.bind(this);
-    this.sn = false;
-    this.mn = MutableVector2.zero();
-    this.jn = MutableVector2.zero();
-    this.tn = MutableVector3.zero();
-    this.on = 0;
+    this.mn = false;
+    this.yn = Vector3.zero();
+    this.sn = Quaternion.identity();
+    this.on = Quaternion.identity();
+    this.Tn = this.Un.bind(this);
+    this.Vn = this.Wn.bind(this);
+    this.En = this.Xn.bind(this);
+    this.tn = false;
+    this.nn = MutableVector2.zero();
+    this.kn = MutableVector2.zero();
+    this.un = MutableVector3.zero();
     this.pn = 0;
+    this.qn = 0;
   }
   /**
    * Gets the resources for a specific engine, or undefined if not initialized.
    */
-  static kn(engine) {
-    return _RotationGizmo.vn.get(engine.objectUID);
+  static ln(engine) {
+    return _RotationGizmo.wn.get(engine.objectUID);
   }
   ///
   ///
@@ -48,7 +48,7 @@ var _RotationGizmo = class _RotationGizmo extends Gizmo {
   ///
   ///
   get isSetup() {
-    return Is.exist(this.qm);
+    return Is.exist(this.rm);
   }
   /**
    * Sets the ring radius of the gizmo.
@@ -58,7 +58,7 @@ var _RotationGizmo = class _RotationGizmo extends Gizmo {
    * before the gizmo resources are created.
    */
   set length(val) {
-    _RotationGizmo.Zm = val;
+    _RotationGizmo._m = val;
   }
   /**
    * Gets the ring radius of the gizmo.
@@ -68,7 +68,7 @@ var _RotationGizmo = class _RotationGizmo extends Gizmo {
    * before the gizmo resources are created.
    */
   get length() {
-    return _RotationGizmo.Zm;
+    return _RotationGizmo._m;
   }
   /**
    * Sets the gizmo size as a fraction of the viewport height.
@@ -76,24 +76,24 @@ var _RotationGizmo = class _RotationGizmo extends Gizmo {
    * @param val - The ratio of the viewport height (for example, 0.08 for 8%)
    */
   set screenSpaceRatio(val) {
-    _RotationGizmo.Qm = val;
+    _RotationGizmo.Rm = val;
   }
   /**
    * Gets the gizmo size as a fraction of the viewport height.
    * @returns The ratio of the viewport height occupied by the gizmo's unit ring radius
    */
   get screenSpaceRatio() {
-    return _RotationGizmo.Qm;
+    return _RotationGizmo.Rm;
   }
   get isVisible() {
-    return this.xm;
+    return this.ym;
   }
   set isVisible(flg) {
-    const resources = _RotationGizmo.kn(this.c);
+    const resources = _RotationGizmo.ln(this.c);
     if (!resources) {
       return;
     }
-    if (this.xm === false && flg === true) {
+    if (this.ym === false && flg === true) {
       let eventTargetDom = window;
       if (Is.exist(this.c.config.eventTargetDom)) {
         eventTargetDom = this.c.config.eventTargetDom;
@@ -101,49 +101,49 @@ var _RotationGizmo = class _RotationGizmo extends Gizmo {
       InputManager.register(INPUT_HANDLING_STATE_GIZMO_ROTATION, [
         {
           eventName: getEvent("start"),
-          handler: this.Sn,
+          handler: this.Tn,
           options: {},
           classInstance: this,
           eventTargetDom
         },
         {
           eventName: getEvent("move"),
-          handler: this.Un,
+          handler: this.Vn,
           options: {},
           classInstance: this,
           eventTargetDom
         },
         {
           eventName: getEvent("end"),
-          handler: this.Dn,
+          handler: this.En,
           options: {},
           classInstance: this,
           eventTargetDom
         },
         {
           eventName: "pointerleave",
-          handler: this.Dn,
+          handler: this.En,
           options: {},
           classInstance: this,
           eventTargetDom
         }
       ]);
-      this.yn = this.rm;
-      this.En();
+      this.zn = this.sm;
       this.Fn();
+      this.Gn();
     }
-    if (this.xm === true && flg === false) {
+    if (this.ym === true && flg === false) {
       InputManager.unregister(INPUT_HANDLING_STATE_GIZMO_ROTATION);
-      this.ln = false;
-      _RotationGizmo.hn = "none";
+      this.mn = false;
+      _RotationGizmo.jn = "none";
     }
     InputManager.setActive(INPUT_HANDLING_STATE_GIZMO_ROTATION, flg);
-    this.ym(flg);
+    this.zm(flg);
   }
   setSpace(space) {
-    _RotationGizmo.wn = space;
-    if (this.xm) {
-      this.Fn();
+    _RotationGizmo.xn = space;
+    if (this.ym) {
+      this.Gn();
     }
   }
   ///
@@ -152,51 +152,51 @@ var _RotationGizmo = class _RotationGizmo extends Gizmo {
   ///
   ///
   _setup() {
-    if (this.sm()) {
+    if (this.tm()) {
       return;
     }
-    const targetSceneGraph = this.rm.getSceneGraph();
+    const targetSceneGraph = this.sm.getSceneGraph();
     if (!targetSceneGraph) {
       return;
     }
-    this.qm = createGroupEntity(this.c);
-    this.qm.tryToSetUniqueName(`RotationGizmo_of_${this.rm.uniqueName}`, true);
-    this.qm.getSceneGraph().toMakeWorldMatrixTheSameAsLocalMatrix = true;
-    targetSceneGraph._addGizmoChild(this.qm.getSceneGraph());
-    let resources = _RotationGizmo.kn(this.c);
+    this.rm = createGroupEntity(this.c);
+    this.rm.tryToSetUniqueName(`RotationGizmo_of_${this.sm.uniqueName}`, true);
+    this.rm.getSceneGraph().toMakeWorldMatrixTheSameAsLocalMatrix = true;
+    targetSceneGraph._addGizmoChild(this.rm.getSceneGraph());
+    let resources = _RotationGizmo.ln(this.c);
     if (!resources) {
-      resources = this.Xn();
-      _RotationGizmo.vn.set(this.c.objectUID, resources);
+      resources = this.Yn();
+      _RotationGizmo.wn.set(this.c.objectUID, resources);
     }
-    this.En();
-    this.yn = this.rm;
+    this.Fn();
+    this.zn = this.sm;
     this.setGizmoTag();
-    this.qm.tryToSetTag({ tag: "Gizmo", value: "Rotation" });
+    this.rm.tryToSetTag({ tag: "Gizmo", value: "Rotation" });
     this._update();
   }
   /**
    * Creates all resources needed for the gizmo.
    */
-  Xn() {
+  Yn() {
     const xRingEntity = createMeshEntity(this.c);
     xRingEntity.tryToSetUniqueName("RotationGizmo_xRing", true);
-    const xRingMaterial = _RotationGizmo.zn(this.c, Vector4.fromCopyArray4([1, 0, 0, 0.85]));
+    const xRingMaterial = _RotationGizmo.An(this.c, Vector4.fromCopyArray4([1, 0, 0, 0.85]));
     const xRingMesh = new Mesh(this.c);
-    const xRingPrimitive = _RotationGizmo.An(this.c, "x", xRingMaterial);
+    const xRingPrimitive = _RotationGizmo.Bn(this.c, "x", xRingMaterial);
     xRingMesh.addPrimitive(xRingPrimitive);
     xRingEntity.getMesh().setMesh(xRingMesh);
     const yRingEntity = createMeshEntity(this.c);
     yRingEntity.tryToSetUniqueName("RotationGizmo_yRing", true);
-    const yRingMaterial = _RotationGizmo.zn(this.c, Vector4.fromCopyArray4([0, 1, 0, 0.85]));
+    const yRingMaterial = _RotationGizmo.An(this.c, Vector4.fromCopyArray4([0, 1, 0, 0.85]));
     const yRingMesh = new Mesh(this.c);
-    const yRingPrimitive = _RotationGizmo.An(this.c, "y", yRingMaterial);
+    const yRingPrimitive = _RotationGizmo.Bn(this.c, "y", yRingMaterial);
     yRingMesh.addPrimitive(yRingPrimitive);
     yRingEntity.getMesh().setMesh(yRingMesh);
     const zRingEntity = createMeshEntity(this.c);
     zRingEntity.tryToSetUniqueName("RotationGizmo_zRing", true);
-    const zRingMaterial = _RotationGizmo.zn(this.c, Vector4.fromCopyArray4([0, 0, 1, 0.85]));
+    const zRingMaterial = _RotationGizmo.An(this.c, Vector4.fromCopyArray4([0, 0, 1, 0.85]));
     const zRingMesh = new Mesh(this.c);
-    const zRingPrimitive = _RotationGizmo.An(this.c, "z", zRingMaterial);
+    const zRingPrimitive = _RotationGizmo.Bn(this.c, "z", zRingMaterial);
     zRingMesh.addPrimitive(zRingPrimitive);
     zRingEntity.getMesh().setMesh(zRingMesh);
     const groupEntity = createGroupEntity(this.c);
@@ -217,51 +217,51 @@ var _RotationGizmo = class _RotationGizmo extends Gizmo {
     };
   }
   _update() {
-    if (!Is.exist(this.qm)) {
+    if (!Is.exist(this.rm)) {
       return;
     }
-    const sg = this.rm.getSceneGraph();
+    const sg = this.sm.getSceneGraph();
     const aabb = sg.worldMergedAABBWithSkeletal;
     const worldPosition = aabb.isVanilla() ? sg.position : aabb.centerPoint;
-    const transform = this.qm.getTransform();
+    const transform = this.rm.getTransform();
     transform.localPosition = worldPosition;
-    const uniform = Gizmo.Am(this.c, worldPosition, _RotationGizmo.Qm);
+    const uniform = Gizmo.Bm(this.c, worldPosition, _RotationGizmo.Rm);
     transform.localScale = Vector3.fromCopy3(uniform, uniform, uniform);
-    this.zm();
-    if (this.ln && _RotationGizmo.hn !== "none") {
-      if (this.yn === this.rm) {
-        this.rm.getTransform().localRotation = Quaternion.fromCopyQuaternion(this.rn);
+    this.Am();
+    if (this.mn && _RotationGizmo.jn !== "none") {
+      if (this.zn === this.sm) {
+        this.sm.getTransform().localRotation = Quaternion.fromCopyQuaternion(this.sn);
       }
     }
   }
   _destroy() {
-    this.tm();
+    this.um();
   }
   ///
   ///
   /// Private helpers
   ///
   ///
-  En() {
-    const resources = _RotationGizmo.kn(this.c);
-    if (!Is.exist(this.qm) || !resources) {
+  Fn() {
+    const resources = _RotationGizmo.ln(this.c);
+    if (!Is.exist(this.rm) || !resources) {
       return;
     }
-    const topSceneGraph = this.qm.getSceneGraph();
+    const topSceneGraph = this.rm.getSceneGraph();
     const groupSceneGraph = resources.groupEntity.getSceneGraph();
     topSceneGraph.addChild(groupSceneGraph);
     groupSceneGraph.addChild(resources.xRingEntity.getSceneGraph());
     groupSceneGraph.addChild(resources.yRingEntity.getSceneGraph());
     groupSceneGraph.addChild(resources.zRingEntity.getSceneGraph());
   }
-  Fn() {
-    const resources = _RotationGizmo.kn(this.c);
+  Gn() {
+    const resources = _RotationGizmo.ln(this.c);
     if (!resources) {
       return;
     }
-    if (_RotationGizmo.wn === "local") {
-      const quaternion = _RotationGizmo.Cn;
-      const parent = this.rm.getSceneGraph().parent;
+    if (_RotationGizmo.xn === "local") {
+      const quaternion = _RotationGizmo.Dn;
+      const parent = this.sm.getSceneGraph().parent;
       if (Is.exist(parent)) {
         parent.getQuaternionRecursivelyTo(quaternion);
       } else {
@@ -269,73 +269,73 @@ var _RotationGizmo = class _RotationGizmo extends Gizmo {
       }
       resources.groupEntity.getTransform().localRotation = quaternion;
     } else {
-      resources.groupEntity.getTransform().localRotation = _RotationGizmo.Cn.identity();
+      resources.groupEntity.getTransform().localRotation = _RotationGizmo.Dn.identity();
     }
   }
-  Tn(evt) {
-    this.ln = true;
-    this.qn = void 0;
-    this.mn.setComponents(0, 0);
-    this.jn.setComponents(0, 0);
-    this.on = 0;
+  Un(evt) {
+    this.mn = true;
+    this.rn = void 0;
+    this.nn.setComponents(0, 0);
+    this.kn.setComponents(0, 0);
     this.pn = 0;
-    this.tn.setComponents(0, 0, 0);
-    const { xResult, yResult, zResult } = _RotationGizmo.Yn(this.c, evt, true);
-    _RotationGizmo.hn = "none";
-    const picked = _RotationGizmo.Zn([
+    this.qn = 0;
+    this.un.setComponents(0, 0, 0);
+    const { xResult, yResult, zResult } = _RotationGizmo.Zn(this.c, evt, true);
+    _RotationGizmo.jn = "none";
+    const picked = _RotationGizmo._n([
       { axis: "x", result: xResult },
       { axis: "y", result: yResult },
       { axis: "z", result: zResult }
     ]);
     if (picked) {
       assertExist(picked.result.data);
-      this.xn = Vector3.normalize(_RotationGizmo._n(picked.result.data.position, picked.axis));
-      _RotationGizmo.hn = picked.axis;
+      this.yn = Vector3.normalize(_RotationGizmo.$n(picked.result.data.position, picked.axis));
+      _RotationGizmo.jn = picked.axis;
     }
-    if (_RotationGizmo.hn === "none") {
-      this.ln = false;
+    if (_RotationGizmo.jn === "none") {
+      this.mn = false;
       return;
     }
     evt.preventDefault();
-    this.$n();
-    this.nn = Quaternion.fromCopyQuaternion(this.rm.getTransform().localRotation);
-    this.rn = Quaternion.fromCopyQuaternion(this.nn);
-    this.ao(evt, _RotationGizmo.hn);
-  }
-  Vn(evt) {
-    evt.preventDefault();
-    if (Is.false(this.ln)) {
-      return;
-    }
-    const activeAxis = _RotationGizmo.hn;
-    if (activeAxis === "none") {
-      return;
-    }
-    this.bo(evt);
+    this.ao();
+    this.on = Quaternion.fromCopyQuaternion(this.sm.getTransform().localRotation);
+    this.sn = Quaternion.fromCopyQuaternion(this.on);
+    this.bo(evt, _RotationGizmo.jn);
   }
   Wn(evt) {
     evt.preventDefault();
-    this.ln = false;
-    _RotationGizmo.hn = "none";
-    this.co();
-    this.xn = Vector3.zero();
-    this.nn = Quaternion.fromCopyQuaternion(this.rm.getTransform().localRotation);
-    this.rn = Quaternion.fromCopyQuaternion(this.nn);
-    this.qn = void 0;
-    this.mn.setComponents(0, 0);
-    this.jn.setComponents(0, 0);
-    this.tn.setComponents(0, 0, 0);
-    this.on = 0;
-    this.pn = 0;
+    if (Is.false(this.mn)) {
+      return;
+    }
+    const activeAxis = _RotationGizmo.jn;
+    if (activeAxis === "none") {
+      return;
+    }
+    this.co(evt);
   }
-  ao(evt, axis) {
+  Xn(evt) {
+    evt.preventDefault();
+    this.mn = false;
+    _RotationGizmo.jn = "none";
+    this.eo();
+    this.yn = Vector3.zero();
+    this.on = Quaternion.fromCopyQuaternion(this.sm.getTransform().localRotation);
+    this.sn = Quaternion.fromCopyQuaternion(this.on);
+    this.rn = void 0;
+    this.nn.setComponents(0, 0);
+    this.kn.setComponents(0, 0);
+    this.un.setComponents(0, 0, 0);
+    this.pn = 0;
+    this.qn = 0;
+  }
+  bo(evt, axis) {
     var _a;
-    const resources = _RotationGizmo.kn(this.c);
+    const resources = _RotationGizmo.ln(this.c);
     if (!resources) {
       return;
     }
-    this.jn.setComponents(0, 0);
-    const element = this.eo(evt);
+    this.kn.setComponents(0, 0);
+    const element = this.fo(evt);
     let width = 1;
     let height = 1;
     let pointerX = 0;
@@ -346,62 +346,62 @@ var _RotationGizmo = class _RotationGizmo extends Gizmo {
       height = rect.height || element.clientHeight || 1;
       pointerX = evt.clientX - rect.left;
       pointerY = evt.clientY - rect.top;
-      this.qn = element;
+      this.rn = element;
     } else {
-      this.qn = void 0;
+      this.rn = void 0;
     }
-    this.mn.setComponents(pointerX, pointerY);
-    this.on = 2 * Math.PI / Math.max(width, height, 1);
-    this.pn = 0;
-    const axisForQuat = this.fo(axis);
-    Vector3.normalizeTo(axisForQuat, this.tn);
+    this.nn.setComponents(pointerX, pointerY);
+    this.pn = 2 * Math.PI / Math.max(width, height, 1);
+    this.qn = 0;
+    const axisForQuat = this.go(axis);
+    Vector3.normalizeTo(axisForQuat, this.un);
     const activeCamera = this.c.componentRepository.getComponent(
       CameraComponent,
       CameraComponent.getCurrent(this.c)
     );
     const groupSceneGraph = (_a = resources.groupEntity) == null ? void 0 : _a.getSceneGraph();
     if (!element || !activeCamera || !groupSceneGraph) {
-      this.un(axis);
+      this.vn(axis);
       return;
     }
-    const axisLocal = _RotationGizmo.Bn(axis);
-    const tangentLocal = Vector3.crossTo(this.xn, axisLocal, _RotationGizmo.Qn);
+    const axisLocal = _RotationGizmo.Cn(axis);
+    const tangentLocal = Vector3.crossTo(this.yn, axisLocal, _RotationGizmo.Rn);
     if (tangentLocal.lengthSquared() < 1e-10) {
-      this.go(axis, tangentLocal);
+      this.ho(axis, tangentLocal);
     }
     Vector3.normalizeTo(tangentLocal, tangentLocal);
-    const tangentWorld = this.Gn(tangentLocal, _RotationGizmo.Rn);
+    const tangentWorld = this.Hn(tangentLocal, _RotationGizmo.Sn);
     if (tangentWorld.lengthSquared() < 1e-10) {
-      this.ho(axisLocal, activeCamera, tangentWorld);
+      this.io(axisLocal, activeCamera, tangentWorld);
     }
     if (tangentWorld.lengthSquared() < 1e-10) {
-      this.un(axis);
+      this.vn(axis);
       return;
     }
     Vector3.normalizeTo(tangentWorld, tangentWorld);
-    const centerWorld = groupSceneGraph.matrixInner.getTranslateTo(_RotationGizmo.Pn);
+    const centerWorld = groupSceneGraph.matrixInner.getTranslateTo(_RotationGizmo.Qn);
     const pvMatrix = MutableMatrix44.multiplyTo(
       activeCamera.projectionMatrix,
       activeCamera.viewMatrix,
-      _RotationGizmo.Jn
+      _RotationGizmo.Kn
     );
     const clipCenter = pvMatrix.multiplyVectorTo(
-      _RotationGizmo.Kn.setComponents(centerWorld.x, centerWorld.y, centerWorld.z, 1),
-      _RotationGizmo.Mn
+      _RotationGizmo.Ln.setComponents(centerWorld.x, centerWorld.y, centerWorld.z, 1),
+      _RotationGizmo.Nn
     );
     const clipTangent = pvMatrix.multiplyVectorTo(
-      _RotationGizmo.Ln.setComponents(
+      _RotationGizmo.Mn.setComponents(
         centerWorld.x + tangentWorld.x,
         centerWorld.y + tangentWorld.y,
         centerWorld.z + tangentWorld.z,
         1
       ),
-      _RotationGizmo.Nn
+      _RotationGizmo.On
     );
     const w0 = clipCenter.w;
     const w1 = clipTangent.w;
     if (w0 === 0 || w1 === 0) {
-      this.un(axis);
+      this.vn(axis);
       return;
     }
     const ndcCenterX = clipCenter.x / w0;
@@ -412,21 +412,21 @@ var _RotationGizmo = class _RotationGizmo extends Gizmo {
     const screenTangentY = -(ndcTangentY - ndcCenterY) * height * 0.5;
     const length = Math.hypot(screenTangentX, screenTangentY);
     if (length < 1e-5) {
-      this.un(axis);
+      this.vn(axis);
       return;
     }
-    this.jn.setComponents(screenTangentX / length, screenTangentY / length);
+    this.kn.setComponents(screenTangentX / length, screenTangentY / length);
   }
-  un(axis) {
+  vn(axis) {
     if (axis === "x") {
-      this.jn.setComponents(0, -1);
+      this.kn.setComponents(0, -1);
     } else if (axis === "y") {
-      this.jn.setComponents(1, 0);
+      this.kn.setComponents(1, 0);
     } else {
-      this.jn.setComponents(1, 0);
+      this.kn.setComponents(1, 0);
     }
   }
-  go(axis, out) {
+  ho(axis, out) {
     if (axis === "x") {
       out.setComponents(0, 0, 1);
     } else if (axis === "y") {
@@ -435,8 +435,8 @@ var _RotationGizmo = class _RotationGizmo extends Gizmo {
       out.setComponents(0, 1, 0);
     }
   }
-  ho(axisLocal, camera, out) {
-    const axisWorld = this.Gn(axisLocal, _RotationGizmo.On);
+  io(axisLocal, camera, out) {
+    const axisWorld = this.Hn(axisLocal, _RotationGizmo.Pn);
     if (axisWorld.lengthSquared() < 1e-10) {
       out.setComponents(1, 0, 0);
       return;
@@ -447,10 +447,10 @@ var _RotationGizmo = class _RotationGizmo extends Gizmo {
       Vector3.crossTo(camera.upInner, axisWorld, out);
     }
     if (out.lengthSquared() < 1e-10) {
-      this.io(axisWorld, out);
+      this.jo(axisWorld, out);
     }
   }
-  io(axis, out) {
+  jo(axis, out) {
     if (Math.abs(axis.x) < 0.9) {
       out.setComponents(0, -axis.z, axis.y);
     } else {
@@ -460,9 +460,9 @@ var _RotationGizmo = class _RotationGizmo extends Gizmo {
       out.setComponents(1, 0, 0);
     }
   }
-  bo(evt) {
-    const element = this.qn;
-    if (!element || this.on === 0) {
+  co(evt) {
+    const element = this.rn;
+    if (!element || this.pn === 0) {
       return;
     }
     const rect = element.getBoundingClientRect();
@@ -471,31 +471,31 @@ var _RotationGizmo = class _RotationGizmo extends Gizmo {
     }
     const currentX = evt.clientX - rect.left;
     const currentY = evt.clientY - rect.top;
-    const deltaX = currentX - this.mn.x;
-    const deltaY = currentY - this.mn.y;
-    this.mn.setComponents(currentX, currentY);
+    const deltaX = currentX - this.nn.x;
+    const deltaY = currentY - this.nn.y;
+    this.nn.setComponents(currentX, currentY);
     if (!Number.isFinite(deltaX) || !Number.isFinite(deltaY)) {
       return;
     }
     if (deltaX === 0 && deltaY === 0) {
       return;
     }
-    const scalar = -deltaX * this.jn.x - deltaY * this.jn.y;
+    const scalar = -deltaX * this.kn.x - deltaY * this.kn.y;
     if (scalar === 0) {
       return;
     }
-    const deltaAngle = scalar * this.on;
+    const deltaAngle = scalar * this.pn;
     if (!Number.isFinite(deltaAngle) || deltaAngle === 0) {
       return;
     }
-    this.pn += deltaAngle;
-    const deltaQuat = Quaternion.fromAxisAngle(this.tn, this.pn);
-    this.rn = Quaternion.multiply(deltaQuat, this.nn);
+    this.qn += deltaAngle;
+    const deltaQuat = Quaternion.fromAxisAngle(this.un, this.qn);
+    this.sn = Quaternion.multiply(deltaQuat, this.on);
     this._update();
   }
-  Gn(vec, out) {
+  Hn(vec, out) {
     var _a;
-    const resources = _RotationGizmo.kn(this.c);
+    const resources = _RotationGizmo.ln(this.c);
     const groupSceneGraph = (_a = resources == null ? void 0 : resources.groupEntity) == null ? void 0 : _a.getSceneGraph();
     if (!groupSceneGraph) {
       return out.setComponents(vec.x, vec.y, vec.z);
@@ -509,7 +509,7 @@ var _RotationGizmo = class _RotationGizmo extends Gizmo {
     const worldZ = matrix.m20 * x + matrix.m21 * y + matrix.m22 * z;
     return out.setComponents(worldX, worldY, worldZ);
   }
-  eo(evt) {
+  fo(evt) {
     var _a;
     let element = evt.target;
     if (!(element == null ? void 0 : element.getBoundingClientRect)) {
@@ -520,21 +520,21 @@ var _RotationGizmo = class _RotationGizmo extends Gizmo {
     }
     return element;
   }
-  $n() {
-    if (this.sn) {
+  ao() {
+    if (this.tn) {
       return;
     }
     InputManager.disableCameraController();
-    this.sn = true;
+    this.tn = true;
   }
-  co() {
-    if (!this.sn) {
+  eo() {
+    if (!this.tn) {
       return;
     }
     InputManager.enableCameraController();
-    this.sn = false;
+    this.tn = false;
   }
-  static _n(position, axis) {
+  static $n(position, axis) {
     switch (axis) {
       case "x":
         return Vector3.fromCopy3(0, position.y, position.z);
@@ -544,10 +544,10 @@ var _RotationGizmo = class _RotationGizmo extends Gizmo {
         return Vector3.fromCopy3(position.x, position.y, 0);
     }
   }
-  fo(axis) {
-    const parent = this.rm.getSceneGraph().parent;
-    if (_RotationGizmo.wn === "local" || Is.not.exist(parent)) {
-      return _RotationGizmo.Bn(axis);
+  go(axis) {
+    const parent = this.sm.getSceneGraph().parent;
+    if (_RotationGizmo.xn === "local" || Is.not.exist(parent)) {
+      return _RotationGizmo.Cn(axis);
     }
     const worldMatrix = parent.matrixInner.getRotate();
     const rotMat = Matrix33.fromCopy9RowMajor(
@@ -562,20 +562,20 @@ var _RotationGizmo = class _RotationGizmo extends Gizmo {
       worldMatrix.m22
     );
     const invRot = Matrix33.transpose(rotMat);
-    return invRot.multiplyVector(_RotationGizmo.Bn(axis));
+    return invRot.multiplyVector(_RotationGizmo.Cn(axis));
   }
-  static Bn(axis) {
+  static Cn(axis) {
     switch (axis) {
       case "x":
-        return _RotationGizmo.Hn;
-      case "y":
-        return _RotationGizmo.Dm;
-      default:
         return _RotationGizmo.In;
+      case "y":
+        return _RotationGizmo.Em;
+      default:
+        return _RotationGizmo.Jn;
     }
   }
-  static Yn(engine, evt, local = false) {
-    const resources = _RotationGizmo.kn(engine);
+  static Zn(engine, evt, local = false) {
+    const resources = _RotationGizmo.ln(engine);
     const empty = { result: false };
     if (!resources) {
       return { xResult: empty, yResult: empty, zResult: empty };
@@ -587,7 +587,7 @@ var _RotationGizmo = class _RotationGizmo extends Gizmo {
     const y = rect.height - (evt.clientY - rect.top);
     const viewport = Vector4.fromCopy4(0, 0, width, height);
     const activeCamera = engine.componentRepository.getComponent(CameraComponent, CameraComponent.getCurrent(engine));
-    const caster = local ? _RotationGizmo.jo : _RotationGizmo.ko;
+    const caster = local ? _RotationGizmo.ko : _RotationGizmo.lo;
     if (Is.not.exist(activeCamera)) {
       return { xResult: empty, yResult: empty, zResult: empty };
     }
@@ -596,7 +596,7 @@ var _RotationGizmo = class _RotationGizmo extends Gizmo {
     const zResult = caster(x, y, activeCamera, viewport, resources.zRingEntity);
     return { xResult, yResult, zResult };
   }
-  static ko(x, y, camera, viewport, ...entities) {
+  static lo(x, y, camera, viewport, ...entities) {
     var _a, _b, _c, _d;
     let closestResult = { result: false };
     for (const entity of entities) {
@@ -615,7 +615,7 @@ var _RotationGizmo = class _RotationGizmo extends Gizmo {
     }
     return closestResult;
   }
-  static jo(x, y, camera, viewport, ...entities) {
+  static ko(x, y, camera, viewport, ...entities) {
     var _a, _b, _c, _d;
     let closestResult = { result: false };
     for (const entity of entities) {
@@ -634,8 +634,8 @@ var _RotationGizmo = class _RotationGizmo extends Gizmo {
     }
     return closestResult;
   }
-  static An(engine, axis, material) {
-    const radius = _RotationGizmo.Zm;
+  static Bn(engine, axis, material) {
+    const radius = _RotationGizmo._m;
     const ring = new Ring(engine);
     ring.generate({
       radius,
@@ -646,7 +646,7 @@ var _RotationGizmo = class _RotationGizmo extends Gizmo {
     });
     return ring;
   }
-  static Zn(candidates) {
+  static _n(candidates) {
     var _a, _b, _c, _d;
     let closest;
     for (const candidate of candidates) {
@@ -660,7 +660,7 @@ var _RotationGizmo = class _RotationGizmo extends Gizmo {
     }
     return closest;
   }
-  static zn(engine, color) {
+  static An(engine, color) {
     const material = createClassicUberMaterial(engine);
     material.alphaMode = AlphaMode.Blend;
     material.cullFace = false;
@@ -673,39 +673,39 @@ var _RotationGizmo = class _RotationGizmo extends Gizmo {
    * @internal Called from Engine.destroy()
    */
   static _cleanupForEngine(engine) {
-    _RotationGizmo.vn.delete(engine.objectUID);
-    _RotationGizmo.hn = "none";
+    _RotationGizmo.wn.delete(engine.objectUID);
+    _RotationGizmo.jn = "none";
   }
 };
 /** Resources managed per-Engine instance */
-_RotationGizmo.vn = /* @__PURE__ */ new Map();
-_RotationGizmo.hn = "none";
-_RotationGizmo.wn = "world";
-_RotationGizmo.Zm = 1;
+_RotationGizmo.wn = /* @__PURE__ */ new Map();
+_RotationGizmo.jn = "none";
+_RotationGizmo.xn = "world";
+_RotationGizmo._m = 1;
 /** Gizmo size as a fraction of the viewport height (ring radius). */
-_RotationGizmo.Qm = 0.08;
-_RotationGizmo.Hn = Vector3.fromCopy3(1, 0, 0);
-_RotationGizmo.Dm = Vector3.fromCopy3(0, 1, 0);
-_RotationGizmo.In = Vector3.fromCopy3(0, 0, 1);
+_RotationGizmo.Rm = 0.08;
+_RotationGizmo.In = Vector3.fromCopy3(1, 0, 0);
+_RotationGizmo.Em = Vector3.fromCopy3(0, 1, 0);
+_RotationGizmo.Jn = Vector3.fromCopy3(0, 0, 1);
 _RotationGizmo.zc = MutableMatrix44.zero();
 _RotationGizmo.Ic = MutableMatrix44.zero();
-_RotationGizmo.Jn = MutableMatrix44.zero();
-_RotationGizmo.Kn = MutableVector4.zero();
+_RotationGizmo.Kn = MutableMatrix44.zero();
 _RotationGizmo.Ln = MutableVector4.zero();
 _RotationGizmo.Mn = MutableVector4.zero();
 _RotationGizmo.Nn = MutableVector4.zero();
+_RotationGizmo.On = MutableVector4.zero();
 _RotationGizmo.Hc = MutableVector3.zero();
 _RotationGizmo.Dc = MutableVector3.zero();
 _RotationGizmo.Ec = MutableVector3.zero();
-_RotationGizmo.lo = MutableVector3.zero();
 _RotationGizmo.mo = MutableVector3.zero();
 _RotationGizmo.no = MutableVector3.zero();
-_RotationGizmo.On = MutableVector3.zero();
+_RotationGizmo.oo = MutableVector3.zero();
 _RotationGizmo.Pn = MutableVector3.zero();
 _RotationGizmo.Qn = MutableVector3.zero();
 _RotationGizmo.Rn = MutableVector3.zero();
+_RotationGizmo.Sn = MutableVector3.zero();
 /** Reusable quaternion for world-rotation calculations (avoids per-frame allocations) */
-_RotationGizmo.Cn = MutableQuaternion.identity();
+_RotationGizmo.Dn = MutableQuaternion.identity();
 var RotationGizmo = _RotationGizmo;
 export {
   RotationGizmo

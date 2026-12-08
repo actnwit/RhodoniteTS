@@ -25,25 +25,25 @@ var ShadowSystem = class {
    * @param shadowMapSize - The resolution (width and height) of shadow maps in pixels
    */
   constructor(engine, shadowMapSize) {
-    this.$o = [];
-    this.ep = [];
+    this.ap = [];
     this.fp = [];
     this.gp = [];
-    this.mp = false;
+    this.hp = [];
+    this.np = false;
     /** Incremented whenever the content of the depth bias matrices changes. */
-    this.hp = 0;
+    this.ip = 0;
     /** `__depthBiasPVVersion` last written to each material, indexed by material UID. */
-    this.up = [];
-    this.ip = false;
+    this.vp = [];
+    this.jp = false;
     /** Last shadow state, so a material assigned later (e.g. the raymarching material) can receive it. */
-    this.jp = [];
+    this.kp = [];
     /** Far plane of the paraboloid shadow map of each shadow slot (indexed by slot). */
-    this.Zo = [];
+    this._o = [];
     this.c = engine;
-    this.ap = new ShadowDirectionalAutoFit(engine);
-    this._o = new ShadowMap(engine);
-    this.Yo = new PointShadowMap(engine);
-    this.dp = new GaussianBlur(engine);
+    this.bp = new ShadowDirectionalAutoFit(engine);
+    this.$o = new ShadowMap(engine);
+    this.Zo = new PointShadowMap(engine);
+    this.ep = new GaussianBlur(engine);
     const [shadowMapArrayFramebuffer, _shadowMapArrayRenderTargetTexture] = RenderableHelper.createFrameBufferTextureArray(engine, {
       width: shadowMapSize,
       height: shadowMapSize,
@@ -53,7 +53,7 @@ var ShadowSystem = class {
       format: PixelFormat.RG,
       type: ComponentType.Float
     });
-    this.kp = shadowMapArrayFramebuffer;
+    this.lp = shadowMapArrayFramebuffer;
     const [pointShadowMapArrayFramebuffer, _pointShadowMapArrayRenderTargetTexture] = RenderableHelper.createFrameBufferTextureArray(engine, {
       width: shadowMapSize,
       height: shadowMapSize,
@@ -63,7 +63,7 @@ var ShadowSystem = class {
       format: PixelFormat.RGBA,
       type: ComponentType.Float
     });
-    this.lp = pointShadowMapArrayFramebuffer;
+    this.mp = pointShadowMapArrayFramebuffer;
   }
   /**
    * Generates rendering expressions for shadow mapping based on the provided entities and active lights.
@@ -73,12 +73,12 @@ var ShadowSystem = class {
    */
   getExpressions(entities, additionalMaterials = [], raymarchingShadowPassProvider) {
     var _a, _b, _c, _d;
-    this.qp = raymarchingShadowPassProvider;
+    this.rp = raymarchingShadowPassProvider;
     if (this.c.config.maxLightNumber <= 0) {
       return [];
     }
-    this.ap.update(entities);
-    this.rp(entities);
+    this.bp.update(entities);
+    this.sp(entities);
     const shadowCasters = entities.filter(isShadowCaster);
     const expressions = [];
     const depthTextureIndexList = new Array(this.c.config.maxLightNumber).fill(-1);
@@ -86,11 +86,11 @@ var ShadowSystem = class {
     let depthTextureCount = 0;
     let pointDepthTextureCount = 0;
     const lightComponents = this.c.componentRepository.getComponentsWithType(LightComponent);
-    this.$o.length = lightComponents.length;
-    this.ep.length = lightComponents.length;
+    this.ap.length = lightComponents.length;
     this.fp.length = lightComponents.length;
     this.gp.length = lightComponents.length;
-    this.vp(
+    this.hp.length = lightComponents.length;
+    this.wp(
       lightComponents,
       shadowCasters.length > 0 || ((_a = raymarchingShadowPassProvider == null ? void 0 : raymarchingShadowPassProvider.hasCaster()) != null ? _a : false)
     );
@@ -101,18 +101,18 @@ var ShadowSystem = class {
     }
     for (let i = 0; i < lightComponents.length; i++) {
       const lightComponent = lightComponents[i];
-      this.$o[i] = lightComponent.type;
-      this.ep[i] = lightComponent.enable;
-      this.fp[i] = lightComponent.castShadow;
-      this.gp[i] = lightComponent.componentSID;
+      this.ap[i] = lightComponent.type;
+      this.fp[i] = lightComponent.enable;
+      this.gp[i] = lightComponent.castShadow;
+      this.hp[i] = lightComponent.componentSID;
       const shadowSlot = lightComponent._shadowSlot;
       if (shadowSlot < 0) {
         continue;
       }
       if (lightComponent.type === LightType.Point) {
-        const farPlane = this.sp(lightComponent, entities);
+        const farPlane = this.tp(lightComponent, entities);
         const shadowMapExpression = new Expression();
-        const pointShadowMapRenderPasses = this.Yo.getRenderPasses(
+        const pointShadowMapRenderPasses = this.Zo.getRenderPasses(
           shadowCasters,
           lightComponent.entity,
           shadowSlot,
@@ -121,7 +121,7 @@ var ShadowSystem = class {
         const frontCasterPasses = (_b = raymarchingShadowPassProvider == null ? void 0 : raymarchingShadowPassProvider.createPasses({
           lightComponent,
           lightEntity: lightComponent.entity,
-          framebuffer: this.Yo.getShadowMomentFramebuffer(),
+          framebuffer: this.Zo.getShadowMomentFramebuffer(),
           kind: "paraboloidFront",
           shadowSlot,
           farPlane
@@ -129,7 +129,7 @@ var ShadowSystem = class {
         const backCasterPasses = (_c = raymarchingShadowPassProvider == null ? void 0 : raymarchingShadowPassProvider.createPasses({
           lightComponent,
           lightEntity: lightComponent.entity,
-          framebuffer: this.Yo.getShadowMomentFramebuffer(),
+          framebuffer: this.Zo.getShadowMomentFramebuffer(),
           kind: "paraboloidBack",
           shadowSlot,
           farPlane
@@ -145,8 +145,8 @@ var ShadowSystem = class {
           blurExpression: blurExpressionPointLight,
           blurredRenderTarget: blurredRenderTargetPointLight,
           renderPassesBlurred: _renderPassesBlurredPointLight
-        } = this.dp.createGaussianBlurExpression({
-          textureToBlur: this.Yo.getShadowMomentFramebuffer().getColorAttachedRenderTargetTexture(0),
+        } = this.ep.createGaussianBlurExpression({
+          textureToBlur: this.Zo.getShadowMomentFramebuffer().getColorAttachedRenderTargetTexture(0),
           parameters: {
             blurPassLevel: 3,
             gaussianKernelSize: 5,
@@ -154,25 +154,25 @@ var ShadowSystem = class {
             synthesizeCoefficient: [1 / 4, 1 / 4, 1 / 4, 1 / 4, 1 / 4, 1 / 4],
             isReduceBuffer: true,
             textureFormat: TextureFormat.RGBA16F,
-            outputFrameBuffer: this.lp,
+            outputFrameBuffer: this.mp,
             outputFrameBufferLayerIndex: pointDepthTextureCount
           }
         });
-        this.wp(blurredRenderTargetPointLight, entities, additionalMaterials);
+        this.xp(blurredRenderTargetPointLight, entities, additionalMaterials);
         expressions.push(blurExpressionPointLight);
         depthTextureIndexList[shadowSlot] = pointDepthTextureCount;
         pointLightFarPlaneList[shadowSlot] = farPlane;
         pointDepthTextureCount++;
       } else if (lightComponent.type === LightType.Spot || lightComponent.type === LightType.Directional) {
         const shadowMapExpression = new Expression();
-        const shadowMapRenderPasses = this._o.getRenderPasses(
+        const shadowMapRenderPasses = this.$o.getRenderPasses(
           shadowCasters,
           lightComponent.entity
         );
         const casterPasses = (_d = raymarchingShadowPassProvider == null ? void 0 : raymarchingShadowPassProvider.createPasses({
           lightComponent,
           lightEntity: lightComponent.entity,
-          framebuffer: this._o.getShadowMomentFramebuffer(),
+          framebuffer: this.$o.getShadowMomentFramebuffer(),
           kind: "regular",
           shadowSlot
         })) != null ? _d : [];
@@ -182,8 +182,8 @@ var ShadowSystem = class {
           blurExpression: blurExpressionSpotLight,
           blurredRenderTarget: blurredRenderTargetSpotLight,
           renderPassesBlurred: _renderPassesBlurredSpotLight
-        } = this.dp.createGaussianBlurExpression({
-          textureToBlur: this._o.getShadowMomentFramebuffer().getColorAttachedRenderTargetTexture(0),
+        } = this.ep.createGaussianBlurExpression({
+          textureToBlur: this.$o.getShadowMomentFramebuffer().getColorAttachedRenderTargetTexture(0),
           parameters: {
             blurPassLevel: 3,
             gaussianKernelSize: 5,
@@ -191,20 +191,20 @@ var ShadowSystem = class {
             synthesizeCoefficient: [1 / 4, 1 / 4, 1 / 4, 1 / 4, 1 / 4, 1 / 4],
             isReduceBuffer: true,
             textureFormat: TextureFormat.RG16F,
-            outputFrameBuffer: this.kp,
+            outputFrameBuffer: this.lp,
             outputFrameBufferLayerIndex: depthTextureCount
           }
         });
-        this.xp(blurredRenderTargetSpotLight, entities, additionalMaterials);
+        this.yp(blurredRenderTargetSpotLight, entities, additionalMaterials);
         expressions.push(blurExpressionSpotLight);
         depthTextureIndexList[shadowSlot] = depthTextureCount;
         depthTextureCount++;
       }
     }
-    this.jp = depthTextureIndexList;
-    this.yp(entities, depthTextureIndexList, additionalMaterials);
-    this.Zo = pointLightFarPlaneList;
-    this.tp(entities, pointLightFarPlaneList, additionalMaterials);
+    this.kp = depthTextureIndexList;
+    this.zp(entities, depthTextureIndexList, additionalMaterials);
+    this._o = pointLightFarPlaneList;
+    this.up(entities, pointLightFarPlaneList, additionalMaterials);
     return expressions;
   }
   /**
@@ -217,7 +217,7 @@ var ShadowSystem = class {
    * @param lightComponents - The live light components
    * @param hasShadowCasters - Whether any entity is rendered to the shadow maps
    */
-  vp(lightComponents, hasShadowCasters) {
+  wp(lightComponents, hasShadowCasters) {
     const maxLightNumber = this.c.config.maxLightNumber;
     const isSlotUsed = new Array(maxLightNumber).fill(false);
     const castsShadow = (lightComponent) => (
@@ -240,11 +240,11 @@ var ShadowSystem = class {
       }
       const freeSlot = isSlotUsed.indexOf(false);
       if (freeSlot < 0) {
-        if (!this.mp) {
+        if (!this.np) {
           Logger.default.warn(
             `ShadowSystem: More than Config.maxLightNumber (${maxLightNumber}) lights cast shadows. The other lights do not cast shadows.`
           );
-          this.mp = true;
+          this.np = true;
         }
         continue;
       }
@@ -259,7 +259,7 @@ var ShadowSystem = class {
    * @param entities - Array of scene graph entities to apply the shadow map to
    * @private
    */
-  xp(blurredRenderTarget, entities, additionalMaterials = []) {
+  yp(blurredRenderTarget, entities, additionalMaterials = []) {
     const sampler = new Sampler(this.c, {
       minFilter: TextureParameter.Linear,
       magFilter: TextureParameter.Linear,
@@ -279,7 +279,7 @@ var ShadowSystem = class {
     for (const material of additionalMaterials) {
       material.setTextureParameter("depthTexture", blurredRenderTarget, sampler);
     }
-    this.bp = { texture: blurredRenderTarget, sampler };
+    this.cp = { texture: blurredRenderTarget, sampler };
   }
   /**
    * Sets the blurred paraboloid shadow map texture for point lights on all entity materials.
@@ -289,7 +289,7 @@ var ShadowSystem = class {
    * @param entities - Array of scene graph entities to apply the shadow map to
    * @private
    */
-  wp(blurredRenderTarget, entities, additionalMaterials = []) {
+  xp(blurredRenderTarget, entities, additionalMaterials = []) {
     const sampler = new Sampler(this.c, {
       minFilter: TextureParameter.Linear,
       magFilter: TextureParameter.Linear,
@@ -311,7 +311,7 @@ var ShadowSystem = class {
       material.setTextureParameter("paraboloidDepthTexture", blurredRenderTarget, sampler);
       material.setParameter("pointLightShadowMapUvScale", 0.93);
     }
-    this.cp = { texture: blurredRenderTarget, sampler };
+    this.dp = { texture: blurredRenderTarget, sampler };
   }
   /**
    * Sets the depth texture index list parameter on all entity materials.
@@ -320,7 +320,7 @@ var ShadowSystem = class {
    * @param depthTextureIndexList - Array of indices mapping lights to shadow map textures (-1 for no shadow)
    * @private
    */
-  yp(entities, depthTextureIndexList, additionalMaterials = []) {
+  zp(entities, depthTextureIndexList, additionalMaterials = []) {
     const indexList = new VectorN(new Int32Array(depthTextureIndexList));
     for (const entity of entities) {
       const meshComponent = entity.tryToGetMesh();
@@ -347,7 +347,7 @@ var ShadowSystem = class {
    * @param lightComponent - The point light component
    * @param entities - The entities in the scene (used for the automatic far plane)
    */
-  sp(lightComponent, entities) {
+  tp(lightComponent, entities) {
     const explicitFarPlane = lightComponent.pointLightShadowFarPlane;
     if (explicitFarPlane > 0) {
       return explicitFarPlane;
@@ -355,7 +355,7 @@ var ShadowSystem = class {
     if (lightComponent.range > 0) {
       return lightComponent.range;
     }
-    const sceneFarPlane = this.zp(lightComponent, entities);
+    const sceneFarPlane = this.Ap(lightComponent, entities);
     const effectiveRange = lightComponent._lightPropertyForGpu._v[1];
     if (effectiveRange > 0) {
       return Math.min(sceneFarPlane, effectiveRange);
@@ -373,7 +373,7 @@ var ShadowSystem = class {
    * @param entities - The entities in the scene
    * @private
    */
-  zp(lightComponent, entities) {
+  Ap(lightComponent, entities) {
     const lightPositionArray = lightComponent._lightPositionForGpu._v;
     const lightPosition = {
       x: lightPositionArray[0],
@@ -451,12 +451,12 @@ var ShadowSystem = class {
     const maxLightNumber = this.c.config.maxLightNumber;
     const newList = new Array(maxLightNumber).fill(1e3);
     for (const lightComponent of pointLights) {
-      newList[lightComponent._shadowSlot] = this.sp(lightComponent, entities);
+      newList[lightComponent._shadowSlot] = this.tp(lightComponent, entities);
     }
-    let changed = this.Zo.length !== maxLightNumber;
+    let changed = this._o.length !== maxLightNumber;
     if (!changed) {
       for (let i = 0; i < maxLightNumber; i++) {
-        if (Math.abs(newList[i] - this.Zo[i]) > 1e-4) {
+        if (Math.abs(newList[i] - this._o[i]) > 1e-4) {
           changed = true;
           break;
         }
@@ -467,11 +467,11 @@ var ShadowSystem = class {
     }
     for (const lightComponent of pointLights) {
       const shadowSlot = lightComponent._shadowSlot;
-      this.Yo.setFarPlane(shadowSlot, newList[shadowSlot]);
-      (_b = (_a = this.qp) == null ? void 0 : _a.updatePointLightFarPlane) == null ? void 0 : _b.call(_a, shadowSlot, newList[shadowSlot]);
+      this.Zo.setFarPlane(shadowSlot, newList[shadowSlot]);
+      (_b = (_a = this.rp) == null ? void 0 : _a.updatePointLightFarPlane) == null ? void 0 : _b.call(_a, shadowSlot, newList[shadowSlot]);
     }
-    this.Zo = newList;
-    this.tp(entities, newList, additionalMaterials);
+    this._o = newList;
+    this.up(entities, newList, additionalMaterials);
   }
   /**
    * Sets the per-shadow-slot far planes of the paraboloid shadow maps on all entity materials.
@@ -479,7 +479,7 @@ var ShadowSystem = class {
    * @param pointLightFarPlaneList - Far plane of each shadow slot (1000 for slots without a point light)
    * @private
    */
-  tp(entities, pointLightFarPlaneList, additionalMaterials = []) {
+  up(entities, pointLightFarPlaneList, additionalMaterials = []) {
     const farPlaneList = new VectorN(new Float32Array(pointLightFarPlaneList));
     for (const entity of entities) {
       const meshComponent = entity.tryToGetMesh();
@@ -505,7 +505,7 @@ var ShadowSystem = class {
    * @param entities - The entities in the scene
    * @private
    */
-  rp(entities) {
+  sp(entities) {
     updateSpotLightShadowZNear(this.c, entities);
   }
   /**
@@ -517,21 +517,21 @@ var ShadowSystem = class {
     if (this.c.config.maxLightNumber <= 0) {
       return;
     }
-    this.ap.update(entities);
-    this.rp(entities);
+    this.bp.update(entities);
+    this.sp(entities);
     this.updatePointLightFarPlanes(entities, additionalMaterials);
     const arrayLength = this.c.config.maxLightNumber * 16;
-    let float32Array = this.np;
-    let depthBiasPV = this.op;
-    let scratch = this.pp;
+    let float32Array = this.op;
+    let depthBiasPV = this.pp;
+    let scratch = this.qp;
     if (float32Array == null || depthBiasPV == null || scratch == null || float32Array.length !== arrayLength) {
       float32Array = new Float32Array(arrayLength);
       depthBiasPV = new VectorN(float32Array);
       scratch = new Float32Array(arrayLength);
-      this.np = float32Array;
-      this.op = depthBiasPV;
-      this.pp = scratch;
-      this.hp++;
+      this.op = float32Array;
+      this.pp = depthBiasPV;
+      this.qp = scratch;
+      this.ip++;
     } else {
       scratch.fill(0);
     }
@@ -560,12 +560,12 @@ var ShadowSystem = class {
     for (let i = 0; i < arrayLength; i++) {
       if (scratch[i] !== float32Array[i]) {
         float32Array.set(scratch);
-        this.hp++;
+        this.ip++;
         break;
       }
     }
-    const version = this.hp;
-    const versionOfMaterials = this.up;
+    const version = this.ip;
+    const versionOfMaterials = this.vp;
     for (let i = 0; i < entities.length; i++) {
       const meshComponent = entities[i].tryToGetMesh();
       const mesh = meshComponent == null ? void 0 : meshComponent.mesh;
@@ -606,29 +606,29 @@ var ShadowSystem = class {
     }
     const indexList = new VectorN(
       new Int32Array(
-        this.jp.length > 0 ? this.jp : new Array(this.c.config.maxLightNumber).fill(-1)
+        this.kp.length > 0 ? this.kp : new Array(this.c.config.maxLightNumber).fill(-1)
       )
     );
     const farPlaneList = new VectorN(
       new Float32Array(
-        this.Zo.length > 0 ? this.Zo : new Array(this.c.config.maxLightNumber).fill(1e3)
+        this._o.length > 0 ? this._o : new Array(this.c.config.maxLightNumber).fill(1e3)
       )
     );
     for (const material of materials) {
       material.setParameter("depthTextureIndexList", indexList);
       material.setParameter("pointLightFarPlane", farPlaneList);
-      if (this.bp != null) {
-        material.setTextureParameter(
-          "depthTexture",
-          this.bp.texture,
-          this.bp.sampler
-        );
-      }
       if (this.cp != null) {
         material.setTextureParameter(
-          "paraboloidDepthTexture",
+          "depthTexture",
           this.cp.texture,
           this.cp.sampler
+        );
+      }
+      if (this.dp != null) {
+        material.setTextureParameter(
+          "paraboloidDepthTexture",
+          this.dp.texture,
+          this.dp.sampler
         );
         material.setParameter("pointLightShadowMapUvScale", 0.93);
       }
@@ -639,7 +639,7 @@ var ShadowSystem = class {
    * the volume (including the SDF bounds).
    */
   invalidateShadowVolumeFitting() {
-    this.ap.invalidate();
+    this.bp.invalidate();
   }
   /**
    * Checks if the light configuration has changed since the last update.
@@ -648,17 +648,17 @@ var ShadowSystem = class {
    * @returns True if any light has changed its type, enable state, or shadow casting state; false otherwise
    */
   isLightChanged() {
-    if (this.ip) {
-      this.ip = false;
+    if (this.jp) {
+      this.jp = false;
       return true;
     }
     const lightComponents = this.c.componentRepository.getComponentsWithType(LightComponent);
-    if (this.$o.length !== lightComponents.length) {
+    if (this.ap.length !== lightComponents.length) {
       return true;
     }
     for (let i = 0; i < lightComponents.length; i++) {
       const lightComponent = lightComponents[i];
-      if (this.$o[i] !== lightComponent.type || this.ep[i] !== lightComponent.enable || this.fp[i] !== lightComponent.castShadow || this.gp[i] !== lightComponent.componentSID) {
+      if (this.ap[i] !== lightComponent.type || this.fp[i] !== lightComponent.enable || this.gp[i] !== lightComponent.castShadow || this.hp[i] !== lightComponent.componentSID) {
         return true;
       }
     }
@@ -669,7 +669,7 @@ var ShadowSystem = class {
    * This is useful when materials with shadow support have been changed or added.
    */
   setNeedsRefresh() {
-    this.ip = true;
+    this.jp = true;
   }
 };
 export {

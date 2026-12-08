@@ -46,21 +46,21 @@ function setDefaultIntegerAttributes(gl, semantics, skipInstanceAndMaterialSid) 
 }
 var WebGLVertexBuffers = class {
   constructor(resources) {
-    this.VC = resources;
+    this.WC = resources;
   }
   /** The current context wrapper; throws when no context has been added. */
-  get UC() {
-    const glw = this.VC.getContextWrapper();
+  get VC() {
+    const glw = this.WC.getContextWrapper();
     if (glw == null) {
       throw new Error("No WebGLRenderingContext set as Default.");
     }
     return glw;
   }
-  ZC(obj) {
-    return this.VC.registerResource(obj);
+  _C(obj) {
+    return this.WC.registerResource(obj);
   }
   getWebGLResource(handle) {
-    return this.VC.getWebGLResource(handle);
+    return this.WC.getWebGLResource(handle);
   }
   /**
    * Creates a buffer object for `target` with STATIC_DRAW data and registers it.
@@ -69,11 +69,11 @@ var WebGLVertexBuffers = class {
    * the caller.
    */
   pj(target, data) {
-    const glw = this.UC;
+    const glw = this.VC;
     const gl = glw.getRawContext();
     glw.bindVertexArray(null);
     const buffer = gl.createBuffer();
-    const resourceHandle = this.ZC(buffer);
+    const resourceHandle = this._C(buffer);
     gl.bindBuffer(target, buffer);
     gl.bufferData(target, data, gl.STATIC_DRAW);
     gl.bindBuffer(target, null);
@@ -85,8 +85,8 @@ var WebGLVertexBuffers = class {
    * @param unbindVertexArray - Whether to unbind the vertex array first. An ELEMENT_ARRAY_BUFFER binding is part of
    *   the VAO state, so updating an index buffer must unbind it; an ARRAY_BUFFER binding is not.
    */
-  yD(target, resourceHandle, data, unbindVertexArray, bufferName) {
-    const glw = this.UC;
+  zD(target, resourceHandle, data, unbindVertexArray, bufferName) {
+    const glw = this.VC;
     const gl = glw.getRawContext();
     const buffer = this.getWebGLResource(resourceHandle);
     if (buffer == null) {
@@ -100,10 +100,10 @@ var WebGLVertexBuffers = class {
     gl.bindBuffer(target, null);
   }
   /** Deletes a registered buffer object and forgets its handle. */
-  zD(resourceHandle) {
+  AD(resourceHandle) {
     const buffer = this.getWebGLResource(resourceHandle);
-    this.UC.getRawContext().deleteBuffer(buffer);
-    this.VC.deleteWebGLResource(resourceHandle);
+    this.VC.getRawContext().deleteBuffer(buffer);
+    this.WC.deleteWebGLResource(resourceHandle);
   }
   /**
    * Creates an index buffer from the provided accessor data.
@@ -113,7 +113,7 @@ var WebGLVertexBuffers = class {
    * @throws Error if no WebGL context is available
    */
   createIndexBuffer(accessor) {
-    const gl = this.UC.getRawContext();
+    const gl = this.VC.getRawContext();
     return this.pj(gl.ELEMENT_ARRAY_BUFFER, accessor.getTypedArray());
   }
   /**
@@ -124,8 +124,8 @@ var WebGLVertexBuffers = class {
    * @throws Error if no WebGL context is available or IBO not found
    */
   updateIndexBuffer(accessor, resourceHandle) {
-    const gl = this.UC.getRawContext();
-    this.yD(gl.ELEMENT_ARRAY_BUFFER, resourceHandle, accessor.getTypedArray(), true, "IBO");
+    const gl = this.VC.getRawContext();
+    this.zD(gl.ELEMENT_ARRAY_BUFFER, resourceHandle, accessor.getTypedArray(), true, "IBO");
   }
   /**
    * Creates a vertex buffer from the provided accessor data.
@@ -135,7 +135,7 @@ var WebGLVertexBuffers = class {
    * @throws Error if no WebGL context is available
    */
   createVertexBuffer(accessor) {
-    const gl = this.UC.getRawContext();
+    const gl = this.VC.getRawContext();
     return this.pj(gl.ARRAY_BUFFER, accessor.getUint8Array());
   }
   /**
@@ -146,7 +146,7 @@ var WebGLVertexBuffers = class {
    * @throws Error if no WebGL context is available
    */
   createVertexBufferFromTypedArray(typedArray) {
-    const gl = this.UC.getRawContext();
+    const gl = this.VC.getRawContext();
     return this.pj(gl.ARRAY_BUFFER, typedArray);
   }
   /**
@@ -156,7 +156,7 @@ var WebGLVertexBuffers = class {
    * @returns The handle of the created index buffer
    */
   createIndexBufferFromTypedArray(typedArray) {
-    const gl = this.UC.getRawContext();
+    const gl = this.VC.getRawContext();
     return this.pj(gl.ELEMENT_ARRAY_BUFFER, typedArray);
   }
   /**
@@ -167,8 +167,8 @@ var WebGLVertexBuffers = class {
    * @throws Error if no WebGL context is available or VBO not found
    */
   updateVertexBuffer(accessor, resourceHandle) {
-    const gl = this.UC.getRawContext();
-    this.yD(gl.ARRAY_BUFFER, resourceHandle, accessor.getUint8Array(), true, "VBO");
+    const gl = this.VC.getRawContext();
+    this.zD(gl.ARRAY_BUFFER, resourceHandle, accessor.getUint8Array(), true, "VBO");
   }
   /**
    * Overwrites the beginning of an existing vertex buffer with the given typed array.
@@ -181,8 +181,8 @@ var WebGLVertexBuffers = class {
    * @throws Error if no WebGL context is available or VBO not found
    */
   updateVertexBufferWithTypedArray(resourceHandle, typedArray) {
-    const gl = this.UC.getRawContext();
-    this.yD(gl.ARRAY_BUFFER, resourceHandle, typedArray, false, "VBO");
+    const gl = this.VC.getRawContext();
+    this.zD(gl.ARRAY_BUFFER, resourceHandle, typedArray, false, "VBO");
   }
   /**
    * Creates a new vertex array object (VAO).
@@ -191,11 +191,11 @@ var WebGLVertexBuffers = class {
    * @throws Error if no WebGL context is available
    */
   createVertexArray() {
-    const vao = this.UC.createVertexArray();
+    const vao = this.VC.createVertexArray();
     if (vao == null) {
       return void 0;
     }
-    return this.ZC(vao);
+    return this._C(vao);
   }
   /**
    * Creates vertex buffers and index buffers for a primitive and returns handles for them.
@@ -254,7 +254,7 @@ var WebGLVertexBuffers = class {
     iboHandle,
     vboHandles
   }, primitive, instanceIDBufferUid = CGAPIResourceRepository.InvalidCGAPIResourceUid) {
-    const glw = this.UC;
+    const glw = this.VC;
     const gl = glw.getRawContextAsWebGL2();
     glw.bindVertexArray(this.getWebGLResource(vaoHandle));
     if (iboHandle != null) {
@@ -314,7 +314,7 @@ var WebGLVertexBuffers = class {
     if (handles == null) {
       return;
     }
-    const glw = this.UC;
+    const glw = this.VC;
     const gl = glw.getRawContextAsWebGL2();
     glw.bindVertexArray(this.getWebGLResource(vaoHandle));
     if (handles.iboHandle != null) {
@@ -361,10 +361,10 @@ var WebGLVertexBuffers = class {
    */
   deleteVertexDataResources(vertexHandles) {
     if (isValidHandle(vertexHandles.iboHandle)) {
-      this.zD(vertexHandles.iboHandle);
+      this.AD(vertexHandles.iboHandle);
     }
     for (const vboHandle of vertexHandles.vboHandles) {
-      this.zD(vboHandle);
+      this.AD(vboHandle);
     }
     this.deleteVertexArray(vertexHandles.vaoHandle);
   }
@@ -375,8 +375,8 @@ var WebGLVertexBuffers = class {
    */
   deleteVertexArray(vaoHandle) {
     const vao = this.getWebGLResource(vaoHandle);
-    this.UC.deleteVertexArray(vao);
-    this.VC.deleteWebGLResource(vaoHandle);
+    this.VC.deleteVertexArray(vao);
+    this.WC.deleteWebGLResource(vaoHandle);
   }
   /**
    * Deletes a vertex buffer object and forgets its handle.
@@ -384,7 +384,7 @@ var WebGLVertexBuffers = class {
    * @param vboUid - The handle of the vertex buffer object
    */
   deleteVertexBuffer(vboUid) {
-    this.zD(vboUid);
+    this.AD(vboUid);
   }
 };
 export {

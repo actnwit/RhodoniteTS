@@ -30,9 +30,9 @@ var WebGLFrameRenderer = class {
           }
           renderPass.doPreRender();
           repo.switchDepthTest(renderPass.isDepthTest);
-          this.tE(renderPass);
           this.uE(renderPass);
           this.vE(renderPass);
+          this.wE(renderPass);
           if (componentTid === WellKnownComponentTIDs.MeshRendererComponentTID) {
             repo.clearFrameBuffer(engine, renderPass);
           }
@@ -73,7 +73,7 @@ var WebGLFrameRenderer = class {
     }
     return tickCount;
   }
-  uE(renderPass) {
+  vE(renderPass) {
     const webXRSystem = this.c._webXRSystemIfEnabled;
     const webARSystem = this.c._webARSystemIfEnabled;
     if ((!(webXRSystem == null ? void 0 : webXRSystem.isWebXRMode) || !renderPass.isVrRendering) && !(webARSystem == null ? void 0 : webARSystem.isWebARMode)) {
@@ -86,7 +86,7 @@ var WebGLFrameRenderer = class {
    * The scissor is a culling hint; XR/AR passes use their own viewports, so they
    * run without one.
    */
-  vE(renderPass) {
+  wE(renderPass) {
     const webXRSystem = this.c._webXRSystemIfEnabled;
     const webARSystem = this.c._webARSystemIfEnabled;
     const repository = this.c.webglResourceRepository;
@@ -96,7 +96,7 @@ var WebGLFrameRenderer = class {
       repository.setScissorRect(void 0);
     }
   }
-  tE(renderPass) {
+  uE(renderPass) {
     const webXRSystem = this.c._webXRSystemIfEnabled;
     const webARSystem = this.c._webARSystemIfEnabled;
     const repository = this.c.webglResourceRepository;
@@ -115,11 +115,11 @@ var WebGLFrameRenderer = class {
   }
   get isGpuTimerSupported() {
     var _a, _b;
-    return (_b = (_a = this.sE()) == null ? void 0 : _a.isSupported) != null ? _b : false;
+    return (_b = (_a = this.tE()) == null ? void 0 : _a.isSupported) != null ? _b : false;
   }
   get lastGpuTimeMilliseconds() {
     var _a;
-    return (_a = this.rE) == null ? void 0 : _a.lastGpuTimeMilliseconds;
+    return (_a = this.sE) == null ? void 0 : _a.lastGpuTimeMilliseconds;
   }
   /** WebGL2 measures the whole frame only. */
   get lastPassGpuTimesMilliseconds() {
@@ -127,26 +127,26 @@ var WebGLFrameRenderer = class {
   }
   beginGpuTimer() {
     var _a;
-    (_a = this.sE()) == null ? void 0 : _a.begin();
+    (_a = this.tE()) == null ? void 0 : _a.begin();
   }
   endGpuTimer() {
     var _a;
-    (_a = this.rE) == null ? void 0 : _a.end();
+    (_a = this.sE) == null ? void 0 : _a.end();
   }
   destroy() {
     var _a;
-    (_a = this.rE) == null ? void 0 : _a.destroy();
-    this.rE = void 0;
+    (_a = this.sE) == null ? void 0 : _a.destroy();
+    this.sE = void 0;
   }
-  sE() {
-    if (this.rE == null) {
+  tE() {
+    if (this.sE == null) {
       const glw = this.c.webglResourceRepository.currentWebGLContextWrapper;
       if (glw == null) {
         return void 0;
       }
-      this.rE = new WebGLGpuTimer(glw.getRawContextAsWebGL2());
+      this.sE = new WebGLGpuTimer(glw.getRawContextAsWebGL2());
     }
-    return this.rE;
+    return this.sE;
   }
 };
 export {

@@ -19,51 +19,51 @@ import { WebGLTextures } from "../textures/WebGLTextures.js";
 var WebGLResourceRepository = class _WebGLResourceRepository extends CGAPIResourceRepository {
   constructor() {
     super();
-    this.gF = /* @__PURE__ */ new Map();
+    this.hF = /* @__PURE__ */ new Map();
     /** See __getCanvasContextAttributes(). */
-    this.hF = CGAPIResourceRepository.InvalidCGAPIResourceUid;
+    this.iF = CGAPIResourceRepository.InvalidCGAPIResourceUid;
     this.Xk = /* @__PURE__ */ new Map();
-    this.$E = new WebGLUniforms(this);
-    this.ZE = new WebGLFramebuffers({
-      getContextWrapper: () => this.UC,
-      registerResource: (obj) => this.ZC(obj),
+    this.aF = new WebGLUniforms(this);
+    this._E = new WebGLFramebuffers({
+      getContextWrapper: () => this.VC,
+      registerResource: (obj) => this._C(obj),
       getWebGLResource: (handle) => this.getWebGLResource(handle),
       deleteWebGLResource: (handle) => this.Xk.delete(handle)
     });
-    this.YE = new WebGLVertexBuffers({
-      getContextWrapper: () => this.UC,
-      registerResource: (obj) => this.ZC(obj),
+    this.ZE = new WebGLVertexBuffers({
+      getContextWrapper: () => this.VC,
+      registerResource: (obj) => this._C(obj),
       getWebGLResource: (handle) => this.getWebGLResource(handle),
       deleteWebGLResource: (handle) => this.Xk.delete(handle)
     });
-    this.dF = new WebGLExternalState({
-      getContextWrapper: () => this.UC
+    this.eF = new WebGLExternalState({
+      getContextWrapper: () => this.VC
     });
-    this.aF = new WebGLUniformBuffers({
-      getContextWrapper: () => this.UC,
-      registerResource: (obj) => this.ZC(obj),
+    this.bF = new WebGLUniformBuffers({
+      getContextWrapper: () => this.VC,
+      registerResource: (obj) => this._C(obj),
       getWebGLResource: (handle) => this.getWebGLResource(handle),
       deleteWebGLResource: (handle) => this.Xk.delete(handle)
     });
-    this._E = new WebGLDrawState({
-      getContextWrapper: () => this.UC,
-      registerResource: (obj) => this.ZC(obj),
+    this.$E = new WebGLDrawState({
+      getContextWrapper: () => this.VC,
+      registerResource: (obj) => this._C(obj),
       getWebGLResource: (handle) => this.getWebGLResource(handle),
       deleteWebGLResource: (handle) => this.Xk.delete(handle)
     });
-    this.eF = new WebGLShaderPrograms({
-      getContextWrapper: () => this.UC,
-      registerResource: (obj) => this.ZC(obj)
+    this.fF = new WebGLShaderPrograms({
+      getContextWrapper: () => this.VC,
+      registerResource: (obj) => this._C(obj)
     });
-    this.XE = new WebGLTextures({
-      getContextWrapper: () => this.UC,
-      registerResource: (obj) => this.ZC(obj),
+    this.YE = new WebGLTextures({
+      getContextWrapper: () => this.VC,
+      registerResource: (obj) => this._C(obj),
       getWebGLResource: (handle) => this.getWebGLResource(handle),
       deleteWebGLResource: (handle) => this.Xk.delete(handle)
     });
-    this.fF = new WebGLCubeTextures({
-      getContextWrapper: () => this.UC,
-      registerResource: (obj) => this.ZC(obj),
+    this.gF = new WebGLCubeTextures({
+      getContextWrapper: () => this.VC,
+      registerResource: (obj) => this._C(obj),
       getWebGLResource: (handle) => this.getWebGLResource(handle)
     });
   }
@@ -86,12 +86,12 @@ var WebGLResourceRepository = class _WebGLResourceRepository extends CGAPIResour
   addWebGLContext(config, gl, canvas, asCurrent) {
     var _a;
     const glw = new WebGLContextWrapper(config, gl, canvas);
-    this.gF.set("default", glw);
+    this.hF.set("default", glw);
     if (asCurrent) {
-      (_a = this.bF) == null ? void 0 : _a.invalidateAll();
-      this.bF = void 0;
+      (_a = this.cF) == null ? void 0 : _a.invalidateAll();
       this.cF = void 0;
-      this.UC = glw;
+      this.dF = void 0;
+      this.VC = glw;
     }
   }
   /**
@@ -114,20 +114,20 @@ var WebGLResourceRepository = class _WebGLResourceRepository extends CGAPIResour
    * @returns The current WebGLContextWrapper instance or undefined if none is set
    */
   get currentWebGLContextWrapper() {
-    return this.UC;
+    return this.VC;
   }
   /**
    * Gets the engine-wide instance SID table used by multi-draw rendering.
    * The table is created lazily for the current WebGL context.
    */
   get instanceSidTable() {
-    if (this.cF == null) {
-      if (this.UC == null) {
+    if (this.dF == null) {
+      if (this.VC == null) {
         throw new Error("No WebGL context is available for the instance SID table.");
       }
-      this.cF = new InstanceSidTable(this.UC);
+      this.dF = new InstanceSidTable(this.VC);
     }
-    return this.cF;
+    return this.dF;
   }
   /**
    * Whether this context can use the instance SID path used by multi-draw rendering.
@@ -136,17 +136,17 @@ var WebGLResourceRepository = class _WebGLResourceRepository extends CGAPIResour
    */
   get isInstanceSidTextureCapable() {
     var _a;
-    return ((_a = this.UC) == null ? void 0 : _a.isWebGL2) === true && this.UC.webgl2ExtMD != null;
+    return ((_a = this.VC) == null ? void 0 : _a.isWebGL2) === true && this.VC.webgl2ExtMD != null;
   }
   /**
    * Gets the engine-wide multi-draw group repository, creating it lazily.
    * @param engine - The engine that owns the WebGL context
    */
   getMultiDrawRepository(engine) {
-    if (this.bF == null) {
-      this.bF = new MultiDrawRepository(engine);
+    if (this.cF == null) {
+      this.cF = new MultiDrawRepository(engine);
     }
-    return this.bF;
+    return this.cF;
   }
   /**
    * Generates a unique resource handle for WebGL objects.
@@ -154,7 +154,7 @@ var WebGLResourceRepository = class _WebGLResourceRepository extends CGAPIResour
    * @returns A unique WebGL resource handle
    */
   getResourceNumber() {
-    return ++this.hF;
+    return ++this.iF;
   }
   /**
    * Registers a WebGL object and assigns it a unique handle.
@@ -162,7 +162,7 @@ var WebGLResourceRepository = class _WebGLResourceRepository extends CGAPIResour
    * @param obj - The WebGL object to register
    * @returns The assigned resource handle
    */
-  ZC(obj) {
+  _C(obj) {
     const handle = this.getResourceNumber();
     obj._resourceUid = handle;
     this.Xk.set(handle, obj);
@@ -186,7 +186,7 @@ var WebGLResourceRepository = class _WebGLResourceRepository extends CGAPIResour
    * @throws Error if no WebGL context is available
    */
   createIndexBuffer(accessor) {
-    return this.YE.createIndexBuffer(accessor);
+    return this.ZE.createIndexBuffer(accessor);
   }
   /**
    * Updates an existing index buffer with new data from the accessor.
@@ -196,7 +196,7 @@ var WebGLResourceRepository = class _WebGLResourceRepository extends CGAPIResour
    * @throws Error if no WebGL context is available or IBO not found
    */
   updateIndexBuffer(accessor, resourceHandle) {
-    return this.YE.updateIndexBuffer(accessor, resourceHandle);
+    return this.ZE.updateIndexBuffer(accessor, resourceHandle);
   }
   /**
    * Creates a vertex buffer from the provided accessor data.
@@ -206,7 +206,7 @@ var WebGLResourceRepository = class _WebGLResourceRepository extends CGAPIResour
    * @throws Error if no WebGL context is available
    */
   createVertexBuffer(accessor) {
-    return this.YE.createVertexBuffer(accessor);
+    return this.ZE.createVertexBuffer(accessor);
   }
   /**
    * Creates a vertex buffer directly from a typed array.
@@ -216,7 +216,7 @@ var WebGLResourceRepository = class _WebGLResourceRepository extends CGAPIResour
    * @throws Error if no WebGL context is available
    */
   createVertexBufferFromTypedArray(typedArray) {
-    return this.YE.createVertexBufferFromTypedArray(typedArray);
+    return this.ZE.createVertexBufferFromTypedArray(typedArray);
   }
   /**
    * Creates an index buffer directly from a typed array.
@@ -225,7 +225,7 @@ var WebGLResourceRepository = class _WebGLResourceRepository extends CGAPIResour
    * @returns The handle of the created index buffer
    */
   createIndexBufferFromTypedArray(typedArray) {
-    return this.YE.createIndexBufferFromTypedArray(typedArray);
+    return this.ZE.createIndexBufferFromTypedArray(typedArray);
   }
   /**
    * Updates an existing vertex buffer with new data from the accessor.
@@ -235,7 +235,7 @@ var WebGLResourceRepository = class _WebGLResourceRepository extends CGAPIResour
    * @throws Error if no WebGL context is available or VBO not found
    */
   updateVertexBuffer(accessor, resourceHandle) {
-    return this.YE.updateVertexBuffer(accessor, resourceHandle);
+    return this.ZE.updateVertexBuffer(accessor, resourceHandle);
   }
   /**
    * Overwrites the beginning of an existing vertex buffer with the given typed array.
@@ -248,7 +248,7 @@ var WebGLResourceRepository = class _WebGLResourceRepository extends CGAPIResour
    * @throws Error if no WebGL context is available or VBO not found
    */
   updateVertexBufferWithTypedArray(resourceHandle, typedArray) {
-    return this.YE.updateVertexBufferWithTypedArray(resourceHandle, typedArray);
+    return this.ZE.updateVertexBufferWithTypedArray(resourceHandle, typedArray);
   }
   /**
    * Creates a new vertex array object (VAO).
@@ -257,7 +257,7 @@ var WebGLResourceRepository = class _WebGLResourceRepository extends CGAPIResour
    * @throws Error if no WebGL context is available
    */
   createVertexArray() {
-    return this.YE.createVertexArray();
+    return this.ZE.createVertexArray();
   }
   /**
    * Binds a 2D texture to the specified texture slot.
@@ -266,7 +266,7 @@ var WebGLResourceRepository = class _WebGLResourceRepository extends CGAPIResour
    * @param textureUid - The handle of the texture to bind
    */
   bindTexture2D(textureSlotIndex, textureUid) {
-    this._E.bindTexture2D(textureSlotIndex, textureUid);
+    this.$E.bindTexture2D(textureSlotIndex, textureUid);
   }
   /**
    * Binds a texture sampler to the specified texture slot.
@@ -275,7 +275,7 @@ var WebGLResourceRepository = class _WebGLResourceRepository extends CGAPIResour
    * @param samplerUid - The handle of the sampler to bind, or -1 to unbind
    */
   bindTextureSampler(textureSlotIndex, samplerUid) {
-    this._E.bindTextureSampler(textureSlotIndex, samplerUid);
+    this.$E.bindTextureSampler(textureSlotIndex, samplerUid);
   }
   /**
    * Binds a cube texture to the specified texture slot.
@@ -284,7 +284,7 @@ var WebGLResourceRepository = class _WebGLResourceRepository extends CGAPIResour
    * @param textureUid - The handle of the cube texture to bind
    */
   bindTextureCube(textureSlotIndex, textureUid) {
-    this._E.bindTextureCube(textureSlotIndex, textureUid);
+    this.$E.bindTextureCube(textureSlotIndex, textureUid);
   }
   /**
    * Binds a 2D texture array to the specified texture slot.
@@ -293,7 +293,7 @@ var WebGLResourceRepository = class _WebGLResourceRepository extends CGAPIResour
    * @param textureUid - The handle of the 2D texture array to bind
    */
   bindTexture2DArray(textureSlotIndex, textureUid) {
-    this._E.bindTexture2DArray(textureSlotIndex, textureUid);
+    this.$E.bindTexture2DArray(textureSlotIndex, textureUid);
   }
   /**
    * Creates vertex buffers and index buffers for a primitive and returns handles for them.
@@ -303,7 +303,7 @@ var WebGLResourceRepository = class _WebGLResourceRepository extends CGAPIResour
    * @returns VertexHandles object containing all created buffer handles and metadata
    */
   createVertexBufferAndIndexBuffer(primitive) {
-    return this.YE.createVertexBufferAndIndexBuffer(primitive);
+    return this.ZE.createVertexBufferAndIndexBuffer(primitive);
   }
   /**
    * Updates existing vertex buffers and index buffers with new data from a primitive.
@@ -312,7 +312,7 @@ var WebGLResourceRepository = class _WebGLResourceRepository extends CGAPIResour
    * @param vertexHandles - The handles of the buffers to update
    */
   updateVertexBufferAndIndexBuffer(primitive, vertexHandles) {
-    return this.YE.updateVertexBufferAndIndexBuffer(primitive, vertexHandles);
+    return this.ZE.updateVertexBufferAndIndexBuffer(primitive, vertexHandles);
   }
   /**
    * Creates and compiles a shader program from vertex and fragment shader source code.
@@ -342,7 +342,7 @@ var WebGLResourceRepository = class _WebGLResourceRepository extends CGAPIResour
     attributeSemantics,
     onError
   }) {
-    return this.eF.createShaderProgram({
+    return this.fF.createShaderProgram({
       config,
       engine,
       material,
@@ -365,7 +365,7 @@ var WebGLResourceRepository = class _WebGLResourceRepository extends CGAPIResour
    * @returns The WebGL program object with configured uniform locations
    */
   setupUniformLocations(config, shaderProgramUid, infoArray) {
-    return this.$E.setupUniformLocations(config, shaderProgramUid, infoArray);
+    return this.aF.setupUniformLocations(config, shaderProgramUid, infoArray);
   }
   /**
    * Sets up basic uniform locations required for data texture operations.
@@ -373,7 +373,7 @@ var WebGLResourceRepository = class _WebGLResourceRepository extends CGAPIResour
    * @param shaderProgramUid - The handle of the shader program to configure
    */
   setupBasicUniformLocations(shaderProgramUid) {
-    this.$E.setupBasicUniformLocations(shaderProgramUid);
+    this.aF.setupBasicUniformLocations(shaderProgramUid);
   }
   /**
    * Sets a uniform value for texture binding and binds the texture to the appropriate slot.
@@ -383,7 +383,7 @@ var WebGLResourceRepository = class _WebGLResourceRepository extends CGAPIResour
    * @param value - The value array containing texture slot index and texture data
    */
   setUniform1iForTexture(shaderProgram_, semanticStr, value) {
-    this.$E.setUniform1iForTexture(shaderProgram_, semanticStr, value);
+    this.aF.setUniform1iForTexture(shaderProgram_, semanticStr, value);
   }
   /**
    * Sets a uniform value in the shader program with automatic type detection and conversion.
@@ -396,7 +396,7 @@ var WebGLResourceRepository = class _WebGLResourceRepository extends CGAPIResour
    * @returns True if the uniform was successfully set, false otherwise
    */
   setUniformValue(shaderProgram_, semanticStr, _firstTime, value) {
-    return this.$E.setUniformValue(shaderProgram_, semanticStr, _firstTime, value);
+    return this.aF.setUniformValue(shaderProgram_, semanticStr, _firstTime, value);
   }
   /**
    * Binds textures and samplers based on the composition type information.
@@ -406,7 +406,7 @@ var WebGLResourceRepository = class _WebGLResourceRepository extends CGAPIResour
    * @param value - Array containing texture slot, texture object, and sampler
    */
   bindTexture(info, value) {
-    this.$E.bindTexture(info, value);
+    this.aF.bindTexture(info, value);
   }
   /**
    * Internal method for setting uniform values with proper WebGL calls based on data type.
@@ -416,7 +416,7 @@ var WebGLResourceRepository = class _WebGLResourceRepository extends CGAPIResour
    * @returns True if the uniform was successfully set, false if location not found
    */
   setUniformValueInner(shaderProgram, semanticStr, info, isMatrix, componentNumber, isVector, value) {
-    return this.$E.setUniformValueInner(
+    return this.aF.setUniformValueInner(
       shaderProgram,
       semanticStr,
       info,
@@ -439,7 +439,7 @@ var WebGLResourceRepository = class _WebGLResourceRepository extends CGAPIResour
    * @throws Error if required buffers are not found
    */
   setVertexDataToPipeline(handles, primitive, instanceIDBufferUid = CGAPIResourceRepository.InvalidCGAPIResourceUid) {
-    return this.YE.setVertexDataToPipeline(handles, primitive, instanceIDBufferUid);
+    return this.ZE.setVertexDataToPipeline(handles, primitive, instanceIDBufferUid);
   }
   /**
    * Configures a multi-draw group's VAO with the merged vertex buffers, the merged
@@ -448,7 +448,7 @@ var WebGLResourceRepository = class _WebGLResourceRepository extends CGAPIResour
    * @param group - The multi-draw group whose vertexHandles/vertices are already created
    */
   setMultiDrawVertexDataToPipeline(group, vaoHandle = ((_b) => (_b = ((_a) => (_a = group.vertexHandles) == null ? void 0 : _a.vaoHandle)()) != null ? _b : CGAPIResourceRepository.InvalidCGAPIResourceUid)(), useMaterialSidAttribute = true) {
-    this.YE.setMultiDrawVertexDataToPipeline(group, vaoHandle, useMaterialSidAttribute);
+    this.ZE.setMultiDrawVertexDataToPipeline(group, vaoHandle, useMaterialSidAttribute);
   }
   /**
    * Creates a 2D texture with immutable storage using texStorage2D.
@@ -467,7 +467,7 @@ var WebGLResourceRepository = class _WebGLResourceRepository extends CGAPIResour
     width,
     height
   }) {
-    return this.XE.createTexStorage2D({ levels, internalFormat, width, height });
+    return this.YE.createTexStorage2D({ levels, internalFormat, width, height });
   }
   /**
    * Creates a new texture sampler with the specified filtering and wrapping parameters.
@@ -491,7 +491,7 @@ var WebGLResourceRepository = class _WebGLResourceRepository extends CGAPIResour
     anisotropy,
     shadowCompareMode
   }) {
-    return this.XE.createTextureSampler({
+    return this.YE.createTextureSampler({
       magFilter,
       minFilter,
       wrapS,
@@ -508,7 +508,7 @@ var WebGLResourceRepository = class _WebGLResourceRepository extends CGAPIResour
    * @returns The handle of the clamp-to-edge linear sampler
    */
   createOrGetTextureSamplerClampToEdgeLinear() {
-    return this.XE.createOrGetTextureSamplerClampToEdgeLinear();
+    return this.YE.createOrGetTextureSamplerClampToEdgeLinear();
   }
   /**
    * Creates or returns an existing texture sampler with repeat wrapping and nearest filtering.
@@ -517,7 +517,7 @@ var WebGLResourceRepository = class _WebGLResourceRepository extends CGAPIResour
    * @returns The handle of the repeat nearest sampler
    */
   createOrGetTextureSamplerRepeatNearest() {
-    return this.XE.createOrGetTextureSamplerRepeatNearest();
+    return this.YE.createOrGetTextureSamplerRepeatNearest();
   }
   /**
    * Creates or returns an existing texture sampler with repeat wrapping and trilinear filtering.
@@ -526,7 +526,7 @@ var WebGLResourceRepository = class _WebGLResourceRepository extends CGAPIResour
    * @returns The handle of the repeat trilinear sampler
    */
   createOrGetTextureSamplerRepeatTriLinear() {
-    return this.XE.createOrGetTextureSamplerRepeatTriLinear();
+    return this.YE.createOrGetTextureSamplerRepeatTriLinear();
   }
   /**
    * Creates or returns an existing texture sampler configured for shadow mapping.
@@ -535,7 +535,7 @@ var WebGLResourceRepository = class _WebGLResourceRepository extends CGAPIResour
    * @returns The handle of the shadow sampler
    */
   createOrGetTextureSamplerShadow() {
-    return this.XE.createOrGetTextureSamplerShadow();
+    return this.YE.createOrGetTextureSamplerShadow();
   }
   /**
    * Creates a 2D texture from ImageBitmap data with specified parameters.
@@ -559,7 +559,7 @@ var WebGLResourceRepository = class _WebGLResourceRepository extends CGAPIResour
     type,
     generateMipmap
   }) {
-    return this.XE.createTextureFromImageBitmapData(imageData, {
+    return this.YE.createTextureFromImageBitmapData(imageData, {
       internalFormat,
       width,
       height,
@@ -590,7 +590,7 @@ var WebGLResourceRepository = class _WebGLResourceRepository extends CGAPIResour
     type,
     generateMipmap
   }) {
-    return this.XE.createTextureFromHTMLImageElement(imageData, {
+    return this.YE.createTextureFromHTMLImageElement(imageData, {
       internalFormat,
       width,
       height,
@@ -614,7 +614,7 @@ var WebGLResourceRepository = class _WebGLResourceRepository extends CGAPIResour
    * @returns The handle of the created texture array
    */
   createTextureArray(width, height, arrayLength, mipLevelCount, internalFormat, format, type, imageData) {
-    return this.XE.createTextureArray(
+    return this.YE.createTextureArray(
       width,
       height,
       arrayLength,
@@ -642,7 +642,7 @@ var WebGLResourceRepository = class _WebGLResourceRepository extends CGAPIResour
     height,
     mipLevelCount
   }) {
-    return this.XE.allocateTexture({ format, width, height, mipLevelCount });
+    return this.YE.allocateTexture({ format, width, height, mipLevelCount });
   }
   /**
    * Loads image data to a specific mip level of an existing 2D texture.
@@ -672,7 +672,7 @@ var WebGLResourceRepository = class _WebGLResourceRepository extends CGAPIResour
     rowSizeByPixel,
     data
   }) {
-    this.XE.loadImageToMipLevelOfTexture2D({
+    this.YE.loadImageToMipLevelOfTexture2D({
       mipLevel,
       textureUid,
       format,
@@ -707,7 +707,7 @@ var WebGLResourceRepository = class _WebGLResourceRepository extends CGAPIResour
     type,
     generateMipmap
   }) {
-    return this.XE.createTextureFromTypedArray(imageData, {
+    return this.YE.createTextureFromTypedArray(imageData, {
       internalFormat,
       width,
       height,
@@ -725,7 +725,7 @@ var WebGLResourceRepository = class _WebGLResourceRepository extends CGAPIResour
    * @returns Promise that resolves to the handle of the created compressed texture
    */
   async createCompressedTexture(textureDataArray, compressionTextureType) {
-    return this.XE.createCompressedTexture(textureDataArray, compressionTextureType);
+    return this.YE.createCompressedTexture(textureDataArray, compressionTextureType);
   }
   /**
    * Creates a compressed texture from a Basis Universal file.
@@ -740,7 +740,7 @@ var WebGLResourceRepository = class _WebGLResourceRepository extends CGAPIResour
   createCompressedTextureFromBasis(basisFile, {
     border
   }) {
-    return this.XE.createCompressedTextureFromBasis(basisFile, { border });
+    return this.YE.createCompressedTextureFromBasis(basisFile, { border });
   }
   /**
    * Creates a new framebuffer object for off-screen rendering.
@@ -749,7 +749,7 @@ var WebGLResourceRepository = class _WebGLResourceRepository extends CGAPIResour
    * @returns The handle of the created framebuffer object
    */
   createFrameBufferObject() {
-    return this.ZE.createFrameBufferObject();
+    return this._E.createFrameBufferObject();
   }
   /**
    * Attaches a color buffer (texture or renderbuffer) to a framebuffer object.
@@ -760,7 +760,7 @@ var WebGLResourceRepository = class _WebGLResourceRepository extends CGAPIResour
    * @param renderable - The texture or renderbuffer to attach
    */
   attachColorBufferToFrameBufferObject(framebuffer, attachmentIndex, renderable) {
-    this.ZE.attachColorBufferToFrameBufferObject(framebuffer, attachmentIndex, renderable);
+    this._E.attachColorBufferToFrameBufferObject(framebuffer, attachmentIndex, renderable);
   }
   /**
    * Attaches a specific layer of a texture array to a framebuffer object.
@@ -773,7 +773,7 @@ var WebGLResourceRepository = class _WebGLResourceRepository extends CGAPIResour
    * @param mipLevel - The mip level to attach
    */
   attachColorBufferLayerToFrameBufferObject(framebuffer, attachmentIndex, renderable, layerIndex, mipLevel) {
-    this.ZE.attachColorBufferLayerToFrameBufferObject(
+    this._E.attachColorBufferLayerToFrameBufferObject(
       framebuffer,
       attachmentIndex,
       renderable,
@@ -792,7 +792,7 @@ var WebGLResourceRepository = class _WebGLResourceRepository extends CGAPIResour
    * @param renderable - The cube texture to attach
    */
   attachColorBufferCubeToFrameBufferObject(framebuffer, attachmentIndex, faceIndex, mipLevel, renderable) {
-    this.ZE.attachColorBufferCubeToFrameBufferObject(
+    this._E.attachColorBufferCubeToFrameBufferObject(
       framebuffer,
       attachmentIndex,
       faceIndex,
@@ -807,7 +807,7 @@ var WebGLResourceRepository = class _WebGLResourceRepository extends CGAPIResour
    * @param renderable - The depth texture or renderbuffer to attach
    */
   attachDepthBufferToFrameBufferObject(framebuffer, renderable) {
-    this.ZE.attachDepthBufferToFrameBufferObject(framebuffer, renderable);
+    this._E.attachDepthBufferToFrameBufferObject(framebuffer, renderable);
   }
   /**
    * Attaches a stencil buffer to a framebuffer object.
@@ -816,7 +816,7 @@ var WebGLResourceRepository = class _WebGLResourceRepository extends CGAPIResour
    * @param renderable - The stencil texture or renderbuffer to attach
    */
   attachStencilBufferToFrameBufferObject(framebuffer, renderable) {
-    this.ZE.attachStencilBufferToFrameBufferObject(framebuffer, renderable);
+    this._E.attachStencilBufferToFrameBufferObject(framebuffer, renderable);
   }
   /**
    * Attaches a combined depth-stencil buffer to a framebuffer object.
@@ -825,27 +825,27 @@ var WebGLResourceRepository = class _WebGLResourceRepository extends CGAPIResour
    * @param renderable - The depth-stencil texture or renderbuffer to attach
    */
   attachDepthStencilBufferToFrameBufferObject(framebuffer, renderable) {
-    this.ZE.attachDepthStencilBufferToFrameBufferObject(framebuffer, renderable);
+    this._E.attachDepthStencilBufferToFrameBufferObject(framebuffer, renderable);
   }
   /**
    * create Renderbuffer
    */
   createRenderBuffer(width, height, internalFormat, isMSAA, sampleCountMSAA) {
-    return this.ZE.createRenderBuffer(width, height, internalFormat, isMSAA, sampleCountMSAA);
+    return this._E.createRenderBuffer(width, height, internalFormat, isMSAA, sampleCountMSAA);
   }
   /**
    * set drawTargets
    * @param framebuffer
    */
   setDrawTargets(renderPass) {
-    this.ZE.setDrawTargets(renderPass);
+    this._E.setDrawTargets(renderPass);
   }
   /**
    * bind Framebuffer
    * @param framebuffer
    */
   bindFramebuffer(framebuffer) {
-    this.ZE.bindFramebuffer(framebuffer);
+    this._E.bindFramebuffer(framebuffer);
   }
   /**
    * create a RenderTargetTexture
@@ -858,7 +858,7 @@ var WebGLResourceRepository = class _WebGLResourceRepository extends CGAPIResour
     mipLevelCount,
     format
   }) {
-    return this.XE.createRenderTargetTexture({ width, height, mipLevelCount, format });
+    return this.YE.createRenderTargetTexture({ width, height, mipLevelCount, format });
   }
   /**
    * create a RenderTargetTextureArray
@@ -871,7 +871,7 @@ var WebGLResourceRepository = class _WebGLResourceRepository extends CGAPIResour
     internalFormat,
     arrayLength
   }) {
-    return this.XE.createRenderTargetTextureArray({ width, height, internalFormat, arrayLength });
+    return this.YE.createRenderTargetTextureArray({ width, height, internalFormat, arrayLength });
   }
   /**
    * create a RenderTargetTextureCube
@@ -884,7 +884,7 @@ var WebGLResourceRepository = class _WebGLResourceRepository extends CGAPIResour
     mipLevelCount,
     format
   }) {
-    return this.XE.createRenderTargetTextureCube({ width, height, mipLevelCount, format });
+    return this.YE.createRenderTargetTextureCube({ width, height, mipLevelCount, format });
   }
   /**
    * create a CubeTexture
@@ -896,7 +896,7 @@ var WebGLResourceRepository = class _WebGLResourceRepository extends CGAPIResour
    * @returns resource handle
    */
   createCubeTexture(engine, mipLevelCount, images, width, height) {
-    return this.fF.createCubeTexture(engine, mipLevelCount, images, width, height);
+    return this.gF.createCubeTexture(engine, mipLevelCount, images, width, height);
   }
   /**
    * Create Cube Texture from image files.
@@ -905,13 +905,13 @@ var WebGLResourceRepository = class _WebGLResourceRepository extends CGAPIResour
    * @returns the WebGLResourceHandle for the generated Cube Texture
    */
   createCubeTextureFromFiles(engine, baseUri, mipLevelCount, isNamePosNeg, hdriFormat) {
-    return this.fF.createCubeTextureFromFiles(engine, baseUri, mipLevelCount, isNamePosNeg, hdriFormat);
+    return this.gF.createCubeTextureFromFiles(engine, baseUri, mipLevelCount, isNamePosNeg, hdriFormat);
   }
   createCubeTextureFromBasis(basisFile, options) {
-    return this.fF.createCubeTextureFromBasis(basisFile, options);
+    return this.gF.createCubeTextureFromBasis(basisFile, options);
   }
   setWebGLTextureDirectly(webGLTexture) {
-    return this.XE.setWebGLTextureDirectly(webGLTexture);
+    return this.YE.setWebGLTextureDirectly(webGLTexture);
   }
   async createTextureFromDataUri(dataUri, {
     internalFormat,
@@ -919,7 +919,7 @@ var WebGLResourceRepository = class _WebGLResourceRepository extends CGAPIResour
     type,
     generateMipmap
   }) {
-    return this.XE.createTextureFromDataUri(dataUri, { internalFormat, format, type, generateMipmap });
+    return this.YE.createTextureFromDataUri(dataUri, { internalFormat, format, type, generateMipmap });
   }
   updateTexture(textureUid, textureData, {
     level,
@@ -930,13 +930,13 @@ var WebGLResourceRepository = class _WebGLResourceRepository extends CGAPIResour
     format,
     type
   }) {
-    this.XE.updateTexture(textureUid, textureData, { level, offsetX, offsetY, width, height, format, type });
+    this.YE.updateTexture(textureUid, textureData, { level, offsetX, offsetY, width, height, format, type });
   }
   deleteFrameBufferObject(frameBufferObjectHandle) {
-    this.ZE.deleteFrameBufferObject(frameBufferObjectHandle);
+    this._E.deleteFrameBufferObject(frameBufferObjectHandle);
   }
   deleteRenderBuffer(renderBufferUid) {
-    this.ZE.deleteRenderBuffer(renderBufferUid);
+    this._E.deleteRenderBuffer(renderBufferUid);
   }
   /**
    * WebGL has no texture views: returns -1.
@@ -945,7 +945,7 @@ var WebGLResourceRepository = class _WebGLResourceRepository extends CGAPIResour
    * @returns -1
    */
   createTextureView2d(_textureHandle) {
-    return this.XE.createTextureView2d(_textureHandle);
+    return this.YE.createTextureView2d(_textureHandle);
   }
   /**
    * WebGL has no texture views: returns -1.
@@ -954,7 +954,7 @@ var WebGLResourceRepository = class _WebGLResourceRepository extends CGAPIResour
    * @returns -1
    */
   createTextureViewAsRenderTarget(_textureHandle) {
-    return this.XE.createTextureViewAsRenderTarget(_textureHandle);
+    return this.YE.createTextureViewAsRenderTarget(_textureHandle);
   }
   /**
    * WebGL has no texture views: returns -1.
@@ -963,7 +963,7 @@ var WebGLResourceRepository = class _WebGLResourceRepository extends CGAPIResour
    * @returns -1
    */
   createTextureViewCube(_textureHandle) {
-    return this.XE.createTextureViewCube(_textureHandle);
+    return this.YE.createTextureViewCube(_textureHandle);
   }
   /**
    * WebGL has no texture views: returns -1.
@@ -973,7 +973,7 @@ var WebGLResourceRepository = class _WebGLResourceRepository extends CGAPIResour
    * @returns -1
    */
   createTextureView2dArray(_textureHandle, _arrayLayerCount) {
-    return this.XE.createTextureView2dArray(_textureHandle, _arrayLayerCount);
+    return this.YE.createTextureView2dArray(_textureHandle, _arrayLayerCount);
   }
   /**
    * WebGL has no texture views: returns -1. Layers are attached with
@@ -985,7 +985,7 @@ var WebGLResourceRepository = class _WebGLResourceRepository extends CGAPIResour
    * @returns -1
    */
   createTextureView2dArrayAsRenderTarget(_textureHandle, _arrayIdx, _mipLevel) {
-    return this.XE.createTextureView2dArrayAsRenderTarget(_textureHandle, _arrayIdx, _mipLevel);
+    return this.YE.createTextureView2dArrayAsRenderTarget(_textureHandle, _arrayIdx, _mipLevel);
   }
   /**
    * WebGL has no texture views: returns -1. Faces are attached with
@@ -997,16 +997,16 @@ var WebGLResourceRepository = class _WebGLResourceRepository extends CGAPIResour
    * @returns -1
    */
   createCubeTextureViewAsRenderTarget(_textureHandle, _faceIdx, _mipLevel) {
-    return this.XE.createCubeTextureViewAsRenderTarget(_textureHandle, _faceIdx, _mipLevel);
+    return this.YE.createCubeTextureViewAsRenderTarget(_textureHandle, _faceIdx, _mipLevel);
   }
   deleteTexture(textureHandle) {
-    this.XE.deleteTexture(textureHandle);
+    this.YE.deleteTexture(textureHandle);
   }
   generateMipmaps2d(textureHandle, width, height) {
-    this.XE.generateMipmaps2d(textureHandle, width, height);
+    this.YE.generateMipmaps2d(textureHandle, width, height);
   }
   generateMipmapsCube(textureHandle, _width, _height) {
-    this.XE.generateMipmapsCube(textureHandle, _width, _height);
+    this.YE.generateMipmapsCube(textureHandle, _width, _height);
   }
   /**
    * Reads the pixels of a render target texture as RGBA8, from the frame buffer object it is attached to.
@@ -1021,7 +1021,7 @@ var WebGLResourceRepository = class _WebGLResourceRepository extends CGAPIResour
    * @returns Promise that resolves to the pixel data, `width * 4` bytes per row, starting from the bottom row
    */
   async getTexturePixelData(_textureHandle, width, height, frameBufferUid, colorAttachmentIndex) {
-    return this.XE.getTexturePixelData(_textureHandle, width, height, frameBufferUid, colorAttachmentIndex);
+    return this.YE.getTexturePixelData(_textureHandle, width, height, frameBufferUid, colorAttachmentIndex);
   }
   /**
    * Reads pixel data from a specific face of a cube texture.
@@ -1035,50 +1035,50 @@ var WebGLResourceRepository = class _WebGLResourceRepository extends CGAPIResour
    * @returns Promise resolving to the pixel data as a Uint8Array (RGBA format)
    */
   getCubeTexturePixelData(textureHandle, width, height, faceIndex) {
-    return this.fF.getCubeTexturePixelData(textureHandle, width, height, faceIndex);
+    return this.gF.getCubeTexturePixelData(textureHandle, width, height, faceIndex);
   }
   createUniformBufferWithBufferView(bufferView) {
-    return this.aF.createUniformBufferWithBufferView(bufferView);
+    return this.bF.createUniformBufferWithBufferView(bufferView);
   }
   updateUniformBuffer(uboUid, typedArray, offsetByte, arrayLength) {
-    this.aF.updateUniformBuffer(uboUid, typedArray, offsetByte, arrayLength);
+    this.bF.updateUniformBuffer(uboUid, typedArray, offsetByte, arrayLength);
   }
   deleteUniformBuffer(uboUid) {
-    this.aF.deleteUniformBuffer(uboUid);
+    this.bF.deleteUniformBuffer(uboUid);
   }
   setupUniformBufferDataArea(typedArray) {
-    return this.aF.setupUniformBufferDataArea(typedArray);
+    return this.bF.setupUniformBufferDataArea(typedArray);
   }
   setUniformBlockBindingForMorphOffsetsAndWeights(shaderProgramUid, morphOffsetsUBOUid, morphWeightsUBOUid) {
-    this.aF.setUniformBlockBindingForMorphOffsetsAndWeights(
+    this.bF.setUniformBlockBindingForMorphOffsetsAndWeights(
       shaderProgramUid,
       morphOffsetsUBOUid,
       morphWeightsUBOUid
     );
   }
   setUniformBlockBindingForMorphOffsetsAndWeightsWithoutShaderProgram(morphOffsetsUBOUid, morphWeightsUBOUid) {
-    this.aF.setUniformBlockBindingForMorphOffsetsAndWeightsWithoutShaderProgram(
+    this.bF.setUniformBlockBindingForMorphOffsetsAndWeightsWithoutShaderProgram(
       morphOffsetsUBOUid,
       morphWeightsUBOUid
     );
   }
   getGlslRenderTargetBeginString(renderTargetNumber) {
-    return this.eF.getGlslRenderTargetBeginString(renderTargetNumber);
+    return this.fF.getGlslRenderTargetBeginString(renderTargetNumber);
   }
   getGlslDataUBODefinitionString() {
-    return this.eF.getGlslDataUBODefinitionString();
+    return this.fF.getGlslDataUBODefinitionString();
   }
   getGlslDataUBOVec4SizeString() {
-    return this.eF.getGlslDataUBOVec4SizeString();
+    return this.fF.getGlslDataUBOVec4SizeString();
   }
   createTransformFeedback() {
-    return this._E.createTransformFeedback();
+    return this.$E.createTransformFeedback();
   }
   deleteTransformFeedback(transformFeedbackUid) {
-    this._E.deleteTransformFeedback(transformFeedbackUid);
+    this.$E.deleteTransformFeedback(transformFeedbackUid);
   }
   setViewport(engine, viewport) {
-    this._E.setViewport(engine, viewport);
+    this.$E.setViewport(engine, viewport);
   }
   /**
    * Applies the scissor rectangle of a render pass (a culling hint for the draw).
@@ -1090,28 +1090,28 @@ var WebGLResourceRepository = class _WebGLResourceRepository extends CGAPIResour
    * to render the whole target
    */
   setScissorRect(renderPass) {
-    this._E.setScissorRect(renderPass);
+    this.$E.setScissorRect(renderPass);
   }
   clearFrameBuffer(engine, renderPass, _ = 0) {
-    this._E.clearFrameBuffer(engine, renderPass, _);
+    this.$E.clearFrameBuffer(engine, renderPass, _);
   }
   deleteVertexDataResources(vertexHandles) {
-    return this.YE.deleteVertexDataResources(vertexHandles);
+    return this.ZE.deleteVertexDataResources(vertexHandles);
   }
   deleteVertexArray(vaoHandle) {
-    return this.YE.deleteVertexArray(vaoHandle);
+    return this.ZE.deleteVertexArray(vaoHandle);
   }
   deleteVertexBuffer(vboUid) {
-    return this.YE.deleteVertexBuffer(vboUid);
+    return this.ZE.deleteVertexBuffer(vboUid);
   }
   resizeCanvas(width, height) {
-    this._E.resizeCanvas(width, height);
+    this.$E.resizeCanvas(width, height);
   }
   getCanvasSize() {
-    return [this.UC.canvas.width, this.UC.canvas.height];
+    return [this.VC.canvas.width, this.VC.canvas.height];
   }
   switchDepthTest(flag) {
-    this._E.switchDepthTest(flag);
+    this.$E.switchDepthTest(flag);
   }
   /**
    * Reads a region of mip level 0 of a 2D texture as RGBA8, through a temporary frame buffer object.
@@ -1129,7 +1129,7 @@ var WebGLResourceRepository = class _WebGLResourceRepository extends CGAPIResour
    * @throws When the texture cannot be attached as a color buffer (e.g. a depth, compressed or RGB float texture)
    */
   getPixelDataFromTexture(texUid, x, y, width, height) {
-    return this.XE.getPixelDataFromTexture(texUid, x, y, width, height);
+    return this.YE.getPixelDataFromTexture(texUid, x, y, width, height);
   }
   /**
    * Reads pixel data directly from a 2D texture asynchronously.
@@ -1143,10 +1143,10 @@ var WebGLResourceRepository = class _WebGLResourceRepository extends CGAPIResour
    * @returns Promise resolving to the pixel data as a Uint8Array in RGBA format
    */
   async getPixelDataFromTextureAsync(texUid, x, y, width, height) {
-    return this.XE.getPixelDataFromTextureAsync(texUid, x, y, width, height);
+    return this.YE.getPixelDataFromTextureAsync(texUid, x, y, width, height);
   }
   getCurrentTexture2DBindingsForEffekseer() {
-    return this.dF.getCurrentTexture2DBindingsForEffekseer();
+    return this.eF.getCurrentTexture2DBindingsForEffekseer();
   }
   restoreTexture2DBindingsForEffekseer({
     textureBindings,
@@ -1156,7 +1156,7 @@ var WebGLResourceRepository = class _WebGLResourceRepository extends CGAPIResour
     elementArrayBuffer,
     currentProgram
   }) {
-    this.dF.restoreTexture2DBindingsForEffekseer({
+    this.eF.restoreTexture2DBindingsForEffekseer({
       textureBindings,
       activeTexture,
       vertexArray,
@@ -1166,19 +1166,19 @@ var WebGLResourceRepository = class _WebGLResourceRepository extends CGAPIResour
     });
   }
   setWebGLStateToDefaultForEffekseer() {
-    this.dF.setWebGLStateToDefaultForEffekseer();
+    this.eF.setWebGLStateToDefaultForEffekseer();
   }
   unbindTextureSamplers() {
-    this.dF.unbindTextureSamplers();
+    this.eF.unbindTextureSamplers();
   }
   isSupportMultiViewVRRendering(engine) {
     if (engine.engineState.currentRenderBackend === RenderBackend.WebGL2) {
-      return this.UC.isMultiview(engine.config);
+      return this.VC.isMultiview(engine.config);
     }
     return false;
   }
   blitToTexture2dFromTexture2dArrayFake(srcTextureUid, dstFboUid, dstWidth, dstHeight) {
-    const gl = this.UC.getRawContextAsWebGL2();
+    const gl = this.VC.getRawContextAsWebGL2();
     const srcTexture = this.getWebGLResource(srcTextureUid);
     const dstFbo = this.getWebGLResource(dstFboUid);
     gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, dstFbo);

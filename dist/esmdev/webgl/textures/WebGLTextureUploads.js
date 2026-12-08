@@ -7,16 +7,16 @@ import { MiscUtil } from "../../foundation/misc/MiscUtil.js";
 import { GL_TEXTURE_2D } from "../../types/WebGLConstants.js";
 var WebGLTextureUploads = class {
   constructor(resources) {
-    this.VC = resources;
+    this.WC = resources;
   }
-  get UC() {
-    return this.VC.getContextWrapper();
+  get VC() {
+    return this.WC.getContextWrapper();
   }
-  ZC(obj) {
-    return this.VC.registerResource(obj);
+  _C(obj) {
+    return this.WC.registerResource(obj);
   }
   getWebGLResource(handle) {
-    return this.VC.getWebGLResource(handle);
+    return this.WC.getWebGLResource(handle);
   }
   /**
    * Creates a 2D texture from ImageBitmap data with specified parameters.
@@ -40,7 +40,7 @@ var WebGLTextureUploads = class {
     type,
     generateMipmap
   }) {
-    const gl = this.UC.getRawContextAsWebGL2();
+    const gl = this.VC.getRawContextAsWebGL2();
     let finalImageData = imageData;
     let finalWidth = width;
     let finalHeight = height;
@@ -53,12 +53,12 @@ var WebGLTextureUploads = class {
       finalImageData = await createImageBitmap(canvas);
     }
     const texture = gl.createTexture();
-    const textureHandle = this.ZC(texture);
-    this.UC.bindTexture2D(15, texture);
+    const textureHandle = this._C(texture);
+    this.VC.bindTexture2D(15, texture);
     const levels = generateMipmap ? MathUtil.getMipLevelCount(finalWidth, finalHeight) : 1;
     gl.texStorage2D(GL_TEXTURE_2D, levels, internalFormat.index, finalWidth, finalHeight);
     gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, format.index, type.index, finalImageData);
-    this.VC.generateMipmapsAndUnbind(gl, finalWidth, finalHeight, generateMipmap);
+    this.WC.generateMipmapsAndUnbind(gl, finalWidth, finalHeight, generateMipmap);
     return textureHandle;
   }
   /**
@@ -83,7 +83,7 @@ var WebGLTextureUploads = class {
     type,
     generateMipmap
   }) {
-    const gl = this.UC.getRawContextAsWebGL2();
+    const gl = this.VC.getRawContextAsWebGL2();
     let finalImageData = imageData;
     let finalWidth = width;
     let finalHeight = height;
@@ -96,12 +96,12 @@ var WebGLTextureUploads = class {
       finalImageData = await createImageBitmap(canvas);
     }
     const texture = gl.createTexture();
-    const resourceHandle = this.ZC(texture);
-    this.UC.bindTexture2D(15, texture);
+    const resourceHandle = this._C(texture);
+    this.VC.bindTexture2D(15, texture);
     const levels = generateMipmap ? MathUtil.getMipLevelCount(finalWidth, finalHeight) : 1;
     gl.texStorage2D(GL_TEXTURE_2D, levels, internalFormat.index, finalWidth, finalHeight);
     gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, format.index, type.index, finalImageData);
-    this.VC.generateMipmapsAndUnbind(gl, finalWidth, finalHeight, generateMipmap);
+    this.WC.generateMipmapsAndUnbind(gl, finalWidth, finalHeight, generateMipmap);
     return resourceHandle;
   }
   /**
@@ -132,7 +132,7 @@ var WebGLTextureUploads = class {
     rowSizeByPixel,
     data
   }) {
-    const gl = this.UC.getRawContextAsWebGL2();
+    const gl = this.VC.getRawContextAsWebGL2();
     const texture = this.getWebGLResource(textureUid);
     const pixelFormat = TextureFormat.getPixelFormatFromTextureFormat(format);
     const compositionNum = PixelFormat.getCompositionNumFromPixelFormat(pixelFormat);
@@ -147,7 +147,7 @@ var WebGLTextureUploads = class {
         );
       }
     }
-    this.UC.bindTexture2D(15, texture);
+    this.VC.bindTexture2D(15, texture);
     gl.texSubImage2D(
       gl.TEXTURE_2D,
       mipLevel,
@@ -159,7 +159,7 @@ var WebGLTextureUploads = class {
       type.index,
       reducedData
     );
-    this.UC.unbindTexture2D(15);
+    this.VC.unbindTexture2D(15);
   }
 };
 export {

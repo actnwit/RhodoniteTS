@@ -46,7 +46,7 @@ var WebGpuFrameRenderer = class {
           } else {
             primitiveUids = primitiveUidsMap.get(renderPassUid);
           }
-          const renderedEffekseerEffects = this.iI({
+          const renderedEffekseerEffects = this.jI({
             webGpuResourceRepository,
             renderPass,
             renderPassTickCount: renderPassTickCount2,
@@ -57,7 +57,7 @@ var WebGpuFrameRenderer = class {
           });
           renderedEffekseerEffectsInDisplay || (renderedEffekseerEffectsInDisplay = renderedEffekseerEffects);
           if (deferredEffekseerRenderJobs != null && deferredEffekseerRenderJobs.length > 0) {
-            this.jI({
+            this.kI({
               webGpuResourceRepository,
               currentRenderPass: renderPass,
               deferredEffekseerRenderJobs,
@@ -78,7 +78,7 @@ var WebGpuFrameRenderer = class {
     webGpuResourceRepository.flush();
     return tickCount;
   }
-  iI({
+  jI({
     webGpuResourceRepository,
     renderPass,
     renderPassTickCount,
@@ -121,7 +121,7 @@ var WebGpuFrameRenderer = class {
       });
     }
     webGpuResourceRepository.clearFrameBuffer(engine, renderPass, displayIdx);
-    this.kI({
+    this.lI({
       webGpuResourceRepository,
       renderPass,
       renderPassTickCount,
@@ -146,7 +146,7 @@ var WebGpuFrameRenderer = class {
     renderPass.doPostRender();
     return shouldRenderEffekseerEffects;
   }
-  jI({
+  kI({
     webGpuResourceRepository,
     currentRenderPass,
     deferredEffekseerRenderJobs,
@@ -177,7 +177,7 @@ var WebGpuFrameRenderer = class {
       job.renderPass._copyResolve1ToResolve2WebGpu();
     }
   }
-  kI({
+  lI({
     webGpuResourceRepository,
     renderPass,
     renderPassTickCount,

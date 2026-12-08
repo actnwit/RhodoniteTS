@@ -19,7 +19,7 @@ var _Texture = class _Texture extends AbstractTexture {
    * @param textureResourceUid - The texture resource handle from the graphics API
    * @param uniqueName - Unique name for debugging and logging purposes
    */
-  uC(textureResourceUid, uniqueName) {
+  vC(textureResourceUid, uniqueName) {
     this._textureResourceUid = textureResourceUid;
     _Texture.managedRegistry.register(this, { textureResourceUid, engine: this.c, uniqueName }, this);
   }
@@ -27,8 +27,8 @@ var _Texture = class _Texture extends AbstractTexture {
    * Sets the texture resource UID and creates the sampling view of the texture.
    * @param textureResourceUid - The texture resource handle from the graphics API
    */
-  GC(textureResourceUid) {
-    this.uC(textureResourceUid, this.uniqueName);
+  HC(textureResourceUid) {
+    this.vC(textureResourceUid, this.uniqueName);
     this._textureViewResourceUid = this.c.cgApiResourceRepository.createTextureView2d(this._textureResourceUid);
   }
   /**
@@ -43,32 +43,32 @@ var _Texture = class _Texture extends AbstractTexture {
    * @param options.type - Component type of the image data
    * @param options.generateMipmap - Whether to generate mipmaps
    */
-  async MC(img, {
+  async NC(img, {
     level = 0,
     internalFormat = TextureFormat.RGBA8,
     format = PixelFormat.RGBA,
     type = ComponentType.UnsignedByte,
     generateMipmap = true
   } = {}) {
-    this.fC = img;
+    this.gC = img;
     if (this.autoDetectTransparency) {
-      this.lC = DataUtil.detectTransparentPixelExistence(img);
+      this.mC = DataUtil.detectTransparentPixelExistence(img);
     }
-    this.lm = img.width;
-    this.Cy = img.height;
+    this.mm = img.width;
+    this.Dy = img.height;
     const cgApiResourceRepository = this.c.cgApiResourceRepository;
     const texture = await cgApiResourceRepository.createTextureFromHTMLImageElement(img, {
       level,
       internalFormat,
-      width: this.lm,
-      height: this.Cy,
+      width: this.mm,
+      height: this.Dy,
       border: 0,
       format,
       type,
       generateMipmap
     });
-    this.GC(texture);
-    this.kC = true;
+    this.HC(texture);
+    this.lC = true;
   }
   /**
    * Generates a texture from Basis Universal compressed data.
@@ -92,46 +92,46 @@ var _Texture = class _Texture extends AbstractTexture {
    */
   async generateTextureFromBasis(uint8Array, options) {
     var _a;
-    this.nC = true;
+    this.oC = true;
     if (typeof BASIS === "undefined") {
       Logger.default.error("Failed to call BASIS() function. Please check to import basis_transcoder.js.");
     }
-    if (!_Texture.LC) {
-      _Texture.LC = true;
-      _Texture.HC = new Promise((resolve) => {
+    if (!_Texture.MC) {
+      _Texture.MC = true;
+      _Texture.IC = new Promise((resolve) => {
         BASIS().then((basisTransCoder) => {
           const { initializeBasis } = basisTransCoder;
           initializeBasis();
-          _Texture.IC = basisTransCoder.BasisFile;
-          this.KC(uint8Array, options);
+          _Texture.JC = basisTransCoder.BasisFile;
+          this.LC(uint8Array, options);
           resolve();
         });
       });
     } else {
-      if (_Texture.IC) {
-        this.KC(uint8Array, options);
+      if (_Texture.JC) {
+        this.LC(uint8Array, options);
       } else {
-        (_a = _Texture.HC) == null ? void 0 : _a.then(() => {
-          this.KC(uint8Array, options);
+        (_a = _Texture.IC) == null ? void 0 : _a.then(() => {
+          this.LC(uint8Array, options);
         });
       }
     }
-    await _Texture.HC;
+    await _Texture.IC;
   }
   /**
    * Internal method to set up a Basis texture with the transcoder.
    * @param uint8Array - The Basis Universal compressed data
    * @param options - Texture generation options with defaults
    */
-  KC(uint8Array, {
+  LC(uint8Array, {
     _level = 0,
     _internalFormat = TextureFormat.RGBA8,
     format = PixelFormat.RGBA,
     type = ComponentType.UnsignedByte,
     _generateMipmap = true
   } = {}) {
-    this.nC = true;
-    const basisFile = new _Texture.IC(uint8Array);
+    this.oC = true;
+    const basisFile = new _Texture.JC(uint8Array);
     if (!basisFile.startTranscoding()) {
       Logger.default.error("failed to start transcoding.");
       basisFile.close();
@@ -144,8 +144,8 @@ var _Texture = class _Texture extends AbstractTexture {
       format,
       type
     });
-    this.uC(texture, this.uniqueName);
-    this.kC = true;
+    this.vC(texture, this.uniqueName);
+    this.lC = true;
     basisFile.close();
     basisFile.delete();
   }
@@ -164,11 +164,11 @@ var _Texture = class _Texture extends AbstractTexture {
    * ```
    */
   async generateTextureFromKTX2(uint8Array) {
-    this.nC = true;
+    this.oC = true;
     const { KTX2TextureLoader } = await import("../../webgl/textureLoader/KTX2TextureLoader.js");
     const transcodedData = await KTX2TextureLoader.getInstance().transcode(this.c, uint8Array);
-    this.lm = transcodedData.width;
-    this.Cy = transcodedData.height;
+    this.mm = transcodedData.width;
+    this.Dy = transcodedData.height;
     await this.generateCompressedTextureWithMipmapFromTypedArray(
       transcodedData.mipmapData,
       transcodedData.compressionTextureType
@@ -200,18 +200,18 @@ var _Texture = class _Texture extends AbstractTexture {
     type = ComponentType.UnsignedByte,
     generateMipmap = true
   } = {}) {
-    this.nC = true;
+    this.oC = true;
     if (!(image instanceof HTMLImageElement)) {
       throw new Error("Unsupported image type.");
     }
-    await this.MC(image, {
+    await this.NC(image, {
       level,
       internalFormat,
       format,
       type,
       generateMipmap
     });
-    this.oC = image.src;
+    this.pC = image.src;
   }
   /**
    * Generates a texture by loading an image from a URL.
@@ -239,20 +239,20 @@ var _Texture = class _Texture extends AbstractTexture {
     type = ComponentType.UnsignedByte,
     generateMipmap = true
   } = {}) {
-    this.oC = imageUri;
-    this.nC = true;
+    this.pC = imageUri;
+    this.oC = true;
     return new Promise((resolve, _reject) => {
-      this.tC = new Image();
+      this.uC = new Image();
       if (!imageUri.match(/^data:/)) {
-        this.tC.crossOrigin = "Anonymous";
+        this.uC.crossOrigin = "Anonymous";
       }
-      this.tC.onload = () => {
-        const img = this.tC;
+      this.uC.onload = () => {
+        const img = this.uC;
         (async () => {
           if (!(img instanceof HTMLImageElement)) {
             throw new Error("Unsupported image type");
           }
-          await this.MC(img, {
+          await this.NC(img, {
             level,
             internalFormat,
             format,
@@ -262,7 +262,7 @@ var _Texture = class _Texture extends AbstractTexture {
           resolve();
         })();
       };
-      this.tC.src = imageUri;
+      this.uC.src = imageUri;
     });
   }
   /**
@@ -282,8 +282,8 @@ var _Texture = class _Texture extends AbstractTexture {
     const canvas = document.createElement("canvas");
     canvas.width = 1;
     canvas.height = 1;
-    this.lm = 1;
-    this.Cy = 1;
+    this.mm = 1;
+    this.Dy = 1;
     const ctx = canvas.getContext("2d");
     if (ctx == null) {
       Logger.default.error("Failed to get canvas context.");
@@ -302,8 +302,8 @@ var _Texture = class _Texture extends AbstractTexture {
       type: ComponentType.UnsignedByte,
       generateMipmap: false
     });
-    this.GC(textureHandle);
-    this.kC = true;
+    this.HC(textureHandle);
+    this.lC = true;
   }
   /**
    * Generates a sheen lookup table texture from embedded data URI.
@@ -313,15 +313,15 @@ var _Texture = class _Texture extends AbstractTexture {
    * @returns Promise that resolves when texture is ready
    */
   async generateSheenLutTextureFromDataUri() {
-    if (this.kC) {
+    if (this.lC) {
       return;
     }
-    if (this.JC == null) {
-      this.JC = this.NC();
+    if (this.KC == null) {
+      this.KC = this.OC();
     }
-    await this.JC;
+    await this.KC;
   }
-  async NC() {
+  async OC() {
     const moduleName = "pbr";
     const moduleManager = ModuleManager.getInstance();
     const pbrModule = await moduleManager.loadModule(moduleName);
@@ -338,8 +338,8 @@ var _Texture = class _Texture extends AbstractTexture {
       type: ComponentType.UnsignedByte,
       generateMipmap: false
     });
-    this.GC(textureHandle);
-    this.kC = true;
+    this.HC(textureHandle);
+    this.lC = true;
   }
   /**
    * Allocates an empty texture with specified dimensions and format.
@@ -371,11 +371,11 @@ var _Texture = class _Texture extends AbstractTexture {
       height: desc.height,
       format: desc.format
     });
-    this.GC(texture);
-    this.lm = desc.width;
-    this.Cy = desc.height;
-    this.qC = desc.mipLevelCount;
-    this.rC = desc.format;
+    this.HC(texture);
+    this.mm = desc.width;
+    this.Dy = desc.height;
+    this.rC = desc.mipLevelCount;
+    this.sC = desc.format;
   }
   /**
    * Loads image data to a specific mip level of an allocated texture.
@@ -403,7 +403,7 @@ var _Texture = class _Texture extends AbstractTexture {
     await webGLResourceRepository.loadImageToMipLevelOfTexture2D({
       mipLevel: desc.mipLevel,
       textureUid: this._textureResourceUid,
-      format: this.rC,
+      format: this.sC,
       type: desc.type,
       xOffset: desc.xOffset,
       yOffset: desc.yOffset,
@@ -413,7 +413,7 @@ var _Texture = class _Texture extends AbstractTexture {
       data: desc.data
     });
     if (desc.mipLevel === 0) {
-      this.kC = true;
+      this.lC = true;
     }
   }
   /**
@@ -437,8 +437,8 @@ var _Texture = class _Texture extends AbstractTexture {
    * ```
    */
   async generateCompressedTextureFromTypedArray(typedArray, width, height, compressionTextureType) {
-    this.lm = width;
-    this.Cy = height;
+    this.mm = width;
+    this.Dy = height;
     const textureData = {
       level: 0,
       width,
@@ -447,8 +447,8 @@ var _Texture = class _Texture extends AbstractTexture {
     };
     const cgApiResourceRepository = this.c.cgApiResourceRepository;
     const textureHandle = await cgApiResourceRepository.createCompressedTexture([textureData], compressionTextureType);
-    this.GC(textureHandle);
-    this.kC = true;
+    this.HC(textureHandle);
+    this.lC = true;
   }
   /**
    * Generates a compressed texture with mipmaps from an array of texture data.
@@ -478,15 +478,15 @@ var _Texture = class _Texture extends AbstractTexture {
     if (originalTextureData == null) {
       throw new Error("texture data with level 0 is not found");
     }
-    this.lm = originalTextureData.width;
-    this.Cy = originalTextureData.height;
+    this.mm = originalTextureData.width;
+    this.Dy = originalTextureData.height;
     const cgApiResourceRepository = this.c.cgApiResourceRepository;
     const textureHandle = await cgApiResourceRepository.createCompressedTexture(
       textureDataArray,
       compressionTextureType
     );
-    this.GC(textureHandle);
-    this.kC = true;
+    this.HC(textureHandle);
+    this.lC = true;
   }
   /**
    * Generates mipmaps for the texture automatically.
@@ -501,7 +501,7 @@ var _Texture = class _Texture extends AbstractTexture {
    */
   generateMipmaps() {
     const cgApiResourceRepository = this.c.cgApiResourceRepository;
-    cgApiResourceRepository.generateMipmaps2d(this._textureResourceUid, this.lm, this.Cy);
+    cgApiResourceRepository.generateMipmaps2d(this._textureResourceUid, this.mm, this.Dy);
   }
   /**
    * Imports an existing WebGL texture directly without copying data.
@@ -520,13 +520,13 @@ var _Texture = class _Texture extends AbstractTexture {
    * ```
    */
   importWebGLTextureDirectly(webGLTexture, width = 0, height = 0) {
-    this.lm = width;
-    this.Cy = height;
+    this.mm = width;
+    this.Dy = height;
     const webGLResourceRepository = this.c.webglResourceRepository;
     const texture = webGLResourceRepository.setWebGLTextureDirectly(webGLTexture);
-    this.uC(texture, this.uniqueName);
-    this.nC = true;
-    this.kC = true;
+    this.vC(texture, this.uniqueName);
+    this.oC = true;
+    this.lC = true;
   }
   /**
    * Destroys the 3D API resources associated with this texture.
@@ -535,21 +535,21 @@ var _Texture = class _Texture extends AbstractTexture {
    * @returns Always returns true
    */
   destroy3DAPIResources() {
-    _Texture.vC(this.c, this._textureResourceUid);
+    _Texture.wC(this.c, this._textureResourceUid);
     this._textureResourceUid = CGAPIResourceRepository.InvalidCGAPIResourceUid;
     this._samplerResourceUid = CGAPIResourceRepository.InvalidCGAPIResourceUid;
     if (this._recommendedTextureSampler) {
       this._recommendedTextureSampler.destroy();
     }
-    this.kC = false;
-    this.nC = false;
+    this.lC = false;
+    this.oC = false;
     return true;
   }
   /**
    * Internal method to delete a texture resource from the graphics API.
    * @param textureResourceUid - The texture resource handle to delete
    */
-  static vC(engine, textureResourceUid) {
+  static wC(engine, textureResourceUid) {
     const cgApiResourceRepository = engine.cgApiResourceRepository;
     cgApiResourceRepository.deleteTexture(textureResourceUid);
   }
@@ -610,12 +610,12 @@ var _Texture = class _Texture extends AbstractTexture {
     return texture;
   }
 };
-_Texture.LC = false;
+_Texture.MC = false;
 _Texture.managedRegistry = new FinalizationRegistry((texObj) => {
   Logger.default.info(
     `WebGL/WebGPU 2D texture "${texObj.uniqueName}" was automatically released along with GC. But explicit release is recommended.`
   );
-  _Texture.vC(texObj.engine, texObj.textureResourceUid);
+  _Texture.wC(texObj.engine, texObj.textureResourceUid);
 });
 var Texture = _Texture;
 export {

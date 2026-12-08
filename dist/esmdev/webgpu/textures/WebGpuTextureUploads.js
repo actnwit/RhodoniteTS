@@ -5,16 +5,16 @@ import { MathUtil } from "../../foundation/math/MathUtil.js";
 import { Logger } from "../../foundation/misc/Logger.js";
 var WebGpuTextureUploads = class {
   constructor(resources) {
-    this.VC = resources;
+    this.WC = resources;
   }
-  get PG() {
-    return this.VC.getDeviceWrapper();
+  get QG() {
+    return this.WC.getDeviceWrapper();
   }
-  ZC(obj) {
-    return this.VC.registerResource(obj);
+  _C(obj) {
+    return this.WC.registerResource(obj);
   }
-  QG(handle) {
-    return this.VC.getResource(handle);
+  RG(handle) {
+    return this.WC.getResource(handle);
   }
   /**
    * Creates a WebGPU texture from ImageBitmap data with specified parameters.
@@ -38,7 +38,7 @@ var WebGpuTextureUploads = class {
     height,
     generateMipmap
   }) {
-    const textureHandle = await this.DL(width, height, internalFormat, generateMipmap, imageData);
+    const textureHandle = await this.EL(width, height, internalFormat, generateMipmap, imageData);
     return textureHandle;
   }
   /**
@@ -95,14 +95,14 @@ var WebGpuTextureUploads = class {
     }
     await imageData.decode();
     const imageBitmap = await createImageBitmap(imageData);
-    const textureHandle = await this.DL(width, height, internalFormat, generateMipmap, imageBitmap);
+    const textureHandle = await this.EL(width, height, internalFormat, generateMipmap, imageBitmap);
     return textureHandle;
   }
   /**
    * Creates the texture of an image bitmap (or another image source) and registers it.
    */
-  async DL(width, height, internalFormat, generateMipmap, imageData) {
-    const gpuDevice = this.PG.gpuDevice;
+  async EL(width, height, internalFormat, generateMipmap, imageData) {
+    const gpuDevice = this.QG.gpuDevice;
     const textureDescriptor = {
       size: [width, height, 1],
       format: internalFormat.webgpu,
@@ -114,10 +114,10 @@ var WebGpuTextureUploads = class {
     const gpuTexture = gpuDevice.createTexture(textureDescriptor);
     gpuDevice.queue.copyExternalImageToTexture({ source: imageData }, { texture: gpuTexture }, [width, height]);
     if (generateMipmap) {
-      this.VC.generateMipmaps(gpuTexture, textureDescriptor);
+      this.WC.generateMipmaps(gpuTexture, textureDescriptor);
     }
     await gpuDevice.queue.onSubmittedWorkDone();
-    const textureHandle = this.ZC(gpuTexture);
+    const textureHandle = this._C(gpuTexture);
     return textureHandle;
   }
   /**
@@ -144,8 +144,8 @@ var WebGpuTextureUploads = class {
     rowSizeByPixel,
     data
   }) {
-    const gpuDevice = this.PG.gpuDevice;
-    const texture = this.QG(textureUid);
+    const gpuDevice = this.QG.gpuDevice;
+    const texture = this.RG(textureUid);
     const pixelFormat = TextureFormat.getPixelFormatFromTextureFormat(format);
     const compositionNum = PixelFormat.getCompositionNumFromPixelFormat(pixelFormat);
     const bytesPerRow = rowSizeByPixel * compositionNum * type.getSizeInBytes();

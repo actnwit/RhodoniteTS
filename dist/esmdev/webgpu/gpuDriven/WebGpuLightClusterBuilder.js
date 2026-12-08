@@ -4,12 +4,12 @@ var ParamsByteLength = 32;
 var BuildWorkgroupSize = 64;
 var WebGpuLightClusterBuilder = class {
   constructor(device) {
-    this.lK = 0;
-    this.bK = new Uint32Array(ParamsByteLength / 4);
-    this.nK = 0;
-    this.mI = device;
-    this.jK = Math.max(device.limits.minUniformBufferOffsetAlignment, ParamsByteLength);
-    this.kK = device.createBindGroupLayout({
+    this.mK = 0;
+    this.cK = new Uint32Array(ParamsByteLength / 4);
+    this.oK = 0;
+    this.nI = device;
+    this.kK = Math.max(device.limits.minUniformBufferOffsetAlignment, ParamsByteLength);
+    this.lK = device.createBindGroupLayout({
       label: "LightClusterBuild",
       entries: [
         { binding: 0, visibility: GPUShaderStage.COMPUTE, buffer: { type: "storage" } },
@@ -21,9 +21,9 @@ var WebGpuLightClusterBuilder = class {
         { binding: 2, visibility: GPUShaderStage.COMPUTE, buffer: { type: "read-only-storage" } }
       ]
     });
-    const layout = device.createPipelineLayout({ bindGroupLayouts: [this.kK] });
+    const layout = device.createPipelineLayout({ bindGroupLayouts: [this.lK] });
     const module = device.createShaderModule({ label: "LightClusterBuild", code: lightClusterBuildWgsl });
-    this.mK = device.createComputePipeline({
+    this.nK = device.createComputePipeline({
       label: "LightClusterBuild.buildClusters",
       layout,
       compute: { module, entryPoint: "buildClusters" }
@@ -44,52 +44,52 @@ var WebGpuLightClusterBuilder = class {
     if (viewCount === 0) {
       return;
     }
-    const device = this.mI;
-    if (this.oJ == null || this.lK < viewCount) {
-      (_a = this.oJ) == null ? void 0 : _a.destroy();
-      this.lK = Math.max(viewCount, 4);
-      this.oJ = device.createBuffer({
+    const device = this.nI;
+    if (this.pJ == null || this.mK < viewCount) {
+      (_a = this.pJ) == null ? void 0 : _a.destroy();
+      this.mK = Math.max(viewCount, 4);
+      this.pJ = device.createBuffer({
         label: "LightClusterBuild.params",
-        size: this.jK * this.lK,
+        size: this.kK * this.mK,
         usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST
       });
-      this.iK = void 0;
+      this.jK = void 0;
     }
     let dataLength = 0;
     for (const view of params.views) {
       dataLength = Math.max(dataLength, view.dataOffset + params.dataStride);
     }
-    if (this.hK == null || this.nK < dataLength) {
-      (_b = this.hK) == null ? void 0 : _b.destroy();
+    if (this.iK == null || this.oK < dataLength) {
+      (_b = this.iK) == null ? void 0 : _b.destroy();
       let capacity2 = 1;
       while (capacity2 < dataLength) {
         capacity2 *= 2;
       }
-      this.nK = capacity2;
-      this.hK = device.createBuffer({
+      this.oK = capacity2;
+      this.iK = device.createBuffer({
         label: "LightClusterBuild.buildData",
         size: capacity2 * 4,
         usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST
       });
-      this.iK = void 0;
+      this.jK = void 0;
     }
-    device.queue.writeBuffer(this.hK, 0, params.data.subarray(0, dataLength));
-    if (this.iK == null || this.gH !== storageBuffer) {
-      this.iK = device.createBindGroup({
+    device.queue.writeBuffer(this.iK, 0, params.data.subarray(0, dataLength));
+    if (this.jK == null || this.hH !== storageBuffer) {
+      this.jK = device.createBindGroup({
         label: "LightClusterBuild",
-        layout: this.kK,
+        layout: this.lK,
         entries: [
           { binding: 0, resource: { buffer: storageBuffer } },
-          { binding: 1, resource: { buffer: this.oJ, size: ParamsByteLength } },
-          { binding: 2, resource: { buffer: this.hK } }
+          { binding: 1, resource: { buffer: this.pJ, size: ParamsByteLength } },
+          { binding: 2, resource: { buffer: this.iK } }
         ]
       });
-      this.gH = storageBuffer;
+      this.hH = storageBuffer;
     }
     const layout = params.layout;
     const capacity = layout.clusterLightCapacity;
     const entriesPerCluster = Math.ceil(capacity / 4);
-    const p = this.bK;
+    const p = this.cK;
     for (let i = 0; i < viewCount; i++) {
       const view = params.views[i];
       p[0] = view.viewVec4Base;
@@ -100,7 +100,7 @@ var WebGpuLightClusterBuilder = class {
       p[5] = layout.clusterCount;
       p[6] = entriesPerCluster;
       p[7] = capacity;
-      device.queue.writeBuffer(this.oJ, i * this.jK, p);
+      device.queue.writeBuffer(this.pJ, i * this.kK, p);
     }
     const encoder = device.createCommandEncoder({ label: "LightClusterBuild" });
     const passDescriptor = { label: "LightClusterBuild" };
@@ -111,8 +111,8 @@ var WebGpuLightClusterBuilder = class {
     const pass = encoder.beginComputePass(passDescriptor);
     const workgroupCount = Math.ceil(layout.clusterCount / BuildWorkgroupSize);
     for (let i = 0; i < viewCount; i++) {
-      pass.setBindGroup(0, this.iK, [i * this.jK]);
-      pass.setPipeline(this.mK);
+      pass.setBindGroup(0, this.jK, [i * this.kK]);
+      pass.setPipeline(this.nK);
       pass.dispatchWorkgroups(workgroupCount);
     }
     pass.end();
@@ -129,12 +129,12 @@ var WebGpuLightClusterBuilder = class {
    */
   destroy() {
     var _a, _b;
-    (_a = this.oJ) == null ? void 0 : _a.destroy();
-    this.oJ = void 0;
-    (_b = this.hK) == null ? void 0 : _b.destroy();
-    this.hK = void 0;
+    (_a = this.pJ) == null ? void 0 : _a.destroy();
+    this.pJ = void 0;
+    (_b = this.iK) == null ? void 0 : _b.destroy();
     this.iK = void 0;
-    this.gH = void 0;
+    this.jK = void 0;
+    this.hH = void 0;
   }
 };
 export {

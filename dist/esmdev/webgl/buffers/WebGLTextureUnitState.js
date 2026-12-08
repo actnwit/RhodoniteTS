@@ -1,28 +1,28 @@
 // src/webgl/buffers/WebGLTextureUnitState.ts
 var WebGLTextureUnitState = class {
   constructor(resources) {
-    this.vD = -1;
-    this.sD = [];
+    this.wD = -1;
     this.tD = [];
     this.uD = [];
-    this.qD = /* @__PURE__ */ new Map();
-    this.wD = /* @__PURE__ */ new Map();
-    this.VC = resources;
+    this.vD = [];
+    this.rD = /* @__PURE__ */ new Map();
+    this.xD = /* @__PURE__ */ new Map();
+    this.WC = resources;
   }
-  get pD() {
-    return this.VC.getContext();
+  get qD() {
+    return this.WC.getContext();
   }
   /**
    * Activates a texture unit for subsequent texture operations.
    * Optimized to avoid redundant state changes.
    * @param activeTextureIndex - The texture unit index to activate
    */
-  rD(activeTextureIndex) {
-    if (this.vD === activeTextureIndex) {
+  sD(activeTextureIndex) {
+    if (this.wD === activeTextureIndex) {
       return;
     }
-    this.pD.activeTexture(this.pD.TEXTURE0 + activeTextureIndex);
-    this.vD = activeTextureIndex;
+    this.qD.activeTexture(this.qD.TEXTURE0 + activeTextureIndex);
+    this.wD = activeTextureIndex;
   }
   /**
    * Binds a 2D texture to a specific texture unit.
@@ -31,13 +31,13 @@ var WebGLTextureUnitState = class {
    * @param texture - The 2D texture to bind
    */
   bindTexture2D(activeTextureIndex, texture) {
-    const tex = this.qD.get(activeTextureIndex);
+    const tex = this.rD.get(activeTextureIndex);
     if (tex !== texture) {
-      this.rD(activeTextureIndex);
-      this.pD.bindTexture(this.pD.TEXTURE_2D, texture);
-      this.qD.set(activeTextureIndex, texture);
+      this.sD(activeTextureIndex);
+      this.qD.bindTexture(this.qD.TEXTURE_2D, texture);
+      this.rD.set(activeTextureIndex, texture);
     }
-    this.sD[activeTextureIndex] = texture;
+    this.tD[activeTextureIndex] = texture;
   }
   /**
    * Binds a 2D array texture to a specific texture unit.
@@ -46,13 +46,13 @@ var WebGLTextureUnitState = class {
    * @param texture - The 2D array texture to bind
    */
   bindTexture2DArray(activeTextureIndex, texture) {
-    const tex = this.qD.get(activeTextureIndex);
+    const tex = this.rD.get(activeTextureIndex);
     if (tex !== texture) {
-      this.rD(activeTextureIndex);
-      this.pD.bindTexture(this.pD.TEXTURE_2D_ARRAY, texture);
-      this.qD.set(activeTextureIndex, texture);
+      this.sD(activeTextureIndex);
+      this.qD.bindTexture(this.qD.TEXTURE_2D_ARRAY, texture);
+      this.rD.set(activeTextureIndex, texture);
     }
-    this.tD[activeTextureIndex] = texture;
+    this.uD[activeTextureIndex] = texture;
   }
   /**
    * Binds a sampler object to a specific texture unit.
@@ -61,10 +61,10 @@ var WebGLTextureUnitState = class {
    * @param sampler - The sampler object to bind
    */
   bindTextureSampler(activeTextureIndex, sampler) {
-    const samp = this.wD.get(activeTextureIndex);
+    const samp = this.xD.get(activeTextureIndex);
     if (samp !== sampler) {
-      this.pD.bindSampler(activeTextureIndex, sampler);
-      this.wD.set(activeTextureIndex, sampler);
+      this.qD.bindSampler(activeTextureIndex, sampler);
+      this.xD.set(activeTextureIndex, sampler);
     }
   }
   /**
@@ -74,72 +74,72 @@ var WebGLTextureUnitState = class {
    * @param texture - The cube map texture to bind
    */
   bindTextureCube(activeTextureIndex, texture) {
-    const tex = this.qD.get(activeTextureIndex);
+    const tex = this.rD.get(activeTextureIndex);
     if (tex !== texture) {
-      this.rD(activeTextureIndex);
-      this.pD.bindTexture(this.pD.TEXTURE_CUBE_MAP, texture);
-      this.qD.set(activeTextureIndex, texture);
+      this.sD(activeTextureIndex);
+      this.qD.bindTexture(this.qD.TEXTURE_CUBE_MAP, texture);
+      this.rD.set(activeTextureIndex, texture);
     }
-    this.uD[activeTextureIndex] = texture;
+    this.vD[activeTextureIndex] = texture;
   }
   /**
    * Unbinds a 2D texture from a specific texture unit.
    * @param activeTextureIndex - The texture unit index
    */
   unbindTexture2D(activeTextureIndex) {
-    this.rD(activeTextureIndex);
-    this.pD.bindTexture(this.pD.TEXTURE_2D, null);
-    this.qD.delete(activeTextureIndex);
-    delete this.sD[activeTextureIndex];
+    this.sD(activeTextureIndex);
+    this.qD.bindTexture(this.qD.TEXTURE_2D, null);
+    this.rD.delete(activeTextureIndex);
+    delete this.tD[activeTextureIndex];
   }
   /**
    * Unbinds a 2D array texture from a specific texture unit.
    * @param activeTextureIndex - The texture unit index
    */
   unbindTexture2DArray(activeTextureIndex) {
-    this.rD(activeTextureIndex);
-    this.pD.bindTexture(this.pD.TEXTURE_2D_ARRAY, null);
-    this.qD.delete(activeTextureIndex);
-    delete this.tD[activeTextureIndex];
+    this.sD(activeTextureIndex);
+    this.qD.bindTexture(this.qD.TEXTURE_2D_ARRAY, null);
+    this.rD.delete(activeTextureIndex);
+    delete this.uD[activeTextureIndex];
   }
   /**
    * Unbinds a cube map texture from a specific texture unit.
    * @param activeTextureIndex - The texture unit index
    */
   unbindTextureCube(activeTextureIndex) {
-    this.rD(activeTextureIndex);
-    this.pD.bindTexture(this.pD.TEXTURE_CUBE_MAP, null);
-    this.qD.delete(activeTextureIndex);
-    delete this.uD[activeTextureIndex];
+    this.sD(activeTextureIndex);
+    this.qD.bindTexture(this.qD.TEXTURE_CUBE_MAP, null);
+    this.rD.delete(activeTextureIndex);
+    delete this.vD[activeTextureIndex];
   }
   /**
    * Unbinds all currently bound textures from all texture units.
    * This is useful for cleanup operations.
    */
   unbindTextures() {
-    for (let i = 0; i < this.sD.length; i++) {
-      if (this.sD[i] == null) {
-        continue;
-      }
-      this.rD(15);
-      this.pD.bindTexture(this.pD.TEXTURE_2D, null);
-      delete this.sD[i];
-    }
     for (let i = 0; i < this.tD.length; i++) {
       if (this.tD[i] == null) {
         continue;
       }
-      this.rD(15);
-      this.pD.bindTexture(this.pD.TEXTURE_2D_ARRAY, null);
+      this.sD(15);
+      this.qD.bindTexture(this.qD.TEXTURE_2D, null);
       delete this.tD[i];
     }
     for (let i = 0; i < this.uD.length; i++) {
       if (this.uD[i] == null) {
         continue;
       }
-      this.rD(15);
-      this.pD.bindTexture(this.pD.TEXTURE_CUBE_MAP, null);
+      this.sD(15);
+      this.qD.bindTexture(this.qD.TEXTURE_2D_ARRAY, null);
       delete this.uD[i];
+    }
+    for (let i = 0; i < this.vD.length; i++) {
+      if (this.vD[i] == null) {
+        continue;
+      }
+      this.sD(15);
+      this.qD.bindTexture(this.qD.TEXTURE_CUBE_MAP, null);
+      delete this.vD[i];
     }
   }
 };

@@ -11,18 +11,18 @@ var SdApplyWorldMatrixShaderNode = class extends AbstractShaderNode {
    */
   constructor() {
     super("sdApplyWorldMatrix", {});
-    this.ds += `_${this.hs}`;
-    this.cs = new SdApplyWorldMatrixShader(this.ds);
+    this.es += `_${this.is}`;
+    this.ds = new SdApplyWorldMatrixShader(this.es);
     this.setShaderStage("Fragment");
-    this.bs.push(
+    this.cs.push(
       new Socket("position", CompositionType.Vec3, ComponentType.Float, Vector3.fromCopy3(0, 0, 0))
     );
-    this.es.push(
+    this.fs.push(
       new Socket("outTransformedPosition", CompositionType.Vec3, ComponentType.Float, Vector3.fromCopy3(0, 0, 0))
     );
   }
   setUniformDataName(value) {
-    this.cs.setVariableName(value);
+    this.ds.setVariableName(value);
   }
 };
 export {

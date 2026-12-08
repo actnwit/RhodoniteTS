@@ -10,16 +10,16 @@ import { cubeTextureReadWgsl } from "./WebGpuCubeTextureShaders.js";
 import { drawRgba8AndReadBack } from "./WebGpuTextureReadback.js";
 var WebGpuCubeTextures = class {
   constructor(resources) {
-    this.VC = resources;
+    this.WC = resources;
   }
-  get PG() {
-    return this.VC.getDeviceWrapper();
+  get QG() {
+    return this.WC.getDeviceWrapper();
   }
-  ZC(obj) {
-    return this.VC.registerResource(obj);
+  _C(obj) {
+    return this.WC.registerResource(obj);
   }
-  QG(handle) {
-    return this.VC.getResource(handle);
+  RG(handle) {
+    return this.WC.getResource(handle);
   }
   /**
    * create a CubeTexture
@@ -45,7 +45,7 @@ var WebGpuCubeTextures = class {
       }
       mipmaps.push(imageBitmaps);
     }
-    const gpuDevice = this.PG.gpuDevice;
+    const gpuDevice = this.QG.gpuDevice;
     const isHdrLinear = ((_a = mipmaps[0][0]) == null ? void 0 : _a.hdriFormat) === HdriFormat.HDR_LINEAR;
     const cubemapFormat = isHdrLinear ? gpuDevice.features.has("float32-filterable") ? "rgba32float" : "rgba16float" : "rgba8unorm";
     const cubemapTexture = gpuDevice.createTexture({
@@ -102,7 +102,7 @@ var WebGpuCubeTextures = class {
         }
       }
     }
-    const handle = this.ZC(cubemapTexture);
+    const handle = this._C(cubemapTexture);
     const wrapS = TextureParameter.Repeat;
     const wrapT = TextureParameter.Repeat;
     const minFilter = mipLevelCount === 1 ? TextureParameter.Linear : TextureParameter.LinearMipmapLinear;
@@ -119,7 +119,7 @@ var WebGpuCubeTextures = class {
    */
   async createCubeTextureFromFiles(engine, baseUri, mipLevelCount, isNamePosNeg, hdriFormat) {
     if (hdriFormat === HdriFormat.RGB9_E5_PNG) {
-      return this.sL(engine, baseUri, mipLevelCount, isNamePosNeg);
+      return this.tL(engine, baseUri, mipLevelCount, isNamePosNeg);
     }
     const imageArgs = [];
     let width = 0;
@@ -243,7 +243,7 @@ var WebGpuCubeTextures = class {
    * rgb9e5ufloat is 4 bytes per texel and filterable; the hardware converts the shared-exponent
    * values before filtering, so smooth prefiltered reflections do not band.
    */
-  async sL(engine, baseUri, mipLevelCount, isNamePosNeg) {
+  async tL(engine, baseUri, mipLevelCount, isNamePosNeg) {
     const faceNames = isNamePosNeg ? ["posx", "negx", "posy", "negy", "posz", "negz"] : ["right", "left", "top", "bottom", "front", "back"];
     const levels = [];
     let width = 0;
@@ -265,7 +265,7 @@ var WebGpuCubeTextures = class {
       }
       levels.push(faces);
     }
-    const gpuDevice = this.PG.gpuDevice;
+    const gpuDevice = this.QG.gpuDevice;
     const cubemapTexture = gpuDevice.createTexture({
       dimension: "2d",
       size: [width, height, 6],
@@ -285,7 +285,7 @@ var WebGpuCubeTextures = class {
         );
       }
     }
-    const handle = this.ZC(cubemapTexture);
+    const handle = this._C(cubemapTexture);
     const sampler = new Sampler(engine, {
       wrapS: TextureParameter.Repeat,
       wrapT: TextureParameter.Repeat,
@@ -308,8 +308,8 @@ var WebGpuCubeTextures = class {
    * @returns Promise resolving to the pixel data as a Uint8Array (RGBA format)
    */
   async getCubeTexturePixelData(textureHandle, width, height, faceIndex) {
-    const gpuTexture = this.QG(textureHandle);
-    const gpuDevice = this.PG.gpuDevice;
+    const gpuTexture = this.RG(textureHandle);
+    const gpuDevice = this.QG.gpuDevice;
     const textureFormat = gpuTexture.format;
     const isHdrFormat = textureFormat.includes("float") || textureFormat === "rgb10a2unorm";
     const shaderCode = cubeTextureReadWgsl;

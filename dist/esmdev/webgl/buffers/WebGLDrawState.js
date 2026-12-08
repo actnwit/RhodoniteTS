@@ -2,38 +2,38 @@
 import { Vector4 } from "../../foundation/math/Vector4.js";
 var WebGLDrawState = class {
   constructor(resources) {
-    this.VC = resources;
+    this.WC = resources;
   }
-  get UC() {
-    return this.VC.getContextWrapper();
+  get VC() {
+    return this.WC.getContextWrapper();
   }
-  ZC(obj) {
-    return this.VC.registerResource(obj);
+  _C(obj) {
+    return this.WC.registerResource(obj);
   }
   getWebGLResource(handle) {
-    return this.VC.getWebGLResource(handle);
+    return this.WC.getWebGLResource(handle);
   }
   createTransformFeedback() {
-    const gl = this.UC.getRawContextAsWebGL2();
+    const gl = this.VC.getRawContextAsWebGL2();
     const transformFeedback = gl.createTransformFeedback();
-    const resourceHandle = this.ZC(transformFeedback);
+    const resourceHandle = this._C(transformFeedback);
     gl.bindTransformFeedback(gl.TRANSFORM_FEEDBACK, transformFeedback);
     return resourceHandle;
   }
   deleteTransformFeedback(transformFeedbackUid) {
-    const gl = this.UC.getRawContextAsWebGL2();
+    const gl = this.VC.getRawContextAsWebGL2();
     const transformFeedback = this.getWebGLResource(transformFeedbackUid);
     gl.deleteTransformFeedback(transformFeedback);
-    this.VC.deleteWebGLResource(transformFeedbackUid);
+    this.WC.deleteWebGLResource(transformFeedbackUid);
   }
   setViewport(engine, viewport) {
     var _a, _b;
     if (viewport) {
-      (_a = this.UC) == null ? void 0 : _a.setViewportAsVector4(viewport);
+      (_a = this.VC) == null ? void 0 : _a.setViewportAsVector4(viewport);
       engine.engineState.viewportAspectRatio = (viewport.z - viewport.x) / (viewport.w - viewport.y);
     } else {
-      (_b = this.UC) == null ? void 0 : _b.setViewport(0, 0, this.UC.width, this.UC.height);
-      engine.engineState.viewportAspectRatio = this.UC.width / this.UC.height;
+      (_b = this.VC) == null ? void 0 : _b.setViewport(0, 0, this.VC.width, this.VC.height);
+      engine.engineState.viewportAspectRatio = this.VC.width / this.VC.height;
     }
   }
   /**
@@ -47,31 +47,31 @@ var WebGLDrawState = class {
    */
   setScissorRect(renderPass) {
     var _a;
-    const gl = this.UC.getRawContextAsWebGL2();
+    const gl = this.VC.getRawContextAsWebGL2();
     const rect = renderPass == null ? void 0 : renderPass.getScissorRect();
     if (rect == null) {
       gl.disable(gl.SCISSOR_TEST);
       return;
     }
     const framebuffer = renderPass.getFramebuffer();
-    const targetHeight = (_a = framebuffer == null ? void 0 : framebuffer.height) != null ? _a : this.UC.canvas.height;
+    const targetHeight = (_a = framebuffer == null ? void 0 : framebuffer.height) != null ? _a : this.VC.canvas.height;
     gl.enable(gl.SCISSOR_TEST);
     gl.scissor(rect.x, targetHeight - (rect.y + rect.height), rect.width, rect.height);
   }
   clearFrameBuffer(engine, renderPass, _ = 0) {
     var _a, _b;
-    const gl = this.UC.getRawContext();
+    const gl = this.VC.getRawContext();
     const isCanvasTarget = renderPass.getFramebuffer() == null && !(((_a = engine._webXRSystemIfEnabled) == null ? void 0 : _a.isWebXRMode) && renderPass.isOutputForVr) && !((_b = engine._webARSystemIfEnabled) == null ? void 0 : _b.isWebARMode);
     let bufferBit = 0;
     if (renderPass.toClearColorBuffer) {
       gl.clearColor(renderPass.clearColor.x, renderPass.clearColor.y, renderPass.clearColor.z, renderPass.clearColor.w);
       bufferBit |= gl.COLOR_BUFFER_BIT;
     }
-    if (renderPass.toClearDepthBuffer && !(isCanvasTarget && !this.YC().depth)) {
+    if (renderPass.toClearDepthBuffer && !(isCanvasTarget && !this.ZC().depth)) {
       gl.clearDepth(renderPass.clearDepth);
       bufferBit |= gl.DEPTH_BUFFER_BIT;
     }
-    if (renderPass.toClearStencilBuffer && !(isCanvasTarget && !this.YC().stencil)) {
+    if (renderPass.toClearStencilBuffer && !(isCanvasTarget && !this.ZC().stencil)) {
       gl.clearStencil(renderPass.clearStencil);
       bufferBit |= gl.STENCIL_BUFFER_BIT;
     }
@@ -84,29 +84,29 @@ var WebGLDrawState = class {
    * getContextAttributes() allocates a new object on every call. While the context is lost the
    * attributes are unknown, so both are reported as present and nothing is skipped.
    */
-  YC() {
-    const glw = this.UC;
-    let attributes = this.WC;
-    if (attributes == null || this.XC !== glw) {
+  ZC() {
+    const glw = this.VC;
+    let attributes = this.XC;
+    if (attributes == null || this.YC !== glw) {
       const contextAttributes = glw.getRawContext().getContextAttributes();
       if (contextAttributes == null) {
         return { depth: true, stencil: true };
       }
       attributes = { depth: contextAttributes.depth !== false, stencil: contextAttributes.stencil === true };
-      this.WC = attributes;
-      this.XC = glw;
+      this.XC = attributes;
+      this.YC = glw;
     }
     return attributes;
   }
   resizeCanvas(width, height) {
-    this.UC.width = width;
-    this.UC.height = height;
-    this.UC.canvas.width = width;
-    this.UC.canvas.height = height;
-    this.UC.setViewportAsVector4(Vector4.fromCopyArray([0, 0, width, height]));
+    this.VC.width = width;
+    this.VC.height = height;
+    this.VC.canvas.width = width;
+    this.VC.canvas.height = height;
+    this.VC.setViewportAsVector4(Vector4.fromCopyArray([0, 0, width, height]));
   }
   switchDepthTest(flag) {
-    const gl = this.UC.getRawContext();
+    const gl = this.VC.getRawContext();
     if (flag) {
       gl.enable(gl.DEPTH_TEST);
     } else {
@@ -121,7 +121,7 @@ var WebGLDrawState = class {
    */
   bindTexture2D(textureSlotIndex, textureUid) {
     const texture = this.getWebGLResource(textureUid);
-    this.UC.bindTexture2D(textureSlotIndex, texture);
+    this.VC.bindTexture2D(textureSlotIndex, texture);
   }
   /**
    * Binds a texture sampler to the specified texture slot.
@@ -131,10 +131,10 @@ var WebGLDrawState = class {
    */
   bindTextureSampler(textureSlotIndex, samplerUid) {
     if (samplerUid === -1) {
-      this.UC.bindTextureSampler(textureSlotIndex, null);
+      this.VC.bindTextureSampler(textureSlotIndex, null);
     } else {
       const sampler = this.getWebGLResource(samplerUid);
-      this.UC.bindTextureSampler(textureSlotIndex, sampler);
+      this.VC.bindTextureSampler(textureSlotIndex, sampler);
     }
   }
   /**
@@ -145,7 +145,7 @@ var WebGLDrawState = class {
    */
   bindTextureCube(textureSlotIndex, textureUid) {
     const texture = this.getWebGLResource(textureUid);
-    this.UC.bindTextureCube(textureSlotIndex, texture);
+    this.VC.bindTextureCube(textureSlotIndex, texture);
   }
   /**
    * Binds a 2D texture array to the specified texture slot.
@@ -155,7 +155,7 @@ var WebGLDrawState = class {
    */
   bindTexture2DArray(textureSlotIndex, textureUid) {
     const texture = this.getWebGLResource(textureUid);
-    this.UC.bindTexture2DArray(textureSlotIndex, texture);
+    this.VC.bindTexture2DArray(textureSlotIndex, texture);
   }
 };
 export {

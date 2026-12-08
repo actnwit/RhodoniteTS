@@ -31,9 +31,9 @@ function _createWebGLShaderProgram(engine, material, componentDataAccessMethodDe
     propertySetterOfGlobalDataRepository,
     propertySetterOfMaterial
   );
-  let vertexShader = _setupGlobalShaderDefinitionWebGL(engine, material.ls, primitive);
+  let vertexShader = _setupGlobalShaderDefinitionWebGL(engine, material.ms, primitive);
   vertexShader += "#define RN_IS_VERTEX_SHADER\n";
-  let pixelShader = _setupGlobalShaderDefinitionWebGL(engine, material.ls, primitive);
+  let pixelShader = _setupGlobalShaderDefinitionWebGL(engine, material.ms, primitive);
   pixelShader += "#define RN_IS_PIXEL_SHADER\n";
   const glslChunks = glslCommonChunks;
   const vertexShaderityObject = ShaderityUtilityWebGL.fillTemplate(

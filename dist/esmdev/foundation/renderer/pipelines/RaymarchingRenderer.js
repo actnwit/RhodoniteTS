@@ -20,24 +20,24 @@ var RAYMARCHING_UNBOUNDED_AABB_MAX = Object.freeze(Vector3.fromCopy3(1e20, 1e20,
 var RaymarchingRenderer = class {
   constructor(engine, host) {
     /** IBL state already applied to each material (by material object UID). */
-    this.VA = /* @__PURE__ */ new Map();
+    this.WA = /* @__PURE__ */ new Map();
     /** Per-component raymarching materials and their buffer-less full-screen passes. */
-    this.HA = /* @__PURE__ */ new Map();
-    this.LA = /* @__PURE__ */ new Map();
+    this.IA = /* @__PURE__ */ new Map();
+    this.MA = /* @__PURE__ */ new Map();
     /** SID of the first per-component pass (it applies the per-frame shared material setup). */
-    this.WA = -1;
+    this.XA = -1;
     /** Cached world AABBs of the SDFs, used for ray interval clipping and scissors. */
-    this.RA = /* @__PURE__ */ new Map();
+    this.SA = /* @__PURE__ */ new Map();
     /** Point light paraboloid shadow materials, one front/back pair per shadow slot. */
-    this.OA = /* @__PURE__ */ new Map();
+    this.PA = /* @__PURE__ */ new Map();
     /** Whether the SDF shadow casters are split per component (mirrors the visible materials). */
-    this.PA = false;
+    this.QA = false;
     /** Per-component regular (spot / directional) SDF shadow caster materials. */
-    this.KA = /* @__PURE__ */ new Map();
+    this.LA = /* @__PURE__ */ new Map();
     /** Per shadow slot, per component paraboloid front/back SDF shadow caster materials. */
-    this.QA = /* @__PURE__ */ new Map();
+    this.RA = /* @__PURE__ */ new Map();
     this.c = engine;
-    this.IA = host;
+    this.JA = host;
   }
   /**
    * Drops the passes and shadow caster materials that reference the pipeline's render targets
@@ -45,16 +45,16 @@ var RaymarchingRenderer = class {
    * the component materials stay assigned, and the pipeline reassigns the legacy material.
    */
   resetResources() {
-    this.xy = void 0;
-    this.NA = void 0;
-    this.JA = void 0;
-    this.OA.clear();
-    this.PA = false;
-    this.KA.clear();
-    this.QA.clear();
+    this.yy = void 0;
+    this.OA = void 0;
+    this.KA = void 0;
+    this.PA.clear();
+    this.QA = false;
     this.LA.clear();
     this.RA.clear();
-    this.VA.clear();
+    this.MA.clear();
+    this.SA.clear();
+    this.WA.clear();
   }
   /**
    * Creates the legacy merged raymarching pass for the pipeline's current render targets.
@@ -67,12 +67,12 @@ var RaymarchingRenderer = class {
     const renderPass = new RenderPass(this.c);
     renderPass.toClearDepthBuffer = false;
     renderPass.isDepthTest = true;
-    this.IA.configurePassTargets(renderPass);
-    renderPass.setPreRenderFunction(() => this.YA(renderPass));
+    this.JA.configurePassTargets(renderPass);
+    renderPass.setPreRenderFunction(() => this.ZA(renderPass));
     expression.addRenderPasses([renderPass]);
     renderPass.tryToSetUniqueName("Raymarching", true);
-    this.xy = expression;
-    this.MA = renderPass;
+    this.yy = expression;
+    this.NA = renderPass;
   }
   /**
    * Per-frame setup of the legacy merged raymarching pass.
@@ -83,9 +83,9 @@ var RaymarchingRenderer = class {
    *
    * @param renderPass - The legacy raymarching pass
    */
-  YA(renderPass) {
+  ZA(renderPass) {
     this.applyIbl();
-    this.SA();
+    this.TA();
     const material = renderPass.material;
     if (material == null) {
       return;
@@ -132,43 +132,43 @@ var RaymarchingRenderer = class {
   /** Implements {@link ForwardRenderPipeline.setRaymarchingMaterial}. */
   setLegacyMaterial(material) {
     var _a, _b;
-    (_a = this.MA) == null ? void 0 : _a.setBufferLessFullScreenRendering(material);
+    (_a = this.NA) == null ? void 0 : _a.setBufferLessFullScreenRendering(material);
     this.applyIbl();
-    this.SA();
-    (_b = this.IA.getShadowSystem()) == null ? void 0 : _b.applyShadowParametersToMaterials([material]);
+    this.TA();
+    (_b = this.JA.getShadowSystem()) == null ? void 0 : _b.applyShadowParametersToMaterials([material]);
     this.refreshShadowMaterials();
-    this.IA.requestExpressionRebuild();
+    this.JA.requestExpressionRebuild();
   }
   /** Implements {@link ForwardRenderPipeline.getRaymarchingMaterial}. */
   getLegacyMaterial() {
     var _a;
-    return (_a = this.MA) == null ? void 0 : _a.material;
+    return (_a = this.NA) == null ? void 0 : _a.material;
   }
   /** Implements {@link ForwardRenderPipeline.setRaymarchingComponentMaterial}. */
   setComponentMaterial(component, material) {
     var _a;
-    this.HA.set(component.componentSID, material);
+    this.IA.set(component.componentSID, material);
     this.applyIbl();
-    this.SA();
-    (_a = this.IA.getShadowSystem()) == null ? void 0 : _a.applyShadowParametersToMaterials([material]);
+    this.TA();
+    (_a = this.JA.getShadowSystem()) == null ? void 0 : _a.applyShadowParametersToMaterials([material]);
     this.refreshShadowMaterials();
-    this.IA.requestExpressionRebuild();
+    this.JA.requestExpressionRebuild();
   }
   /** Implements {@link ForwardRenderPipeline.getRaymarchingComponentMaterial}. */
   getComponentMaterial(component) {
-    return this.HA.get(component.componentSID);
+    return this.IA.get(component.componentSID);
   }
   /** Implements {@link ForwardRenderPipeline.removeRaymarchingComponentMaterial}. */
   removeComponentMaterial(component) {
-    if (this.HA.delete(component.componentSID)) {
+    if (this.IA.delete(component.componentSID)) {
       this.refreshShadowMaterials();
-      this.IA.requestExpressionRebuild();
+      this.JA.requestExpressionRebuild();
     }
   }
   /** All raymarching materials the pipeline manages (legacy or per component). */
   getAllMaterials() {
     const materials = [];
-    for (const material of this.HA.values()) {
+    for (const material of this.IA.values()) {
       materials.push(material);
     }
     const legacyMaterial = this.getLegacyMaterial();
@@ -200,13 +200,13 @@ var RaymarchingRenderer = class {
   buildExpression() {
     const expression = new Expression();
     expression.tryToSetUniqueName("Raymarching", true);
-    const componentPasses = this.ZA();
+    const componentPasses = this._A();
     if (componentPasses.length > 0) {
       expression.addRenderPasses(componentPasses);
-    } else if (this.MA != null && this.MA.material != null) {
-      expression.addRenderPasses([this.MA]);
+    } else if (this.NA != null && this.NA.material != null) {
+      expression.addRenderPasses([this.NA]);
     }
-    this.xy = expression;
+    this.yy = expression;
     return expression;
   }
   /**
@@ -214,43 +214,43 @@ var RaymarchingRenderer = class {
    * raymarching material, in component SID order. Components without a material are
    * skipped, and stale passes are dropped.
    */
-  ZA() {
+  _A() {
     const passes = [];
     const existingComponentSids = /* @__PURE__ */ new Set();
-    this.WA = -1;
-    if (this.HA.size > 0) {
-      for (const component of this.TA()) {
+    this.XA = -1;
+    if (this.IA.size > 0) {
+      for (const component of this.UA()) {
         const componentSID = component.componentSID;
-        const material = this.HA.get(componentSID);
+        const material = this.IA.get(componentSID);
         if (material == null) {
           continue;
         }
         existingComponentSids.add(componentSID);
-        let renderPass = this.LA.get(componentSID);
+        let renderPass = this.MA.get(componentSID);
         if (renderPass == null) {
           renderPass = new RenderPass(this.c);
           renderPass.toClearDepthBuffer = false;
           renderPass.isDepthTest = true;
-          renderPass.setPreRenderFunction(() => this._A(componentSID));
+          renderPass.setPreRenderFunction(() => this.$A(componentSID));
           renderPass.tryToSetUniqueName(`Raymarching_${componentSID}`, true);
-          this.LA.set(componentSID, renderPass);
+          this.MA.set(componentSID, renderPass);
         }
         renderPass.setBufferLessFullScreenRendering(material);
-        this.IA.configurePassTargets(renderPass);
+        this.JA.configurePassTargets(renderPass);
         if (passes.length === 0) {
-          this.WA = componentSID;
+          this.XA = componentSID;
         }
         passes.push(renderPass);
       }
     }
-    for (const componentSID of [...this.LA.keys()]) {
+    for (const componentSID of [...this.MA.keys()]) {
       if (!existingComponentSids.has(componentSID)) {
-        this.LA.delete(componentSID);
+        this.MA.delete(componentSID);
       }
     }
-    for (const componentSID of [...this.HA.keys()]) {
+    for (const componentSID of [...this.IA.keys()]) {
       if (!existingComponentSids.has(componentSID) && this.c.componentRepository.getComponent(RaymarchingComponent, componentSID) == null) {
-        this.HA.delete(componentSID);
+        this.IA.delete(componentSID);
       }
     }
     return passes;
@@ -265,13 +265,13 @@ var RaymarchingRenderer = class {
    *
    * @param componentSID - The SID of the component rendered by the pass
    */
-  _A(componentSID) {
+  $A(componentSID) {
     var _a, _b, _c;
-    if (componentSID === this.WA) {
+    if (componentSID === this.XA) {
       this.applyIbl();
-      this.SA();
+      this.TA();
     }
-    const material = this.HA.get(componentSID);
+    const material = this.IA.get(componentSID);
     const component = this.c.componentRepository.getComponent(RaymarchingComponent, componentSID);
     const sceneGraph = component == null ? void 0 : component.entity.tryToGetSceneGraph();
     if (material == null || component == null || sceneGraph == null) {
@@ -281,7 +281,7 @@ var RaymarchingRenderer = class {
     const aabb = this._getCachedAabb(component);
     material.setParameter("raymarchAabbMin", (_a = aabb == null ? void 0 : aabb.min) != null ? _a : RAYMARCHING_UNBOUNDED_AABB_MIN);
     material.setParameter("raymarchAabbMax", (_b = aabb == null ? void 0 : aabb.max) != null ? _b : RAYMARCHING_UNBOUNDED_AABB_MAX);
-    (_c = this.LA.get(componentSID)) == null ? void 0 : _c.setScissorRect(this._calcScissorRect(aabb));
+    (_c = this.MA.get(componentSID)) == null ? void 0 : _c.setScissorRect(this._calcScissorRect(aabb));
   }
   /**
    * Returns the conservative world AABB of a component's SDF, caching it until the
@@ -317,20 +317,20 @@ var RaymarchingRenderer = class {
     ];
     const aabbVersion = RaymarchingComponent.getAABBVersion(this.c);
     const cacheKey = component.componentSID;
-    const cached = this.RA.get(cacheKey);
+    const cached = this.SA.get(cacheKey);
     if (cached != null && cached.aabbVersion === aabbVersion && cached.matrix.length === elements.length && cached.matrix.every((value, index) => value === elements[index])) {
       return cached.aabb;
     }
     const aabb = component.calcWorldAABB();
     if (aabb == null) {
-      this.RA.delete(cacheKey);
+      this.SA.delete(cacheKey);
       return null;
     }
     const result = {
       min: Vector3.fromCopy3(aabb.minPoint.x, aabb.minPoint.y, aabb.minPoint.z),
       max: Vector3.fromCopy3(aabb.maxPoint.x, aabb.maxPoint.y, aabb.maxPoint.z)
     };
-    this.RA.set(cacheKey, { aabbVersion, matrix: elements, aabb: result });
+    this.SA.set(cacheKey, { aabbVersion, matrix: elements, aabb: result });
     return result;
   }
   /**
@@ -344,7 +344,7 @@ var RaymarchingRenderer = class {
    * @internal
    */
   _calcScissorRect(aabb) {
-    const { width: targetWidth, height: targetHeight } = this.IA.getRenderTargetSize();
+    const { width: targetWidth, height: targetHeight } = this.JA.getRenderTargetSize();
     if (aabb == null || targetWidth <= 0 || targetHeight <= 0) {
       return void 0;
     }
@@ -395,7 +395,7 @@ var RaymarchingRenderer = class {
   /**
    * The raymarching components in a deterministic (component SID) order.
    */
-  TA() {
+  UA() {
     const components = this.c.componentRepository.getComponentsWithType(RaymarchingComponent).slice();
     components.sort((a, b) => a.componentSID - b.componentSID);
     return components;
@@ -409,14 +409,14 @@ var RaymarchingRenderer = class {
    */
   applyIbl() {
     for (const material of this.getAllMaterials()) {
-      this.$A(material);
+      this.aB(material);
     }
   }
   /**
    * Applies the pipeline's IBL environment to one raymarching material.
    * @param material - The raymarching material
    */
-  $A(material) {
+  aB(material) {
     var _a, _b, _c, _d, _e, _f;
     const diffuseEnvValue = material.getTextureParameter(ShaderSemantics.DiffuseEnvTexture.str);
     const specularEnvValue = material.getTextureParameter(ShaderSemantics.SpecularEnvTexture.str);
@@ -424,17 +424,17 @@ var RaymarchingRenderer = class {
       return;
     }
     const sheenEnvValue = material.getTextureParameter(ShaderSemantics.SheenEnvTexture.str);
-    const ibl = this.IA.getIblEnvironment();
+    const ibl = this.JA.getIblEnvironment();
     const diffuse = ibl.diffuse;
     const specular = ibl.specular;
     if (diffuse == null || specular == null) {
       return;
     }
     const state = `${diffuse.objectUID}:${diffuse.isTextureReady}:${specular.objectUID}:${specular.isTextureReady}:${(_b = (_a = ibl.sheen) == null ? void 0 : _a.objectUID) != null ? _b : -1}:${(_d = (_c = ibl.sheen) == null ? void 0 : _c.isTextureReady) != null ? _d : false}:${ibl.rotation}:${ibl.diffuseContribution}:${ibl.specularContribution}:${specular.iblMipLevelSkip}`;
-    if (state === this.VA.get(material.objectUID)) {
+    if (state === this.WA.get(material.objectUID)) {
       return;
     }
-    this.VA.set(material.objectUID, state);
+    this.WA.set(material.objectUID, state);
     const sampler = diffuseEnvValue[2];
     if (diffuse.isTextureReady) {
       material.setTextureParameter(ShaderSemantics.DiffuseEnvTexture.str, diffuse, sampler);
@@ -462,8 +462,8 @@ var RaymarchingRenderer = class {
    * so the texture holds the current frame. Materials without the semantic ignore the
    * call, and an identical binding is a no-op, so this is safe to run every frame.
    */
-  SA() {
-    const backBuffer = this.IA.getBackBuffer();
+  TA() {
+    const backBuffer = this.JA.getBackBuffer();
     if (backBuffer == null) {
       return;
     }
@@ -473,22 +473,22 @@ var RaymarchingRenderer = class {
   }
   /** Implements {@link ForwardRenderPipeline.refreshRaymarchingShadowMaterial}. */
   refreshShadowMaterials() {
-    const previousRegular = this.JA;
-    const previousComponentRegular = new Map(this.KA);
-    this.NA = void 0;
-    this.JA = void 0;
-    this.OA.clear();
-    this.KA.clear();
-    this.QA.clear();
-    this.PA = this.HA.size > 0;
-    const shadowSystem = this.IA.getShadowSystem();
+    const previousRegular = this.KA;
+    const previousComponentRegular = new Map(this.LA);
+    this.OA = void 0;
+    this.KA = void 0;
+    this.PA.clear();
+    this.LA.clear();
+    this.RA.clear();
+    this.QA = this.IA.size > 0;
+    const shadowSystem = this.JA.getShadowSystem();
     if (shadowSystem == null || this.c.config.maxLightNumber <= 0) {
       return;
     }
-    if (this.PA) {
-      for (const component of this.TA()) {
+    if (this.QA) {
+      for (const component of this.UA()) {
         const componentSID = component.componentSID;
-        if (!component.castShadow || !this.HA.has(componentSID)) {
+        if (!component.castShadow || !this.IA.has(componentSID)) {
           continue;
         }
         const material = createNodeBasedRaymarchingComponentShadowMaterial(
@@ -498,15 +498,15 @@ var RaymarchingRenderer = class {
           previousComponentRegular.get(componentSID)
         );
         if (material != null) {
-          this.KA.set(componentSID, material);
+          this.LA.set(componentSID, material);
         }
       }
     } else {
       const castShadowJson = collectRrnJson(this.c, { castShadowOnly: true });
       if (castShadowJson.nodes.length > 0) {
         const json = castShadowJson;
-        this.NA = json;
-        this.JA = createNodeBasedRaymarchingShadowMaterial(
+        this.OA = json;
+        this.KA = createNodeBasedRaymarchingShadowMaterial(
           this.c,
           json,
           "regular",
@@ -519,20 +519,20 @@ var RaymarchingRenderer = class {
   }
   /** Implements {@link ForwardRenderPipeline.getRaymarchingShadowMaterial}. */
   getShadowMaterial() {
-    return this.JA;
+    return this.KA;
   }
   /** Implements {@link ForwardRenderPipeline.getRaymarchingComponentShadowMaterial}. */
   getComponentShadowMaterial(component) {
-    return this.KA.get(component.componentSID);
+    return this.LA.get(component.componentSID);
   }
   /**
    * Provider of the SDF shadow caster passes handed to the ShadowSystem.
    */
   getShadowPassProvider() {
     return {
-      hasCaster: () => this.PA ? this.KA.size > 0 : this.NA != null && this.JA != null,
-      createPasses: (params) => this.aB(params),
-      updatePointLightFarPlane: (shadowSlot, farPlane) => this.bB(shadowSlot, farPlane)
+      hasCaster: () => this.QA ? this.LA.size > 0 : this.OA != null && this.KA != null,
+      createPasses: (params) => this.bB(params),
+      updatePointLightFarPlane: (shadowSlot, farPlane) => this.cB(shadowSlot, farPlane)
     };
   }
   /**
@@ -540,10 +540,10 @@ var RaymarchingRenderer = class {
    * first use. A pair per slot is needed because the light index and the far plane are
    * material parameters, which WebGPU uploads once per frame.
    */
-  cB(shadowSlot, lightComponentSID, farPlane) {
-    let pair = this.OA.get(shadowSlot);
+  dB(shadowSlot, lightComponentSID, farPlane) {
+    let pair = this.PA.get(shadowSlot);
     if (pair == null) {
-      const json = this.NA;
+      const json = this.OA;
       if (json == null) {
         return void 0;
       }
@@ -553,15 +553,15 @@ var RaymarchingRenderer = class {
         return void 0;
       }
       pair = { front, back };
-      this.OA.set(shadowSlot, pair);
+      this.PA.set(shadowSlot, pair);
     }
     const lightIndex = Scalar.fromCopyNumber(lightComponentSID);
     pair.front.setParameter("lightIndex", lightIndex);
     pair.back.setParameter("lightIndex", lightIndex);
-    this.UA(pair, farPlane);
+    this.VA(pair, farPlane);
     return pair;
   }
-  UA(pair, farPlane) {
+  VA(pair, farPlane) {
     const value = Scalar.fromCopyNumber(farPlane);
     pair.front.setParameter("shadowFarPlane", value);
     pair.back.setParameter("shadowFarPlane", value);
@@ -575,11 +575,11 @@ var RaymarchingRenderer = class {
    * @param farPlane - The far plane of the point light shadow
    * @param component - The SDF component rendered into the shadow map
    */
-  dB(shadowSlot, lightComponentSID, farPlane, component) {
-    let slotPairs = this.QA.get(shadowSlot);
+  eB(shadowSlot, lightComponentSID, farPlane, component) {
+    let slotPairs = this.RA.get(shadowSlot);
     if (slotPairs == null) {
       slotPairs = /* @__PURE__ */ new Map();
-      this.QA.set(shadowSlot, slotPairs);
+      this.RA.set(shadowSlot, slotPairs);
     }
     let pair = slotPairs.get(component.componentSID);
     if (pair == null) {
@@ -594,35 +594,35 @@ var RaymarchingRenderer = class {
     const lightIndex = Scalar.fromCopyNumber(lightComponentSID);
     pair.front.setParameter("lightIndex", lightIndex);
     pair.back.setParameter("lightIndex", lightIndex);
-    this.UA(pair, farPlane);
+    this.VA(pair, farPlane);
     return pair;
   }
-  bB(shadowSlot, farPlane) {
-    const pair = this.OA.get(shadowSlot);
+  cB(shadowSlot, farPlane) {
+    const pair = this.PA.get(shadowSlot);
     if (pair != null) {
-      this.UA(pair, farPlane);
+      this.VA(pair, farPlane);
     }
-    const componentPairs = this.QA.get(shadowSlot);
+    const componentPairs = this.RA.get(shadowSlot);
     if (componentPairs != null) {
       for (const componentPair of componentPairs.values()) {
-        this.UA(componentPair, farPlane);
+        this.VA(componentPair, farPlane);
       }
     }
   }
-  aB(params) {
+  bB(params) {
     const { lightComponent, kind, shadowSlot, farPlane } = params;
-    if (this.PA) {
+    if (this.QA) {
       const passes = [];
-      for (const component of this.TA()) {
+      for (const component of this.UA()) {
         const componentSID = component.componentSID;
-        if (!component.castShadow || !this.HA.has(componentSID)) {
+        if (!component.castShadow || !this.IA.has(componentSID)) {
           continue;
         }
         let material2;
         if (kind === "regular") {
-          material2 = this.KA.get(componentSID);
+          material2 = this.LA.get(componentSID);
         } else {
-          const pair = this.dB(
+          const pair = this.eB(
             shadowSlot,
             lightComponent.componentSID,
             farPlane != null ? farPlane : 1e3,
@@ -633,21 +633,21 @@ var RaymarchingRenderer = class {
         if (material2 == null) {
           continue;
         }
-        passes.push(this.XA(material2, params));
+        passes.push(this.YA(material2, params));
       }
       return passes;
     }
     let material;
     if (kind === "regular") {
-      material = this.JA;
+      material = this.KA;
     } else {
-      const pair = this.cB(shadowSlot, lightComponent.componentSID, farPlane != null ? farPlane : 1e3);
+      const pair = this.dB(shadowSlot, lightComponent.componentSID, farPlane != null ? farPlane : 1e3);
       material = kind === "paraboloidFront" ? pair == null ? void 0 : pair.front : pair == null ? void 0 : pair.back;
     }
     if (material == null) {
       return [];
     }
-    return [this.XA(material, params)];
+    return [this.YA(material, params)];
   }
   /**
    * Creates one buffer-less SDF shadow caster pass with the given material.
@@ -655,7 +655,7 @@ var RaymarchingRenderer = class {
    * @param material - The component's (or merged) shadow caster material
    * @param params - The shadow map variant request
    */
-  XA(material, { lightEntity, framebuffer, kind }) {
+  YA(material, { lightEntity, framebuffer, kind }) {
     const renderPass = new RenderPass(this.c);
     renderPass.isVrRendering = false;
     renderPass.setBufferLessFullScreenRendering(material);
@@ -685,21 +685,21 @@ var RaymarchingRenderer = class {
    * values, so the copy is cheap.
    */
   syncShadowMaterialParameters() {
-    if (this.PA) {
-      this.eB();
+    if (this.QA) {
+      this.fB();
       return;
     }
-    if (this.NA == null) {
+    if (this.OA == null) {
       return;
     }
     const materials = [];
-    if (this.JA != null) {
-      materials.push(this.JA);
+    if (this.KA != null) {
+      materials.push(this.KA);
     }
-    for (const pair of this.OA.values()) {
+    for (const pair of this.PA.values()) {
       materials.push(pair.front, pair.back);
     }
-    const componentMaterials = this.HA;
+    const componentMaterials = this.IA;
     const legacyMaterial = this.getLegacyMaterial();
     const firstMaterial = componentMaterials.size > 0 ? componentMaterials.values().next().value : legacyMaterial;
     const copySharedParameter = (material, semantic, info) => {
@@ -795,23 +795,23 @@ var RaymarchingRenderer = class {
    * the component's world matrix and world AABB, which the shadow shader uses for the
    * distance scale and the ray interval.
    */
-  eB() {
+  fB() {
     var _a, _b;
-    for (const component of this.TA()) {
+    for (const component of this.UA()) {
       const componentSID = component.componentSID;
       if (!component.castShadow) {
         continue;
       }
-      const visibleMaterial = this.HA.get(componentSID);
+      const visibleMaterial = this.IA.get(componentSID);
       if (visibleMaterial == null) {
         continue;
       }
       const shadowMaterials = [];
-      const regular = this.KA.get(componentSID);
+      const regular = this.LA.get(componentSID);
       if (regular != null) {
         shadowMaterials.push(regular);
       }
-      for (const slotPairs of this.QA.values()) {
+      for (const slotPairs of this.RA.values()) {
         const pair = slotPairs.get(componentSID);
         if (pair != null) {
           shadowMaterials.push(pair.front, pair.back);

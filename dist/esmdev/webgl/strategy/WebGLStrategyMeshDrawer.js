@@ -11,15 +11,15 @@ import {
 import WebGLStrategyCommonMethod from "./WebGLStrategyCommonMethod.js";
 var WebGLStrategyMeshDrawer = class {
   constructor(engine, uploader, resources) {
-    this.PF = CGAPIResourceRepository.InvalidCGAPIResourceUid;
-    this.SF = -1;
+    this.QF = CGAPIResourceRepository.InvalidCGAPIResourceUid;
+    this.TF = -1;
     this.c = engine;
-    this.NF = uploader;
-    this.VC = resources;
+    this.OF = uploader;
+    this.WC = resources;
   }
   /** Drops the cached shader program so that the next draw binds it and the data texture again. */
   invalidateShaderCache() {
-    this.PF = CGAPIResourceRepository.InvalidCGAPIResourceUid;
+    this.QF = CGAPIResourceRepository.InvalidCGAPIResourceUid;
   }
   /**
    * Renders primitives without using vertex/index buffers.
@@ -40,13 +40,13 @@ var WebGLStrategyMeshDrawer = class {
   renderWithoutBuffers(gl, renderPass, isVRMainPass) {
     const material = renderPass.material;
     const primitive = renderPass._dummyPrimitiveForBufferLessRendering;
-    this.VC.setupShaderProgram(material, primitive);
+    this.WC.setupShaderProgram(material, primitive);
     const shaderProgramUid = material.getShaderProgramUid(primitive);
     const shaderProgram = this.c.webglResourceRepository.getWebGLResource(shaderProgramUid);
     gl.useProgram(shaderProgram);
-    this.PF = shaderProgramUid;
-    this.NF.bindDataTexture(gl, shaderProgram);
-    this.NF.setCurrentComponentSIDsForEachPrimitive(gl, material, shaderProgram);
+    this.QF = shaderProgramUid;
+    this.OF.bindDataTexture(gl, shaderProgram);
+    this.OF.setCurrentComponentSIDsForEachPrimitive(gl, material, shaderProgram);
     const displayCount = WebGLStrategyCommonMethod.getDisplayCount(isVRMainPass, this.c._webXRSystemIfEnabled);
     WebGLStrategyCommonMethod.setWebGLParameters(this.c, material, gl);
     _setMaterialParametersToGpuWebGLWithoutInternalSetting(this.c, material, shaderProgram, true);
@@ -56,12 +56,12 @@ var WebGLStrategyMeshDrawer = class {
       gl.depthMask(false);
     }
     const glw = this.c.webglResourceRepository.currentWebGLContextWrapper;
-    if (glw != null && this.QF(glw)) {
+    if (glw != null && this.RF(glw)) {
       gl.bindVertexArray(null);
       gl.vertexAttribI4ui(VertexAttribute.MaterialSid.getAttributeSlot(), material.materialSID, 0, 0, 0);
       gl.vertexAttribI4ui(VertexAttribute.Instance.getAttributeSlot(), 0, 0, 0, 0);
-      this.NF.setInstanceRemapIdentity(gl, shaderProgram);
-      this.NF.setInstanceSidDataTextureIndices(gl, shaderProgram);
+      this.OF.setInstanceRemapIdentity(gl, shaderProgram);
+      this.OF.setInstanceSidDataTextureIndices(gl, shaderProgram);
     }
     for (let displayIdx = 0; displayIdx < displayCount; displayIdx++) {
       if (isVRMainPass) {
@@ -69,9 +69,9 @@ var WebGLStrategyMeshDrawer = class {
       } else {
         this.c.webglResourceRepository.setViewport(this.c, renderPass.getViewport());
       }
-      this.NF.setCurrentComponentSIDsForEachDisplayIdx(renderPass, displayIdx, isVRMainPass);
-      this.NF.uploadCurrentComponentSIDs(gl, shaderProgram);
-      this.NF.uploadLightClusterView(gl, shaderProgram);
+      this.OF.setCurrentComponentSIDsForEachDisplayIdx(renderPass, displayIdx, isVRMainPass);
+      this.OF.uploadCurrentComponentSIDs(gl, shaderProgram);
+      this.OF.uploadLightClusterView(gl, shaderProgram);
       if (shaderProgram.vrState != null && isVRMainPass) {
         const vrState = this.c.globalDataRepository.getValue("vrState", 0);
         vrState._v[0] = 1;
@@ -86,7 +86,7 @@ var WebGLStrategyMeshDrawer = class {
     }
   }
   /** Whether the per-vertex materialSID / instanceBase attribute path is active. */
-  QF(glw) {
+  RF(glw) {
     return this.c.config.isMultiDrawEnabled && glw.webgl2ExtMD != null && this.c.webglResourceRepository.instanceSidTable.isSupported;
   }
   /**
@@ -94,7 +94,7 @@ var WebGLStrategyMeshDrawer = class {
    * materialSID when the per-vertex materialSID buffer must not be used
    * (non-grouped primitives and render-pass material overrides).
    */
-  TF(primitive, material, glw) {
+  UF(primitive, material, glw) {
     const slot = VertexAttribute.MaterialSid.getAttributeSlot();
     const group = primitive._multiDrawGroup;
     const gl = glw.getRawContextAsWebGL2();
@@ -148,7 +148,7 @@ var WebGLStrategyMeshDrawer = class {
     const mesh = primitive.mesh;
     const entity = mesh.meshEntitiesInner[0];
     const material = renderPass.getAppropriateMaterial(primitive);
-    this.VC.setupShaderProgram(material, primitive);
+    this.WC.setupShaderProgram(material, primitive);
     const meshRendererComponent = entity.getMeshRenderer();
     const instanceCullingState = MeshRendererComponent._getInstanceCullingState(renderPass);
     const instanceCount = mesh._webglResources.packVisibleInstancesToVariationVBO(
@@ -159,37 +159,37 @@ var WebGLStrategyMeshDrawer = class {
       return false;
     }
     const primitiveIndex = mesh.getPrimitiveIndexInMesh(primitive);
-    this.VC.attachVertexDataInner(mesh, primitive, primitiveIndex, glw, mesh._variationVBOUid);
-    if (this.QF(glw)) {
-      this.TF(primitive, material, glw);
+    this.WC.attachVertexDataInner(mesh, primitive, primitiveIndex, glw, mesh._variationVBOUid);
+    if (this.RF(glw)) {
+      this.UF(primitive, material, glw);
     }
     let firstTimeForShaderProgram = false;
     let firstTimeForMaterial = false;
     const shaderProgramUid = material.getShaderProgramUid(primitive);
-    if (shaderProgramUid !== this.PF || gl.qE) {
+    if (shaderProgramUid !== this.QF || gl.rE) {
       if (isSkipDrawing(material, primitive)) {
-        this.VC.dettachVertexData(glw);
+        this.WC.dettachVertexData(glw);
         return false;
       }
       const shaderProgram = this.c.webglResourceRepository.getWebGLResource(shaderProgramUid);
       gl.useProgram(shaderProgram);
-      gl.qE = false;
-      this.NF.bindDataTexture(gl, shaderProgram);
-      this.OF = shaderProgram;
+      gl.rE = false;
+      this.OF.bindDataTexture(gl, shaderProgram);
+      this.PF = shaderProgram;
       firstTimeForShaderProgram = true;
       firstTimeForMaterial = true;
     }
-    if (((_b = this.RF) == null ? void 0 : _b.deref()) !== material) {
+    if (((_b = this.SF) == null ? void 0 : _b.deref()) !== material) {
       firstTimeForMaterial = true;
-      this.RF = new WeakRef(material);
+      this.SF = new WeakRef(material);
     }
-    if (this.SF !== material.stateVersion) {
+    if (this.TF !== material.stateVersion) {
       firstTimeForMaterial = true;
-      this.SF = material.stateVersion;
+      this.TF = material.stateVersion;
     }
-    if (this.QF(glw) && this.OF != null) {
-      this.NF.setInstanceRemapIdentity(gl, this.OF);
-      this.NF.setInstanceSidDataTextureIndices(gl, this.OF);
+    if (this.RF(glw) && this.PF != null) {
+      this.OF.setInstanceRemapIdentity(gl, this.PF);
+      this.OF.setInstanceSidDataTextureIndices(gl, this.PF);
     }
     const renderingArg = {
       glw,
@@ -198,7 +198,7 @@ var WebGLStrategyMeshDrawer = class {
       normalMatrix: entity.getSceneGraph().normalMatrixInner,
       isBillboard: entity.getSceneGraph().isBillboard,
       isVisible: entity.getSceneGraph().isVisible,
-      lightComponents: this.VC.getLightComponents(),
+      lightComponents: this.WC.getLightComponents(),
       renderPass,
       primitive,
       diffuseCube: meshRendererComponent.diffuseCubeMap,
@@ -211,18 +211,18 @@ var WebGLStrategyMeshDrawer = class {
       material._materialContent._setInternalSettingParametersToGpuWebGLPerShaderProgram({
         engine: this.c,
         material,
-        shaderProgram: this.OF,
+        shaderProgram: this.PF,
         firstTime: firstTimeForShaderProgram,
         args: renderingArg
       });
     }
     if (firstTimeForMaterial) {
-      this.NF.setCurrentComponentSIDsForEachPrimitive(gl, material, this.OF);
+      this.OF.setCurrentComponentSIDsForEachPrimitive(gl, material, this.PF);
       WebGLStrategyCommonMethod.setWebGLParameters(this.c, material, gl);
       _setMaterialParametersToGpuWebGL({
         engine: this.c,
         material,
-        shaderProgram: this.OF,
+        shaderProgram: this.PF,
         firstTime: firstTimeForMaterial,
         args: renderingArg
       });
@@ -230,7 +230,7 @@ var WebGLStrategyMeshDrawer = class {
     material._materialContent._setInternalSettingParametersToGpuWebGLPerPrimitive({
       engine: this.c,
       material,
-      shaderProgram: this.OF,
+      shaderProgram: this.PF,
       firstTime: firstTimeForMaterial,
       args: renderingArg
     });
@@ -238,14 +238,14 @@ var WebGLStrategyMeshDrawer = class {
       if (isVRMainPass) {
         WebGLStrategyCommonMethod.setVRViewport(this.c, renderPass, displayIdx);
       }
-      this.NF.setCurrentComponentSIDsForEachDisplayIdx(renderPass, displayIdx, isVRMainPass);
-      this.NF.uploadCurrentComponentSIDs(gl, this.OF);
-      this.NF.uploadLightClusterView(gl, this.OF);
-      if (this.OF.vrState != null && isVRMainPass && displayCount > 1) {
+      this.OF.setCurrentComponentSIDsForEachDisplayIdx(renderPass, displayIdx, isVRMainPass);
+      this.OF.uploadCurrentComponentSIDs(gl, this.PF);
+      this.OF.uploadLightClusterView(gl, this.PF);
+      if (this.PF.vrState != null && isVRMainPass && displayCount > 1) {
         const vrState = this.c.globalDataRepository.getValue("vrState", 0);
         vrState._v[0] = isVRMainPass ? 1 : 0;
         vrState._v[1] = displayIdx;
-        this.OF._gl.uniform2iv(this.OF.vrState, vrState._v);
+        this.PF._gl.uniform2iv(this.PF.vrState, vrState._v);
       }
       const useInstanceSidTexture = this.c.config.isMultiDrawEnabled && glw.webgl2ExtMD != null && this.c.webglResourceRepository.instanceSidTable.isSupported;
       if (useInstanceSidTexture && primitive._multiDrawGroup == null) {
@@ -290,7 +290,7 @@ var WebGLStrategyMeshDrawer = class {
         );
       }
     }
-    this.PF = shaderProgramUid;
+    this.QF = shaderProgramUid;
     return true;
   }
 };

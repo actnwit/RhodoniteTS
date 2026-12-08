@@ -16,17 +16,17 @@ var SdCapsuleShaderNode = class extends AbstractShaderNode {
       codeWGSL: SdCapsuleShaderityObjectWGSL.code
     });
     this.setShaderStage("Fragment");
-    this.bs.push(
+    this.cs.push(
       new Socket("position", CompositionType.Vec3, ComponentType.Float, Vector3.fromCopy3(0, 0, 0))
     );
-    this.bs.push(
+    this.cs.push(
       new Socket("pointA", CompositionType.Vec3, ComponentType.Float, Vector3.fromCopy3(0, -0.5, 0))
     );
-    this.bs.push(
+    this.cs.push(
       new Socket("pointB", CompositionType.Vec3, ComponentType.Float, Vector3.fromCopy3(0, 0.5, 0))
     );
-    this.bs.push(new Socket("radius", CompositionType.Scalar, ComponentType.Float, Scalar.fromCopyNumber(0.5)));
-    this.es.push(
+    this.cs.push(new Socket("radius", CompositionType.Scalar, ComponentType.Float, Scalar.fromCopyNumber(0.5)));
+    this.fs.push(
       new Socket("outDistance", CompositionType.Scalar, ComponentType.Float, Scalar.fromCopyNumber(0))
     );
   }

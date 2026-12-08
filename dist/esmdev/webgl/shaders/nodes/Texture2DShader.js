@@ -5,21 +5,21 @@ import { StandardShaderPart } from "../StandardShaderPart.js";
 var Texture2DShader = class extends StandardShaderPart {
   constructor(__functionName) {
     super();
-    this.rF = __functionName;
-    this.uF = "";
-    this.vF = true;
+    this.sF = __functionName;
+    this.vF = "";
+    this.wF = true;
   }
   setVariableName(name) {
-    this.uF = name;
+    this.vF = name;
   }
   setSrgbFlag(sRGB) {
-    this.vF = sRGB;
+    this.wF = sRGB;
   }
   getVertexShaderDefinitions(engine) {
     if (engine.engineState.currentRenderBackend === RenderBackend.WebGPU) {
-      const { textureName, samplerName } = getTextureAndSamplerNames(this.uF);
+      const { textureName, samplerName } = getTextureAndSamplerNames(this.vF);
       return `
-fn ${this.rF}(uv: vec2f, scale: vec2f, offset: vec2f, rotation: f32, lod: f32, rgba: ptr<function, vec4<f32>>, rgb: ptr<function, vec3<f32>>, r: ptr<function, f32>, g: ptr<function, f32>, b: ptr<function, f32>, a: ptr<function, f32>, uvOut: ptr<function, vec2f>) {
+fn ${this.sF}(uv: vec2f, scale: vec2f, offset: vec2f, rotation: f32, lod: f32, rgba: ptr<function, vec4<f32>>, rgb: ptr<function, vec3<f32>>, r: ptr<function, f32>, g: ptr<function, f32>, b: ptr<function, f32>, a: ptr<function, f32>, uvOut: ptr<function, vec2f>) {
   let materialSID = uniformDrawParameters.materialSid;
   let ${textureName}TexUv = uvTransform(scale, offset, rotation, uv);
   var lodFloat = lod;
@@ -27,7 +27,7 @@ fn ${this.rF}(uv: vec2f, scale: vec2f, offset: vec2f, rotation: f32, lod: f32, r
     lodFloat = 0.0;
   }
   var rgbaValue = textureSampleLevel(${textureName}, ${samplerName}, ${textureName}TexUv, lodFloat);
-  ${this.vF ? "rgbaValue = vec4f(srgbToLinear(rgbaValue.rgb), rgbaValue.a);" : ""}
+  ${this.wF ? "rgbaValue = vec4f(srgbToLinear(rgbaValue.rgb), rgbaValue.a);" : ""}
   *rgba = rgbaValue;
   *rgb = rgbaValue.rgb;
   *r = rgbaValue.r;
@@ -39,32 +39,32 @@ fn ${this.rF}(uv: vec2f, scale: vec2f, offset: vec2f, rotation: f32, lod: f32, r
 `;
     }
     return `
-void ${this.rF}(vec2 uv, vec2 scale, vec2 offset, float rotation, float lod, out vec4 rgba, out vec3 rgb, out float r, out float g, out float b, out float a, out vec2 uvOut) {
+void ${this.sF}(vec2 uv, vec2 scale, vec2 offset, float rotation, float lod, out vec4 rgba, out vec3 rgb, out float r, out float g, out float b, out float a, out vec2 uvOut) {
   ${this.getMaterialSIDForWebGL()}
-  vec2 ${this.uF}TexUv = uvTransform(scale, offset, rotation, uv);
+  vec2 ${this.vF}TexUv = uvTransform(scale, offset, rotation, uv);
   float lodFloat = lod;
   vec4 rgbaValue;
   if (lodFloat < 0.0) {
-    rgbaValue = texture(u_${this.uF}, ${this.uF}TexUv);
+    rgbaValue = texture(u_${this.vF}, ${this.vF}TexUv);
   } else {
-    rgbaValue = textureLod(u_${this.uF}, ${this.uF}TexUv, lodFloat);
+    rgbaValue = textureLod(u_${this.vF}, ${this.vF}TexUv, lodFloat);
   }
-  ${this.vF ? "rgbaValue.rgb = srgbToLinear(rgbaValue.rgb);" : ""}
+  ${this.wF ? "rgbaValue.rgb = srgbToLinear(rgbaValue.rgb);" : ""}
   rgba = rgbaValue;
   rgb = rgbaValue.rgb;
   r = rgbaValue.r;
   g = rgbaValue.g;
   b = rgbaValue.b;
   a = rgbaValue.a;
-  uvOut = ${this.uF}TexUv;
+  uvOut = ${this.vF}TexUv;
 }
 `;
   }
   getPixelShaderDefinitions(engine) {
     if (engine.engineState.currentRenderBackend === RenderBackend.WebGPU) {
-      const { textureName, samplerName } = getTextureAndSamplerNames(this.uF);
+      const { textureName, samplerName } = getTextureAndSamplerNames(this.vF);
       return `
-fn ${this.rF}(uv: vec2f, scale: vec2f, offset: vec2f, rotation: f32, lod: f32, rgba: ptr<function, vec4<f32>>, rgb: ptr<function, vec3<f32>>, r: ptr<function, f32>, g: ptr<function, f32>, b: ptr<function, f32>, a: ptr<function, f32>, uvOut: ptr<function, vec2f>) {
+fn ${this.sF}(uv: vec2f, scale: vec2f, offset: vec2f, rotation: f32, lod: f32, rgba: ptr<function, vec4<f32>>, rgb: ptr<function, vec3<f32>>, r: ptr<function, f32>, g: ptr<function, f32>, b: ptr<function, f32>, a: ptr<function, f32>, uvOut: ptr<function, vec2f>) {
   let materialSID = uniformDrawParameters.materialSid;
   let ${textureName}TexUv = uvTransform(scale, offset, rotation, uv);
   var lodFloat = lod;
@@ -80,7 +80,7 @@ fn ${this.rF}(uv: vec2f, scale: vec2f, offset: vec2f, rotation: f32, lod: f32, r
       rgbaValue = textureSampleLevel(${textureName}, ${samplerName}, ${textureName}TexUv, lodFloat);
     }
   #endif
-  ${this.vF ? "rgbaValue = vec4f(srgbToLinear(rgbaValue.rgb), rgbaValue.a);" : ""}
+  ${this.wF ? "rgbaValue = vec4f(srgbToLinear(rgbaValue.rgb), rgbaValue.a);" : ""}
   *rgba = rgbaValue;
   *rgb = rgbaValue.rgb;
   *r = rgbaValue.r;
@@ -92,24 +92,24 @@ fn ${this.rF}(uv: vec2f, scale: vec2f, offset: vec2f, rotation: f32, lod: f32, r
 `;
     }
     return `
-void ${this.rF}(vec2 uv, vec2 scale, vec2 offset, float rotation, float lod, out vec4 rgba, out vec3 rgb, out float r, out float g, out float b, out float a, out vec2 uvOut) {
+void ${this.sF}(vec2 uv, vec2 scale, vec2 offset, float rotation, float lod, out vec4 rgba, out vec3 rgb, out float r, out float g, out float b, out float a, out vec2 uvOut) {
   ${this.getMaterialSIDForWebGL()}
-  vec2 ${this.uF}TexUv = uvTransform(scale, offset, rotation, uv);
+  vec2 ${this.vF}TexUv = uvTransform(scale, offset, rotation, uv);
   float lodFloat = lod;
   vec4 rgbaValue;
   if (lodFloat < 0.0) {
-    rgbaValue = texture(u_${this.uF}, ${this.uF}TexUv);
+    rgbaValue = texture(u_${this.vF}, ${this.vF}TexUv);
   } else {
-    rgbaValue = textureLod(u_${this.uF}, ${this.uF}TexUv, lodFloat);
+    rgbaValue = textureLod(u_${this.vF}, ${this.vF}TexUv, lodFloat);
   }
-  ${this.vF ? "rgbaValue.rgb = srgbToLinear(rgbaValue.rgb);" : ""}
+  ${this.wF ? "rgbaValue.rgb = srgbToLinear(rgbaValue.rgb);" : ""}
   rgba = rgbaValue;
   rgb = rgbaValue.rgb;
   r = rgbaValue.r;
   g = rgbaValue.g;
   b = rgbaValue.b;
   a = rgbaValue.a;
-  uvOut = ${this.uF}TexUv;
+  uvOut = ${this.vF}TexUv;
 }
 `;
   }

@@ -4,83 +4,83 @@ import { WebGpuGpuTimer } from "./WebGpuGpuTimer.js";
 var DEFAULT_DEPTH_FORMAT = "depth32float";
 var WebGpuFrame = class {
   constructor(resources) {
-    this.VC = resources;
+    this.WC = resources;
   }
   /** Sets up the frame device: the command encoder and the queue of the device. */
   addDeviceWrapper(webGpuDeviceWrapper) {
-    this.PG = webGpuDeviceWrapper;
-    this.gI = webGpuDeviceWrapper.gpuDevice.queue;
-    this.eI = this.PG.gpuDevice.createCommandEncoder();
+    this.QG = webGpuDeviceWrapper;
+    this.hI = webGpuDeviceWrapper.gpuDevice.queue;
+    this.fI = this.QG.gpuDevice.createCommandEncoder();
   }
   getDeviceWrapper() {
-    return this.PG;
+    return this.QG;
   }
   getCommandEncoder() {
-    return this.eI;
-  }
-  getSystemDepthTexture() {
     return this.fI;
   }
+  getSystemDepthTexture() {
+    return this.gI;
+  }
   getSystemDepthTextureView() {
-    return this.hI;
+    return this.iI;
   }
   getGpuTimer() {
-    return this.rE;
+    return this.sE;
   }
   /** Returns the GPU timer, creating it on first use. */
   getOrCreateGpuTimer() {
-    if (this.rE == null) {
-      this.rE = new WebGpuGpuTimer(this.PG.gpuDevice);
+    if (this.sE == null) {
+      this.sE = new WebGpuGpuTimer(this.QG.gpuDevice);
     }
-    return this.rE;
+    return this.sE;
   }
   /**
    * Recreates the system depth texture with the current canvas dimensions.
    * This is called when the canvas is resized or initialized.
    */
   recreateSystemDepthTexture() {
-    const gpuDevice = this.PG.gpuDevice;
-    const canvas = this.PG.canvas;
-    if (this.fI != null) {
-      this.fI.destroy();
+    const gpuDevice = this.QG.gpuDevice;
+    const canvas = this.QG.canvas;
+    if (this.gI != null) {
+      this.gI.destroy();
     }
-    this.VC.getRenderPassEncoders().resetDeferredSystemDepthClear();
+    this.WC.getRenderPassEncoders().resetDeferredSystemDepthClear();
     if (canvas.width <= 0 || canvas.height <= 0) {
       Logger.default.warn("Skip recreating system depth texture because the canvas size is zero.");
       return;
     }
-    this.fI = gpuDevice.createTexture({
+    this.gI = gpuDevice.createTexture({
       size: [canvas.width, canvas.height],
       format: DEFAULT_DEPTH_FORMAT,
       usage: GPUTextureUsage.RENDER_ATTACHMENT
     });
-    this.hI = this.fI.createView();
+    this.iI = this.gI.createView();
   }
   /**
    * Submits all recorded commands to the GPU queue and resets the command encoder.
    * This method must be called to execute any recorded rendering commands.
    */
   flush() {
-    const gpuDevice = this.PG.gpuDevice;
-    this.VC.getRenderPassEncoders().deferPendingSystemDepthClearForFlush();
-    this.VC.getRenderPassEncoders().flushRenderPassWork();
-    const gpuTimer = this.rE;
-    const gpuCulling = this.VC.getGpuCulling();
-    const cullingCommands = gpuCulling == null ? void 0 : gpuCulling.encode(this.VC.getStorageBuffers().getStorageBuffer(), gpuTimer, {
-      blendShapeData: this.VC.getStorageBuffers().getStorageBlendShapeBuffer(),
-      morphOffsets: this.VC.getStorageBuffers().getUniformMorphOffsetsBuffer(),
-      morphWeights: this.VC.getStorageBuffers().getUniformMorphWeightsBuffer()
+    const gpuDevice = this.QG.gpuDevice;
+    this.WC.getRenderPassEncoders().deferPendingSystemDepthClearForFlush();
+    this.WC.getRenderPassEncoders().flushRenderPassWork();
+    const gpuTimer = this.sE;
+    const gpuCulling = this.WC.getGpuCulling();
+    const cullingCommands = gpuCulling == null ? void 0 : gpuCulling.encode(this.WC.getStorageBuffers().getStorageBuffer(), gpuTimer, {
+      blendShapeData: this.WC.getStorageBuffers().getStorageBlendShapeBuffer(),
+      morphOffsets: this.WC.getStorageBuffers().getUniformMorphOffsetsBuffer(),
+      morphWeights: this.WC.getStorageBuffers().getUniformMorphWeightsBuffer()
     });
-    gpuTimer == null ? void 0 : gpuTimer.encodeResolve(this.eI);
-    const commands = this.eI.finish();
-    this.gI.submit(cullingCommands != null ? [cullingCommands, commands] : [commands]);
+    gpuTimer == null ? void 0 : gpuTimer.encodeResolve(this.fI);
+    const commands = this.fI.finish();
+    this.hI.submit(cullingCommands != null ? [cullingCommands, commands] : [commands]);
     gpuTimer == null ? void 0 : gpuTimer.afterSubmit();
-    this.eI = gpuDevice.createCommandEncoder();
+    this.fI = gpuDevice.createCommandEncoder();
     if (gpuCulling == null ? void 0 : gpuCulling.afterSubmit()) {
-      this.VC.clearRenderBundleCache();
-      this.VC.markGpuCullingResetPending();
+      this.WC.clearRenderBundleCache();
+      this.WC.markGpuCullingResetPending();
     }
-    this.VC.getRenderPassEncoders().resetContextTextureView();
+    this.WC.getRenderPassEncoders().resetContextTextureView();
   }
 };
 export {

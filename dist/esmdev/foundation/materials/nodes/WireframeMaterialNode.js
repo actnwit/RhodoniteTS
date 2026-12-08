@@ -15,17 +15,17 @@ var WireframeMaterialNode = class extends AbstractShaderNode {
     super("wireframe", {
       codeGLSL: WireframeShaderityObject.code
     });
-    this.bs.push({
+    this.cs.push({
       compositionType: CompositionType.Vec4,
       componentType: ComponentType.Float,
       name: "existingFragColor"
     });
-    this.bs.push({
+    this.cs.push({
       compositionType: CompositionType.Vec4,
       componentType: ComponentType.Float,
       name: "wireframeColor"
     });
-    this.es.push({
+    this.fs.push({
       compositionType: CompositionType.Vec4,
       componentType: ComponentType.Float,
       name: "outColor"

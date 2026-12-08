@@ -35,8 +35,8 @@ var CustomMaterialContent = class _CustomMaterialContent extends AbstractMateria
     definitions = []
   }) {
     super(name, { isMorphing, isSkinning, isLighting }, void 0, void 0, engine);
-    this.Ar = -1;
-    this.Cr = new Float64Array(7);
+    this.Br = -1;
+    this.Dr = new Float64Array(7);
     const shaderSemanticsInfoArray = this.doShaderReflection(
       engine,
       vertexShader,
@@ -45,14 +45,14 @@ var CustomMaterialContent = class _CustomMaterialContent extends AbstractMateria
       pixelShaderWebGpu,
       definitions
     );
-    this.yr = getSharedSampler(engine, {
+    this.zr = getSharedSampler(engine, {
       minFilter: TextureParameter.Linear,
       magFilter: TextureParameter.Linear,
       wrapS: TextureParameter.ClampToEdge,
       wrapT: TextureParameter.ClampToEdge,
       wrapR: TextureParameter.ClampToEdge
     });
-    this.xr = getSharedSampler(engine, {
+    this.yr = getSharedSampler(engine, {
       minFilter: TextureParameter.LinearMipmapLinear,
       magFilter: TextureParameter.Linear,
       wrapS: TextureParameter.ClampToEdge,
@@ -78,15 +78,15 @@ var CustomMaterialContent = class _CustomMaterialContent extends AbstractMateria
       specularHdriType,
       diffuseContribution,
       specularContribution
-    } = _CustomMaterialContent.Br(args);
-    const tmp_vector4 = AbstractMaterialContent.Dr;
+    } = _CustomMaterialContent.Cr(args);
+    const tmp_vector4 = AbstractMaterialContent.Er;
     tmp_vector4.x = mipmapLevelNumber;
     tmp_vector4.y = diffuseContribution;
     tmp_vector4.z = specularContribution;
     tmp_vector4.w = meshRenderComponent.rotationOfCubeMap;
     material.setParameter("iblParameter", tmp_vector4);
     material.setParameter("iblMipLevelSkip", iblMipLevelSkip);
-    const tmp_vector2 = AbstractMaterialContent.Er;
+    const tmp_vector2 = AbstractMaterialContent.Fr;
     tmp_vector2.x = diffuseHdriType;
     tmp_vector2.y = specularHdriType;
     material.setParameter("hdriFormat", tmp_vector2);
@@ -107,20 +107,20 @@ var CustomMaterialContent = class _CustomMaterialContent extends AbstractMateria
     const diffuseCube = meshRendererComponent == null ? void 0 : meshRendererComponent.diffuseCubeMap;
     const specularCube = meshRendererComponent == null ? void 0 : meshRendererComponent.specularCubeMap;
     if (diffuseCube == null ? void 0 : diffuseCube.isTextureReady) {
-      material.setTextureParameter(ShaderSemantics.DiffuseEnvTexture.str, diffuseCube, this.yr);
+      material.setTextureParameter(ShaderSemantics.DiffuseEnvTexture.str, diffuseCube, this.zr);
     }
     if (specularCube == null ? void 0 : specularCube.isTextureReady) {
       material.setTextureParameter(
         ShaderSemantics.SpecularEnvTexture.str,
         specularCube,
-        this.xr
+        this.yr
       );
     }
     const sheenCube = meshRendererComponent == null ? void 0 : meshRendererComponent.sheenCubeMap;
     if (sheenCube == null ? void 0 : sheenCube.isTextureReady) {
-      material.setTextureParameter(ShaderSemantics.SheenEnvTexture.str, sheenCube, this.xr);
+      material.setTextureParameter(ShaderSemantics.SheenEnvTexture.str, sheenCube, this.yr);
     } else if (specularCube == null ? void 0 : specularCube.isTextureReady) {
-      material.setTextureParameter(ShaderSemantics.SheenEnvTexture.str, specularCube, this.xr);
+      material.setTextureParameter(ShaderSemantics.SheenEnvTexture.str, specularCube, this.yr);
     }
   }
   /**
@@ -148,25 +148,25 @@ var CustomMaterialContent = class _CustomMaterialContent extends AbstractMateria
       specularHdriType,
       diffuseContribution,
       specularContribution
-    } = _CustomMaterialContent.Br(args);
+    } = _CustomMaterialContent.Cr(args);
     const rotationOfCubeMap = meshRenderComponent.rotationOfCubeMap;
-    const last = this.Cr;
-    if (this.zr === material && this.Ar === material.stateVersion && last[0] === mipmapLevelNumber && last[1] === diffuseContribution && last[2] === specularContribution && last[3] === rotationOfCubeMap && last[4] === diffuseHdriType && last[5] === specularHdriType && last[6] === iblMipLevelSkip) {
+    const last = this.Dr;
+    if (this.Ar === material && this.Br === material.stateVersion && last[0] === mipmapLevelNumber && last[1] === diffuseContribution && last[2] === specularContribution && last[3] === rotationOfCubeMap && last[4] === diffuseHdriType && last[5] === specularHdriType && last[6] === iblMipLevelSkip) {
       return;
     }
-    const tmp_vector4 = AbstractMaterialContent.Dr;
+    const tmp_vector4 = AbstractMaterialContent.Er;
     tmp_vector4.x = mipmapLevelNumber;
     tmp_vector4.y = diffuseContribution;
     tmp_vector4.z = specularContribution;
     tmp_vector4.w = rotationOfCubeMap;
     material.setParameter("iblParameter", tmp_vector4);
     material.setParameter("iblMipLevelSkip", iblMipLevelSkip);
-    const tmp_vector2 = AbstractMaterialContent.Er;
+    const tmp_vector2 = AbstractMaterialContent.Fr;
     tmp_vector2.x = diffuseHdriType;
     tmp_vector2.y = specularHdriType;
     material.setParameter("hdriFormat", tmp_vector2);
-    this.zr = material;
-    this.Ar = material.stateVersion;
+    this.Ar = material;
+    this.Br = material.stateVersion;
     last[0] = mipmapLevelNumber;
     last[1] = diffuseContribution;
     last[2] = specularContribution;
@@ -200,12 +200,12 @@ var CustomMaterialContent = class _CustomMaterialContent extends AbstractMateria
         webglResourceRepository.setUniform1iForTexture(shaderProgram, ShaderSemantics.DiffuseEnvTexture.str, [
           diffuseEnvSlot,
           args.diffuseCube,
-          this.yr
+          this.zr
         ]);
         material.setTextureParameter(
           ShaderSemantics.DiffuseEnvTexture.str,
           args.diffuseCube,
-          this.yr
+          this.zr
         );
       } else {
         webglResourceRepository.setUniform1iForTexture(shaderProgram, ShaderSemantics.DiffuseEnvTexture.str, [
@@ -221,12 +221,12 @@ var CustomMaterialContent = class _CustomMaterialContent extends AbstractMateria
         webglResourceRepository.setUniform1iForTexture(shaderProgram, ShaderSemantics.SpecularEnvTexture.str, [
           specularEnvSlot,
           args.specularCube,
-          this.xr
+          this.yr
         ]);
         material.setTextureParameter(
           ShaderSemantics.SpecularEnvTexture.str,
           args.specularCube,
-          this.xr
+          this.yr
         );
       } else {
         webglResourceRepository.setUniform1iForTexture(shaderProgram, ShaderSemantics.SpecularEnvTexture.str, [
@@ -242,23 +242,23 @@ var CustomMaterialContent = class _CustomMaterialContent extends AbstractMateria
         webglResourceRepository.setUniform1iForTexture(shaderProgram, ShaderSemantics.SheenEnvTexture.str, [
           sheenEnvSlot,
           args.sheenCube,
-          this.xr
+          this.yr
         ]);
         material.setTextureParameter(
           ShaderSemantics.SheenEnvTexture.str,
           args.sheenCube,
-          this.xr
+          this.yr
         );
       } else if ((_d = args.specularCube) == null ? void 0 : _d.isTextureReady) {
         webglResourceRepository.setUniform1iForTexture(shaderProgram, ShaderSemantics.SheenEnvTexture.str, [
           sheenEnvSlot,
           args.specularCube,
-          this.xr
+          this.yr
         ]);
         material.setTextureParameter(
           ShaderSemantics.SheenEnvTexture.str,
           args.specularCube,
-          this.xr
+          this.yr
         );
       } else {
         webglResourceRepository.setUniform1iForTexture(shaderProgram, ShaderSemantics.SheenEnvTexture.str, [
@@ -293,7 +293,7 @@ var CustomMaterialContent = class _CustomMaterialContent extends AbstractMateria
    * @returns Object containing mipmap level number, mesh render component, and HDRI format indices
    * @private
    */
-  static Br(args) {
+  static Cr(args) {
     let mipmapLevelNumber = 1;
     let iblMipLevelSkip = 0;
     if (args.specularCube) {

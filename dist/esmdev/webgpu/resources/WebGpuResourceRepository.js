@@ -27,119 +27,119 @@ import { WebGpuTextures } from "../textures/WebGpuTextures.js";
 var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIResourceRepository {
   constructor() {
     super();
-    this.NK = /* @__PURE__ */ new Map();
-    this.hF = CGAPIResourceRepository.InvalidCGAPIResourceUid;
-    this.fF = new WebGpuCubeTextures({
-      getDeviceWrapper: () => this.PG,
-      registerResource: (obj) => this.ZC(obj),
-      getResource: (handle) => this.NK.get(handle)
+    this.OK = /* @__PURE__ */ new Map();
+    this.iF = CGAPIResourceRepository.InvalidCGAPIResourceUid;
+    this.gF = new WebGpuCubeTextures({
+      getDeviceWrapper: () => this.QG,
+      registerResource: (obj) => this._C(obj),
+      getResource: (handle) => this.OK.get(handle)
     });
-    this.JG = new WebGpuCompressedTextures({
-      getDeviceWrapper: () => this.PG,
-      registerResource: (obj) => this.ZC(obj)
+    this.KG = new WebGpuCompressedTextures({
+      getDeviceWrapper: () => this.QG,
+      registerResource: (obj) => this._C(obj)
     });
-    this.XE = new WebGpuTextures({
-      getDeviceWrapper: () => this.PG,
-      registerResource: (obj) => this.ZC(obj),
-      getResource: (handle) => this.NK.get(handle),
-      getMipmapGenerator: () => this.UK
+    this.YE = new WebGpuTextures({
+      getDeviceWrapper: () => this.QG,
+      registerResource: (obj) => this._C(obj),
+      getResource: (handle) => this.OK.get(handle),
+      getMipmapGenerator: () => this.VK
     });
-    this.Ez = new WebGpuFrame({
-      getRenderPassEncoders: () => this.PK,
-      getGpuCulling: () => this.OK,
-      getStorageBuffers: () => this.fH,
+    this.Fz = new WebGpuFrame({
+      getRenderPassEncoders: () => this.QK,
+      getGpuCulling: () => this.PK,
+      getStorageBuffers: () => this.gH,
       markGpuCullingResetPending: () => {
-        this.RK = true;
+        this.SK = true;
       },
-      clearRenderBundleCache: () => this.aH()
+      clearRenderBundleCache: () => this.bH()
     });
-    this.cL = new WebGpuDraw({
-      getBindGroups: () => this.SK,
-      getRenderPipelines: () => this.QK,
-      getRenderBundles: () => this.RH,
-      getDrawParameters: () => this.zH,
-      getVertexBuffers: () => this.YE,
-      getGpuCulling: () => this.OK
+    this.dL = new WebGpuDraw({
+      getBindGroups: () => this.TK,
+      getRenderPipelines: () => this.RK,
+      getRenderBundles: () => this.SH,
+      getDrawParameters: () => this.AH,
+      getVertexBuffers: () => this.ZE,
+      getGpuCulling: () => this.PK
     });
-    this.PK = new WebGpuRenderPassEncoders({
-      getDeviceWrapper: () => this.PG,
-      getCommandEncoder: () => this.Ez.getCommandEncoder(),
-      getResource: (handle) => this.NK.get(handle),
-      getSystemDepthTextureView: () => this.Ez.getSystemDepthTextureView(),
-      getGpuTimer: () => this.Ez.getGpuTimer(),
-      getRenderBundles: () => this.RH
+    this.QK = new WebGpuRenderPassEncoders({
+      getDeviceWrapper: () => this.QG,
+      getCommandEncoder: () => this.Fz.getCommandEncoder(),
+      getResource: (handle) => this.OK.get(handle),
+      getSystemDepthTextureView: () => this.Fz.getSystemDepthTextureView(),
+      getGpuTimer: () => this.Fz.getGpuTimer(),
+      getRenderBundles: () => this.SH
     });
-    this.RH = new WebGpuRenderBundles({
-      getDeviceWrapper: () => this.PG,
-      getResource: (handle) => this.NK.get(handle),
-      getSystemDepthTexture: () => this.Ez.getSystemDepthTexture(),
-      getGpuCulling: () => this.OK,
+    this.SH = new WebGpuRenderBundles({
+      getDeviceWrapper: () => this.QG,
+      getResource: (handle) => this.OK.get(handle),
+      getSystemDepthTexture: () => this.Fz.getSystemDepthTexture(),
+      getGpuCulling: () => this.PK,
       ensureGpuCulling: () => {
         var _a, _b;
-        return (_b = this[_a = "OK"]) != null ? _b : this[_a] = new WebGpuGpuCulling(this.PG.gpuDevice);
+        return (_b = this[_a = "PK"]) != null ? _b : this[_a] = new WebGpuGpuCulling(this.QG.gpuDevice);
       },
-      getRenderPassEncoder: () => this.PK.getRenderPassEncoder(),
-      ensureRenderPassEncoder: (engine, renderPass, displayIdx) => this.PK.createRenderPassEncoder(engine, renderPass, displayIdx),
-      prepareRenderBundles: (engine) => this.dL(engine),
-      clearRenderBundleCache: () => this.aH()
+      getRenderPassEncoder: () => this.QK.getRenderPassEncoder(),
+      ensureRenderPassEncoder: (engine, renderPass, displayIdx) => this.QK.createRenderPassEncoder(engine, renderPass, displayIdx),
+      prepareRenderBundles: (engine) => this.eL(engine),
+      clearRenderBundleCache: () => this.bH()
     });
-    this.QK = new WebGpuRenderPipelines({
-      getDeviceWrapper: () => this.PG,
-      registerResource: (obj) => this.ZC(obj),
-      getResource: (handle) => this.NK.get(handle)
+    this.RK = new WebGpuRenderPipelines({
+      getDeviceWrapper: () => this.QG,
+      registerResource: (obj) => this._C(obj),
+      getResource: (handle) => this.OK.get(handle)
     });
-    this.SK = new WebGpuBindGroups({
-      getDeviceWrapper: () => this.PG,
-      getResource: (handle) => this.NK.get(handle),
-      getGpuCulling: () => this.OK,
-      getStorageBuffers: () => this.fH,
-      getDrawParameters: () => this.zH,
-      clearRenderBundleCache: () => this.aH()
+    this.TK = new WebGpuBindGroups({
+      getDeviceWrapper: () => this.QG,
+      getResource: (handle) => this.OK.get(handle),
+      getGpuCulling: () => this.PK,
+      getStorageBuffers: () => this.gH,
+      getDrawParameters: () => this.AH,
+      clearRenderBundleCache: () => this.bH()
     });
-    this.zH = new WebGpuDrawParameters({
-      getDeviceWrapper: () => this.PG
+    this.AH = new WebGpuDrawParameters({
+      getDeviceWrapper: () => this.QG
     });
-    this.fH = new WebGpuStorageBuffers({
-      getDeviceWrapper: () => this.PG,
-      registerResource: (obj) => this.ZC(obj),
-      getResource: (handle) => this.NK.get(handle),
-      deleteResource: (handle) => this.NK.delete(handle)
+    this.gH = new WebGpuStorageBuffers({
+      getDeviceWrapper: () => this.QG,
+      registerResource: (obj) => this._C(obj),
+      getResource: (handle) => this.OK.get(handle),
+      deleteResource: (handle) => this.OK.delete(handle)
     });
-    this.YE = new WebGpuVertexBuffers({
-      getDeviceWrapper: () => this.PG,
+    this.ZE = new WebGpuVertexBuffers({
+      getDeviceWrapper: () => this.QG,
       getResourceNumber: () => this.getResourceNumber(),
-      clearRenderBundleCache: () => this.aH()
+      clearRenderBundleCache: () => this.bH()
     });
-    this.VK = new WebGpuTextureReadback({
-      getDeviceWrapper: () => this.PG,
-      getResource: (handle) => this.NK.get(handle),
-      isRenderTarget: (texture) => this.XE.isRenderTarget(texture)
+    this.WK = new WebGpuTextureReadback({
+      getDeviceWrapper: () => this.QG,
+      getResource: (handle) => this.OK.get(handle),
+      isRenderTarget: (texture) => this.YE.isRenderTarget(texture)
     });
-    this.UK = new WebGpuMipmapGenerator({
-      getDeviceWrapper: () => this.PG,
-      flushRenderPassWork: () => this.TK(),
-      getCommandEncoder: () => this.Ez.getCommandEncoder()
+    this.VK = new WebGpuMipmapGenerator({
+      getDeviceWrapper: () => this.QG,
+      flushRenderPassWork: () => this.UK(),
+      getCommandEncoder: () => this.Fz.getCommandEncoder()
     });
     /** Set when the GPU culling recreated its buffers: the render bundles binding them were dropped. */
-    this.RK = false;
+    this.SK = false;
     /** Fragment module of the depth prepass pipelines (it writes nothing; the color targets use writeMask 0). */
-    this.ZK = -1;
     this._K = -1;
     this.$K = -1;
     this.aL = -1;
     this.bL = -1;
+    this.cL = -1;
   }
-  get PG() {
-    return this.Ez.getDeviceWrapper();
+  get QG() {
+    return this.Fz.getDeviceWrapper();
   }
   /**
    * Clears all cached resources including render pipelines, bind groups, and render bundles.
    * This method should be called when resources need to be recreated or when the rendering context changes.
    */
   clearCache() {
-    this.QK.clearCache();
-    this.SK.clearCache();
-    this.aH();
+    this.RK.clearCache();
+    this.TK.clearCache();
+    this.bH();
   }
   /**
    * Adds a WebGPU device wrapper to the repository and initializes the command encoder.
@@ -148,7 +148,7 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
    * @param webGpuDeviceWrapper - The WebGPU device wrapper containing the device and context
    */
   addWebGpuDeviceWrapper(webGpuDeviceWrapper) {
-    this.Ez.addDeviceWrapper(webGpuDeviceWrapper);
+    this.Fz.addDeviceWrapper(webGpuDeviceWrapper);
   }
   /**
    * Returns the WebGPU device wrapper instance.
@@ -157,7 +157,7 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
    * @throws Error if the device wrapper has not been initialized
    */
   getWebGpuDeviceWrapper() {
-    return this.Ez.getDeviceWrapper();
+    return this.Fz.getDeviceWrapper();
   }
   /**
    * Returns the singleton instance of WebGpuResourceRepository.
@@ -174,7 +174,7 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
    * @returns A unique resource handle number
    */
   getResourceNumber() {
-    return ++this.hF;
+    return ++this.iF;
   }
   /**
    * Registers a WebGPU resource and assigns it a unique handle.
@@ -182,10 +182,10 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
    * @param obj - The WebGPU resource to register
    * @returns The unique handle for the registered resource
    */
-  ZC(obj) {
+  _C(obj) {
     const handle = this.getResourceNumber();
     obj._resourceUid = handle;
-    this.NK.set(handle, obj);
+    this.OK.set(handle, obj);
     return handle;
   }
   /**
@@ -194,7 +194,7 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
    * @returns A tuple containing [width, height] of the canvas
    */
   getCanvasSize() {
-    const canvas = this.PG.canvas;
+    const canvas = this.QG.canvas;
     return [canvas.width, canvas.height];
   }
   /**
@@ -219,7 +219,7 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
     height,
     generateMipmap
   }) {
-    return this.XE.createTextureFromImageBitmapData(imageData, {
+    return this.YE.createTextureFromImageBitmapData(imageData, {
       internalFormat,
       width,
       height,
@@ -240,7 +240,7 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
     internalFormat,
     generateMipmap
   }) {
-    return this.XE.createTextureFromDataUri(dataUri, { internalFormat, generateMipmap });
+    return this.YE.createTextureFromDataUri(dataUri, { internalFormat, generateMipmap });
   }
   /**
    * Generates the mip levels of a 2D texture from its base level.
@@ -251,7 +251,7 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
    * @param _height - Unused; the size and level count come from the texture
    */
   generateMipmaps2d(textureHandle, _width, _height) {
-    this.XE.generateMipmaps2d(textureHandle, _width, _height);
+    this.YE.generateMipmaps2d(textureHandle, _width, _height);
   }
   /**
    * Generates the mip levels of all 6 faces of a cube texture from their base levels.
@@ -262,7 +262,7 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
    * @param _height - Unused; the size and level count come from the texture
    */
   generateMipmapsCube(textureHandle, _width, _height) {
-    this.XE.generateMipmapsCube(textureHandle, _width, _height);
+    this.YE.generateMipmapsCube(textureHandle, _width, _height);
   }
   /**
    * Reads the pixels of a texture (typically a render target) as RGBA8.
@@ -276,7 +276,7 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
    * @returns Promise that resolves to the pixel data, `width * 4` bytes per row
    */
   getTexturePixelData(textureHandle, width, height, frameBufferUid, colorAttachmentIndex) {
-    return this.VK.getTexturePixelData(
+    return this.WK.getTexturePixelData(
       textureHandle,
       width,
       height,
@@ -305,7 +305,7 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
    * @returns Promise resolving to the pixel data, `width * 4` bytes per row
    */
   getPixelDataFromTextureAsync(textureHandle, x, y, width, height) {
-    return this.VK.getPixelDataFromTextureAsync(textureHandle, x, y, width, height);
+    return this.WK.getPixelDataFromTextureAsync(textureHandle, x, y, width, height);
   }
   /**
    * Reads pixel data from a specific face of a cube texture.
@@ -319,7 +319,7 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
    * @returns Promise resolving to the pixel data as a Uint8Array (RGBA format)
    */
   getCubeTexturePixelData(textureHandle, width, height, faceIndex) {
-    return this.fF.getCubeTexturePixelData(textureHandle, width, height, faceIndex);
+    return this.gF.getCubeTexturePixelData(textureHandle, width, height, faceIndex);
   }
   /**
    * Generates mipmaps for a texture using render passes (including CubeMap support).
@@ -335,7 +335,7 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
    * @param _textureDescriptor - Unused; kept for compatibility. The level count and the format come from the texture
    */
   generateMipmaps(texture, _textureDescriptor) {
-    this.XE.generateMipmaps(texture, _textureDescriptor);
+    this.YE.generateMipmaps(texture, _textureDescriptor);
   }
   /**
    * Creates a texture sampler with the specified filtering and wrapping parameters.
@@ -358,7 +358,7 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
     wrapR,
     anisotropy
   }) {
-    return this.XE.createTextureSampler({ magFilter, minFilter, wrapS, wrapT, wrapR, anisotropy });
+    return this.YE.createTextureSampler({ magFilter, minFilter, wrapS, wrapT, wrapR, anisotropy });
   }
   /**
    * Creates a WebGPU vertex buffer from an accessor containing vertex data.
@@ -368,7 +368,7 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
    * @returns Handle to the created vertex buffer
    */
   createVertexBuffer(accessor) {
-    return this.YE.createVertexBuffer(accessor);
+    return this.ZE.createVertexBuffer(accessor);
   }
   /**
    * Creates a WebGPU vertex buffer from a typed array.
@@ -378,7 +378,7 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
    * @returns Handle to the created vertex buffer resource
    */
   createVertexBufferFromTypedArray(typedArray) {
-    return this.YE.createVertexBufferFromTypedArray(typedArray);
+    return this.ZE.createVertexBufferFromTypedArray(typedArray);
   }
   /**
    * Returns the WebGPU vertex format for an attribute accessor.
@@ -388,7 +388,7 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
    * @param accessor - Accessor of the vertex attribute
    * @returns The vertex format to declare in the pipeline layout
    */
-  static fL(accessor) {
+  static gL(accessor) {
     const componentType = accessor.componentType;
     const compositionType = accessor.compositionType;
     if (accessor.normalized) {
@@ -403,7 +403,7 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
         prefix = "snorm16";
       }
       const normalizedFormat = prefix + compositionType.webgpu;
-      if (prefix !== "" && _WebGpuResourceRepository.eL.has(normalizedFormat)) {
+      if (prefix !== "" && _WebGpuResourceRepository.fL.has(normalizedFormat)) {
         return normalizedFormat;
       }
     }
@@ -418,14 +418,14 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
    * @returns Handle to the created index buffer resource
    */
   createIndexBuffer(accessor) {
-    return this.YE.createIndexBuffer(accessor);
+    return this.ZE.createIndexBuffer(accessor);
   }
   /**
    * Returns the buffer range of a vertex or index buffer handle.
    * @internal
    */
   _getVertexBufferRange(resourceHandle) {
-    return this.YE._getVertexBufferRange(resourceHandle);
+    return this.ZE._getVertexBufferRange(resourceHandle);
   }
   /**
    * Updates the data in an existing vertex buffer with new data from an accessor.
@@ -436,7 +436,7 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
    * @throws Error if the vertex buffer is not found
    */
   updateVertexBuffer(accessor, resourceHandle) {
-    this.YE.updateVertexBuffer(accessor, resourceHandle);
+    this.ZE.updateVertexBuffer(accessor, resourceHandle);
   }
   /**
    * Updates the data in an existing index buffer with new data from an accessor.
@@ -447,7 +447,7 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
    * @throws Error if the index buffer is not found
    */
   updateIndexBuffer(accessor, resourceHandle) {
-    this.YE.updateIndexBuffer(accessor, resourceHandle);
+    this.ZE.updateIndexBuffer(accessor, resourceHandle);
   }
   /**
    * Deletes a vertex buffer and releases its range of the vertex buffer arena.
@@ -456,7 +456,7 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
    * @throws Error if the vertex buffer is not found
    */
   deleteVertexBuffer(resourceHandle) {
-    this.YE.deleteVertexBuffer(resourceHandle);
+    this.ZE.deleteVertexBuffer(resourceHandle);
   }
   /**
    * Creates vertex and index buffers for a primitive and returns their handles.
@@ -467,7 +467,7 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
    * @returns Object containing buffer handles and attribute flags
    */
   createVertexBufferAndIndexBuffer(primitive) {
-    return this.YE.createVertexBufferAndIndexBuffer(primitive);
+    return this.ZE.createVertexBufferAndIndexBuffer(primitive);
   }
   /**
    * Updates the vertex and index buffers for a primitive with new data.
@@ -477,7 +477,7 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
    * @param vertexHandles - Object containing the handles to the buffers to update
    */
   updateVertexBufferAndIndexBuffer(primitive, vertexHandles) {
-    this.YE.updateVertexBufferAndIndexBuffer(primitive, vertexHandles);
+    this.ZE.updateVertexBufferAndIndexBuffer(primitive, vertexHandles);
   }
   /**
    * Deletes all vertex data resources (vertex and index buffers) associated with vertex handles.
@@ -486,7 +486,7 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
    * @param vertexHandles - Object containing handles to the vertex data resources to delete
    */
   deleteVertexDataResources(vertexHandles) {
-    this.YE.deleteVertexDataResources(vertexHandles);
+    this.ZE.deleteVertexDataResources(vertexHandles);
   }
   /**
    * Configures vertex data layout for the rendering pipeline.
@@ -499,7 +499,7 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
   setVertexDataToPipeline({
     vboHandles
   }, primitive) {
-    this.YE.setVertexDataToPipeline({ vboHandles }, primitive);
+    this.ZE.setVertexDataToPipeline({ vboHandles }, primitive);
   }
   /**
    * Creates shader modules (vertex and fragment) from shader source code.
@@ -519,7 +519,7 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
     vertexShaderStr,
     fragmentShaderStr
   }) {
-    return this.QK.createShaderProgram({ config, engine, material, vertexShaderStr, fragmentShaderStr });
+    return this.RK.createShaderProgram({ config, engine, material, vertexShaderStr, fragmentShaderStr });
   }
   /**
    * Clears the framebuffer with the specified clear values.
@@ -529,7 +529,7 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
    * @param renderPass - The render pass containing clear settings and target framebuffer
    */
   clearFrameBuffer(engine, renderPass, displayIdx) {
-    this.PK.clearFrameBuffer(engine, renderPass, displayIdx);
+    this.QK.clearFrameBuffer(engine, renderPass, displayIdx);
   }
   /**
    * Executes a draw call for rendering a primitive with the specified material and render pass.
@@ -545,7 +545,7 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
    * `allowEqualDepth` lets the color pass pass the depth written by the prepass
    */
   draw(engine, primitive, material, renderPass, cameraId, zWrite, _displayIdx, options = {}) {
-    this.cL.draw(engine, primitive, material, renderPass, cameraId, zWrite, _displayIdx, options);
+    this.dL.draw(engine, primitive, material, renderPass, cameraId, zWrite, _displayIdx, options);
   }
   /**
    * Notifies the GPU culling that the GPU instance data (transforms, visibility, cameras) was uploaded, so the
@@ -554,99 +554,99 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
    */
   _markGpuCullingInputsDirty() {
     var _a;
-    (_a = this.OK) == null ? void 0 : _a.markInputsDirty();
+    (_a = this.PK) == null ? void 0 : _a.markInputsDirty();
   }
   /**
    * The GPU culling of the instances, if it was created (for tests and statistics).
    * @internal
    */
   _getGpuCulling() {
-    return this.OK;
+    return this.PK;
   }
   /**
    * Releases the GPU culling resources. The render bundles recording culled draws are dropped with them.
    * @internal
    */
   _destroyGpuCulling() {
-    if (this.OK == null) {
+    if (this.PK == null) {
       return;
     }
-    this.aH();
-    this.OK.destroy();
-    this.OK = void 0;
+    this.bH();
+    this.PK.destroy();
+    this.PK = void 0;
   }
   getEffekseerRenderPassOptions(engine, renderPass, displayIdx = 0) {
-    return this.PK.getEffekseerRenderPassOptions(engine, renderPass, displayIdx);
+    return this.QK.getEffekseerRenderPassOptions(engine, renderPass, displayIdx);
   }
   getOrCreateRenderPassEncoderForEffekseerExternalRendering(engine, renderPass, displayIdx) {
-    return this.PK.getOrCreateRenderPassEncoderForEffekseerExternalRendering(
+    return this.QK.getOrCreateRenderPassEncoderForEffekseerExternalRendering(
       engine,
       renderPass,
       displayIdx
     );
   }
   createRenderBundleEncoder(engine, renderPass, displayIdx) {
-    this.RH.createRenderBundleEncoder(engine, renderPass, displayIdx);
+    this.SH.createRenderBundleEncoder(engine, renderPass, displayIdx);
   }
   /**
    * Returns the GPU timer, creating it on first use.
    * @internal Use Engine.gpuTimerEnabled and Engine.gpuTimeMilliseconds instead.
    */
   _getGpuTimer() {
-    return this.Ez.getOrCreateGpuTimer();
+    return this.Fz.getOrCreateGpuTimer();
   }
   /**
    * Drops every cached render bundle. The GPU culling allocations of the dropped bundles are released after the
    * frame (a dropped bundle may already have been executed in it).
    */
-  TK() {
-    this.PK.flushRenderPassWork();
+  UK() {
+    this.QK.flushRenderPassWork();
   }
-  aH() {
+  bH() {
     var _a;
-    this.RH.clearCache();
-    (_a = this.OK) == null ? void 0 : _a.retireAllBundles();
+    this.SH.clearCache();
+    (_a = this.PK) == null ? void 0 : _a.retireAllBundles();
   }
-  dL(engine) {
-    if (this.RK || engine.config.isGpuCullingEnabled !== this.WK || engine.config.isComputeSkinningEnabled !== this.XK || MeshRendererComponent._isFrustumCullingEnabled !== this.YK) {
-      this.aH();
+  eL(engine) {
+    if (this.SK || engine.config.isGpuCullingEnabled !== this.XK || engine.config.isComputeSkinningEnabled !== this.YK || MeshRendererComponent._isFrustumCullingEnabled !== this.ZK) {
+      this.bH();
       engine.engineState.webgpuRenderBundleMode = false;
-      this.RK = false;
-      this.WK = engine.config.isGpuCullingEnabled;
-      this.XK = engine.config.isComputeSkinningEnabled;
-      this.YK = MeshRendererComponent._isFrustumCullingEnabled;
+      this.SK = false;
+      this.XK = engine.config.isGpuCullingEnabled;
+      this.YK = engine.config.isComputeSkinningEnabled;
+      this.ZK = MeshRendererComponent._isFrustumCullingEnabled;
     }
-    if (this.SK.isStorageBindGroupStale()) {
-      this.aH();
+    if (this.TK.isStorageBindGroupStale()) {
+      this.bH();
       engine.engineState.webgpuRenderBundleMode = false;
     }
-    if (engine.materialRepository.bindingStateVersion !== this.ZK || CameraComponent.getCurrent(engine) !== this._K || EntityRepository.updateCount !== this.$K || Primitive.variantUpdateCount !== this.aL || MeshRendererComponent.updateCount !== this.bL) {
-      this.aH();
+    if (engine.materialRepository.bindingStateVersion !== this._K || CameraComponent.getCurrent(engine) !== this.$K || EntityRepository.updateCount !== this.aL || Primitive.variantUpdateCount !== this.bL || MeshRendererComponent.updateCount !== this.cL) {
+      this.bH();
       engine.engineState.webgpuRenderBundleMode = false;
-      this._K = CameraComponent.getCurrent(engine);
-      this.ZK = engine.materialRepository.bindingStateVersion;
-      this.$K = EntityRepository.updateCount;
-      this.aL = Primitive.variantUpdateCount;
-      this.bL = MeshRendererComponent.updateCount;
+      this.$K = CameraComponent.getCurrent(engine);
+      this._K = engine.materialRepository.bindingStateVersion;
+      this.aL = EntityRepository.updateCount;
+      this.bL = Primitive.variantUpdateCount;
+      this.cL = MeshRendererComponent.updateCount;
     }
   }
   renderWithRenderBundle(engine, renderPass, displayIdx) {
-    return this.RH.renderWithRenderBundle(engine, renderPass, displayIdx);
+    return this.SH.renderWithRenderBundle(engine, renderPass, displayIdx);
   }
   renderWithRenderBundleAndKeepRenderPass(engine, renderPass, displayIdx) {
-    return this.RH.renderWithRenderBundleAndKeepRenderPass(engine, renderPass, displayIdx);
+    return this.SH.renderWithRenderBundleAndKeepRenderPass(engine, renderPass, displayIdx);
   }
   finishRenderBundleEncoder(engine, renderPass, displayIdx) {
-    this.RH.finishRenderBundleEncoder(engine, renderPass, displayIdx);
+    this.SH.finishRenderBundleEncoder(engine, renderPass, displayIdx);
   }
   finishRenderBundleEncoderAndKeepRenderPass(engine, renderPass, displayIdx) {
-    return this.RH.finishRenderBundleEncoderAndKeepRenderPass(engine, renderPass, displayIdx);
+    return this.SH.finishRenderBundleEncoderAndKeepRenderPass(engine, renderPass, displayIdx);
   }
   endRenderPassEncoderForExternalRendering() {
-    this.PK.endRenderPassEncoderForExternalRendering();
+    this.QK.endRenderPassEncoderForExternalRendering();
   }
   getOrCreateRenderPipeline(renderPipelineId, pipelineLayoutKey, pipelineLayout, primitive, material, renderPass, zWrite, options = {}) {
-    return this.QK.getOrCreateRenderPipeline(
+    return this.RK.getOrCreateRenderPipeline(
       renderPipelineId,
       pipelineLayoutKey,
       pipelineLayout,
@@ -662,10 +662,10 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
    * This method must be called to execute any recorded rendering commands.
    */
   flush() {
-    this.Ez.flush();
+    this.Fz.flush();
   }
   setColorWriteMask(material) {
-    return this.QK.setColorWriteMask(material);
+    return this.RK.setColorWriteMask(material);
   }
   /**
    * Create Cube Texture from image files.
@@ -674,7 +674,7 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
    * @returns the WebGLResourceHandle for the generated Cube Texture
    */
   createCubeTextureFromFiles(engine, baseUri, mipLevelCount, isNamePosNeg, hdriFormat) {
-    return this.fF.createCubeTextureFromFiles(engine, baseUri, mipLevelCount, isNamePosNeg, hdriFormat);
+    return this.gF.createCubeTextureFromFiles(engine, baseUri, mipLevelCount, isNamePosNeg, hdriFormat);
   }
   /**
    * create a CubeTexture
@@ -686,7 +686,7 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
    * @returns resource handle
    */
   createCubeTexture(engine, mipLevelCount, images, width, height) {
-    return this.fF.createCubeTexture(engine, mipLevelCount, images, width, height);
+    return this.gF.createCubeTexture(engine, mipLevelCount, images, width, height);
   }
   /**
    * create a TextureArray
@@ -700,7 +700,7 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
    * @returns texture handle
    */
   createTextureArray(width, height, arrayLength, mipLevelCount, internalFormat, _format, _type, imageData) {
-    return this.XE.createTextureArray(
+    return this.YE.createTextureArray(
       width,
       height,
       arrayLength,
@@ -719,7 +719,7 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
    * @returns Handle to the created storage buffer resource
    */
   createStorageBuffer(gpuInstanceDataBuffers) {
-    return this.fH.createStorageBuffer(gpuInstanceDataBuffers);
+    return this.gH.createStorageBuffer(gpuInstanceDataBuffers);
   }
   /**
    * Updates an existing storage buffer with new data.
@@ -729,7 +729,7 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
    * @param gpuInstanceDataBuffers - New data to write to the buffer
    */
   updateStorageBuffer(storageBufferHandle, gpuInstanceDataBuffers, excludedByteRanges = []) {
-    this.fH.updateStorageBuffer(storageBufferHandle, gpuInstanceDataBuffers, excludedByteRanges);
+    this.gH.updateStorageBuffer(storageBufferHandle, gpuInstanceDataBuffers, excludedByteRanges);
   }
   /**
    * Writes byte ranges of the GPU instance data to the storage buffer.
@@ -739,7 +739,7 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
    * @param byteRanges - The ranges `[start, end)` in the concatenated layers. A range must not span layers.
    */
   updateStorageBufferRanges(storageBufferHandle, gpuInstanceDataBuffers, byteRanges) {
-    this.fH.updateStorageBufferRanges(storageBufferHandle, gpuInstanceDataBuffers, byteRanges);
+    this.gH.updateStorageBufferRanges(storageBufferHandle, gpuInstanceDataBuffers, byteRanges);
   }
   /**
    * The storage buffer of the GPU instance data (bound at group 0, binding 0 of the render pipelines).
@@ -747,22 +747,22 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
    * @internal
    */
   _getStorageBuffer() {
-    return this.fH.getStorageBuffer();
+    return this.gH.getStorageBuffer();
   }
   destroyStorageBuffer(storageBufferHandle) {
-    this.fH.destroyStorageBuffer(storageBufferHandle);
+    this.gH.destroyStorageBuffer(storageBufferHandle);
   }
   createStorageBlendShapeBuffer(inputArray) {
-    return this.fH.createStorageBlendShapeBuffer(inputArray);
+    return this.gH.createStorageBlendShapeBuffer(inputArray);
   }
   deleteStorageBlendShapeBuffer(storageBufferHandle) {
-    this.fH.deleteStorageBlendShapeBuffer(storageBufferHandle);
+    this.gH.deleteStorageBlendShapeBuffer(storageBufferHandle);
   }
   updateStorageBlendShapeBuffer(storageBufferHandle, inputArray, updateComponentSize) {
-    this.fH.updateStorageBlendShapeBuffer(storageBufferHandle, inputArray, updateComponentSize);
+    this.gH.updateStorageBlendShapeBuffer(storageBufferHandle, inputArray, updateComponentSize);
   }
   createBindGroupLayoutForDrawParameters() {
-    this.zH.createBindGroupLayoutForDrawParameters();
+    this.AH.createBindGroupLayoutForDrawParameters();
   }
   /**
    * Selects the draw parameters (group 3) for the next draw().
@@ -778,7 +778,7 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
    *   processGeometry), for a draw of the vertices deformed by the GPU culling's compute shader
    */
   setDrawParameters(materialSid, cameraSID, currentPrimitiveIdx, morphTargetNumber, deformedVertexOffset = 0) {
-    this.zH.setDrawParameters(
+    this.AH.setDrawParameters(
       materialSid,
       cameraSID,
       currentPrimitiveIdx,
@@ -787,19 +787,19 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
     );
   }
   createUniformMorphOffsetsBuffer(sizeInByte) {
-    return this.fH.createUniformMorphOffsetsBuffer(sizeInByte);
+    return this.gH.createUniformMorphOffsetsBuffer(sizeInByte);
   }
   updateUniformMorphOffsetsBuffer(inputArray, elementNum) {
-    this.fH.updateUniformMorphOffsetsBuffer(inputArray, elementNum);
+    this.gH.updateUniformMorphOffsetsBuffer(inputArray, elementNum);
   }
   createUniformMorphWeightsBuffer(sizeInByte) {
-    return this.fH.createUniformMorphWeightsBuffer(sizeInByte);
+    return this.gH.createUniformMorphWeightsBuffer(sizeInByte);
   }
   updateUniformMorphWeightsBuffer(inputArray, elementNum) {
-    this.fH.updateUniformMorphWeightsBuffer(inputArray, elementNum);
+    this.gH.updateUniformMorphWeightsBuffer(inputArray, elementNum);
   }
   deleteUniformBuffer(uniformBufferHandle) {
-    this.fH.deleteUniformBuffer(uniformBufferHandle);
+    this.gH.deleteUniformBuffer(uniformBufferHandle);
   }
   /**
    * create a Texture
@@ -813,7 +813,7 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
     height,
     generateMipmap
   }) {
-    return this.XE.createTextureFromHTMLImageElement(imageData, {
+    return this.YE.createTextureFromHTMLImageElement(imageData, {
       internalFormat,
       width,
       height,
@@ -826,7 +826,7 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
    * @returns
    */
   createCompressedTextureFromBasis(basisFile) {
-    return this.JG.createCompressedTextureFromBasis(basisFile);
+    return this.KG.createCompressedTextureFromBasis(basisFile);
   }
   /**
    * Create and bind compressed texture object
@@ -834,7 +834,7 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
    * @param compressionTextureType
    */
   createCompressedTexture(textureDataArray, compressionTextureType) {
-    return this.JG.createCompressedTexture(textureDataArray, compressionTextureType);
+    return this.KG.createCompressedTexture(textureDataArray, compressionTextureType);
   }
   /**
    * allocate a Texture
@@ -850,7 +850,7 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
     height,
     mipLevelCount
   }) {
-    return this.XE.allocateTexture({ format, width, height, mipLevelCount });
+    return this.YE.allocateTexture({ format, width, height, mipLevelCount });
   }
   /**
    * Load an image to a specific mip level of a texture
@@ -876,7 +876,7 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
     rowSizeByPixel,
     data
   }) {
-    return this.XE.loadImageToMipLevelOfTexture2D({
+    return this.YE.loadImageToMipLevelOfTexture2D({
       mipLevel,
       textureUid,
       format,
@@ -906,7 +906,7 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
     mipLevelCount,
     format
   }) {
-    return this.XE.createRenderTargetTexture({ width, height, mipLevelCount, format });
+    return this.YE.createRenderTargetTexture({ width, height, mipLevelCount, format });
   }
   /**
    * Creates a render target texture array that can hold multiple 2D textures.
@@ -925,7 +925,7 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
     internalFormat,
     arrayLength
   }) {
-    return this.XE.createRenderTargetTextureArray({ width, height, internalFormat, arrayLength });
+    return this.YE.createRenderTargetTextureArray({ width, height, internalFormat, arrayLength });
   }
   /**
    * Creates a render target cube texture for environment mapping or omnidirectional shadow mapping.
@@ -944,7 +944,7 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
     mipLevelCount,
     format
   }) {
-    return this.XE.createRenderTargetTextureCube({ width, height, mipLevelCount, format });
+    return this.YE.createRenderTargetTextureCube({ width, height, mipLevelCount, format });
   }
   /**
    * Creates a render buffer for multisampling (MSAA) or as a render attachment.
@@ -958,7 +958,7 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
    * @returns Handle to the created render buffer resource
    */
   createRenderBuffer(width, height, internalFormat, isMSAA, sampleCountMSAA) {
-    const gpuDevice = this.PG.gpuDevice;
+    const gpuDevice = this.QG.gpuDevice;
     const textureDescriptor = {
       size: [width, height, 1],
       format: internalFormat.webgpu,
@@ -966,7 +966,7 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
       usage: GPUTextureUsage.COPY_SRC | GPUTextureUsage.RENDER_ATTACHMENT
     };
     const gpuTexture = gpuDevice.createTexture(textureDescriptor);
-    const textureHandle = this.ZC(gpuTexture);
+    const textureHandle = this._C(gpuTexture);
     return textureHandle;
   }
   /**
@@ -976,10 +976,10 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
   deleteRenderBuffer(renderBufferUid) {
     this.flush();
     this.clearCache();
-    const texture = this.NK.get(renderBufferUid);
+    const texture = this.OK.get(renderBufferUid);
     if (texture != null) {
       texture.destroy();
-      this.NK.delete(renderBufferUid);
+      this.OK.delete(renderBufferUid);
     }
   }
   /**
@@ -988,10 +988,10 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
    * @param toTexture
    */
   copyTextureData(fromTexture, toTexture) {
-    const from = this.NK.get(fromTexture);
-    const to = this.NK.get(toTexture);
-    this.TK();
-    this.Ez.getCommandEncoder().copyTextureToTexture(
+    const from = this.OK.get(fromTexture);
+    const to = this.OK.get(toTexture);
+    this.UK();
+    this.Fz.getCommandEncoder().copyTextureToTexture(
       {
         texture: from
       },
@@ -1002,15 +1002,15 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
     );
   }
   isMippmappedTexture(textureHandle) {
-    const texture = this.NK.get(textureHandle);
+    const texture = this.OK.get(textureHandle);
     if (texture.mipLevelCount > 1) {
       return true;
     }
     return false;
   }
   duplicateTextureAsMipmapped(fromTexture) {
-    const gpuDevice = this.PG.gpuDevice;
-    const texture = this.NK.get(fromTexture);
+    const gpuDevice = this.QG.gpuDevice;
+    const texture = this.OK.get(fromTexture);
     const textureDescriptor = {
       size: {
         width: texture.width,
@@ -1022,14 +1022,14 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
       usage: texture.usage
     };
     const newTexture = gpuDevice.createTexture(textureDescriptor);
-    this.TK();
-    this.Ez.getCommandEncoder().copyTextureToTexture(
+    this.UK();
+    this.Fz.getCommandEncoder().copyTextureToTexture(
       { texture },
       { texture: newTexture },
       { width: texture.width, height: texture.height, depthOrArrayLayers: 1 }
     );
-    const textureHandle = this.ZC(newTexture);
-    const textureViewHandle = this.ZC(newTexture.createView());
+    const textureHandle = this._C(newTexture);
+    const textureViewHandle = this._C(newTexture.createView());
     return [textureHandle, textureViewHandle];
   }
   /**
@@ -1104,7 +1104,7 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
    * @returns Handle to the created texture view
    */
   createTextureView2d(textureHandle) {
-    return this.XE.createTextureView2d(textureHandle);
+    return this.YE.createTextureView2d(textureHandle);
   }
   /**
    * Creates a texture view suitable for use as a render target.
@@ -1114,7 +1114,7 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
    * @returns Handle to the created render target texture view
    */
   createTextureViewAsRenderTarget(textureHandle) {
-    return this.XE.createTextureViewAsRenderTarget(textureHandle);
+    return this.YE.createTextureViewAsRenderTarget(textureHandle);
   }
   /**
    * Creates a cube texture view from a cube texture resource.
@@ -1124,34 +1124,34 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
    * @returns Handle to the created cube texture view
    */
   createTextureViewCube(textureHandle) {
-    return this.XE.createTextureViewCube(textureHandle);
+    return this.YE.createTextureViewCube(textureHandle);
   }
   createTextureView2dArray(textureHandle, arrayLayerCount) {
-    return this.XE.createTextureView2dArray(textureHandle, arrayLayerCount);
+    return this.YE.createTextureView2dArray(textureHandle, arrayLayerCount);
   }
   createTextureView2dArrayAsRenderTarget(textureHandle, arrayIdx, mipLevel) {
-    return this.XE.createTextureView2dArrayAsRenderTarget(textureHandle, arrayIdx, mipLevel);
+    return this.YE.createTextureView2dArrayAsRenderTarget(textureHandle, arrayIdx, mipLevel);
   }
   createCubeTextureViewAsRenderTarget(textureHandle, faceIdx, mipLevel) {
-    return this.XE.createCubeTextureViewAsRenderTarget(textureHandle, faceIdx, mipLevel);
+    return this.YE.createCubeTextureViewAsRenderTarget(textureHandle, faceIdx, mipLevel);
   }
   deleteTexture(textureHandle) {
     this.flush();
     this.clearCache();
-    const texture = this.NK.get(textureHandle);
+    const texture = this.OK.get(textureHandle);
     if (texture == null) {
       return;
     }
-    this.UK.forgetTexture(texture);
+    this.VK.forgetTexture(texture);
     texture.destroy();
-    this.NK.delete(textureHandle);
+    this.OK.delete(textureHandle);
   }
   /**
    * Recreates the system depth texture with the current canvas dimensions.
    * This is called when the canvas is resized or initialized.
    */
   recreateSystemDepthTexture() {
-    this.Ez.recreateSystemDepthTexture();
+    this.Fz.recreateSystemDepthTexture();
   }
   /**
    * Resizes the canvas and recreates the system depth texture.
@@ -1165,7 +1165,7 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
       Logger.default.warn("Skip resizing WebGPU canvas because width or height is zero.");
       return;
     }
-    const canvas = this.PG.canvas;
+    const canvas = this.QG.canvas;
     canvas.width = width;
     canvas.height = height;
     this.recreateSystemDepthTexture();
@@ -1190,7 +1190,7 @@ var _WebGpuResourceRepository = class _WebGpuResourceRepository extends CGAPIRes
  * Vertex formats that normalize integer data to floats inside the GPU.
  * WebGPU only provides these formats for two or four components.
  */
-_WebGpuResourceRepository.eL = /* @__PURE__ */ new Set([
+_WebGpuResourceRepository.fL = /* @__PURE__ */ new Set([
   "unorm8x2",
   "unorm8x4",
   "snorm8x2",

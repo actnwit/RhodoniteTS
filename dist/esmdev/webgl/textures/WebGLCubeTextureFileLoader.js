@@ -4,14 +4,14 @@ import { HdriFormat } from "../../foundation/definitions/HdriFormat.js";
 import { Logger } from "../../foundation/misc/Logger.js";
 var WebGLCubeTextureFileLoader = class {
   constructor(resources) {
-    this.VC = resources;
+    this.WC = resources;
   }
-  get UC() {
-    return this.VC.getContextWrapper();
+  get VC() {
+    return this.WC.getContextWrapper();
   }
   async createCubeTextureFromFiles(engine, baseUri, mipLevelCount, isNamePosNeg, hdriFormat) {
-    const gl = this.UC.getRawContext();
-    const gl2 = this.UC.getRawContextAsWebGL2();
+    const gl = this.VC.getRawContext();
+    const gl2 = this.VC.getRawContextAsWebGL2();
     const isRgb9E5Png = hdriFormat === HdriFormat.RGB9_E5_PNG;
     let decodeTexture = null;
     let decodeFramebuffer = null;
@@ -95,7 +95,7 @@ var WebGLCubeTextureFileLoader = class {
       }
       const imageObj = {};
       for (const image of images) {
-        const data = isRgb9E5Png ? this.lG(gl2, image, decodeTexture, decodeFramebuffer) : image;
+        const data = isRgb9E5Png ? this.mG(gl2, image, decodeTexture, decodeFramebuffer) : image;
         switch (image.side) {
           case gl.TEXTURE_CUBE_MAP_POSITIVE_X:
             imageObj.posX = data;
@@ -125,7 +125,7 @@ var WebGLCubeTextureFileLoader = class {
         imageObj
       );
     }
-    const [resourceHandle, sampler] = this.VC.createCubeTexture(
+    const [resourceHandle, sampler] = this.WC.createCubeTexture(
       engine,
       mipLevelCount,
       imageArgs,
@@ -144,7 +144,7 @@ var WebGLCubeTextureFileLoader = class {
    * Reads back an RGB9_E5 PNG image (hdrpng.js layout, little-endian packed word) and repacks it
    * to the native UNSIGNED_INT_5_9_9_9_REV layout: E[31:27], B[26:18], G[17:9], R[8:0].
    */
-  lG(gl2, image, texture, framebuffer) {
+  mG(gl2, image, texture, framebuffer) {
     const width = image.width;
     const height = image.height;
     gl2.bindTexture(gl2.TEXTURE_2D, texture);

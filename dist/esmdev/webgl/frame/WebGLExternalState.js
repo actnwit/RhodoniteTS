@@ -1,13 +1,13 @@
 // src/webgl/frame/WebGLExternalState.ts
 var WebGLExternalState = class {
   constructor(resources) {
-    this.VC = resources;
+    this.WC = resources;
   }
-  get UC() {
-    return this.VC.getContextWrapper();
+  get VC() {
+    return this.WC.getContextWrapper();
   }
   getCurrentTexture2DBindingsForEffekseer() {
-    const gl = this.UC.getRawContextAsWebGL2();
+    const gl = this.VC.getRawContextAsWebGL2();
     const maxTextureUnits = gl.getParameter(gl.MAX_COMBINED_TEXTURE_IMAGE_UNITS);
     const textureBindings = [];
     for (let i = 0; i < maxTextureUnits; i++) {
@@ -41,7 +41,7 @@ var WebGLExternalState = class {
     elementArrayBuffer,
     currentProgram
   }) {
-    const gl = this.UC.getRawContextAsWebGL2();
+    const gl = this.VC.getRawContextAsWebGL2();
     for (let i = 0; i < textureBindings.length; i++) {
       gl.activeTexture(gl.TEXTURE0 + i);
       gl.bindTexture(gl.TEXTURE_2D, textureBindings[i].texture2D);
@@ -52,12 +52,12 @@ var WebGLExternalState = class {
     gl.bindBuffer(gl.ARRAY_BUFFER, arrayBuffer);
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, elementArrayBuffer);
     gl.useProgram(currentProgram);
-    gl.qE = true;
+    gl.rE = true;
   }
   setWebGLStateToDefaultForEffekseer() {
   }
   unbindTextureSamplers() {
-    const gl = this.UC.getRawContextAsWebGL2();
+    const gl = this.VC.getRawContextAsWebGL2();
     const maxTextureUnits = gl.getParameter(gl.MAX_COMBINED_TEXTURE_IMAGE_UNITS);
     for (let i = 0; i < maxTextureUnits; i++) {
       gl.bindSampler(i, null);

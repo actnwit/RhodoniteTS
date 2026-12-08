@@ -6,50 +6,50 @@ var GpuDeformRegistry = class {
    * @param capacities - The capacities of the tables
    */
   constructor(capacities) {
-    this.Ry = /* @__PURE__ */ new Map();
-    this.lJ = 0;
-    this.cJ = 0;
-    this.fJ = false;
-    this.gJ = { sourceVertices: 0, deformedVertices: 0, bounds: 0, chunks: 0 };
-    this.Gu = 0;
-    this.ZI = { ...capacities };
-    this.iJ = new RangeAllocator(capacities.sourceVertices);
-    this.jJ = new RangeAllocator(capacities.deformedVertices);
-    this.kJ = new RangeAllocator(capacities.bounds);
-    this.$I = new RangeAllocator(capacities.chunks);
+    this.Sy = /* @__PURE__ */ new Map();
+    this.mJ = 0;
+    this.dJ = 0;
+    this.gJ = false;
+    this.hJ = { sourceVertices: 0, deformedVertices: 0, bounds: 0, chunks: 0 };
+    this.Hu = 0;
+    this._I = { ...capacities };
+    this.jJ = new RangeAllocator(capacities.sourceVertices);
+    this.kJ = new RangeAllocator(capacities.deformedVertices);
+    this.lJ = new RangeAllocator(capacities.bounds);
+    this.aJ = new RangeAllocator(capacities.chunks);
   }
   /** The capacities of the tables. */
   get capacities() {
-    return this.ZI;
+    return this._I;
   }
   /** The live entries. */
   get entries() {
-    return this.Ry.values();
+    return this.Sy.values();
   }
   /** The number of the live entries. */
   get entryCount() {
-    return this.Ry.size;
+    return this.Sy.size;
   }
   /** One past the highest bounds slot allocated since the last reset (the range to clear before deforming). */
   get boundsHighWater() {
-    return this.lJ;
+    return this.mJ;
   }
   /** One past the highest chunk slot allocated since the last reset (the dispatch size). */
   get chunkHighWater() {
-    return this.cJ;
+    return this.dJ;
   }
   /** Incremented whenever an entry is allocated or freed. */
   get version() {
-    return this.Gu;
+    return this.Hu;
   }
   /** Whether an allocation failed because a table was full since the last reset. */
   get isOverflowed() {
-    return this.fJ;
+    return this.gJ;
   }
   /** The capacities needed by the live entries plus the allocations that failed since the last reset. */
   get requiredCapacities() {
-    const used = { ...this.gJ };
-    for (const entry of this.Ry.values()) {
+    const used = { ...this.hJ };
+    for (const entry of this.Sy.values()) {
       used.sourceVertices += entry.vertexCount;
       used.deformedVertices += entry.vertexCount * entry.instanceCount;
       used.bounds += entry.instanceCount;
@@ -66,7 +66,7 @@ var GpuDeformRegistry = class {
    * @returns The entry and whether it was just allocated, or undefined when a table is full
    */
   acquire(key, primitiveVertexCounts, instanceCount) {
-    const existing = this.Ry.get(key);
+    const existing = this.Sy.get(key);
     if (existing !== void 0) {
       existing.refCount++;
       return { entry: existing, isNew: false };
@@ -90,25 +90,25 @@ var GpuDeformRegistry = class {
     }
     const deformedCount = vertexCount * instanceCount;
     const chunkCount = chunkCountPerInstance * instanceCount;
-    const sourceBase = this.iJ.allocate(vertexCount, 1);
-    const deformedBase = this.jJ.allocate(deformedCount, 1);
-    const boundsBase = this.kJ.allocate(instanceCount, 1);
-    const chunkBase = this.$I.allocate(chunkCount, 1);
+    const sourceBase = this.jJ.allocate(vertexCount, 1);
+    const deformedBase = this.kJ.allocate(deformedCount, 1);
+    const boundsBase = this.lJ.allocate(instanceCount, 1);
+    const chunkBase = this.aJ.allocate(chunkCount, 1);
     if (sourceBase < 0 || deformedBase < 0 || boundsBase < 0 || chunkBase < 0) {
       if (sourceBase >= 0) {
-        this.iJ.release(sourceBase, vertexCount);
+        this.jJ.release(sourceBase, vertexCount);
       }
       if (deformedBase >= 0) {
-        this.jJ.release(deformedBase, deformedCount);
+        this.kJ.release(deformedBase, deformedCount);
       }
       if (boundsBase >= 0) {
-        this.kJ.release(boundsBase, instanceCount);
+        this.lJ.release(boundsBase, instanceCount);
       }
       if (chunkBase >= 0) {
-        this.$I.release(chunkBase, chunkCount);
+        this.aJ.release(chunkBase, chunkCount);
       }
-      this.fJ = true;
-      const failed = this.gJ;
+      this.gJ = true;
+      const failed = this.hJ;
       failed.sourceVertices += vertexCount;
       failed.deformedVertices += deformedCount;
       failed.bounds += instanceCount;
@@ -130,10 +130,10 @@ var GpuDeformRegistry = class {
       chunkCount,
       refCount: 1
     };
-    this.Ry.set(key, entry);
-    this.lJ = Math.max(this.lJ, boundsBase + instanceCount);
-    this.cJ = Math.max(this.cJ, chunkBase + chunkCount);
-    this.Gu++;
+    this.Sy.set(key, entry);
+    this.mJ = Math.max(this.mJ, boundsBase + instanceCount);
+    this.dJ = Math.max(this.dJ, chunkBase + chunkCount);
+    this.Hu++;
     return { entry, isNew: true };
   }
   /**
@@ -142,36 +142,36 @@ var GpuDeformRegistry = class {
    * @returns True when the entry was freed (the caller clears its table slots)
    */
   release(entry) {
-    if (this.Ry.get(entry.key) !== entry) {
+    if (this.Sy.get(entry.key) !== entry) {
       return false;
     }
     entry.refCount--;
     if (entry.refCount > 0) {
       return false;
     }
-    this.Ry.delete(entry.key);
-    this.iJ.release(entry.sourceBase, entry.vertexCount);
-    this.jJ.release(entry.deformedBase, entry.vertexCount * entry.instanceCount);
-    this.kJ.release(entry.boundsBase, entry.instanceCount);
-    this.$I.release(entry.chunkBase, entry.chunkCount);
-    this.Gu++;
+    this.Sy.delete(entry.key);
+    this.jJ.release(entry.sourceBase, entry.vertexCount);
+    this.kJ.release(entry.deformedBase, entry.vertexCount * entry.instanceCount);
+    this.lJ.release(entry.boundsBase, entry.instanceCount);
+    this.aJ.release(entry.chunkBase, entry.chunkCount);
+    this.Hu++;
     return true;
   }
   /**
    * Drops every entry and replaces the tables (e.g. with larger capacities).
    */
   reset(capacities) {
-    this.ZI = { ...capacities };
-    this.iJ = new RangeAllocator(capacities.sourceVertices);
-    this.jJ = new RangeAllocator(capacities.deformedVertices);
-    this.kJ = new RangeAllocator(capacities.bounds);
-    this.$I = new RangeAllocator(capacities.chunks);
-    this.Ry.clear();
-    this.lJ = 0;
-    this.cJ = 0;
-    this.fJ = false;
-    this.gJ = { sourceVertices: 0, deformedVertices: 0, bounds: 0, chunks: 0 };
-    this.Gu++;
+    this._I = { ...capacities };
+    this.jJ = new RangeAllocator(capacities.sourceVertices);
+    this.kJ = new RangeAllocator(capacities.deformedVertices);
+    this.lJ = new RangeAllocator(capacities.bounds);
+    this.aJ = new RangeAllocator(capacities.chunks);
+    this.Sy.clear();
+    this.mJ = 0;
+    this.dJ = 0;
+    this.gJ = false;
+    this.hJ = { sourceVertices: 0, deformedVertices: 0, bounds: 0, chunks: 0 };
+    this.Hu++;
   }
 };
 function encodeOrderedFloat(bits) {

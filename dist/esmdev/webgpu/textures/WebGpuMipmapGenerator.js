@@ -3,20 +3,20 @@ import { mipmapShaderWgsl } from "./WebGpuMipmapShaders.js";
 var WebGpuMipmapGenerator = class {
   constructor(resources) {
     /** One pipeline per render target format. They share the bind group layout and the pipeline layout. */
-    this.zL = /* @__PURE__ */ new Map();
-    this.vL = /* @__PURE__ */ new Map();
-    this.tL = /* @__PURE__ */ new Map();
+    this.AL = /* @__PURE__ */ new Map();
+    this.wL = /* @__PURE__ */ new Map();
     this.uL = /* @__PURE__ */ new Map();
-    this.VC = resources;
+    this.vL = /* @__PURE__ */ new Map();
+    this.WC = resources;
   }
-  get PG() {
-    return this.VC.getDeviceWrapper();
+  get QG() {
+    return this.WC.getDeviceWrapper();
   }
-  get eI() {
-    return this.VC.getCommandEncoder();
+  get fI() {
+    return this.WC.getCommandEncoder();
   }
-  TK() {
-    this.VC.flushRenderPassWork();
+  UK() {
+    this.WC.flushRenderPassWork();
   }
   /**
    * Generates mipmaps for a texture using render passes (including CubeMap support).
@@ -36,14 +36,14 @@ var WebGpuMipmapGenerator = class {
     if (mipLevelCount <= 1) {
       return;
     }
-    const gpuDevice = this.PG.gpuDevice;
-    if (this.wL == null) {
-      this.wL = gpuDevice.createShaderModule({
+    const gpuDevice = this.QG.gpuDevice;
+    if (this.xL == null) {
+      this.xL = gpuDevice.createShaderModule({
         code: mipmapShaderWgsl
       });
     }
-    if (this.xL == null) {
-      this.xL = gpuDevice.createBindGroupLayout({
+    if (this.yL == null) {
+      this.yL = gpuDevice.createBindGroupLayout({
         entries: [
           {
             binding: 0,
@@ -61,20 +61,20 @@ var WebGpuMipmapGenerator = class {
           }
         ]
       });
-      this.AL = gpuDevice.createPipelineLayout({
-        bindGroupLayouts: [this.xL]
+      this.BL = gpuDevice.createPipelineLayout({
+        bindGroupLayouts: [this.yL]
       });
     }
-    let pipeline = this.zL.get(texture.format);
+    let pipeline = this.AL.get(texture.format);
     if (pipeline == null) {
       pipeline = gpuDevice.createRenderPipeline({
-        layout: this.AL,
+        layout: this.BL,
         vertex: {
-          module: this.wL,
+          module: this.xL,
           entryPoint: "vertexMain"
         },
         fragment: {
-          module: this.wL,
+          module: this.xL,
           entryPoint: "fragmentMain",
           targets: [
             {
@@ -87,16 +87,16 @@ var WebGpuMipmapGenerator = class {
           stripIndexFormat: "uint32"
         }
       });
-      this.zL.set(texture.format, pipeline);
+      this.AL.set(texture.format, pipeline);
     }
-    if (this.yL == null) {
-      this.yL = gpuDevice.createSampler({ minFilter: "linear" });
+    if (this.zL == null) {
+      this.zL = gpuDevice.createSampler({ minFilter: "linear" });
     }
-    this.TK();
+    this.UK();
     const isCubemap = texture.dimension === "2d" && texture.depthOrArrayLayers === 6;
     const layerCount = isCubemap ? 6 : 1;
     for (let layer = 0; layer < layerCount; ++layer) {
-      const srcTextureViewsMap = this.vL.get(texture);
+      const srcTextureViewsMap = this.wL.get(texture);
       if (srcTextureViewsMap == null || srcTextureViewsMap[layer] == null) {
         const srcView2 = texture.createView({
           dimension: "2d",
@@ -106,13 +106,13 @@ var WebGpuMipmapGenerator = class {
           arrayLayerCount: 1
         });
         if (srcTextureViewsMap == null) {
-          this.vL.set(texture, []);
+          this.wL.set(texture, []);
         }
-        this.vL.get(texture)[layer] = srcView2;
+        this.wL.get(texture)[layer] = srcView2;
       }
-      let srcView = this.vL.get(texture)[layer];
+      let srcView = this.wL.get(texture)[layer];
       for (let i = 1; i < mipLevelCount; ++i) {
-        const dstTextureViewsMap = this.tL.get(texture);
+        const dstTextureViewsMap = this.uL.get(texture);
         if (dstTextureViewsMap == null || dstTextureViewsMap[layer] == null || dstTextureViewsMap[layer][i] == null) {
           const dstView2 = texture.createView({
             dimension: "2d",
@@ -122,15 +122,15 @@ var WebGpuMipmapGenerator = class {
             arrayLayerCount: 1
           });
           if (dstTextureViewsMap == null) {
-            this.tL.set(texture, []);
+            this.uL.set(texture, []);
           }
-          if (this.tL.get(texture)[layer] == null) {
-            this.tL.get(texture)[layer] = [];
+          if (this.uL.get(texture)[layer] == null) {
+            this.uL.get(texture)[layer] = [];
           }
-          this.tL.get(texture)[layer][i] = dstView2;
+          this.uL.get(texture)[layer][i] = dstView2;
         }
-        const dstView = this.tL.get(texture)[layer][i];
-        const passEncoder = this.eI.beginRenderPass({
+        const dstView = this.uL.get(texture)[layer][i];
+        const passEncoder = this.fI.beginRenderPass({
           colorAttachments: [
             {
               view: dstView,
@@ -139,14 +139,14 @@ var WebGpuMipmapGenerator = class {
             }
           ]
         });
-        const bindGroupsMap = this.uL.get(texture);
+        const bindGroupsMap = this.vL.get(texture);
         if (bindGroupsMap == null || bindGroupsMap[layer] == null || bindGroupsMap[layer][i] == null) {
           const bindGroup2 = gpuDevice.createBindGroup({
-            layout: this.xL,
+            layout: this.yL,
             entries: [
               {
                 binding: 0,
-                resource: this.yL
+                resource: this.zL
               },
               {
                 binding: 1,
@@ -155,14 +155,14 @@ var WebGpuMipmapGenerator = class {
             ]
           });
           if (bindGroupsMap == null) {
-            this.uL.set(texture, []);
+            this.vL.set(texture, []);
           }
-          if (this.uL.get(texture)[layer] == null) {
-            this.uL.get(texture)[layer] = [];
+          if (this.vL.get(texture)[layer] == null) {
+            this.vL.get(texture)[layer] = [];
           }
-          this.uL.get(texture)[layer][i] = bindGroup2;
+          this.vL.get(texture)[layer][i] = bindGroup2;
         }
-        const bindGroup = this.uL.get(texture)[layer][i];
+        const bindGroup = this.vL.get(texture)[layer][i];
         passEncoder.setPipeline(pipeline);
         passEncoder.setBindGroup(0, bindGroup);
         passEncoder.draw(4);
@@ -176,9 +176,9 @@ var WebGpuMipmapGenerator = class {
    * @param texture - The deleted texture
    */
   forgetTexture(texture) {
-    this.vL.delete(texture);
-    this.tL.delete(texture);
+    this.wL.delete(texture);
     this.uL.delete(texture);
+    this.vL.delete(texture);
   }
 };
 export {

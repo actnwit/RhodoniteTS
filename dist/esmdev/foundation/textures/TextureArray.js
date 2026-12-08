@@ -14,7 +14,7 @@ var _TextureArray = class _TextureArray extends AbstractTexture {
    * @param uniqueName - A unique name for the texture used in logging and debugging
    * @private
    */
-  uC(textureResourceUid, uniqueName) {
+  vC(textureResourceUid, uniqueName) {
     this._textureResourceUid = textureResourceUid;
     _TextureArray.managedRegistry.register(this, { textureResourceUid, engine: this.c, uniqueName }, this);
   }
@@ -25,7 +25,7 @@ var _TextureArray = class _TextureArray extends AbstractTexture {
    * @param textureResourceUid - The unique identifier of the texture resource to delete
    * @private
    */
-  static vC(engine, textureResourceUid) {
+  static wC(engine, textureResourceUid) {
     const cgApiResourceRepository = engine.cgApiResourceRepository;
     cgApiResourceRepository.deleteTexture(textureResourceUid);
   }
@@ -66,12 +66,12 @@ var _TextureArray = class _TextureArray extends AbstractTexture {
       ComponentType.UnsignedByte,
       uint8Array
     );
-    this.uC(resourceUid, this.uniqueName);
+    this.vC(resourceUid, this.uniqueName);
     this._textureViewResourceUid = cgApiResourceRepository.createTextureView2dArray(
       this._textureResourceUid,
       this.c.config.maxLightNumberOrOne
     );
-    this.kC = true;
+    this.lC = true;
   }
   /**
    * Destroys the 3D API resources associated with this texture array.
@@ -79,14 +79,14 @@ var _TextureArray = class _TextureArray extends AbstractTexture {
    * After calling this method, the texture cannot be used until reloaded.
    */
   destroy3DAPIResources() {
-    _TextureArray.vC(this.c, this._textureResourceUid);
+    _TextureArray.wC(this.c, this._textureResourceUid);
     this._textureResourceUid = CGAPIResourceRepository.InvalidCGAPIResourceUid;
     this._samplerResourceUid = CGAPIResourceRepository.InvalidCGAPIResourceUid;
     if (this._recommendedTextureSampler) {
       this._recommendedTextureSampler.destroy();
     }
-    this.kC = false;
-    this.nC = false;
+    this.lC = false;
+    this.oC = false;
   }
   /**
    * Symbol.dispose implementation for automatic resource cleanup.
@@ -119,7 +119,7 @@ _TextureArray.managedRegistry = new FinalizationRegistry((texObj) => {
   Logger.default.info(
     `WebGL/WebGPU texture array "${texObj.uniqueName}" was automatically released along with GC. But explicit release is recommended.`
   );
-  _TextureArray.vC(texObj.engine, texObj.textureResourceUid);
+  _TextureArray.wC(texObj.engine, texObj.textureResourceUid);
 });
 var TextureArray = _TextureArray;
 export {

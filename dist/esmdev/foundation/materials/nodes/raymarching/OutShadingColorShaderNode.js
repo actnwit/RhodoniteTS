@@ -15,7 +15,7 @@ var OutShadingColorShaderNode = class extends AbstractShaderNode {
       codeWGSL: OutShadingColorShaderityObjectWGSL.code
     });
     this.setShaderStage("Fragment");
-    this.bs.push(
+    this.cs.push(
       new Socket("value", CompositionType.Vec4, ComponentType.Float, Vector4.fromCopy4(0, 0, 0, 1))
     );
   }
@@ -23,7 +23,7 @@ var OutShadingColorShaderNode = class extends AbstractShaderNode {
    * Gets the input socket that accepts the shading color (linear space).
    */
   getSocketInput() {
-    return this.bs[0];
+    return this.cs[0];
   }
 };
 export {

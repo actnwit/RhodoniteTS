@@ -21,19 +21,19 @@ import {
 import { WebGpuStrategyStorage } from "./WebGpuStrategyStorage.js";
 var WebGpuStrategyBasic = class _WebGpuStrategyBasic {
   constructor(engine) {
-    this.YF = -1;
     this.ZF = -1;
-    this.Mc = -1;
     this._F = -1;
-    this.Lc = -1;
+    this.Mc = -1;
     this.$F = -1;
-    this.DB = -1;
+    this.Lc = -1;
+    this.aG = -1;
+    this.EB = -1;
     this.Nc = -1;
-    this.eD = -1;
     this.fD = -1;
-    this.iD = -1;
+    this.gD = -1;
+    this.jD = -1;
     this.c = engine;
-    this.gL = new WebGpuStrategyStorage(engine);
+    this.hL = new WebGpuStrategyStorage(engine);
   }
   /**
    * Gets the singleton instance of WebGpuStrategyBasic.
@@ -76,7 +76,7 @@ var WebGpuStrategyBasic = class _WebGpuStrategyBasic {
    * Initializes morph target arrays and updates blend shape storage buffers when needed.
    */
   common_$load() {
-    this.gL.initMorphUniformBuffers();
+    this.hL.initMorphUniformBuffers();
   }
   /**
    * Sets up shader programs for all primitives in the given mesh component.
@@ -84,7 +84,7 @@ var WebGpuStrategyBasic = class _WebGpuStrategyBasic {
    *
    * @param meshComponent - The mesh component containing primitives to setup
    */
-  kL(meshComponent) {
+  lL(meshComponent) {
     if (meshComponent.mesh == null) {
       MeshComponent.alertNoMeshSet(meshComponent);
       return;
@@ -165,34 +165,34 @@ var WebGpuStrategyBasic = class _WebGpuStrategyBasic {
    * This method should be called once per frame before any rendering operations.
    */
   prerender() {
-    if (AnimationComponent.getIsAnimating(this.c) || TransformComponent.getUpdateCount(this.c) !== this.Lc || SceneGraphComponent.getUpdateCount(this.c) !== this.$F || CameraComponent.getCurrentCameraUpdateCount(this.c) !== this.DB || _getCameraControllerUpdateCount(this.c) !== this.Nc || this.c.materialRepository.stateVersion !== this.YF || this.c.lightClusterSystem.dataVersion !== this.ZF || LightComponent.getUpdateCount(this.c) !== this.Mc || this.c._gpuInstanceDataVersion !== this._F) {
-      const isStorageBufferRecreated = this.gL.createAndUpdateStorageBuffer();
+    if (AnimationComponent.getIsAnimating(this.c) || TransformComponent.getUpdateCount(this.c) !== this.Lc || SceneGraphComponent.getUpdateCount(this.c) !== this.aG || CameraComponent.getCurrentCameraUpdateCount(this.c) !== this.EB || _getCameraControllerUpdateCount(this.c) !== this.Nc || this.c.materialRepository.stateVersion !== this.ZF || this.c.lightClusterSystem.dataVersion !== this._F || LightComponent.getUpdateCount(this.c) !== this.Mc || this.c._gpuInstanceDataVersion !== this.$F) {
+      const isStorageBufferRecreated = this.hL.createAndUpdateStorageBuffer();
       this.c.webGpuResourceRepository._markGpuCullingInputsDirty();
       const lightClusterDataVersion = this.c.lightClusterSystem.dataVersion;
-      this.gL.updateLightClusters(lightClusterDataVersion, isStorageBufferRecreated);
+      this.hL.updateLightClusters(lightClusterDataVersion, isStorageBufferRecreated);
       this.Lc = TransformComponent.getUpdateCount(this.c);
-      this.$F = SceneGraphComponent.getUpdateCount(this.c);
-      this.DB = CameraComponent.getCurrentCameraUpdateCount(this.c);
+      this.aG = SceneGraphComponent.getUpdateCount(this.c);
+      this.EB = CameraComponent.getCurrentCameraUpdateCount(this.c);
       this.Nc = _getCameraControllerUpdateCount(this.c);
-      this.YF = this.c.materialRepository.stateVersion;
-      this.ZF = this.c.lightClusterSystem.dataVersion;
+      this.ZF = this.c.materialRepository.stateVersion;
+      this._F = this.c.lightClusterSystem.dataVersion;
       this.Mc = LightComponent.getUpdateCount(this.c);
-      this._F = this.c._gpuInstanceDataVersion;
+      this.$F = this.c._gpuInstanceDataVersion;
     }
     const morphMaxIndex = Primitive.getPrimitiveCountHasMorph();
-    if (morphMaxIndex !== this.fD) {
-      this.gL.createOrUpdateStorageBlendShapeBuffer();
-      this.fD = morphMaxIndex;
+    if (morphMaxIndex !== this.gD) {
+      this.hL.createOrUpdateStorageBlendShapeBuffer();
+      this.gD = morphMaxIndex;
       this.c.webGpuResourceRepository._markGpuCullingInputsDirty();
     }
-    if (BlendShapeComponent.updateCount !== this.eD || BlendShapeComponent.getCountOfBlendShapeComponents(this.c) !== this.iD) {
-      this.gL.updateMorphWeightsUniformBuffer();
+    if (BlendShapeComponent.updateCount !== this.fD || BlendShapeComponent.getCountOfBlendShapeComponents(this.c) !== this.jD) {
+      this.hL.updateMorphWeightsUniformBuffer();
       this.c.webGpuResourceRepository._markGpuCullingInputsDirty();
-      this.eD = BlendShapeComponent.updateCount;
-      this.iD = BlendShapeComponent.getCountOfBlendShapeComponents(this.c);
+      this.fD = BlendShapeComponent.updateCount;
+      this.jD = BlendShapeComponent.getCountOfBlendShapeComponents(this.c);
       this.c.materialRepository._makeShaderInvalidateToMorphMaterials();
     } else {
-      this.gL.settlePreviousMorphWeights();
+      this.hL.settlePreviousMorphWeights();
     }
   }
   /**
@@ -207,12 +207,12 @@ var WebGpuStrategyBasic = class _WebGpuStrategyBasic {
    */
   common_$render(primitiveUids, renderPass, _renderPassTickCount, displayIdx) {
     if (renderPass.isBufferLessRenderingMode()) {
-      this.iL(renderPass, displayIdx);
+      this.jL(renderPass, displayIdx);
       return true;
     }
     let renderedSomething = false;
     const isZWrite = renderPass.isDepthTest && renderPass.depthWriteMask;
-    const useDepthPrepass = this.jL(renderPass);
+    const useDepthPrepass = this.kL(renderPass);
     if (useDepthPrepass) {
       for (let i = renderPass._lastOpaqueIndex; i >= 0; i--) {
         this.renderInner(primitiveUids[i], renderPass, true, displayIdx, { depthOnly: true });
@@ -257,7 +257,7 @@ var WebGpuStrategyBasic = class _WebGpuStrategyBasic {
    * @param renderPass - The render pass containing the material and rendering configuration
    * @param displayIdx - The index of the display to render to (the eye in stereo VR)
    */
-  iL(renderPass, displayIdx) {
+  jL(renderPass, displayIdx) {
     var _a;
     const material = renderPass.material;
     const primitive = renderPass._dummyPrimitiveForBufferLessRendering;
@@ -265,7 +265,7 @@ var WebGpuStrategyBasic = class _WebGpuStrategyBasic {
     const webGpuResourceRepository = this.c.webGpuResourceRepository;
     const webxrSystem = this.c._webXRSystemIfEnabled;
     const isVRMainPass = ((_a = webxrSystem == null ? void 0 : webxrSystem.isWebXRMode) != null ? _a : false) && renderPass.isVrRendering;
-    const cameraSID = this.hL(renderPass, displayIdx, isVRMainPass);
+    const cameraSID = this.iL(renderPass, displayIdx, isVRMainPass);
     webGpuResourceRepository.setDrawParameters(material.materialSID, cameraSID, 0, 0);
     const isZWrite = renderPass.isDepthTest && renderPass.depthWriteMask;
     webGpuResourceRepository.draw(this.c, primitive, material, renderPass, cameraSID, isZWrite, displayIdx);
@@ -274,7 +274,7 @@ var WebGpuStrategyBasic = class _WebGpuStrategyBasic {
    * Whether the depth prepass can run for the render pass: it must be enabled, draw the scene itself (render passes
    * with a material override such as shadow maps and post effects are excluded), and write depth.
    */
-  jL(renderPass) {
+  kL(renderPass) {
     const framebuffer = renderPass.getFramebuffer();
     return this.c.config.isDepthPrepassEnabled && renderPass.material == null && renderPass.isDepthTest && renderPass.depthWriteMask && (framebuffer == null || framebuffer.depthAttachment != null) && renderPass._toRenderOpaquePrimitives && renderPass._lastOpaqueIndex >= 0;
   }
@@ -307,7 +307,7 @@ var WebGpuStrategyBasic = class _WebGpuStrategyBasic {
     }
     const webGpuResourceRepository = this.c.webGpuResourceRepository;
     const webxrSystem = this.c._webXRSystemIfEnabled;
-    const cameraSID = this.hL(
+    const cameraSID = this.iL(
       renderPass,
       displayIdx,
       ((_a = webxrSystem == null ? void 0 : webxrSystem.isWebXRMode) != null ? _a : false) && renderPass.isVrRendering
@@ -340,7 +340,7 @@ var WebGpuStrategyBasic = class _WebGpuStrategyBasic {
    * @param isVRMainPass - Whether this is a VR main rendering pass
    * @returns The component SID of the appropriate camera, or -1 if no camera is available
    */
-  hL(renderPass, displayIdx, isVRMainPass) {
+  iL(renderPass, displayIdx, isVRMainPass) {
     if (isVRMainPass) {
       const webxrSystem = this.c._webXRSystemIfEnabled;
       let cameraComponentSid = -1;
@@ -370,7 +370,7 @@ var WebGpuStrategyBasic = class _WebGpuStrategyBasic {
    * Should be called when the engine is being destroyed.
    */
   destroy() {
-    this.gL.destroy();
+    this.hL.destroy();
     this.c.webGpuResourceRepository._destroyGpuCulling();
   }
 };

@@ -2,100 +2,100 @@
 var DEFAULT_DEPTH_FORMAT = "depth32float";
 var WebGpuRenderBundles = class {
   constructor(resources) {
-    this._H = [];
     this.$H = [];
-    this.ZH = -1;
-    this.RH = /* @__PURE__ */ new Map();
-    /** Render bundles waiting to be executed in the open render pass. See __executeRenderBundle(). */
     this.aI = [];
-    this.VC = resources;
+    this._H = -1;
+    this.SH = /* @__PURE__ */ new Map();
+    /** Render bundles waiting to be executed in the open render pass. See __executeRenderBundle(). */
+    this.bI = [];
+    this.WC = resources;
   }
-  get PG() {
-    return this.VC.getDeviceWrapper();
+  get QG() {
+    return this.WC.getDeviceWrapper();
   }
-  QG(handle) {
-    return this.VC.getResource(handle);
+  RG(handle) {
+    return this.WC.getResource(handle);
   }
-  SH() {
-    return this.VC.getGpuCulling();
+  TH() {
+    return this.WC.getGpuCulling();
   }
   /** Records the pipeline of the next draw, skipping a pipeline that is already set. */
   setPipeline(pipeline) {
-    if (this.UH !== pipeline) {
-      this.PH.setPipeline(pipeline);
-      this.UH = pipeline;
+    if (this.VH !== pipeline) {
+      this.QH.setPipeline(pipeline);
+      this.VH = pipeline;
     }
   }
   /** Records a bind group of the next draw, skipping a group that is already bound at that index. */
   setBindGroup(index, bindGroup) {
-    const boundBindGroups = this._H;
+    const boundBindGroups = this.$H;
     if (boundBindGroups[index] !== bindGroup) {
-      this.PH.setBindGroup(index, bindGroup);
+      this.QH.setBindGroup(index, bindGroup);
       boundBindGroups[index] = bindGroup;
     }
   }
   /** Records a vertex buffer of the next draw, skipping a range that is already bound at that slot. */
   setVertexBuffer(index, range) {
-    const boundVertexBuffers = this.$H;
+    const boundVertexBuffers = this.aI;
     if (boundVertexBuffers[index] !== range) {
-      this.PH.setVertexBuffer(index, range.buffer, range.offset, range.size);
+      this.QH.setVertexBuffer(index, range.buffer, range.offset, range.size);
       boundVertexBuffers[index] = range;
     }
   }
   /** Records the index buffer of the next draw, skipping a range and format that are already set. */
   setIndexBuffer(range, format) {
-    if (this.VH !== range || this.WH !== format) {
-      this.PH.setIndexBuffer(range.buffer, format, range.offset, range.size);
-      this.VH = range;
-      this.WH = format;
+    if (this.WH !== range || this.XH !== format) {
+      this.QH.setIndexBuffer(range.buffer, format, range.offset, range.size);
+      this.WH = range;
+      this.XH = format;
     }
   }
   draw(vertexCount, instanceCount) {
     if (instanceCount == null) {
-      this.PH.draw(vertexCount);
+      this.QH.draw(vertexCount);
     } else {
-      this.PH.draw(vertexCount, instanceCount);
+      this.QH.draw(vertexCount, instanceCount);
     }
   }
   drawIndexed(indexCount, instanceCount) {
     if (instanceCount == null) {
-      this.PH.drawIndexed(indexCount);
+      this.QH.drawIndexed(indexCount);
     } else {
-      this.PH.drawIndexed(indexCount, instanceCount);
+      this.QH.drawIndexed(indexCount, instanceCount);
     }
   }
   drawIndirect(indirectBuffer, indirectOffset) {
-    this.PH.drawIndirect(indirectBuffer, indirectOffset);
+    this.QH.drawIndirect(indirectBuffer, indirectOffset);
   }
   drawIndexedIndirect(indirectBuffer, indirectOffset) {
-    this.PH.drawIndexedIndirect(indirectBuffer, indirectOffset);
+    this.QH.drawIndexedIndirect(indirectBuffer, indirectOffset);
   }
   /**
    * Finishes the render bundle encoder into the open render pass encoder, when it was recorded for it.
    * With `checkOwner` false, any open bundle encoder is finished (external rendering).
    */
   finishIntoPass(renderPassEncoder, owner, displayIdx, checkOwner = true) {
-    if (this.PH == null) {
+    if (this.QH == null) {
       return;
     }
-    if (checkOwner && (this.YH !== owner || this.ZH !== displayIdx)) {
+    if (checkOwner && (this.ZH !== owner || this._H !== displayIdx)) {
       return;
     }
-    renderPassEncoder.executeBundles([this.PH.finish()]);
-    this.QH();
+    renderPassEncoder.executeBundles([this.QH.finish()]);
+    this.RH();
   }
   /**
    * Ends the render bundle encoder without finishing it (the bundle is dropped).
    */
   clearRenderBundleEncoder() {
-    this.QH();
+    this.RH();
   }
   /**
    * Drops every cached render bundle. The GPU culling allocations of the dropped bundles are released by
    * the repository (see clearRenderBundleCache).
    */
   clearCache() {
-    this.RH.clear();
+    this.SH.clear();
   }
   /**
    * Creates a render bundle encoder for efficient rendering.
@@ -103,7 +103,7 @@ var WebGpuRenderBundles = class {
    *
    * @param renderPass - The render pass that will use this render bundle encoder
    */
-  dI(engine, renderPass, displayIdx) {
+  eI(engine, renderPass, displayIdx) {
     const framebuffer = renderPass.getFramebuffer();
     const resolveFramebuffer = renderPass.getResolveFramebuffer();
     let colorFormats = [];
@@ -119,7 +119,7 @@ var WebGpuRenderBundles = class {
         if (textureResourceUid == null || textureResourceUid < 0) {
           continue;
         }
-        const texture = this.QG(textureResourceUid);
+        const texture = this.RG(textureResourceUid);
         if (texture != null) {
           colorFormats.push(texture.format);
         }
@@ -134,7 +134,7 @@ var WebGpuRenderBundles = class {
       if (framebuffer.depthAttachment != null) {
         const depthTextureUid = framebuffer.depthAttachment._textureResourceUid;
         if (depthTextureUid != null && depthTextureUid >= 0) {
-          const depthTexture = this.QG(depthTextureUid);
+          const depthTexture = this.RG(depthTextureUid);
           depthStencilFormat = depthTexture == null ? void 0 : depthTexture.format;
         } else {
           depthStencilFormat = void 0;
@@ -152,7 +152,7 @@ var WebGpuRenderBundles = class {
       depthStencilFormat = subImage.depthStencilTexture.format;
     } else {
       colorFormats = [navigator.gpu.getPreferredCanvasFormat()];
-      const systemDepthTexture = this.VC.getSystemDepthTexture();
+      const systemDepthTexture = this.WC.getSystemDepthTexture();
       depthStencilFormat = systemDepthTexture != null ? systemDepthTexture.format : DEFAULT_DEPTH_FORMAT;
     }
     if (colorFormats.length === 0) {
@@ -167,130 +167,130 @@ var WebGpuRenderBundles = class {
   }
   createRenderBundleEncoder(engine, renderPass, displayIdx) {
     var _a, _b;
-    const gpuDevice = this.PG.gpuDevice;
-    const renderBundleDescriptor = this.dI(engine, renderPass, displayIdx);
+    const gpuDevice = this.QG.gpuDevice;
+    const renderBundleDescriptor = this.eI(engine, renderPass, displayIdx);
     const descriptorKey = JSON.stringify({
       colorFormats: renderBundleDescriptor.colorFormats,
       depthStencilFormat: (_a = renderBundleDescriptor.depthStencilFormat) != null ? _a : null,
       sampleCount: renderBundleDescriptor.sampleCount
     });
-    this.YH = renderPass;
-    this.ZH = displayIdx;
-    if (this.PH != null && this.XH === descriptorKey) {
+    this.ZH = renderPass;
+    this._H = displayIdx;
+    if (this.QH != null && this.YH === descriptorKey) {
       return;
     }
-    this.PH = gpuDevice.createRenderBundleEncoder(renderBundleDescriptor);
-    this.XH = descriptorKey;
-    this.bI();
+    this.QH = gpuDevice.createRenderBundleEncoder(renderBundleDescriptor);
+    this.YH = descriptorKey;
+    this.cI();
     if (engine.config.isGpuCullingEnabled) {
-      this.VC.ensureGpuCulling();
+      this.WC.ensureGpuCulling();
     }
-    (_b = this.SH()) == null ? void 0 : _b.beginRecording();
+    (_b = this.TH()) == null ? void 0 : _b.beginRecording();
   }
   /**
    * Forgets the state recorded into the render bundle encoder. A new encoder starts without any
    * pipeline, bind group or buffer set.
    */
-  bI() {
-    this.UH = void 0;
-    this._H.length = 0;
-    this.$H.length = 0;
+  cI() {
     this.VH = void 0;
+    this.$H.length = 0;
+    this.aI.length = 0;
     this.WH = void 0;
+    this.XH = void 0;
   }
   /**
    * Executes a render bundle in the open render pass. Bundles are batched and executed with a
    * single executeBundles() call when the pass is ended or handed out for direct drawing.
    */
-  TH(renderBundle) {
-    this.aI.push(renderBundle);
+  UH(renderBundle) {
+    this.bI.push(renderBundle);
   }
   executePendingBundles() {
-    const pendingRenderBundles = this.aI;
-    const renderPassEncoder = this.VC.getRenderPassEncoder();
+    const pendingRenderBundles = this.bI;
+    const renderPassEncoder = this.WC.getRenderPassEncoder();
     if (pendingRenderBundles.length === 0 || renderPassEncoder == null) {
       return;
     }
     renderPassEncoder.executeBundles(pendingRenderBundles);
     pendingRenderBundles.length = 0;
   }
-  QH() {
+  RH() {
     var _a;
-    (_a = this.SH()) == null ? void 0 : _a.abortRecording();
-    this.PH = void 0;
-    this.bI();
-    this.XH = void 0;
+    (_a = this.TH()) == null ? void 0 : _a.abortRecording();
+    this.QH = void 0;
+    this.cI();
     this.YH = void 0;
-    this.ZH = -1;
+    this.ZH = void 0;
+    this._H = -1;
   }
   /**
    * Caches a recorded render bundle, or drops the cache when caching is disabled.
    */
-  cI(engine, renderBundleKey, renderBundle) {
+  dI(engine, renderBundleKey, renderBundle) {
     var _a, _b;
     if (engine.config.cacheWebGpuRenderBundles) {
-      (_a = this.SH()) == null ? void 0 : _a.finishRecording(renderBundleKey);
-      this.RH.set(renderBundleKey, renderBundle);
+      (_a = this.TH()) == null ? void 0 : _a.finishRecording(renderBundleKey);
+      this.SH.set(renderBundleKey, renderBundle);
     } else {
-      (_b = this.SH()) == null ? void 0 : _b.finishRecording(void 0);
-      this.VC.clearRenderBundleCache();
+      (_b = this.TH()) == null ? void 0 : _b.finishRecording(void 0);
+      this.WC.clearRenderBundleCache();
     }
   }
   renderWithRenderBundle(engine, renderPass, displayIdx) {
-    this.VC.prepareRenderBundles(engine);
+    this.WC.prepareRenderBundles(engine);
     if (renderPass._isChangedSortRenderResult || !engine.config.cacheWebGpuRenderBundles) {
-      this.VC.clearRenderBundleCache();
+      this.WC.clearRenderBundleCache();
     }
     const renderBundleKey = `${renderPass.renderPassUID}-${displayIdx}`;
-    let renderBundle = this.RH.get(renderBundleKey);
+    let renderBundle = this.SH.get(renderBundleKey);
     if (renderBundle != null) {
-      this.VC.ensureRenderPassEncoder(engine, renderPass, displayIdx);
-      if (this.VC.getRenderPassEncoder() != null) {
-        this.TH(renderBundle);
+      this.WC.ensureRenderPassEncoder(engine, renderPass, displayIdx);
+      if (this.WC.getRenderPassEncoder() != null) {
+        this.UH(renderBundle);
         return true;
       }
     }
     return false;
   }
   renderWithRenderBundleAndKeepRenderPass(engine, renderPass, displayIdx) {
-    this.VC.prepareRenderBundles(engine);
+    this.WC.prepareRenderBundles(engine);
     if (renderPass._isChangedSortRenderResult || !engine.config.cacheWebGpuRenderBundles) {
-      this.VC.clearRenderBundleCache();
+      this.WC.clearRenderBundleCache();
     }
     const renderBundleKey = `${renderPass.renderPassUID}-${displayIdx}`;
-    const renderBundle = this.RH.get(renderBundleKey);
+    const renderBundle = this.SH.get(renderBundleKey);
     if (renderBundle != null) {
-      this.VC.ensureRenderPassEncoder(engine, renderPass, displayIdx);
-      if (this.VC.getRenderPassEncoder() != null) {
-        this.TH(renderBundle);
+      this.WC.ensureRenderPassEncoder(engine, renderPass, displayIdx);
+      if (this.WC.getRenderPassEncoder() != null) {
+        this.UH(renderBundle);
         this.executePendingBundles();
-        this.QH();
-        return this.VC.getRenderPassEncoder();
+        this.RH();
+        return this.WC.getRenderPassEncoder();
       }
     }
     return void 0;
   }
   finishRenderBundleEncoder(engine, renderPass, displayIdx) {
-    this.VC.ensureRenderPassEncoder(engine, renderPass, displayIdx);
-    if (this.VC.getRenderPassEncoder() != null && this.PH != null) {
-      const renderBundle = this.PH.finish();
-      this.cI(engine, `${renderPass.renderPassUID}-${displayIdx}`, renderBundle);
-      this.TH(renderBundle);
-      this.QH();
+    this.WC.ensureRenderPassEncoder(engine, renderPass, displayIdx);
+    if (this.WC.getRenderPassEncoder() != null && this.QH != null) {
+      const renderBundle = this.QH.finish();
+      this.dI(engine, `${renderPass.renderPassUID}-${displayIdx}`, renderBundle);
+      this.UH(renderBundle);
+      this.RH();
     } else {
       console.log("renderPassEncoder is null");
     }
   }
   finishRenderBundleEncoderAndKeepRenderPass(engine, renderPass, displayIdx) {
-    this.VC.ensureRenderPassEncoder(engine, renderPass, displayIdx);
-    if (this.VC.getRenderPassEncoder() != null && this.PH != null) {
-      const renderBundle = this.PH.finish();
-      this.cI(engine, `${renderPass.renderPassUID}-${displayIdx}`, renderBundle);
-      this.TH(renderBundle);
-      this.QH();
+    this.WC.ensureRenderPassEncoder(engine, renderPass, displayIdx);
+    if (this.WC.getRenderPassEncoder() != null && this.QH != null) {
+      const renderBundle = this.QH.finish();
+      this.dI(engine, `${renderPass.renderPassUID}-${displayIdx}`, renderBundle);
+      this.UH(renderBundle);
+      this.RH();
     }
     this.executePendingBundles();
-    return this.VC.getRenderPassEncoder();
+    return this.WC.getRenderPassEncoder();
   }
 };
 export {

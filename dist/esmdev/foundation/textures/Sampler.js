@@ -6,16 +6,16 @@ var Sampler = class {
    * @param desc - The sampler descriptor containing filtering and wrapping parameters
    */
   constructor(engine, desc) {
-    this.yC = -1;
+    this.zC = -1;
     var _a, _b, _c;
     this.c = engine;
-    this.zC = desc.minFilter;
-    this.AC = desc.magFilter;
-    this.BC = desc.wrapS;
-    this.CC = desc.wrapT;
-    this.DC = (_a = desc.wrapR) != null ? _a : TextureParameter.Repeat;
-    this.EC = (_b = desc.anisotropy) != null ? _b : true;
-    this.FC = (_c = desc.shadowCompareMode) != null ? _c : false;
+    this.AC = desc.minFilter;
+    this.BC = desc.magFilter;
+    this.CC = desc.wrapS;
+    this.DC = desc.wrapT;
+    this.EC = (_a = desc.wrapR) != null ? _a : TextureParameter.Repeat;
+    this.FC = (_b = desc.anisotropy) != null ? _b : true;
+    this.GC = (_c = desc.shadowCompareMode) != null ? _c : false;
   }
   /**
    * Creates the underlying graphics API sampler resource.
@@ -23,14 +23,14 @@ var Sampler = class {
    */
   create() {
     const webGLResourceRepository = this.c.cgApiResourceRepository;
-    this.yC = webGLResourceRepository == null ? void 0 : webGLResourceRepository.createTextureSampler({
-      minFilter: this.zC,
-      magFilter: this.AC,
-      wrapS: this.BC,
-      wrapT: this.CC,
-      wrapR: this.DC,
-      anisotropy: this.EC,
-      shadowCompareMode: this.FC
+    this.zC = webGLResourceRepository == null ? void 0 : webGLResourceRepository.createTextureSampler({
+      minFilter: this.AC,
+      magFilter: this.BC,
+      wrapS: this.CC,
+      wrapT: this.DC,
+      wrapR: this.EC,
+      anisotropy: this.FC,
+      shadowCompareMode: this.GC
     });
   }
   /**
@@ -38,42 +38,42 @@ var Sampler = class {
    * @returns True if the sampler has been created, false otherwise
    */
   get created() {
-    return this.yC !== -1;
+    return this.zC !== -1;
   }
   /**
    * Gets the minification filter mode used when the texture is scaled down.
    * @returns The minification filter parameter
    */
   get minFilter() {
-    return this.zC;
+    return this.AC;
   }
   /**
    * Gets the magnification filter mode used when the texture is scaled up.
    * @returns The magnification filter parameter
    */
   get magFilter() {
-    return this.AC;
+    return this.BC;
   }
   /**
    * Gets the texture wrapping mode for the S (horizontal) coordinate.
    * @returns The S-coordinate wrapping parameter
    */
   get wrapS() {
-    return this.BC;
+    return this.CC;
   }
   /**
    * Gets the texture wrapping mode for the T (vertical) coordinate.
    * @returns The T-coordinate wrapping parameter
    */
   get wrapT() {
-    return this.CC;
+    return this.DC;
   }
   /**
    * Gets the texture wrapping mode for the R (depth) coordinate.
    * @returns The R-coordinate wrapping parameter
    */
   get wrapR() {
-    return this.DC;
+    return this.EC;
   }
   /**
    * Gets the internal sampler resource handle used by the graphics API.
@@ -81,7 +81,7 @@ var Sampler = class {
    * @internal
    */
   get _samplerResourceUid() {
-    return this.yC;
+    return this.zC;
   }
   /**
    * Destroys the sampler resource and resets its internal state.
@@ -89,7 +89,7 @@ var Sampler = class {
    * @internal Called from Engine.destroy() or texture cleanup
    */
   destroy() {
-    this.yC = -1;
+    this.zC = -1;
   }
 };
 var __sharedSamplers = /* @__PURE__ */ new WeakMap();

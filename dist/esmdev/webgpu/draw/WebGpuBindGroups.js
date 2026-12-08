@@ -8,21 +8,21 @@ import { RenderTargetTextureCube } from "../../foundation/textures/RenderTargetT
 import { TextureArray } from "../../foundation/textures/TextureArray.js";
 var WebGpuBindGroups = class {
   constructor(resources) {
-    this.qH = "";
+    this.rH = "";
     /** The buffers bound by `__bindGroupStorageBuffer`, used to detect when it must be recreated. */
-    this.kH = [];
-    this.iH = /* @__PURE__ */ new Map();
-    this.tH = /* @__PURE__ */ new Map();
+    this.lH = [];
+    this.jH = /* @__PURE__ */ new Map();
+    this.uH = /* @__PURE__ */ new Map();
     /** Group 1 (textures), keyed by layout and bound texture views. */
-    this.lH = /* @__PURE__ */ new Map();
-    /** Group 2 (samplers), keyed by layout and bound samplers. */
     this.mH = /* @__PURE__ */ new Map();
+    /** Group 2 (samplers), keyed by layout and bound samplers. */
+    this.nH = /* @__PURE__ */ new Map();
     /** Views created for dummy textures when a texture has no view yet, by texture and dimension. */
-    this.uH = /* @__PURE__ */ new WeakMap();
-    /** Identifiers of GPU objects used to build cache keys. */
     this.vH = /* @__PURE__ */ new WeakMap();
-    this.yH = 0;
-    this.hH = {
+    /** Identifiers of GPU objects used to build cache keys. */
+    this.wH = /* @__PURE__ */ new WeakMap();
+    this.zH = 0;
+    this.iH = {
       count: 0,
       slots: [],
       dimensions: [],
@@ -30,48 +30,48 @@ var WebGpuBindGroups = class {
       views: [],
       samplers: []
     };
-    this.VC = resources;
+    this.WC = resources;
   }
-  get PG() {
-    return this.VC.getDeviceWrapper();
+  get QG() {
+    return this.WC.getDeviceWrapper();
   }
-  QG(handle) {
-    return this.VC.getResource(handle);
+  RG(handle) {
+    return this.WC.getResource(handle);
   }
-  get fH() {
-    return this.VC.getStorageBuffers();
+  get gH() {
+    return this.WC.getStorageBuffers();
   }
-  get zH() {
-    return this.VC.getDrawParameters();
+  get AH() {
+    return this.WC.getDrawParameters();
   }
-  aH() {
-    this.VC.clearRenderBundleCache();
+  bH() {
+    this.WC.clearRenderBundleCache();
   }
   /**
    * Clears the bind groups cached for the deleted textures and the group 0 bind group.
    */
   clearCache() {
-    this.lH.clear();
     this.mH.clear();
-    this.gH = void 0;
-    this.kH.length = 0;
+    this.nH.clear();
+    this.hH = void 0;
+    this.lH.length = 0;
   }
   /**
    * Whether the group 0 bind group binds other buffers than the current storage and morph buffers
    * (for example after WebGpuStorageBuffers replaced one of them).
    */
   isStorageBindGroupStale() {
-    const buffers = this.kH;
-    return this.gH != null && (buffers[0] !== this.fH.getStorageBuffer() || buffers[1] !== this.fH.getStorageBlendShapeBuffer() || buffers[2] !== this.fH.getUniformMorphOffsetsBuffer() || buffers[3] !== this.fH.getUniformMorphWeightsBuffer() || buffers[4] !== this.nH());
+    const buffers = this.lH;
+    return this.hH != null && (buffers[0] !== this.gH.getStorageBuffer() || buffers[1] !== this.gH.getStorageBlendShapeBuffer() || buffers[2] !== this.gH.getUniformMorphOffsetsBuffer() || buffers[3] !== this.gH.getUniformMorphWeightsBuffer() || buffers[4] !== this.oH());
   }
   /**
    * Returns a stable identifier of a GPU object for cache keys.
    */
-  xH(obj) {
-    let id = this.vH.get(obj);
+  yH(obj) {
+    let id = this.wH.get(obj);
     if (id === void 0) {
-      id = ++this.yH;
-      this.vH.set(obj, id);
+      id = ++this.zH;
+      this.wH.set(obj, id);
     }
     return id;
   }
@@ -79,22 +79,22 @@ var WebGpuBindGroups = class {
    * Returns the bind group layout for the given descriptor, shared by every bind group and pipeline
    * layout with the same descriptor.
    */
-  oH(key, entries) {
-    let layout = this.iH.get(key);
+  pH(key, entries) {
+    let layout = this.jH.get(key);
     if (layout == null) {
-      layout = this.PG.gpuDevice.createBindGroupLayout({ entries });
-      this.iH.set(key, layout);
+      layout = this.QG.gpuDevice.createBindGroupLayout({ entries });
+      this.jH.set(key, layout);
     }
     return layout;
   }
   /**
    * Returns the view of a dummy texture with the given dimension. The view is created once per texture.
    */
-  AH(gpuTexture, dimension) {
-    let views = this.uH.get(gpuTexture);
+  BH(gpuTexture, dimension) {
+    let views = this.vH.get(gpuTexture);
     if (views == null) {
       views = /* @__PURE__ */ new Map();
-      this.uH.set(gpuTexture, views);
+      this.vH.set(gpuTexture, views);
     }
     let view = views.get(dimension);
     if (view == null) {
@@ -106,62 +106,62 @@ var WebGpuBindGroups = class {
   /**
    * The buffer bound at group 0, binding 4: the vertices deformed by the GPU culling, or a dummy buffer without it.
    */
-  nH() {
+  oH() {
     var _a, _b, _c;
-    const deformedVerticesBuffer = (_a = this.VC.getGpuCulling()) == null ? void 0 : _a.deformedVerticesBuffer;
+    const deformedVerticesBuffer = (_a = this.WC.getGpuCulling()) == null ? void 0 : _a.deformedVerticesBuffer;
     if (deformedVerticesBuffer != null) {
       return deformedVerticesBuffer;
     }
-    (_c = this[_b = "sH"]) != null ? _c : this[_b] = this.PG.gpuDevice.createBuffer({
+    (_c = this[_b = "tH"]) != null ? _c : this[_b] = this.QG.gpuDevice.createBuffer({
       size: 32,
       usage: GPUBufferUsage.STORAGE
     });
-    return this.sH;
+    return this.tH;
   }
   /**
    * Returns the group 0 bind group (storage buffer, blend shape buffer, morph uniform buffers, deformed vertices).
    * It is recreated only when one of those buffers is replaced.
    */
-  BH() {
+  CH() {
     var _a, _b;
-    const buffers = this.kH;
-    if (this.gH != null && buffers[0] === this.fH.getStorageBuffer() && buffers[1] === this.fH.getStorageBlendShapeBuffer() && buffers[2] === this.fH.getUniformMorphOffsetsBuffer() && buffers[3] === this.fH.getUniformMorphWeightsBuffer() && buffers[4] === this.nH()) {
-      return this.gH;
+    const buffers = this.lH;
+    if (this.hH != null && buffers[0] === this.gH.getStorageBuffer() && buffers[1] === this.gH.getStorageBlendShapeBuffer() && buffers[2] === this.gH.getUniformMorphOffsetsBuffer() && buffers[3] === this.gH.getUniformMorphWeightsBuffer() && buffers[4] === this.oH()) {
+      return this.hH;
     }
-    buffers[0] = this.fH.getStorageBuffer();
-    buffers[1] = this.fH.getStorageBlendShapeBuffer();
-    buffers[2] = this.fH.getUniformMorphOffsetsBuffer();
-    buffers[3] = this.fH.getUniformMorphWeightsBuffer();
-    buffers[4] = this.nH();
-    const gpuDevice = this.PG.gpuDevice;
+    buffers[0] = this.gH.getStorageBuffer();
+    buffers[1] = this.gH.getStorageBlendShapeBuffer();
+    buffers[2] = this.gH.getUniformMorphOffsetsBuffer();
+    buffers[3] = this.gH.getUniformMorphWeightsBuffer();
+    buffers[4] = this.oH();
+    const gpuDevice = this.QG.gpuDevice;
     const visibility = GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT;
     const entries = [];
     const layoutEntries = [];
     let layoutKey = "";
-    const storageBuffer = this.fH.getStorageBuffer();
+    const storageBuffer = this.gH.getStorageBuffer();
     if (storageBuffer != null) {
       entries.push({ binding: 0, resource: { buffer: storageBuffer } });
       layoutEntries.push({ binding: 0, buffer: { type: "read-only-storage" }, visibility });
       layoutKey += "s";
     }
-    let blendShapeBuffer = this.fH.getStorageBlendShapeBuffer();
+    let blendShapeBuffer = this.gH.getStorageBlendShapeBuffer();
     if (blendShapeBuffer == null) {
-      (_b = this[_a = "rH"]) != null ? _b : this[_a] = gpuDevice.createBuffer({
+      (_b = this[_a = "sH"]) != null ? _b : this[_a] = gpuDevice.createBuffer({
         size: 16,
         usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.STORAGE
       });
-      blendShapeBuffer = this.rH;
+      blendShapeBuffer = this.sH;
     }
     entries.push({ binding: 1, resource: { buffer: blendShapeBuffer } });
     layoutEntries.push({ binding: 1, buffer: { type: "read-only-storage" }, visibility });
     layoutKey += "b";
-    const morphOffsetsBuffer = this.fH.getUniformMorphOffsetsBuffer();
+    const morphOffsetsBuffer = this.gH.getUniformMorphOffsetsBuffer();
     if (morphOffsetsBuffer != null) {
       entries.push({ binding: 2, resource: { buffer: morphOffsetsBuffer } });
       layoutEntries.push({ binding: 2, buffer: { type: "uniform" }, visibility });
       layoutKey += "o";
     }
-    const morphWeightsBuffer = this.fH.getUniformMorphWeightsBuffer();
+    const morphWeightsBuffer = this.gH.getUniformMorphWeightsBuffer();
     if (morphWeightsBuffer != null) {
       entries.push({ binding: 3, resource: { buffer: morphWeightsBuffer } });
       layoutEntries.push({ binding: 3, buffer: { type: "uniform" }, visibility });
@@ -171,18 +171,18 @@ var WebGpuBindGroups = class {
     layoutEntries.push({ binding: 4, buffer: { type: "read-only-storage" }, visibility: GPUShaderStage.VERTEX });
     layoutKey += "d";
     layoutKey = `storage:${layoutKey}`;
-    const layout = this.oH(layoutKey, layoutEntries);
-    this.gH = gpuDevice.createBindGroup({ layout, entries });
-    this.pH = layout;
-    this.qH = layoutKey;
-    this.aH();
-    return this.gH;
+    const layout = this.pH(layoutKey, layoutEntries);
+    this.hH = gpuDevice.createBindGroup({ layout, entries });
+    this.qH = layout;
+    this.rH = layoutKey;
+    this.bH();
+    return this.hH;
   }
   /**
    * Appends a texture binding and its sampler to `__textureSamplerBindings`.
    */
-  jH(slot, dimension, visibility, view, sampler) {
-    const bindings = this.hH;
+  kH(slot, dimension, visibility, view, sampler) {
+    const bindings = this.iH;
     const i = bindings.count++;
     bindings.slots[i] = slot;
     bindings.dimensions[i] = dimension;
@@ -194,9 +194,9 @@ var WebGpuBindGroups = class {
    * Collects the textures and samplers bound by a material into `__textureSamplerBindings`.
    * The IBL cube maps come from the mesh renderer component, not from the material.
    */
-  CH(engine, material, diffuseCubeMap, specularCubeMap, sheenCubeMap) {
-    this.hH.count = 0;
-    const resources = { get: (handle) => this.QG(handle) };
+  DH(engine, material, diffuseCubeMap, specularCubeMap, sheenCubeMap) {
+    this.iH.count = 0;
+    const resources = { get: (handle) => this.RG(handle) };
     const visibility = GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT;
     const dummyTextures = engine.dummyTextures;
     for (const value of material._autoTextureFieldVariablesOnly.values()) {
@@ -220,13 +220,13 @@ var WebGpuBindGroups = class {
       if (gpuTextureView == null) {
         const dummyTexture = dimension === "cube" ? dummyTextures.dummyBlackCubeTexture : dummyTextures.dummyWhiteTexture;
         const gpuTexture = resources.get(dummyTexture._textureResourceUid);
-        gpuTextureView = this.AH(gpuTexture, dimension);
+        gpuTextureView = this.BH(gpuTexture, dimension);
       }
       if (!sampler.created) {
         sampler.create();
       }
       const gpuSampler = resources.get(sampler._samplerResourceUid);
-      this.jH(slot, dimension, visibility, gpuTextureView, gpuSampler);
+      this.kH(slot, dimension, visibility, gpuTextureView, gpuSampler);
     }
     const dummyCubeTexture = dummyTextures.dummyBlackCubeTexture;
     const dummyCubeTextureView = () => resources.get(dummyCubeTexture._textureViewResourceUid);
@@ -235,7 +235,7 @@ var WebGpuBindGroups = class {
     if (Is.exist(diffuseEnvValue)) {
       const view = resources.get(Is.exist(diffuseCubeMap) ? diffuseCubeMap._textureViewResourceUid : -1);
       const sampler = resources.get(Is.exist(diffuseCubeMap) ? diffuseCubeMap._samplerResourceUid : -1);
-      this.jH(
+      this.kH(
         diffuseEnvValue[0],
         "cube",
         visibility,
@@ -247,7 +247,7 @@ var WebGpuBindGroups = class {
     if (Is.exist(specularEnvValue)) {
       const view = resources.get(Is.exist(specularCubeMap) ? specularCubeMap._textureViewResourceUid : -1);
       const sampler = resources.get(Is.exist(specularCubeMap) ? specularCubeMap._samplerResourceUid : -1);
-      this.jH(
+      this.kH(
         specularEnvValue[0],
         "cube",
         visibility,
@@ -260,7 +260,7 @@ var WebGpuBindGroups = class {
       const sheenSource = Is.exist(sheenCubeMap) ? sheenCubeMap : specularCubeMap;
       const view = Is.exist(sheenSource) ? resources.get(sheenSource._textureViewResourceUid) : void 0;
       const sampler = Is.exist(sheenSource) ? resources.get(sheenSource._samplerResourceUid) : void 0;
-      this.jH(
+      this.kH(
         sheenEnvValue[0],
         "cube",
         GPUShaderStage.FRAGMENT,
@@ -277,9 +277,9 @@ var WebGpuBindGroups = class {
    * pipeline, so a pipeline can be recreated without recreating bind groups and vice versa.
    */
   getDrawBindGroups(engine, material, diffuseCubeMap, specularCubeMap, sheenCubeMap) {
-    const storage = this.BH();
-    this.CH(engine, material, diffuseCubeMap, specularCubeMap, sheenCubeMap);
-    const bindings = this.hH;
+    const storage = this.CH();
+    this.DH(engine, material, diffuseCubeMap, specularCubeMap, sheenCubeMap);
+    const bindings = this.iH;
     let textureLayoutKey = "texture:";
     let samplerLayoutKey = "sampler:";
     let textureResourceKey = "";
@@ -287,48 +287,48 @@ var WebGpuBindGroups = class {
     for (let i = 0; i < bindings.count; i++) {
       textureLayoutKey += `${bindings.slots[i]}/${bindings.dimensions[i]}/${bindings.visibilities[i]},`;
       samplerLayoutKey += `${bindings.slots[i]}/${bindings.visibilities[i]},`;
-      textureResourceKey += `${this.xH(bindings.views[i])},`;
-      samplerResourceKey += `${this.xH(bindings.samplers[i])},`;
+      textureResourceKey += `${this.yH(bindings.views[i])},`;
+      samplerResourceKey += `${this.yH(bindings.samplers[i])},`;
     }
     const textureBindGroupKey = `${textureLayoutKey}|${textureResourceKey}`;
-    let texture = this.lH.get(textureBindGroupKey);
-    const textureLayout = this.DH(textureLayoutKey);
+    let texture = this.mH.get(textureBindGroupKey);
+    const textureLayout = this.EH(textureLayoutKey);
     if (texture == null) {
       const entries = [];
       for (let i = 0; i < bindings.count; i++) {
         entries.push({ binding: bindings.slots[i], resource: bindings.views[i] });
       }
-      texture = this.PG.gpuDevice.createBindGroup({ layout: textureLayout, entries });
-      this.lH.set(textureBindGroupKey, texture);
+      texture = this.QG.gpuDevice.createBindGroup({ layout: textureLayout, entries });
+      this.mH.set(textureBindGroupKey, texture);
     }
     const samplerBindGroupKey = `${samplerLayoutKey}|${samplerResourceKey}`;
-    let sampler = this.mH.get(samplerBindGroupKey);
-    const samplerLayout = this.EH(samplerLayoutKey);
+    let sampler = this.nH.get(samplerBindGroupKey);
+    const samplerLayout = this.FH(samplerLayoutKey);
     if (sampler == null) {
       const entries = [];
       for (let i = 0; i < bindings.count; i++) {
         entries.push({ binding: bindings.slots[i], resource: bindings.samplers[i] });
       }
-      sampler = this.PG.gpuDevice.createBindGroup({ layout: samplerLayout, entries });
-      this.mH.set(samplerBindGroupKey, sampler);
+      sampler = this.QG.gpuDevice.createBindGroup({ layout: samplerLayout, entries });
+      this.nH.set(samplerBindGroupKey, sampler);
     }
-    const pipelineLayoutKey = `${this.qH}#${textureLayoutKey}#${samplerLayoutKey}`;
-    let pipelineLayout = this.tH.get(pipelineLayoutKey);
+    const pipelineLayoutKey = `${this.rH}#${textureLayoutKey}#${samplerLayoutKey}`;
+    let pipelineLayout = this.uH.get(pipelineLayoutKey);
     if (pipelineLayout == null) {
-      pipelineLayout = this.PG.gpuDevice.createPipelineLayout({
+      pipelineLayout = this.QG.gpuDevice.createPipelineLayout({
         bindGroupLayouts: [
-          this.pH,
+          this.qH,
           textureLayout,
           samplerLayout,
-          this.zH.getBindGroupLayout()
+          this.AH.getBindGroupLayout()
         ]
       });
-      this.tH.set(pipelineLayoutKey, pipelineLayout);
+      this.uH.set(pipelineLayoutKey, pipelineLayout);
     }
-    let result = this.wH;
+    let result = this.xH;
     if (result == null) {
       result = { storage, texture, sampler, pipelineLayout, pipelineLayoutKey };
-      this.wH = result;
+      this.xH = result;
     } else {
       result.storage = storage;
       result.texture = texture;
@@ -338,12 +338,12 @@ var WebGpuBindGroups = class {
     }
     return result;
   }
-  DH(layoutKey) {
-    const cached = this.iH.get(layoutKey);
+  EH(layoutKey) {
+    const cached = this.jH.get(layoutKey);
     if (cached != null) {
       return cached;
     }
-    const bindings = this.hH;
+    const bindings = this.iH;
     const entries = [];
     for (let i = 0; i < bindings.count; i++) {
       entries.push({
@@ -352,14 +352,14 @@ var WebGpuBindGroups = class {
         visibility: bindings.visibilities[i]
       });
     }
-    return this.oH(layoutKey, entries);
+    return this.pH(layoutKey, entries);
   }
-  EH(layoutKey) {
-    const cached = this.iH.get(layoutKey);
+  FH(layoutKey) {
+    const cached = this.jH.get(layoutKey);
     if (cached != null) {
       return cached;
     }
-    const bindings = this.hH;
+    const bindings = this.iH;
     const entries = [];
     for (let i = 0; i < bindings.count; i++) {
       entries.push({
@@ -368,7 +368,7 @@ var WebGpuBindGroups = class {
         visibility: bindings.visibilities[i]
       });
     }
-    return this.oH(layoutKey, entries);
+    return this.pH(layoutKey, entries);
   }
 };
 export {

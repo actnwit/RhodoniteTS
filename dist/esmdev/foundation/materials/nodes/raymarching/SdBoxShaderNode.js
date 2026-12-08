@@ -19,11 +19,11 @@ var SdBoxShaderNode = class extends AbstractShaderNode {
       codeWGSL: SdBoxShaderityObjectWGSL.code
     });
     this.setShaderStage("Fragment");
-    this.bs.push(
+    this.cs.push(
       new Socket("position", CompositionType.Vec3, ComponentType.Float, Vector3.fromCopy3(0, 0, 0))
     );
-    this.bs.push(new Socket("size", CompositionType.Vec3, ComponentType.Float, Vector3.fromCopy3(1, 1, 1)));
-    this.es.push(
+    this.cs.push(new Socket("size", CompositionType.Vec3, ComponentType.Float, Vector3.fromCopy3(1, 1, 1)));
+    this.fs.push(
       new Socket("outDistance", CompositionType.Scalar, ComponentType.Float, Scalar.fromCopyNumber(0))
     );
   }

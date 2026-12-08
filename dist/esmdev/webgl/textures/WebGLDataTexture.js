@@ -15,21 +15,21 @@ var WebGLDataTexture = class {
   constructor(engine, onDeleted) {
     this.__dataTextureUid = CGAPIResourceRepository.InvalidCGAPIResourceUid;
     /** Layout of the instance SID / remap regions inside the data texture. */
-    this.oG = 0;
-    this.qG = 0;
+    this.pG = 0;
     this.rG = 0;
-    this.vG = 0;
-    this.wG = 0;
     this.sG = 0;
+    this.wG = 0;
+    this.xG = 0;
+    this.tG = 0;
     /**
      * Total byte length of the GPUVertexData (morph target) buffers that the current data texture
      * contains. They are appended after the instance data, so the texture has to be recreated when
      * a mesh setup adds new ones.
      */
-    this.tG = 0;
-    this.xG = -1;
+    this.uG = 0;
+    this.yG = -1;
     this.c = engine;
-    this.uG = onDeleted;
+    this.vG = onDeleted;
   }
   /** The texture, or `InvalidCGAPIResourceUid` until the next `update` creates it. */
   get textureUid() {
@@ -37,11 +37,11 @@ var WebGLDataTexture = class {
   }
   /** The index (in vec4 texels) of the instance SID region in the data texture. */
   get instanceSidBaseVec4() {
-    return this.vG;
+    return this.wG;
   }
   /** The index (in vec4 texels) of the instance remap region in the data texture. */
   get instanceRemapBaseVec4() {
-    return this.wG;
+    return this.xG;
   }
   /**
    * Creates the data texture, or uploads the changed data of the GPU instance data to it.
@@ -62,8 +62,8 @@ var WebGLDataTexture = class {
     const totalSizeOfTheBuffers = sizesOfTheBuffers.reduce((acc, size) => acc + size, 0);
     const gpuInstanceDataBuffers = memoryManager.getBuffers(BufferUse.GPUInstanceData);
     const gpuInstanceDataBufferCount = gpuInstanceDataBuffers.length;
-    if (gpuInstanceDataBufferCount !== this.xG) {
-      this.xG = gpuInstanceDataBufferCount;
+    if (gpuInstanceDataBufferCount !== this.yG) {
+      this.yG = gpuInstanceDataBufferCount;
       this.delete();
     }
     const glw = this.c.webglResourceRepository.currentWebGLContextWrapper;
@@ -90,7 +90,7 @@ var WebGLDataTexture = class {
           layerByteOffset + Math.min(bufferSizeForDataTextureInByte, dataTextureByteSize),
           excludedByteRanges
         )) {
-          this.pG(layerArray, layerByteOffset, start, end, dataTextureWidth);
+          this.qG(layerArray, layerByteOffset, start, end, dataTextureWidth);
         }
         layerByteOffset += gpuInstanceDataBuffer.byteLength;
       }
@@ -100,7 +100,7 @@ var WebGLDataTexture = class {
           const layerEnd = layerStart + buffer.byteLength;
           if (start >= layerStart && end <= layerEnd) {
             const layerArray = new Float32Array(buffer.getArrayBuffer());
-            this.pG(layerArray, layerStart, start, end, dataTextureWidth);
+            this.qG(layerArray, layerStart, start, end, dataTextureWidth);
             break;
           }
           layerStart = layerEnd;
@@ -124,13 +124,13 @@ var WebGLDataTexture = class {
       const sidRows = isInstanceSidEnabled ? Math.max(Math.ceil(sidSlotCapacity / dataTextureWidth), 1) : 0;
       const remapRows = isInstanceSidEnabled ? Math.max(Math.ceil(Math.ceil(sidSlotCapacity / 4) / dataTextureWidth), 1) : 0;
       const dataTextureHeight = dataRows + sidRows + remapRows;
-      this.oG = dataTextureWidth;
-      this.qG = dataRows;
-      this.rG = dataRows + sidRows;
-      this.vG = this.qG * dataTextureWidth;
+      this.pG = dataTextureWidth;
+      this.rG = dataRows;
+      this.sG = dataRows + sidRows;
       this.wG = this.rG * dataTextureWidth;
-      this.sG = sidSlotCapacity;
-      this.tG = morphBufferByteLength;
+      this.xG = this.sG * dataTextureWidth;
+      this.tG = sidSlotCapacity;
+      this.uG = morphBufferByteLength;
       if (isInstanceSidEnabled) {
         sidTable.markAllDirty();
       }
@@ -143,7 +143,7 @@ var WebGLDataTexture = class {
       });
       let dstByteOffset = 0;
       gpuInstanceDataBuffers.forEach((buffer, i) => {
-        this.pG(
+        this.qG(
           new Float32Array(buffer.getArrayBuffer()),
           dstByteOffset,
           dstByteOffset,
@@ -153,7 +153,7 @@ var WebGLDataTexture = class {
         dstByteOffset += instanceDataRegionSizes[i];
       });
       morphBuffers.forEach((buffer) => {
-        this.pG(
+        this.qG(
           new Float32Array(buffer.getArrayBuffer()),
           dstByteOffset,
           dstByteOffset,
@@ -173,7 +173,7 @@ var WebGLDataTexture = class {
    * @param layerArray - The whole memory of the layer that contains the range
    * @param layerByteOffset - The byte offset of the layer in the concatenated layers
    */
-  pG(layerArray, layerByteOffset, start, end, width) {
+  qG(layerArray, layerByteOffset, start, end, width) {
     const repository = this.c.webglResourceRepository;
     let texel = Math.floor(start / 16);
     const endTexel = Math.ceil(end / 16);
@@ -222,7 +222,7 @@ var WebGLDataTexture = class {
     for (const buffer of morphBuffers) {
       morphDataByteLength += buffer.byteLength;
     }
-    if (morphDataByteLength !== this.tG) {
+    if (morphDataByteLength !== this.uG) {
       this.delete();
     }
   }
@@ -234,7 +234,7 @@ var WebGLDataTexture = class {
     const instanceSidEnabled = this.c.config.isMultiDrawEnabled && this.c.webglResourceRepository.isInstanceSidTextureCapable;
     if (instanceSidEnabled) {
       const sidTable = this.c.webglResourceRepository.instanceSidTable;
-      if (this.__dataTextureUid !== CGAPIResourceRepository.InvalidCGAPIResourceUid && sidTable.usedEnd > this.sG) {
+      if (this.__dataTextureUid !== CGAPIResourceRepository.InvalidCGAPIResourceUid && sidTable.usedEnd > this.tG) {
         this.delete();
       }
     }
@@ -248,7 +248,7 @@ var WebGLDataTexture = class {
    * @param instanceRemapIdentity - 1 when no instance of the pass is culled (the shader skips the remap lookup)
    */
   uploadInstanceSidTables(table, instanceRemapIdentity) {
-    if (this.__dataTextureUid === CGAPIResourceRepository.InvalidCGAPIResourceUid || this.oG <= 0) {
+    if (this.__dataTextureUid === CGAPIResourceRepository.InvalidCGAPIResourceUid || this.pG <= 0) {
       return;
     }
     const usedEnd = table.usedEnd;
@@ -258,16 +258,16 @@ var WebGLDataTexture = class {
       return;
     }
     if (table.sidDirty) {
-      this.yG(
-        this.qG,
+      this.zG(
+        this.rG,
         usedEnd,
         (dst, texelOffset, count) => table.writeSidTexels(dst, texelOffset, count)
       );
       table.clearSidDirty();
     }
     if (table.remapDirty && instanceRemapIdentity === 0) {
-      this.yG(
-        this.rG,
+      this.zG(
+        this.sG,
         Math.ceil(usedEnd / 4),
         (dst, texelOffset, count) => table.writeRemapTexels(dst, texelOffset, count)
       );
@@ -278,8 +278,8 @@ var WebGLDataTexture = class {
    * Uploads `texelCount` texels starting at `baseRow` to the data texture. Rows are
    * `this.__dataTextureWidth` texels wide, so the last row is uploaded partially.
    */
-  yG(baseRow, texelCount, fill) {
-    const width = this.oG;
+  zG(baseRow, texelCount, fill) {
+    const width = this.pG;
     let remaining = texelCount;
     let texelOffset = 0;
     let row = baseRow;
@@ -315,10 +315,10 @@ var WebGLDataTexture = class {
       this.c.webglResourceRepository.deleteTexture(this.__dataTextureUid);
       this.__dataTextureUid = CGAPIResourceRepository.InvalidCGAPIResourceUid;
     }
-    this.sG = 0;
-    this.oG = 0;
     this.tG = 0;
-    this.uG();
+    this.pG = 0;
+    this.uG = 0;
+    this.vG();
   }
   /**
    * Deletes the texture when the engine is destroyed.

@@ -6,25 +6,25 @@ import { getVertexFormat } from "../buffers/WebGpuVertexBuffers.js";
 var DEFAULT_DEPTH_FORMAT = "depth32float";
 var WebGpuRenderPipelines = class {
   constructor(resources) {
-    this.DK = /* @__PURE__ */ new Map();
     this.EK = /* @__PURE__ */ new Map();
-    this.VC = resources;
+    this.FK = /* @__PURE__ */ new Map();
+    this.WC = resources;
   }
-  get PG() {
-    return this.VC.getDeviceWrapper();
+  get QG() {
+    return this.WC.getDeviceWrapper();
   }
-  ZC(obj) {
-    return this.VC.registerResource(obj);
+  _C(obj) {
+    return this.WC.registerResource(obj);
   }
-  QG(handle) {
-    return this.VC.getResource(handle);
+  RG(handle) {
+    return this.WC.getResource(handle);
   }
   /**
    * Clears the cached render pipelines and their material state versions.
    */
   clearCache() {
-    this.DK.clear();
     this.EK.clear();
+    this.FK.clear();
   }
   /**
    * Creates shader modules (vertex and fragment) from shader source code.
@@ -44,7 +44,7 @@ var WebGpuRenderPipelines = class {
     vertexShaderStr,
     fragmentShaderStr
   }) {
-    const gpuDevice = this.PG.gpuDevice;
+    const gpuDevice = this.QG.gpuDevice;
     const vsModule = gpuDevice.createShaderModule({
       code: vertexShaderStr,
       label: `${material.materialTypeName} vertex shader`
@@ -52,7 +52,7 @@ var WebGpuRenderPipelines = class {
     if (config.cgApiDebugConsoleOutput) {
       vsModule.getCompilationInfo().then((info) => {
         if (info.messages.length > 0) {
-          this.KE(engine, material.materialTypeName, vertexShaderStr, info);
+          this.LE(engine, material.materialTypeName, vertexShaderStr, info);
         }
       });
     }
@@ -63,7 +63,7 @@ var WebGpuRenderPipelines = class {
     if (config.cgApiDebugConsoleOutput) {
       fsModule.getCompilationInfo().then((info) => {
         if (info.messages.length > 0) {
-          this.KE(engine, material.materialTypeName, fragmentShaderStr, info);
+          this.LE(engine, material.materialTypeName, fragmentShaderStr, info);
         }
       });
     }
@@ -71,7 +71,7 @@ var WebGpuRenderPipelines = class {
       vsModule,
       fsModule
     };
-    const modulesHandle = this.ZC(modules);
+    const modulesHandle = this._C(modules);
     return modulesHandle;
   }
   /**
@@ -84,7 +84,7 @@ var WebGpuRenderPipelines = class {
    * @param info - WebGPU compilation info containing messages and errors
    * @returns True if compilation was successful, false otherwise
    */
-  KE(engine, materialTypeName, shaderText, info) {
+  LE(engine, materialTypeName, shaderText, info) {
     engine.logger.info(`MaterialTypeName: ${materialTypeName}`);
     const lineNumberedShaderText = MiscUtil.addLineNumberToCode(shaderText);
     engine.logger.info(lineNumberedShaderText);
@@ -100,13 +100,13 @@ var WebGpuRenderPipelines = class {
     const depthOnly = (_a = options.depthOnly) != null ? _a : false;
     const allowEqualDepth = (_b = options.allowEqualDepth) != null ? _b : false;
     const pipelineKey = `${renderPipelineId}|${pipelineLayoutKey}|${depthOnly ? "depthOnly" : "color"}|${allowEqualDepth ? "equal" : "less"}`;
-    const cachedPipeline = this.DK.get(pipelineKey);
-    if (cachedPipeline != null && this.EK.get(pipelineKey) === material.pipelineStateVersion) {
+    const cachedPipeline = this.EK.get(pipelineKey);
+    if (cachedPipeline != null && this.FK.get(pipelineKey) === material.pipelineStateVersion) {
       return [cachedPipeline, false];
     }
-    const gpuDevice = this.PG.gpuDevice;
+    const gpuDevice = this.QG.gpuDevice;
     const presentationFormat = navigator.gpu.getPreferredCanvasFormat();
-    const modules = this.QG(material.getShaderProgramUid(primitive));
+    const modules = this.RG(material.getShaderProgramUid(primitive));
     if (modules != null) {
       new Error("Shader Modules is not found");
     }
@@ -172,7 +172,7 @@ var WebGpuRenderPipelines = class {
     if (framebuffer != null) {
       targets = [];
       for (let colorAttachment of framebuffer.colorAttachments) {
-        const texture = this.QG(colorAttachment._textureResourceUid);
+        const texture = this.RG(colorAttachment._textureResourceUid);
         targets.push({
           format: texture.format,
           blend,
@@ -180,7 +180,7 @@ var WebGpuRenderPipelines = class {
         });
       }
       if (framebuffer.depthAttachment != null) {
-        const depthTexture = this.QG(framebuffer.depthAttachment._textureResourceUid);
+        const depthTexture = this.RG(framebuffer.depthAttachment._textureResourceUid);
         depthStencilFormat = depthTexture.format;
       } else {
         depthStencilFormat = void 0;
@@ -194,7 +194,7 @@ var WebGpuRenderPipelines = class {
         buffers: gpuVertexBufferLayouts
       },
       fragment: {
-        module: depthOnly ? this.GK() : modules.fsModule,
+        module: depthOnly ? this.HK() : modules.fsModule,
         entryPoint: "main",
         targets: depthOnly ? targets.map((target) => ({ format: target.format, writeMask: 0 })) : targets
       },
@@ -213,18 +213,18 @@ var WebGpuRenderPipelines = class {
         count: renderPass.getResolveFramebuffer() != null ? renderPass.getFramebuffer().colorAttachments[0].sampleCount : 1
       }
     });
-    this.DK.set(pipelineKey, pipeline);
-    this.EK.set(pipelineKey, material.pipelineStateVersion);
+    this.EK.set(pipelineKey, pipeline);
+    this.FK.set(pipelineKey, material.pipelineStateVersion);
     return [pipeline, true];
   }
-  GK() {
-    if (this.FK == null) {
-      this.FK = this.PG.gpuDevice.createShaderModule({
+  HK() {
+    if (this.GK == null) {
+      this.GK = this.QG.gpuDevice.createShaderModule({
         label: "DepthPrepass",
         code: "@fragment\nfn main() {}\n"
       });
     }
-    return this.FK;
+    return this.GK;
   }
   setColorWriteMask(material) {
     let flags = 0;

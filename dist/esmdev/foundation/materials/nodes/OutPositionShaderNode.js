@@ -14,7 +14,7 @@ var OutPositionShaderNode = class extends AbstractShaderNode {
     super("outPosition", {
       commonPart: EndShader.getInstance()
     });
-    this.bs.push(new Socket("value", CompositionType.Vec4, ComponentType.Float));
+    this.cs.push(new Socket("value", CompositionType.Vec4, ComponentType.Float));
   }
   /**
    * Gets the input socket for this position output node.
@@ -22,7 +22,7 @@ var OutPositionShaderNode = class extends AbstractShaderNode {
    * @returns The input socket that accepts Vec4 position values
    */
   getSocketInput() {
-    return this.bs[0];
+    return this.cs[0];
   }
 };
 export {

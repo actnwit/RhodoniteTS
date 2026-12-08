@@ -242,13 +242,13 @@ var MathClassUtil = class {
    * @returns The unprojected 3D world position
    */
   static unProjectTo(windowPosX, windowPosY, windowPosZ, inversePVMat44, viewportVec4, out) {
-    const input = this.Kn.setComponents(
+    const input = this.Ln.setComponents(
       (windowPosX - viewportVec4.x) / viewportVec4.z * 2 - 1,
       (windowPosY - viewportVec4.y) / viewportVec4.w * 2 - 1,
       2 * windowPosZ - 1,
       1
     );
-    const outNonNormalized = inversePVMat44.multiplyVectorTo(input, this.Ln);
+    const outNonNormalized = inversePVMat44.multiplyVectorTo(input, this.Mn);
     if (outNonNormalized.w === 0) {
       Logger.default.error("0 division occurred! The result is left unchanged.");
       return out;
@@ -669,8 +669,8 @@ var MathClassUtil = class {
     return true;
   }
 };
-MathClassUtil.Kn = MutableVector4.zero();
 MathClassUtil.Ln = MutableVector4.zero();
+MathClassUtil.Mn = MutableVector4.zero();
 export {
   MathClassUtil
 };

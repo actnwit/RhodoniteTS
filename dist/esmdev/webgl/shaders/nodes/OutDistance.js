@@ -9,10 +9,10 @@ var _OutDistanceShader = class _OutDistanceShader extends RaymarchingShaderPart 
    * instance so each terminal can carry its component's correction.
    */
   static getInstance() {
-    if (!this.tF) {
-      this.tF = new _OutDistanceShader();
+    if (!this.uF) {
+      this.uF = new _OutDistanceShader();
     }
-    return this.tF;
+    return this.uF;
   }
   /**
    * @param shaderFunctionName - Unique function name of the terminal node
@@ -24,9 +24,9 @@ var _OutDistanceShader = class _OutDistanceShader extends RaymarchingShaderPart 
    */
   constructor(shaderFunctionName = "outDistance", distanceCorrectionUniformNames = [], distanceScaleGlobalNames = []) {
     super();
-    this.ds = shaderFunctionName;
-    this.Ct = [...distanceCorrectionUniformNames];
-    this.Dt = [...distanceScaleGlobalNames];
+    this.es = shaderFunctionName;
+    this.Dt = [...distanceCorrectionUniformNames];
+    this.Et = [...distanceScaleGlobalNames];
   }
   /**
    * Gets the vertex shader function definitions.
@@ -58,12 +58,12 @@ var _OutDistanceShader = class _OutDistanceShader extends RaymarchingShaderPart 
   getPixelShaderDefinitions(engine) {
     if (engine.engineState.currentRenderBackend === RenderBackend.WebGPU) {
       return `
-fn ${this.ds}(value: f32, objectId: f32) {
+fn ${this.es}(value: f32, objectId: f32) {
   var distanceScale = 1.0;
-${this.Ct.map(
+${this.Dt.map(
         (name) => `  distanceScale = min(distanceScale, rnRaymarchDistanceScale(get_${name}(uniformDrawParameters.materialSid, 0u)));
 `
-      ).join("")}${this.Dt.map(
+      ).join("")}${this.Et.map(
         (name) => `  distanceScale = min(distanceScale, ${name});
 `
       ).join("")}  distanceScale = clamp(distanceScale, 0.0001, 1.0);
@@ -76,13 +76,13 @@ ${this.Ct.map(
 `;
     }
     return `
-void ${this.ds}(in float value, in float objectId) {
+void ${this.es}(in float value, in float objectId) {
   ${this.getMaterialSIDForWebGL()}
   float distanceScale = 1.0;
-${this.Ct.map(
+${this.Dt.map(
       (name) => `  distanceScale = min(distanceScale, rnRaymarchDistanceScale(get_${name}(materialSID, 0u)));
 `
-    ).join("")}${this.Dt.map(
+    ).join("")}${this.Et.map(
       (name) => `  distanceScale = min(distanceScale, ${name});
 `
     ).join("")}  distanceScale = clamp(distanceScale, 0.0001, 1.0);

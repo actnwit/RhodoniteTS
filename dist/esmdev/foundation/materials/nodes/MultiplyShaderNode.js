@@ -23,17 +23,17 @@ var MultiplyShaderNode = class extends AbstractShaderNode {
       codeGLSL: MultiplyShaderityObjectGLSL.code,
       codeWGSL: MultiplyShaderityObjectWGSL.code
     });
-    this.bs.push({
+    this.cs.push({
       compositionType,
       componentType,
       name: "lhs"
     });
-    this.bs.push({
+    this.cs.push({
       compositionType,
       componentType,
       name: "rhs"
     });
-    this.es.push({
+    this.fs.push({
       compositionType,
       componentType,
       name: "outValue"
@@ -57,36 +57,36 @@ var MultiplyShaderNode = class extends AbstractShaderNode {
    */
   getShaderFunctionNameDerivative(engine) {
     if (engine.engineState.currentRenderBackend === RenderBackend.WebGPU) {
-      if (this.bs[0].compositionType === CompositionType.Scalar && this.bs[1].compositionType === CompositionType.Scalar) {
-        if (this.bs[0].componentType === ComponentType.Float && this.bs[1].componentType === ComponentType.Float) {
-          return `${this.ds}F32F32`;
+      if (this.cs[0].compositionType === CompositionType.Scalar && this.cs[1].compositionType === CompositionType.Scalar) {
+        if (this.cs[0].componentType === ComponentType.Float && this.cs[1].componentType === ComponentType.Float) {
+          return `${this.es}F32F32`;
         }
-        if (this.bs[0].componentType === ComponentType.Int && this.bs[1].componentType === ComponentType.Int) {
-          return `${this.ds}I32I32`;
+        if (this.cs[0].componentType === ComponentType.Int && this.cs[1].componentType === ComponentType.Int) {
+          return `${this.es}I32I32`;
         }
         throw new Error("Not implemented");
       }
-      if (this.bs[0].compositionType === CompositionType.Vec2 && this.bs[1].compositionType === CompositionType.Vec2) {
-        return `${this.ds}Vec2fVec2f`;
+      if (this.cs[0].compositionType === CompositionType.Vec2 && this.cs[1].compositionType === CompositionType.Vec2) {
+        return `${this.es}Vec2fVec2f`;
       }
-      if (this.bs[0].compositionType === CompositionType.Vec3 && this.bs[1].compositionType === CompositionType.Vec3) {
-        return `${this.ds}Vec3fVec3f`;
+      if (this.cs[0].compositionType === CompositionType.Vec3 && this.cs[1].compositionType === CompositionType.Vec3) {
+        return `${this.es}Vec3fVec3f`;
       }
-      if (this.bs[0].compositionType === CompositionType.Vec4 && this.bs[1].compositionType === CompositionType.Vec4) {
-        return `${this.ds}Vec4fVec4f`;
+      if (this.cs[0].compositionType === CompositionType.Vec4 && this.cs[1].compositionType === CompositionType.Vec4) {
+        return `${this.es}Vec4fVec4f`;
       }
-      if (this.bs[0].compositionType === CompositionType.Mat2 && this.bs[1].compositionType === CompositionType.Mat2) {
-        return `${this.ds}Mat2x2fMat2x2f`;
+      if (this.cs[0].compositionType === CompositionType.Mat2 && this.cs[1].compositionType === CompositionType.Mat2) {
+        return `${this.es}Mat2x2fMat2x2f`;
       }
-      if (this.bs[0].compositionType === CompositionType.Mat3 && this.bs[1].compositionType === CompositionType.Mat3) {
-        return `${this.ds}Mat3x3fMat3x3f`;
+      if (this.cs[0].compositionType === CompositionType.Mat3 && this.cs[1].compositionType === CompositionType.Mat3) {
+        return `${this.es}Mat3x3fMat3x3f`;
       }
-      if (this.bs[0].compositionType === CompositionType.Mat4 && this.bs[1].compositionType === CompositionType.Mat4) {
-        return `${this.ds}Mat4x4fMat4x4f`;
+      if (this.cs[0].compositionType === CompositionType.Mat4 && this.cs[1].compositionType === CompositionType.Mat4) {
+        return `${this.es}Mat4x4fMat4x4f`;
       }
       throw new Error("Not implemented");
     }
-    return this.ds;
+    return this.es;
   }
 };
 export {

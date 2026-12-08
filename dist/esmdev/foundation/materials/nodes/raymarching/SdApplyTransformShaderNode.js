@@ -11,23 +11,23 @@ var SdApplyTransformShaderNode = class extends AbstractShaderNode {
    */
   constructor() {
     super("sdApplyTransform", {});
-    this.ds += `_${this.hs}`;
-    this.Ft = `g_sdApplyTransformScale_${this.hs}`;
-    this.cs = new SdApplyTransformShader(this.ds, this.Ft);
+    this.es += `_${this.is}`;
+    this.Gt = `g_sdApplyTransformScale_${this.is}`;
+    this.ds = new SdApplyTransformShader(this.es, this.Gt);
     this.setShaderStage("Fragment");
-    this.bs.push(
+    this.cs.push(
       new Socket("position", CompositionType.Vec3, ComponentType.Float, Vector3.fromCopy3(0, 0, 0))
     );
-    this.bs.push(
+    this.cs.push(
       new Socket("translation", CompositionType.Vec3, ComponentType.Float, Vector3.fromCopy3(0, 0, 0))
     );
-    this.bs.push(
+    this.cs.push(
       new Socket("xyzEulerAngles", CompositionType.Vec3, ComponentType.Float, Vector3.fromCopy3(0, 0, 0))
     );
-    this.bs.push(
+    this.cs.push(
       new Socket("scale", CompositionType.Vec3, ComponentType.Float, Vector3.fromCopy3(1, 1, 1))
     );
-    this.es.push(
+    this.fs.push(
       new Socket("outTransformedPosition", CompositionType.Vec3, ComponentType.Float, Vector3.fromCopy3(0, 0, 0))
     );
   }
@@ -36,7 +36,7 @@ var SdApplyTransformShaderNode = class extends AbstractShaderNode {
    * terminal nodes multiply the distances of their subtree by it.
    */
   get distanceScaleGlobalName() {
-    return this.Ft;
+    return this.Gt;
   }
 };
 export {
