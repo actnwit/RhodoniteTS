@@ -3,7 +3,7 @@ import { RnObject } from "../core/RnObject.js";
 var Expression = class _Expression extends RnObject {
   constructor() {
     super(...arguments);
-    this.Kx = [];
+    this.Ox = [];
   }
   /**
    * Creates a deep copy of this Expression instance.
@@ -15,7 +15,7 @@ var Expression = class _Expression extends RnObject {
     const exp = new _Expression();
     exp.tryToSetUniqueName(`${this.uniqueName}_cloned`, true);
     const renderPasses = [];
-    for (const renderPass of this.Kx) {
+    for (const renderPass of this.Ox) {
       renderPasses.push(renderPass.clone());
     }
     exp.addRenderPasses(renderPasses);
@@ -29,7 +29,7 @@ var Expression = class _Expression extends RnObject {
    */
   addRenderPasses(renderPasses) {
     for (const renderPass of renderPasses) {
-      this.Kx.push(renderPass);
+      this.Ox.push(renderPass);
     }
   }
   /**
@@ -37,7 +37,7 @@ var Expression = class _Expression extends RnObject {
    * This effectively resets the expression to an empty state.
    */
   clearRenderPasses() {
-    this.Kx.length = 0;
+    this.Ox.length = 0;
   }
   /**
    * Gets a read-only reference to the array of render passes in this expression.
@@ -46,7 +46,7 @@ var Expression = class _Expression extends RnObject {
    * @returns Array of RenderPass instances in execution order
    */
   get renderPasses() {
-    return this.Kx;
+    return this.Ox;
   }
   /**
    * Sets the viewport dimensions for all render passes in this expression.
@@ -55,7 +55,7 @@ var Expression = class _Expression extends RnObject {
    * @param viewport - Vector4 containing viewport coordinates (x, y, width, height)
    */
   setViewport(viewport) {
-    for (const renderPass of this.Kx) {
+    for (const renderPass of this.Ox) {
       renderPass.setViewport(viewport);
     }
   }

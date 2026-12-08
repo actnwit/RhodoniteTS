@@ -135,7 +135,7 @@ export declare abstract class AbstractVector implements IVector {
      * @param arrayBuffer - The ArrayBuffer to compare against
      * @returns True if the same ArrayBuffer is used, false otherwise
      */
-    isTheSourceSame(arrayBuffer: ArrayBuffer): boolean;
+    isTheSourceSame(arrayBuffer: ArrayBufferLike): boolean;
     /**
      * Gets the class name of this vector instance.
      * @returns The constructor name of the class

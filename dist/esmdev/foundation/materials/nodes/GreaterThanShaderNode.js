@@ -26,9 +26,9 @@ var GreaterThanShaderNode = class extends AbstractShaderNode {
       codeGLSL: GreaterThanShaderityObjectGLSL.code,
       codeWGSL: GreaterThanShaderityObjectWGSL.code
     });
-    this.Zr.push(new Socket("lhs", CompositionType.Scalar, componentType));
-    this.Zr.push(new Socket("rhs", CompositionType.Scalar, componentType));
-    this.as.push(new Socket("outValue", CompositionType.Scalar, ComponentType.Bool));
+    this.bs.push(new Socket("lhs", CompositionType.Scalar, componentType));
+    this.bs.push(new Socket("rhs", CompositionType.Scalar, componentType));
+    this.es.push(new Socket("outValue", CompositionType.Scalar, ComponentType.Bool));
   }
   /**
    * Gets the input socket for the left-hand side value.
@@ -36,7 +36,7 @@ var GreaterThanShaderNode = class extends AbstractShaderNode {
    * @returns The input socket for the left operand
    */
   getSocketInputLhs() {
-    return this.Zr[0];
+    return this.bs[0];
   }
   /**
    * Gets the input socket for the right-hand side value.
@@ -44,7 +44,7 @@ var GreaterThanShaderNode = class extends AbstractShaderNode {
    * @returns The input socket for the right operand
    */
   getSocketInputRhs() {
-    return this.Zr[1];
+    return this.bs[1];
   }
   /**
    * Gets the output socket that provides the comparison result.
@@ -52,7 +52,7 @@ var GreaterThanShaderNode = class extends AbstractShaderNode {
    * @returns The output socket containing the boolean comparison result
    */
   getSocketOutput() {
-    return this.as[0];
+    return this.es[0];
   }
   /**
    * Gets the appropriate shader function name based on the current render backend and input type.
@@ -65,18 +65,18 @@ var GreaterThanShaderNode = class extends AbstractShaderNode {
    */
   getShaderFunctionNameDerivative(engine) {
     if (engine.engineState.currentRenderBackend === RenderBackend.WebGPU) {
-      if (this.Zr[0].componentType === ComponentType.Float) {
+      if (this.bs[0].componentType === ComponentType.Float) {
         return "_greaterThanF32";
       }
-      if (this.Zr[0].componentType === ComponentType.Int) {
+      if (this.bs[0].componentType === ComponentType.Int) {
         return "_greaterThanI32";
       }
-      if (this.Zr[0].componentType === ComponentType.UnsignedInt) {
+      if (this.bs[0].componentType === ComponentType.UnsignedInt) {
         return "_greaterThanU32";
       }
       throw new Error("Not supported component type.");
     }
-    return this.$r;
+    return this.ds;
   }
 };
 export {

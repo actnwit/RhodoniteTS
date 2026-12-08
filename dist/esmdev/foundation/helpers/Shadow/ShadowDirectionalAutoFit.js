@@ -7,19 +7,19 @@ import { AABB } from "../../math/AABB.js";
 import { Matrix44 } from "../../math/Matrix44.js";
 var _ShadowDirectionalAutoFit = class _ShadowDirectionalAutoFit {
   constructor(engine) {
-    this.Ko = -1;
-    this.No = -1;
     this.Oo = -1;
-    this.Lo = -1;
-    this.Mo = new AABB();
+    this.Ro = -1;
+    this.So = -1;
+    this.Po = -1;
+    this.Qo = new AABB();
     this.c = engine;
   }
   update(entities) {
     const transformUpdateCount = TransformComponent.getUpdateCount(this.c);
-    const raymarchingComponentCount = this.Ro();
+    const raymarchingComponentCount = this.Vo();
     const raymarchingAABBVersion = RaymarchingComponent.getAABBVersion(this.c);
-    if (transformUpdateCount === this.Ko && entities.length === this.No && raymarchingComponentCount === this.Oo && raymarchingAABBVersion === this.Lo) {
-      this.Qo(this.Mo);
+    if (transformUpdateCount === this.Oo && entities.length === this.Ro && raymarchingComponentCount === this.So && raymarchingAABBVersion === this.Po) {
+      this.Uo(this.Qo);
       return;
     }
     const candidates = entities.filter((entity) => {
@@ -44,32 +44,32 @@ var _ShadowDirectionalAutoFit = class _ShadowDirectionalAutoFit {
       const aabb = entity.getSceneGraph().worldMergedAABBWithSkeletal;
       merged.mergeAABB(aabb);
     }
-    this.So(merged);
+    this.Wo(merged);
     if (merged.isVanilla()) {
       return;
     }
-    this.Ko = transformUpdateCount;
-    this.No = entities.length;
-    this.Oo = raymarchingComponentCount;
-    this.Lo = raymarchingAABBVersion;
-    this.Mo.copyComponents(merged);
-    this.Qo(this.Mo);
+    this.Oo = transformUpdateCount;
+    this.Ro = entities.length;
+    this.So = raymarchingComponentCount;
+    this.Po = raymarchingAABBVersion;
+    this.Qo.copyComponents(merged);
+    this.Uo(this.Qo);
   }
   /**
    * Resets the directional/spot shadow volume fitting cache, so the next frame recomputes
    * the volume (including the SDF bounds).
    */
   invalidate() {
-    this.Ko = -1;
-    this.Lo = -1;
+    this.Oo = -1;
+    this.Po = -1;
   }
-  Ro() {
+  Vo() {
     const components = this.c.componentRepository.getComponentsWithType(
       RaymarchingComponent
     );
     return components.length;
   }
-  So(merged) {
+  Wo(merged) {
     const components = this.c.componentRepository.getComponentsWithType(
       RaymarchingComponent
     );
@@ -87,7 +87,7 @@ var _ShadowDirectionalAutoFit = class _ShadowDirectionalAutoFit {
       }
     }
   }
-  Qo(bounds) {
+  Uo(bounds) {
     const areaMargin = 1.15;
     const nearFarMargin = 1.25;
     const lightComponents = this.c.componentRepository._getComponents(LightComponent);
@@ -102,8 +102,8 @@ var _ShadowDirectionalAutoFit = class _ShadowDirectionalAutoFit {
       const lightEntity = lightComponent.entity;
       const lightWorldMatrix = lightEntity.getSceneGraph().matrixInner;
       const inverseLightMatrix = Matrix44.invert(lightWorldMatrix);
-      AABB.multiplyMatrixTo(inverseLightMatrix, bounds, _ShadowDirectionalAutoFit.Po);
-      const lightSpaceBounds = _ShadowDirectionalAutoFit.Po;
+      AABB.multiplyMatrixTo(inverseLightMatrix, bounds, _ShadowDirectionalAutoFit.To);
+      const lightSpaceBounds = _ShadowDirectionalAutoFit.To;
       const min = lightSpaceBounds.minPoint;
       const max = lightSpaceBounds.maxPoint;
       const depthNear = Math.max(-max.z, 0);
@@ -118,7 +118,7 @@ var _ShadowDirectionalAutoFit = class _ShadowDirectionalAutoFit {
     }
   }
 };
-_ShadowDirectionalAutoFit.Po = new AABB();
+_ShadowDirectionalAutoFit.To = new AABB();
 var ShadowDirectionalAutoFit = _ShadowDirectionalAutoFit;
 export {
   ShadowDirectionalAutoFit

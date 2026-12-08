@@ -12,52 +12,52 @@ import { Gizmo } from "./Gizmo.js";
 var _JointGizmo = class _JointGizmo extends Gizmo {
   constructor() {
     super(...arguments);
-    this.xm = [];
+    this.Bm = [];
   }
   get isSetup() {
-    return Is.exist(this.mm);
+    return Is.exist(this.qm);
   }
   _setup() {
-    if (this.om()) {
+    if (this.sm()) {
       return;
     }
-    const targetSceneGraph = this.nm.getSceneGraph();
+    const targetSceneGraph = this.rm.getSceneGraph();
     if (!targetSceneGraph) {
       return;
     }
-    this.mm = createGroupEntity(this.c);
-    this.mm.tryToSetUniqueName(`JointGizmo_of_${this.nm.uniqueName}`, true);
-    this.mm.getSceneGraph().toMakeWorldMatrixTheSameAsLocalMatrix = true;
-    targetSceneGraph._addGizmoChild(this.mm.getSceneGraph());
-    const jointPairs = this.Fm(targetSceneGraph);
+    this.qm = createGroupEntity(this.c);
+    this.qm.tryToSetUniqueName(`JointGizmo_of_${this.rm.uniqueName}`, true);
+    this.qm.getSceneGraph().toMakeWorldMatrixTheSameAsLocalMatrix = true;
+    targetSceneGraph._addGizmoChild(this.qm.getSceneGraph());
+    const jointPairs = this.Jm(targetSceneGraph);
     if (jointPairs.length === 0) {
       return;
     }
-    const sharedMesh = _JointGizmo.Gm(this.c);
+    const sharedMesh = _JointGizmo.Km(this.c);
     for (const pair of jointPairs) {
-      const visual = this.Hm(pair.parent, pair.child, sharedMesh);
+      const visual = this.Lm(pair.parent, pair.child, sharedMesh);
       if (visual) {
-        this.xm.push(visual);
+        this.Bm.push(visual);
       }
     }
     this.setGizmoTag();
-    this.mm.tryToSetTag({ tag: "Gizmo", value: "Joint" });
+    this.qm.tryToSetTag({ tag: "Gizmo", value: "Joint" });
     this._update();
   }
   _update() {
-    if (!Is.exist(this.mm) || this.xm.length === 0) {
+    if (!Is.exist(this.qm) || this.Bm.length === 0) {
       return;
     }
-    for (const visual of this.xm) {
+    for (const visual of this.Bm) {
       const parent = visual.parent;
       const child = visual.child;
       if (!child.isJoint() || !parent.isJoint()) {
         visual.entity.getSceneGraph().isVisible = false;
         continue;
       }
-      const childPos = child.getPositionTo(_JointGizmo.Cm);
-      const parentPos = parent.getPositionTo(_JointGizmo.Dm);
-      const direction = _JointGizmo.Em.copyComponents(parentPos).subtract(childPos);
+      const childPos = child.getPositionTo(_JointGizmo.Gm);
+      const parentPos = parent.getPositionTo(_JointGizmo.Hm);
+      const direction = _JointGizmo.Im.copyComponents(parentPos).subtract(childPos);
       const length = direction.length();
       if (length < Number.EPSILON) {
         visual.entity.getSceneGraph().isVisible = false;
@@ -65,12 +65,12 @@ var _JointGizmo = class _JointGizmo extends Gizmo {
       }
       visual.entity.getSceneGraph().isVisible = true;
       direction.divide(length);
-      Quaternion.fromToRotationTo(_JointGizmo.zm, direction, _JointGizmo.Am);
+      Quaternion.fromToRotationTo(_JointGizmo.Dm, direction, _JointGizmo.Em);
       const width = Math.max(length * 0.15, 2e-3);
       const scale = _JointGizmo.bc.setComponents(width, length, width);
       const transform = visual.entity.getTransform();
       const position = visual.localPosition.copyComponents(childPos);
-      const rotation = visual.localRotation.copyComponents(_JointGizmo.Am);
+      const rotation = visual.localRotation.copyComponents(_JointGizmo.Em);
       const scaled = visual.localScale.copyComponents(scale);
       transform.localPosition = position;
       transform.localRotation = rotation;
@@ -78,10 +78,10 @@ var _JointGizmo = class _JointGizmo extends Gizmo {
     }
   }
   _destroy() {
-    this.pm();
-    this.xm = [];
+    this.tm();
+    this.Bm = [];
   }
-  Fm(sceneGraph) {
+  Jm(sceneGraph) {
     const pairs = [];
     if (!sceneGraph.isJoint()) {
       return pairs;
@@ -97,22 +97,22 @@ var _JointGizmo = class _JointGizmo extends Gizmo {
    * Gets existing shared mesh for the engine or creates a new one.
    * This enables instanced rendering by sharing the same mesh across all JointGizmo instances.
    */
-  static Gm(engine) {
+  static Km(engine) {
     const engineUID = engine.objectUID;
-    let sharedMesh = _JointGizmo.ym.get(engineUID);
+    let sharedMesh = _JointGizmo.Cm.get(engineUID);
     if (!sharedMesh) {
       sharedMesh = new Mesh(engine);
       const primitive = new Joint(engine);
       primitive.generate({});
-      primitive.setWorldPositions(_JointGizmo.Bm, _JointGizmo.zm, 1);
+      primitive.setWorldPositions(_JointGizmo.Fm, _JointGizmo.Dm, 1);
       primitive.setRenderQueue(7);
       sharedMesh.addPrimitive(primitive);
-      _JointGizmo.ym.set(engineUID, sharedMesh);
+      _JointGizmo.Cm.set(engineUID, sharedMesh);
     }
     return sharedMesh;
   }
-  Hm(parent, child, sharedMesh) {
-    if (!Is.exist(this.mm)) {
+  Lm(parent, child, sharedMesh) {
+    if (!Is.exist(this.qm)) {
       return void 0;
     }
     const meshEntity = createMeshEntity(this.c);
@@ -121,7 +121,7 @@ var _JointGizmo = class _JointGizmo extends Gizmo {
     const meshComponent = meshEntity.getMesh();
     meshComponent.setMesh(sharedMesh);
     meshEntity.tryToSetTag({ tag: "Gizmo", value: "Joint" });
-    this.mm.getSceneGraph().addChild(meshEntity.getSceneGraph());
+    this.qm.getSceneGraph().addChild(meshEntity.getSceneGraph());
     return {
       entity: meshEntity,
       parent,
@@ -133,14 +133,14 @@ var _JointGizmo = class _JointGizmo extends Gizmo {
   }
 };
 /** Shared mesh per Engine for instanced rendering */
-_JointGizmo.ym = /* @__PURE__ */ new Map();
-_JointGizmo.zm = Vector3.fromCopyArray3([0, 1, 0]);
-_JointGizmo.Bm = Vector3.fromCopyArray3([0, 0, 0]);
-_JointGizmo.Cm = MutableVector3.zero();
-_JointGizmo.Dm = MutableVector3.zero();
-_JointGizmo.Em = MutableVector3.zero();
+_JointGizmo.Cm = /* @__PURE__ */ new Map();
+_JointGizmo.Dm = Vector3.fromCopyArray3([0, 1, 0]);
+_JointGizmo.Fm = Vector3.fromCopyArray3([0, 0, 0]);
+_JointGizmo.Gm = MutableVector3.zero();
+_JointGizmo.Hm = MutableVector3.zero();
+_JointGizmo.Im = MutableVector3.zero();
 _JointGizmo.bc = MutableVector3.one();
-_JointGizmo.Am = MutableQuaternion.identity();
+_JointGizmo.Em = MutableQuaternion.identity();
 var JointGizmo = _JointGizmo;
 export {
   JointGizmo

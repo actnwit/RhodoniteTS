@@ -1,5 +1,5 @@
 import type { CGAPIResourceHandle, Index } from '../../types/CommonTypes';
-import type { WebGLMeshResources } from '../../webgl/WebGLMeshResources';
+import type { WebGLMeshResources } from '../../webgl/resources/WebGLMeshResources';
 import type { MeshComponent } from '../components/Mesh/MeshComponent';
 import type { IMeshEntity } from '../helpers/EntityHelper';
 import { AABB } from '../math/AABB';

@@ -11,7 +11,7 @@ import { type PlaneDescriptor } from '../geometry/shapes/Plane';
 import { type RingDescriptor } from '../geometry/shapes/Ring';
 import { type SphereDescriptor } from '../geometry/shapes/Sphere';
 import type { Engine } from '../system/Engine';
-import type { IMeshEntity } from './EntityHelper';
+import type { IMeshEntity, IShapeEntity } from './EntityHelper';
 /**
  * Creates a plane mesh entity with configurable orientation.
  *
@@ -191,7 +191,7 @@ export declare const createCubes: (engine: Engine, numberToCreate: number, desc?
  * });
  * ```
  */
-export declare const createSphere: (engine: Engine, desc?: SphereDescriptor) => IMeshEntity;
+export declare const createSphere: (engine: Engine, desc?: SphereDescriptor) => IMeshEntity & IShapeEntity;
 /**
  * Creates multiple sphere mesh entities efficiently by sharing the same mesh geometry.
  * This is more performance-friendly than creating individual spheres when you need many instances.
@@ -218,7 +218,7 @@ export declare const createSphere: (engine: Engine, desc?: SphereDescriptor) => 
  * });
  * ```
  */
-export declare const createSpheres: (engine: Engine, numberToCreate: number, desc?: SphereDescriptor) => IMeshEntity[];
+export declare const createSpheres: (engine: Engine, numberToCreate: number, desc?: SphereDescriptor) => (IMeshEntity & IShapeEntity)[];
 /**
  * Creates a joint mesh entity for skeletal animation or mechanical connections.
  *

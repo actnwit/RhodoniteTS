@@ -1,3 +1,3 @@
-export * from './WebGpuDeviceWrapper';
-export * from './WebGpuResourceRepository';
-export * from './WebGpuStrategyBasic';
+export * from './context/WebGpuDeviceWrapper';
+export * from './resources/WebGpuResourceRepository';
+export * from './strategy/WebGpuStrategyBasic';

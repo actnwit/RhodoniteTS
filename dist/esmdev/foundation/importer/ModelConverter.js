@@ -66,7 +66,7 @@ var ModelConverter = class _ModelConverter {
    * @param gltfModel - The glTF model data
    * @returns A scene graph entity configured as a group
    */
-  static tq(engine, gltfModel) {
+  static xq(engine, gltfModel) {
     const entity = createGroupEntity(engine);
     this.addTags(entity, gltfModel);
     return entity;
@@ -92,7 +92,7 @@ var ModelConverter = class _ModelConverter {
    * @param gltfModel - The glTF model data
    * @returns A mesh entity with appropriate tags
    */
-  static Iq(engine, gltfModel) {
+  static Mq(engine, gltfModel) {
     const entity = createMeshEntity(engine);
     this.addTags(entity, gltfModel);
     return entity;
@@ -103,7 +103,7 @@ var ModelConverter = class _ModelConverter {
    * @param gltfModel - The glTF model data
    * @returns A camera entity with appropriate tags
    */
-  static Jq(engine, gltfModel) {
+  static Nq(engine, gltfModel) {
     const entity = createCameraEntity(engine, true);
     this.addTags(entity, gltfModel);
     return entity;
@@ -114,7 +114,7 @@ var ModelConverter = class _ModelConverter {
    * @param gltfModel - The glTF model data
    * @returns A light entity with appropriate tags
    */
-  static xq(engine, gltfModel) {
+  static Bq(engine, gltfModel) {
     const entity = createLightEntity(engine);
     this.addTags(entity, gltfModel);
     return entity;
@@ -126,11 +126,11 @@ var ModelConverter = class _ModelConverter {
    * @param rnSamplers - Array of Rhodonite samplers
    * @returns Array of configured Rhodonite materials
    */
-  static yq(engine, gltfModel, rnTextures, rnSamplers) {
+  static Cq(engine, gltfModel, rnTextures, rnSamplers) {
     const rnMaterials = [];
     if (gltfModel.materials != null) {
       for (const material of gltfModel.materials) {
-        const rnMaterial = this.Bk(engine, gltfModel, rnTextures, rnSamplers, material);
+        const rnMaterial = this.Fk(engine, gltfModel, rnTextures, rnSamplers, material);
         rnMaterials.push(rnMaterial);
       }
     }
@@ -143,7 +143,7 @@ var ModelConverter = class _ModelConverter {
    * @param gltfModel - The glTF model data to inspect
    * @internal
    */
-  static async Kq(gltfModel) {
+  static async Oq(gltfModel) {
     var _a;
     const materials = (_a = gltfModel.materials) != null ? _a : [];
     const needsMToon1 = materials.some((material) => {
@@ -204,7 +204,7 @@ var ModelConverter = class _ModelConverter {
    * @param gltfModel - The glTF model data to inspect
    * @internal
    */
-  static async Lq(engine, gltfModel) {
+  static async Pq(engine, gltfModel) {
     var _a;
     const materials = (_a = gltfModel.materials) != null ? _a : [];
     const usesSheen = materials.some((material) => {
@@ -225,7 +225,7 @@ var ModelConverter = class _ModelConverter {
    * @param gltfModel - The glTF model data
    * @returns Promise resolving to array of Rhodonite textures
    */
-  static async Mq(engine, gltfModel) {
+  static async Qq(engine, gltfModel) {
     const rnTextures = [];
     if (gltfModel.images != null) {
       for (const image of gltfModel.images) {
@@ -241,7 +241,7 @@ var ModelConverter = class _ModelConverter {
    * @param gltfModel - The glTF model data
    * @returns Array of Rhodonite samplers
    */
-  static Nq(engine, gltfModel) {
+  static Rq(engine, gltfModel) {
     const rnSamplers = [];
     if (gltfModel.samplers != null) {
       for (const sampler of gltfModel.samplers) {
@@ -258,12 +258,12 @@ var ModelConverter = class _ModelConverter {
    */
   static convertToRhodoniteObjectSimple(engine, gltfModel) {
     gltfModel.asset.extras.rnMeshesAtGltMeshIdx = [];
-    const rnBuffers = this.zq(gltfModel);
+    const rnBuffers = this.Dq(gltfModel);
     gltfModel.asset.extras.rnMaterials = {};
     const rnTextures = [];
     const rnSamplers = [];
-    const rnMaterials = this.yq(engine, gltfModel, rnTextures, rnSamplers);
-    const { rnEntities, rnEntitiesByNames } = this.Aq(
+    const rnMaterials = this.Cq(engine, gltfModel, rnTextures, rnSamplers);
+    const { rnEntities, rnEntitiesByNames } = this.Eq(
       engine,
       gltfModel,
       rnBuffers,
@@ -273,12 +273,12 @@ var ModelConverter = class _ModelConverter {
     );
     gltfModel.asset.extras.rnEntities = rnEntities;
     this._setupTransform(gltfModel, rnEntities);
-    const rootGroup = this.tq(engine, gltfModel);
+    const rootGroup = this.xq(engine, gltfModel);
     this._setupAnimation(engine, gltfModel, rnEntities, rnBuffers, rootGroup, rnMaterials);
     this._setupSkeleton(engine, gltfModel, rnEntities, rnBuffers);
     this._setupHierarchy(gltfModel, rnEntities);
     setupKhrStaticColliders(gltfModel, rnEntities);
-    this.Bq(gltfModel, rnEntities);
+    this.Fq(gltfModel, rnEntities);
     if (gltfModel.scenes[0].nodes) {
       for (const nodesIndex of gltfModel.scenes[0].nodes) {
         const sg = rnEntities[nodesIndex].getSceneGraph();
@@ -300,16 +300,16 @@ var ModelConverter = class _ModelConverter {
   static async convertToRhodoniteObject(engine, gltfModel) {
     var _a, _b;
     gltfModel.asset.extras.rnMeshesAtGltMeshIdx = [];
-    const rnBuffers = this.zq(gltfModel);
+    const rnBuffers = this.Dq(gltfModel);
     gltfModel.asset.extras.rnMaterials = {};
-    const rnTextures = await this.Mq(engine, gltfModel);
-    const rnSamplers = this.Nq(engine, gltfModel);
-    await this.Kq(gltfModel);
+    const rnTextures = await this.Qq(engine, gltfModel);
+    const rnSamplers = this.Rq(engine, gltfModel);
+    await this.Oq(gltfModel);
     await RhodoniteImportExtension.preloadNodeBasedMaterialSupport(gltfModel);
     await this.preloadRaymarchingSupport(gltfModel);
-    await this.Lq(engine, gltfModel);
-    const rnMaterials = this.yq(engine, gltfModel, rnTextures, rnSamplers);
-    const { rnEntities, rnEntitiesByNames } = this.Aq(
+    await this.Pq(engine, gltfModel);
+    const rnMaterials = this.Cq(engine, gltfModel, rnTextures, rnSamplers);
+    const { rnEntities, rnEntitiesByNames } = this.Eq(
       engine,
       gltfModel,
       rnBuffers,
@@ -319,13 +319,13 @@ var ModelConverter = class _ModelConverter {
     );
     gltfModel.asset.extras.rnEntities = rnEntities;
     this._setupTransform(gltfModel, rnEntities);
-    const rootGroup = this.tq(engine, gltfModel);
+    const rootGroup = this.xq(engine, gltfModel);
     this._setupAnimation(engine, gltfModel, rnEntities, rnBuffers, rootGroup, rnMaterials);
     this._setupSkeleton(engine, gltfModel, rnEntities, rnBuffers);
     this._setupHierarchy(gltfModel, rnEntities);
     await preloadKhrPhysicsSupport(gltfModel);
     setupKhrStaticColliders(gltfModel, rnEntities);
-    this.Bq(gltfModel, rnEntities);
+    this.Fq(gltfModel, rnEntities);
     rootGroup.tryToSetUniqueName("FileRoot", true);
     rootGroup.tryToSetTag({ tag: "ObjectType", value: "top" });
     if (gltfModel.scenes[0].nodes) {
@@ -367,7 +367,7 @@ var ModelConverter = class _ModelConverter {
    * @param gltfModel - The glTF model containing buffer data
    * @returns Array of Rhodonite Buffer objects
    */
-  static zq(gltfModel) {
+  static Dq(gltfModel) {
     var _a;
     const rnBuffers = [];
     for (const buffer of (_a = gltfModel.buffers) != null ? _a : []) {
@@ -437,21 +437,21 @@ var ModelConverter = class _ModelConverter {
       }
     }
   }
-  static Bq(gltfModel, rnEntities) {
+  static Fq(gltfModel, rnEntities) {
     var _a, _b, _c;
     const visitedNodeIndices = /* @__PURE__ */ new Set();
     const sceneRootNodeIndices = (_c = (_b = (_a = gltfModel.scenes) == null ? void 0 : _a[0]) == null ? void 0 : _b.nodes) != null ? _c : [];
     for (const nodeIndex of sceneRootNodeIndices) {
-      this.uq(gltfModel, rnEntities, nodeIndex, true, visitedNodeIndices);
+      this.yq(gltfModel, rnEntities, nodeIndex, true, visitedNodeIndices);
     }
     for (const nodeIndexString in gltfModel.nodes) {
       const nodeIndex = Number.parseInt(nodeIndexString, 10);
       if (!visitedNodeIndices.has(nodeIndex)) {
-        this.uq(gltfModel, rnEntities, nodeIndex, true, visitedNodeIndices);
+        this.yq(gltfModel, rnEntities, nodeIndex, true, visitedNodeIndices);
       }
     }
   }
-  static uq(gltfModel, rnEntities, nodeIndex, parentVisible, visitedNodeIndices) {
+  static yq(gltfModel, rnEntities, nodeIndex, parentVisible, visitedNodeIndices) {
     var _a, _b;
     if (visitedNodeIndices.has(nodeIndex)) {
       return;
@@ -462,14 +462,14 @@ var ModelConverter = class _ModelConverter {
     if (Is.not.exist(node) || Is.not.exist(entity)) {
       return;
     }
-    const localVisible = this.Oq(node);
+    const localVisible = this.Sq(node);
     entity.tryToSetTag({ tag: TagKhrNodeVisibilityVisible, value: localVisible });
     if (Is.exist((_a = node.extensions) == null ? void 0 : _a.KHR_node_visibility)) {
       entity.tryToSetTag({ tag: TagKhrNodeVisibilityEnabled, value: true });
     }
     entity.getSceneGraph().isVisible = parentVisible && localVisible;
     for (const childNodeIndex of (_b = node.children) != null ? _b : []) {
-      this.uq(
+      this.yq(
         gltfModel,
         rnEntities,
         childNodeIndex,
@@ -478,7 +478,7 @@ var ModelConverter = class _ModelConverter {
       );
     }
   }
-  static Oq(node) {
+  static Sq(node) {
     var _a, _b;
     const extension = (_a = node.extensions) == null ? void 0 : _a.KHR_node_visibility;
     return (_b = extension == null ? void 0 : extension.visible) != null ? _b : true;
@@ -522,7 +522,7 @@ var ModelConverter = class _ModelConverter {
             animationAttributeType = channel.target.path;
           }
           if (channel.target.path === "pointer") {
-            _ModelConverter.Pq(
+            _ModelConverter.Tq(
               rnEntities,
               channel,
               samplerObject,
@@ -535,7 +535,7 @@ var ModelConverter = class _ModelConverter {
               gltfModel
             );
           } else {
-            _ModelConverter.Qq(
+            _ModelConverter.Uq(
               rnEntities,
               channel,
               samplerObject,
@@ -563,14 +563,14 @@ var ModelConverter = class _ModelConverter {
    * @param rnMaterials - Array of Rhodonite materials
    * @param gltfModel - The glTF model data
    */
-  static Pq(rnEntities, channel, samplerObject, animation, animInputArray, animOutputArray, interpolation, animationAttributeType, rnMaterials, gltfModel) {
+  static Tq(rnEntities, channel, samplerObject, animation, animInputArray, animOutputArray, interpolation, animationAttributeType, rnMaterials, gltfModel) {
     const pointer = channel.target.extensions.KHR_animation_pointer.pointer;
     const matchNodes = pointer.match(/^\/nodes\/([0-9]+)\//);
     const matchMaterials = pointer.match(/^\/materials\/([0-9]+)\//);
     const matchLights = pointer.match(/^\/extensions\/KHR_lights_punctual\/lights\/([0-9]+)\//);
     const matchCameras = pointer.match(/^\/cameras\/([0-9]+)\//);
     if (matchMaterials) {
-      _ModelConverter.Rq(
+      _ModelConverter.Vq(
         matchMaterials,
         rnMaterials,
         pointer,
@@ -582,7 +582,7 @@ var ModelConverter = class _ModelConverter {
         animationAttributeType
       );
     } else if (matchNodes) {
-      _ModelConverter.Sq(
+      _ModelConverter.Wq(
         matchNodes,
         rnEntities,
         pointer,
@@ -594,7 +594,7 @@ var ModelConverter = class _ModelConverter {
         animationAttributeType
       );
     } else if (matchLights) {
-      _ModelConverter.Tq(
+      _ModelConverter.Xq(
         matchLights,
         rnEntities,
         pointer,
@@ -607,7 +607,7 @@ var ModelConverter = class _ModelConverter {
         gltfModel
       );
     } else if (matchCameras) {
-      _ModelConverter.Uq(
+      _ModelConverter.Yq(
         matchCameras,
         rnEntities,
         pointer,
@@ -636,7 +636,7 @@ var ModelConverter = class _ModelConverter {
    * @param animationAttributeType - Type of animation attribute
    * @param gltfModel - The glTF model data
    */
-  static Uq(match, rnEntities, pointer, samplerObject, animation, animInputArray, animOutputArray, interpolation, _animationAttributeType, gltfModel) {
+  static Yq(match, rnEntities, pointer, samplerObject, animation, animInputArray, animOutputArray, interpolation, _animationAttributeType, gltfModel) {
     const cameraIndex = Number.parseInt(match[1], 10);
     const nodes = gltfModel.nodes;
     for (let i = 0; i < nodes.length; i++) {
@@ -701,7 +701,7 @@ var ModelConverter = class _ModelConverter {
    * @param animationAttributeType - Type of animation attribute
    * @param gltfModel - The glTF model data
    */
-  static Tq(match, rnEntities, pointer, samplerObject, animation, animInputArray, animOutputArray, interpolation, _animationAttributeType, gltfModel) {
+  static Xq(match, rnEntities, pointer, samplerObject, animation, animInputArray, animOutputArray, interpolation, _animationAttributeType, gltfModel) {
     var _a;
     const lightIndex = Number.parseInt(match[1], 10);
     const nodes = gltfModel.nodes;
@@ -769,7 +769,7 @@ var ModelConverter = class _ModelConverter {
    * @param interpolation - Interpolation method
    * @param animationAttributeType - Type of animation attribute
    */
-  static Sq(match, rnEntities, pointer, samplerObject, animation, animInputArray, animOutputArray, interpolation, _animationAttributeType) {
+  static Wq(match, rnEntities, pointer, samplerObject, animation, animInputArray, animOutputArray, interpolation, _animationAttributeType) {
     const nodeIndex = Number.parseInt(match[1], 10);
     const rnEntity = rnEntities[nodeIndex];
     if (Is.not.exist(rnEntity)) {
@@ -837,7 +837,7 @@ var ModelConverter = class _ModelConverter {
    * @param interpolation - Interpolation method
    * @param animationAttributeType - Type of animation attribute
    */
-  static Rq(match, rnMaterials, pointer, samplerObject, animation, animInputArray, animOutputArray, interpolation, _animationAttributeType) {
+  static Vq(match, rnMaterials, pointer, samplerObject, animation, animInputArray, animOutputArray, interpolation, _animationAttributeType) {
     const materialIndex = Number.parseInt(match[1], 10);
     const material = rnMaterials[materialIndex];
     if (Is.not.exist(material)) {
@@ -907,7 +907,7 @@ var ModelConverter = class _ModelConverter {
    * @param interpolation - Interpolation method
    * @param animationAttributeType - Type of animation attribute
    */
-  static Qq(rnEntities, channel, samplerObject, animation, animInputArray, animOutputArray, interpolation, animationAttributeType) {
+  static Uq(rnEntities, channel, samplerObject, animation, animInputArray, animOutputArray, interpolation, animationAttributeType) {
     const rnEntity = rnEntities[channel.target.node];
     if (Is.exist(rnEntity)) {
       let animationComponent = rnEntity.tryToGetAnimation();
@@ -963,7 +963,7 @@ var ModelConverter = class _ModelConverter {
         const newRnEntity = engine.entityRepository.addComponentToEntity(SkeletalComponent, rnEntity);
         skeletalComponent = newRnEntity.getSkeletal();
         const inverseBindMatAccessor = node.skinObject.inverseBindMatricesObject;
-        const rnAccessorOfInverseBindMat = Is.exist(inverseBindMatAccessor) ? this.pq(engine, inverseBindMatAccessor, rnBuffers) : void 0;
+        const rnAccessorOfInverseBindMat = Is.exist(inverseBindMatAccessor) ? this.tq(engine, inverseBindMatAccessor, rnBuffers) : void 0;
         if (forcedBoneDataType != null) {
           skeletalComponent.setBoneDataType(forcedBoneDataType);
         } else {
@@ -987,7 +987,7 @@ var ModelConverter = class _ModelConverter {
         }
         const joints = node.skinObject.joints.map((i) => rnEntities[i].getSceneGraph());
         skeletalComponent.setJoints(joints);
-        const skeletonRoot = Is.exist(node.skinObject.skeleton) ? rnEntities[node.skinObject.skeleton].getSceneGraph() : this.Vq(joints);
+        const skeletonRoot = Is.exist(node.skinObject.skeleton) ? rnEntities[node.skinObject.skeleton].getSceneGraph() : this.Zq(joints);
         skeletalComponent.topOfJointsHierarchy = skeletonRoot != null ? skeletonRoot : joints[0];
         if (skeletonRoot != null) {
           skeletonRoot.isRootJoint = true;
@@ -1003,7 +1003,7 @@ var ModelConverter = class _ModelConverter {
    * glTF's `skin.skeleton` is optional; when it is omitted, the common root of the
    * joints is the root of the skin's joint hierarchy.
    */
-  static Vq(joints) {
+  static Zq(joints) {
     if (joints.length === 0) {
       return void 0;
     }
@@ -1039,7 +1039,7 @@ var ModelConverter = class _ModelConverter {
    * glTF requires implementations to calculate normals when they are absent; without
    * them lit materials receive a zero normal and shade incorrectly (black or NaN).
    */
-  static Wq(engine, primitive, indicesAccessor) {
+  static _q(engine, primitive, indicesAccessor) {
     if (Is.exist(primitive.getAttribute(VertexAttribute.Normal.XYZ))) {
       return;
     }
@@ -1129,7 +1129,7 @@ var ModelConverter = class _ModelConverter {
    * @param rnSamplers - Array of Rhodonite samplers
    * @returns Object containing arrays of entities and entities by name
    */
-  static Aq(engine, gltfModel, rnBuffers, rnMaterials, rnTextures, rnSamplers) {
+  static Eq(engine, gltfModel, rnBuffers, rnMaterials, rnTextures, rnSamplers) {
     var _a, _b, _c, _d, _e, _f, _g;
     const rnEntities = [];
     const rnEntitiesByNames = /* @__PURE__ */ new Map();
@@ -1138,7 +1138,7 @@ var ModelConverter = class _ModelConverter {
       let entity;
       if (node.mesh != null) {
         const meshIdx = node.mesh;
-        const meshEntity = this.Xq(
+        const meshEntity = this.$q(
           engine,
           node.meshObject,
           meshIdx,
@@ -1157,22 +1157,22 @@ var ModelConverter = class _ModelConverter {
         }
         entity = meshEntity;
       } else if (node.cameraObject != null) {
-        const cameraEntity = this.Yq(engine, node.cameraObject, gltfModel);
+        const cameraEntity = this.ar(engine, node.cameraObject, gltfModel);
         let entityWithOptionalLight = cameraEntity;
         if (((_b = node.extensions) == null ? void 0 : _b.KHR_lights_punctual) != null) {
           const lightEntity = engine.entityRepository.addComponentToEntity(
             LightComponent,
             cameraEntity
           );
-          this.Cq(lightEntity.getLight(), node.extensions.KHR_lights_punctual.light);
+          this.Gq(lightEntity.getLight(), node.extensions.KHR_lights_punctual.light);
           lightEntity.getCamera().isSyncToLight = true;
           entityWithOptionalLight = lightEntity;
-        } else if (this.qq(node) != null) {
+        } else if (this.uq(node) != null) {
           const lightEntity = engine.entityRepository.addComponentToEntity(
             LightComponent,
             cameraEntity
           );
-          this.Dq(lightEntity.getLight(), this.qq(node));
+          this.Hq(lightEntity.getLight(), this.uq(node));
           lightEntity.getCamera().isSyncToLight = true;
           entityWithOptionalLight = lightEntity;
         }
@@ -1181,16 +1181,16 @@ var ModelConverter = class _ModelConverter {
         }
         entity = entityWithOptionalLight;
       } else if ((_c = node.extensions) == null ? void 0 : _c.KHR_lights_punctual) {
-        const lightEntity = this.Zq(engine, node.extensions.KHR_lights_punctual.light, gltfModel);
+        const lightEntity = this.br(engine, node.extensions.KHR_lights_punctual.light, gltfModel);
         entity = lightEntity;
-      } else if (this.qq(node) != null) {
-        const lightEntity = this._q(engine, this.qq(node), gltfModel);
+      } else if (this.uq(node) != null) {
+        const lightEntity = this.cr(engine, this.uq(node), gltfModel);
         if (node.name) {
           lightEntity.tryToSetUniqueName(node.name, true);
         }
         entity = lightEntity;
       } else {
-        const group = this.tq(engine, gltfModel);
+        const group = this.xq(engine, gltfModel);
         if (node.name) {
           group.tryToSetUniqueName(node.name, true);
         }
@@ -1223,7 +1223,7 @@ var ModelConverter = class _ModelConverter {
           entity = raymarchingEntity;
         }
       }
-      if (this.$q(node, gltfModel)) {
+      if (this.dr(node, gltfModel)) {
         let weights = [];
         if (node.weights) {
           weights = node.weights;
@@ -1259,7 +1259,7 @@ var ModelConverter = class _ModelConverter {
    * @param gltfModel - The glTF model data
    * @returns True if the node supports morphing
    */
-  static $q(node, gltfModel) {
+  static dr(node, gltfModel) {
     var _a, _b, _c;
     const argument = (_b = (_a = gltfModel.asset.extras) == null ? void 0 : _a.rnLoaderOptions) == null ? void 0 : _b.defaultMaterialHelperArgumentArray[0];
     if ((argument == null ? void 0 : argument.isMorphing) === false) {
@@ -1273,10 +1273,10 @@ var ModelConverter = class _ModelConverter {
    * @param gltfModel - The glTF model data
    * @returns Configured light entity
    */
-  static Zq(engine, light, gltfModel) {
-    const lightEntity = this.xq(engine, gltfModel);
+  static br(engine, light, gltfModel) {
+    const lightEntity = this.Bq(engine, gltfModel);
     const lightComponent = lightEntity.getComponent(LightComponent);
-    this.Cq(lightComponent, light);
+    this.Gq(lightComponent, light);
     if (lightComponent.castShadow) {
       attachLightShadowCamera(engine, lightEntity);
     }
@@ -1287,7 +1287,7 @@ var ModelConverter = class _ModelConverter {
    * KHR_lights_punctual has no ambient light type, so ambient lights are stored there.
    * @param node - The glTF node
    */
-  static qq(node) {
+  static uq(node) {
     var _a;
     const rhodoniteExtras = (_a = node.extras) == null ? void 0 : _a.rhodonite;
     const ambientLight = rhodoniteExtras == null ? void 0 : rhodoniteExtras.ambientLight;
@@ -1302,10 +1302,10 @@ var ModelConverter = class _ModelConverter {
    * @param ambientLight - The ambient light data stored by Gltf2Exporter
    * @param gltfModel - The glTF model
    */
-  static _q(engine, ambientLight, gltfModel) {
-    const lightEntity = this.xq(engine, gltfModel);
+  static cr(engine, ambientLight, gltfModel) {
+    const lightEntity = this.Bq(engine, gltfModel);
     const lightComponent = lightEntity.getComponent(LightComponent);
-    this.Dq(lightComponent, ambientLight);
+    this.Hq(lightComponent, ambientLight);
     return lightEntity;
   }
   /**
@@ -1313,7 +1313,7 @@ var ModelConverter = class _ModelConverter {
    * @param lightComponent - The component to configure
    * @param ambientLight - The ambient light data
    */
-  static Dq(lightComponent, ambientLight) {
+  static Hq(lightComponent, ambientLight) {
     lightComponent.type = LightType.Ambient;
     const color = ambientLight.color;
     lightComponent.color = Array.isArray(color) && color.length >= 3 && color.every((c) => Number.isFinite(c)) ? Vector3.fromCopyArray3([color[0], color[1], color[2]]) : Vector3.fromCopyArray3([1, 1, 1]);
@@ -1325,7 +1325,7 @@ var ModelConverter = class _ModelConverter {
    * @param lightComponent - The component to configure
    * @param light - The glTF light data
    */
-  static Cq(lightComponent, light) {
+  static Gq(lightComponent, light) {
     var _a, _b, _c;
     if (light.name != null) {
       lightComponent.tryToSetUniqueName(light.name, true);
@@ -1371,8 +1371,8 @@ var ModelConverter = class _ModelConverter {
    * @param gltfModel - The glTF model data
    * @returns Configured camera entity
    */
-  static Yq(engine, camera, gltfModel) {
-    const cameraEntity = this.Jq(engine, gltfModel);
+  static ar(engine, camera, gltfModel) {
+    const cameraEntity = this.Nq(engine, gltfModel);
     const cameraComponent = cameraEntity.getCamera();
     cameraComponent.direction = Vector3.fromCopyArray([0, 0, -1]);
     if (gltfModel.asset && gltfModel.asset.LastSaved_ApplicationVendor) {
@@ -1422,9 +1422,9 @@ var ModelConverter = class _ModelConverter {
    * @param rnSamplers - Array of Rhodonite samplers
    * @returns Configured mesh entity
    */
-  static Xq(engine, mesh, meshIndex, rnBuffers, gltfModel, rnMaterials, rnTextures, rnSamplers) {
+  static $q(engine, mesh, meshIndex, rnBuffers, gltfModel, rnMaterials, rnTextures, rnSamplers) {
     var _a, _b, _c, _d, _e;
-    const meshEntity = this.Iq(engine, gltfModel);
+    const meshEntity = this.Mq(engine, gltfModel);
     const existingRnMesh = (_a = gltfModel.asset.extras.rnMeshesAtGltMeshIdx[meshIndex]) == null ? void 0 : _a.deref();
     let rnPrimitiveMode = PrimitiveMode.Triangles;
     const meshComponent = meshEntity.getMesh();
@@ -1454,7 +1454,7 @@ var ModelConverter = class _ModelConverter {
           rnPrimitiveMode = PrimitiveMode.from(primitive.mode);
         }
         const rnPrimitive = new Primitive(engine);
-        const rnMaterial = primitive.material != null ? rnMaterials[primitive.material] : this.Bk(engine, gltfModel, rnTextures, rnSamplers);
+        const rnMaterial = primitive.material != null ? rnMaterials[primitive.material] : this.Fk(engine, gltfModel, rnTextures, rnSamplers);
         setupMaterialVariants(rnPrimitive, primitive);
         if (rnMaterial.materialTypeName.indexOf("MToon") !== -1) {
           const VRMProperties = gltfModel.extensions.VRM;
@@ -1471,13 +1471,13 @@ var ModelConverter = class _ModelConverter {
         let indicesRnAccessor;
         const map = /* @__PURE__ */ new Map();
         if ((_e = primitive.extensions) == null ? void 0 : _e.KHR_draco_mesh_compression) {
-          indicesRnAccessor = this.Np(engine, primitive, rnBuffers, gltfModel, map);
+          indicesRnAccessor = this.Rp(engine, primitive, rnBuffers, gltfModel, map);
           if (Is.not.exist(indicesRnAccessor)) {
             break;
           }
         } else {
           if (Is.exist(primitive.indices)) {
-            indicesRnAccessor = this.pq(engine, primitive.indicesObject, rnBuffers);
+            indicesRnAccessor = this.tq(engine, primitive.indicesObject, rnBuffers);
           }
           const rnBufferViewMap = /* @__PURE__ */ new Map();
           for (const attributeName in primitive.attributesObjects) {
@@ -1487,7 +1487,7 @@ var ModelConverter = class _ModelConverter {
             if (Is.exist(rnm2attribute.bufferView)) {
               rnBufferView = rnBufferViewMap.get(rnm2attribute.bufferView);
               if (Is.not.exist(rnBufferView)) {
-                rnBufferView = this.rq(rnm2attribute.bufferViewObject, rnBuffer);
+                rnBufferView = this.vq(rnm2attribute.bufferViewObject, rnBuffer);
                 rnBufferViewMap.set(rnm2attribute.bufferView, rnBufferView);
               }
             } else {
@@ -1496,7 +1496,7 @@ var ModelConverter = class _ModelConverter {
                 byteStride: 0
               }).unwrapForce();
             }
-            const attributeRnAccessor = this.sq(engine, rnm2attribute, rnBufferView);
+            const attributeRnAccessor = this.wq(engine, rnm2attribute, rnBufferView);
             const joinedString = VertexAttribute.toVertexAttributeSemanticJoinedStringAsGltfStyle(
               VertexAttribute.fromString(attributeName)
             );
@@ -1504,7 +1504,7 @@ var ModelConverter = class _ModelConverter {
           }
         }
         rnPrimitive.setData(map, rnPrimitiveMode, rnMaterial, indicesRnAccessor);
-        this.Wq(engine, rnPrimitive, indicesRnAccessor);
+        this._q(engine, rnPrimitive, indicesRnAccessor);
         if (primitive.targets != null) {
           const targets = [];
           for (let i2 = 0; i2 < primitive.targetsObjects.length; i2++) {
@@ -1512,8 +1512,8 @@ var ModelConverter = class _ModelConverter {
             const targetMap = /* @__PURE__ */ new Map();
             for (const attributeName in target) {
               const attributeAccessor = target[attributeName];
-              const attributeRnAccessor = this.pq(engine, attributeAccessor, rnBuffers);
-              const attributeRnAccessorInGPUVertexData = this.ar(
+              const attributeRnAccessor = this.tq(engine, attributeAccessor, rnBuffers);
+              const attributeRnAccessorInGPUVertexData = this.er(
                 engine,
                 attributeRnAccessor
               );
@@ -1586,7 +1586,7 @@ var ModelConverter = class _ModelConverter {
    * @param rnLoaderOptions - Loader options
    * @returns Configured material or undefined if not VRM 1.0
    */
-  static br(engine, gltfModel, materialJson, rnLoaderOptions) {
+  static fr(engine, gltfModel, materialJson, rnLoaderOptions) {
     var _a;
     const VRMProperties = gltfModel.extensions.VRM;
     const VRMC_materials_mtoon = (_a = materialJson.extensions) == null ? void 0 : _a.VRMC_materials_mtoon;
@@ -1602,13 +1602,13 @@ var ModelConverter = class _ModelConverter {
       const additionalName = defaultMaterialHelperArgument.additionalName;
       const isMorphing = true;
       const isSkinning = true;
-      const isLighting = this.vq(gltfModel, materialJson);
+      const isLighting = this.zq(gltfModel, materialJson);
       const useTangentAttribute = true;
       const textures = defaultMaterialHelperArgument.textures;
       const samplers = defaultMaterialHelperArgument.samplers;
       const debugMode = defaultMaterialHelperArgument.debugMode;
       const maxInstancesNumber = defaultMaterialHelperArgument.maxInstancesNumber;
-      const makeOutputSrgb = this.wq(gltfModel);
+      const makeOutputSrgb = this.Aq(gltfModel);
       let renderPassOutline;
       if (Is.exist(VRMProperties == null ? void 0 : VRMProperties.rnExtension)) {
         const rnExtension = VRMProperties.rnExtension;
@@ -1754,7 +1754,7 @@ var ModelConverter = class _ModelConverter {
    * @param rnLoaderOptions - Loader options
    * @returns Configured material or undefined if not VRM 0.x
    */
-  static cr(engine, gltfModel, materialJson, rnLoaderOptions) {
+  static gr(engine, gltfModel, materialJson, rnLoaderOptions) {
     const VRMProperties = gltfModel.extensions.VRM;
     const materialProperties = materialJson.extras.vrm0xMaterialProperty;
     const shaderName = materialProperties.shader;
@@ -1770,13 +1770,13 @@ var ModelConverter = class _ModelConverter {
       const additionalName = defaultMaterialHelperArgument.additionalName;
       const isMorphing = true;
       const isSkinning = true;
-      const isLighting = this.vq(gltfModel, materialJson);
+      const isLighting = this.zq(gltfModel, materialJson);
       const useTangentAttribute = true;
       const textures = defaultMaterialHelperArgument.textures;
       const samplers = defaultMaterialHelperArgument.samplers;
       const debugMode = defaultMaterialHelperArgument.debugMode;
       const maxInstancesNumber = defaultMaterialHelperArgument.maxInstancesNumber;
-      const makeOutputSrgb = this.wq(gltfModel);
+      const makeOutputSrgb = this.Aq(gltfModel);
       let renderPassOutline;
       if (Is.exist(VRMProperties == null ? void 0 : VRMProperties.rnExtension)) {
         const rnExtension = VRMProperties.rnExtension;
@@ -1835,7 +1835,7 @@ var ModelConverter = class _ModelConverter {
    * @param materialJson - The material JSON data (optional)
    * @returns Generated material
    */
-  static dr(engine, gltfModel, rnTextures, rnSamplers, materialJson) {
+  static hr(engine, gltfModel, rnTextures, rnSamplers, materialJson) {
     var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n, _o, _p, _q, _r, _s, _t, _u;
     const isTranslucent = Is.exist((_a = materialJson == null ? void 0 : materialJson.extensions) == null ? void 0 : _a.KHR_materials_transmission);
     if (((_b = gltfModel.asset.extras) == null ? void 0 : _b.rnLoaderOptions) != null) {
@@ -1846,8 +1846,8 @@ var ModelConverter = class _ModelConverter {
           return loaderExtension.generateMaterial(materialJson);
         }
       }
-      if (rnLoaderOptions2.dq) {
-        const material2 = this.cr(engine, gltfModel, materialJson, rnLoaderOptions2);
+      if (rnLoaderOptions2.hq) {
+        const material2 = this.gr(engine, gltfModel, materialJson, rnLoaderOptions2);
         if (Is.exist(material2)) {
           material2.isTranslucent = isTranslucent;
           return material2;
@@ -1865,7 +1865,7 @@ var ModelConverter = class _ModelConverter {
     }
     const isMorphing = true;
     const isSkinning = true;
-    const isLighting = this.vq(gltfModel, materialJson);
+    const isLighting = this.zq(gltfModel, materialJson);
     const additionalName = "";
     const rnLoaderOptions = (_i = (_h = gltfModel.asset.extras) == null ? void 0 : _h.rnLoaderOptions) != null ? _i : {};
     const useNormalTexture = (materialJson == null ? void 0 : materialJson.normalTexture) != null;
@@ -1894,7 +1894,7 @@ var ModelConverter = class _ModelConverter {
     if (Is.exist(materialJson)) {
       if (((_t = materialJson.extensions) == null ? void 0 : _t.VRMC_materials_mtoon) != null) {
         const rnLoaderOptions2 = gltfModel.asset.extras.rnLoaderOptions;
-        const material2 = this.br(engine, gltfModel, materialJson, rnLoaderOptions2);
+        const material2 = this.fr(engine, gltfModel, materialJson, rnLoaderOptions2);
         if (Is.exist(material2)) {
           material2.isTranslucent = isTranslucent;
           return material2;
@@ -1920,7 +1920,7 @@ var ModelConverter = class _ModelConverter {
     }
     if (Number.parseFloat((_u = gltfModel.asset) == null ? void 0 : _u.version) >= 2) {
       const material2 = createPbrUberMaterial(engine, pbrUberMaterialOptions);
-      const makeOutputSrgb = this.wq(gltfModel);
+      const makeOutputSrgb = this.Aq(gltfModel);
       if (Is.exist(makeOutputSrgb)) {
         material2.setParameter("makeOutputSrgb", makeOutputSrgb);
       }
@@ -1942,7 +1942,7 @@ var ModelConverter = class _ModelConverter {
    * @param materialJson - The material JSON data (optional)
    * @returns True if lighting should be enabled
    */
-  static vq(gltfModel, materialJson) {
+  static zq(gltfModel, materialJson) {
     var _a, _b, _c, _d;
     const argument = (_c = (_b = (_a = gltfModel == null ? void 0 : gltfModel.asset) == null ? void 0 : _a.extras) == null ? void 0 : _b.rnLoaderOptions) == null ? void 0 : _c.defaultMaterialHelperArgumentArray[0];
     if ((argument == null ? void 0 : argument.isLighting) != null) {
@@ -1956,7 +1956,7 @@ var ModelConverter = class _ModelConverter {
    * @param primitive - The glTF primitive data
    * @returns True if tangent attributes should be used
    */
-  static gr(gltfModel, primitive) {
+  static kr(gltfModel, primitive) {
     var _a, _b, _c;
     const tangentCalculationMode = (_c = (_b = (_a = gltfModel == null ? void 0 : gltfModel.asset) == null ? void 0 : _a.extras) == null ? void 0 : _b.rnLoaderOptions) == null ? void 0 : _c.tangentCalculationMode;
     switch (tangentCalculationMode) {
@@ -1979,7 +1979,7 @@ var ModelConverter = class _ModelConverter {
     }
     return false;
   }
-  static hr(gltfModel) {
+  static lr(gltfModel) {
     var _a, _b, _c, _d, _e, _f;
     const argument = (_c = (_b = (_a = gltfModel == null ? void 0 : gltfModel.asset) == null ? void 0 : _a.extras) == null ? void 0 : _b.rnLoaderOptions) == null ? void 0 : _c.defaultMaterialHelperArgumentArray[0];
     if ((argument == null ? void 0 : argument.useNormalTexture) === false) {
@@ -1987,14 +1987,14 @@ var ModelConverter = class _ModelConverter {
     }
     return ((_f = (_e = (_d = gltfModel == null ? void 0 : gltfModel.asset) == null ? void 0 : _d.extras) == null ? void 0 : _e.rnLoaderOptions) == null ? void 0 : _f.tangentCalculationMode) !== 0;
   }
-  static wq(gltfModel) {
+  static Aq(gltfModel) {
     var _a, _b, _c;
     const argument = (_c = (_b = (_a = gltfModel == null ? void 0 : gltfModel.asset) == null ? void 0 : _a.extras) == null ? void 0 : _b.rnLoaderOptions) == null ? void 0 : _c.defaultMaterialHelperArgumentArray[0];
     return argument == null ? void 0 : argument.makeOutputSrgb;
   }
-  static Bk(engine, gltfModel, rnTextures, rnSamplers, materialJson) {
+  static Fk(engine, gltfModel, rnTextures, rnSamplers, materialJson) {
     var _a;
-    const material = this.dr(
+    const material = this.hr(
       engine,
       gltfModel,
       rnTextures,
@@ -2076,7 +2076,7 @@ var ModelConverter = class _ModelConverter {
     }
     if (alphaMode != null) {
       material.alphaMode = AlphaMode.fromGlTFString(alphaMode);
-      if (material.alphaMode === AlphaMode.Mask && !((_e = (_d = gltfModel.asset.extras) == null ? void 0 : _d.rnLoaderOptions) == null ? void 0 : _e.dq)) {
+      if (material.alphaMode === AlphaMode.Mask && !((_e = (_d = gltfModel.asset.extras) == null ? void 0 : _d.rnLoaderOptions) == null ? void 0 : _e.hq)) {
         material.setParameter("alphaCutoff", Scalar.fromCopyNumber((_f = materialJson.alphaCutoff) != null ? _f : 0.5));
       }
     }
@@ -2163,7 +2163,7 @@ var ModelConverter = class _ModelConverter {
   static getRaymarchingMaterialTextureAssignments(gltfModel) {
     var _a;
     const extension = (_a = gltfModel.extensions) == null ? void 0 : _a.RHODONITE_raymarching_materials;
-    return this.Eq(gltfModel, extension == null ? void 0 : extension.textures);
+    return this.Iq(gltfModel, extension == null ? void 0 : extension.textures);
   }
   /**
    * Parses the per-component texture assignments stored in the `RHODONITE_raymarching` node
@@ -2182,7 +2182,7 @@ var ModelConverter = class _ModelConverter {
     const nodes = (_a = gltfModel.nodes) != null ? _a : [];
     for (let nodeIndex = 0; nodeIndex < nodes.length; nodeIndex++) {
       const extension = (_b = nodes[nodeIndex].extensions) == null ? void 0 : _b.RHODONITE_raymarching;
-      for (const assignment of this.Eq(gltfModel, extension == null ? void 0 : extension.textures)) {
+      for (const assignment of this.Iq(gltfModel, extension == null ? void 0 : extension.textures)) {
         result.push({ nodeIndex, ...assignment });
       }
     }
@@ -2194,7 +2194,7 @@ var ModelConverter = class _ModelConverter {
    * @param gltfModel - The imported glTF model
    * @param textures - The extension's texture map
    */
-  static Eq(gltfModel, textures) {
+  static Iq(gltfModel, textures) {
     var _a, _b, _c;
     if (textures == null || typeof textures !== "object") {
       return [];
@@ -2233,7 +2233,7 @@ var ModelConverter = class _ModelConverter {
     const result = /* @__PURE__ */ new Map();
     const assignments = this.getRaymarchingMaterialTextureAssignments(gltfModel);
     for (const { semantic, textureIndex, samplerIndex } of assignments) {
-      const created = await this.Fq(engine, gltfModel, textureIndex, samplerIndex);
+      const created = await this.Jq(engine, gltfModel, textureIndex, samplerIndex);
       if (created != null) {
         result.set(semantic, created);
       }
@@ -2256,7 +2256,7 @@ var ModelConverter = class _ModelConverter {
     const result = /* @__PURE__ */ new Map();
     const assignments = this.getRaymarchingComponentTextureAssignments(gltfModel);
     for (const { nodeIndex, semantic, textureIndex, samplerIndex } of assignments) {
-      const created = await this.Fq(engine, gltfModel, textureIndex, samplerIndex);
+      const created = await this.Jq(engine, gltfModel, textureIndex, samplerIndex);
       if (created == null) {
         continue;
       }
@@ -2278,7 +2278,7 @@ var ModelConverter = class _ModelConverter {
    * @param samplerIndex - The glTF sampler index of the texture
    * @returns The created texture and sampler, or null when creation fails
    */
-  static async Fq(engine, gltfModel, textureIndex, samplerIndex) {
+  static async Jq(engine, gltfModel, textureIndex, samplerIndex) {
     var _a;
     try {
       const gltfTexture = gltfModel.textures[textureIndex];
@@ -2296,13 +2296,13 @@ var ModelConverter = class _ModelConverter {
       return null;
     }
   }
-  static ir(textureOption) {
+  static mr(textureOption) {
     if (textureOption.wrapS !== TextureParameter.ClampToEdge || textureOption.wrapT !== TextureParameter.ClampToEdge || textureOption.minFilter !== TextureParameter.Linear && textureOption.minFilter !== TextureParameter.Nearest) {
       return true;
     }
     return false;
   }
-  static jr(image) {
+  static nr(image) {
     const width = image.width;
     const height = image.height;
     if ((width & width - 1) === 0 && (height & height - 1) === 0) {
@@ -2310,7 +2310,7 @@ var ModelConverter = class _ModelConverter {
     }
     return false;
   }
-  static kr(materialJson, _materialTypeName) {
+  static or(materialJson, _materialTypeName) {
     if (materialJson == null) return false;
     return true;
   }
@@ -2321,7 +2321,7 @@ var ModelConverter = class _ModelConverter {
     }
     return false;
   }
-  static oq(typedArrayClass, uint8Array, byteOffset, length) {
+  static sq(typedArrayClass, uint8Array, byteOffset, length) {
     return new typedArrayClass(uint8Array.buffer, byteOffset + uint8Array.byteOffset, length);
   }
   static _checkBytesPerComponent(accessor) {
@@ -2429,8 +2429,8 @@ var ModelConverter = class _ModelConverter {
     const byteLength = componentBytes * componentN * accessor.count;
     if (Is.exist(rnBuffers)) {
       const rnBuffer = rnBuffers[accessor.bufferViewObject.buffer];
-      const rnBufferView = this.rq(bufferView, rnBuffer);
-      const rnAccessor = this.sq(engine, accessor, rnBufferView);
+      const rnBufferView = this.vq(bufferView, rnBuffer);
+      const rnAccessor = this.wq(engine, accessor, rnBufferView);
       uint8Array = rnAccessor.getUint8Array();
       byteOffsetFromBuffer = 0;
     }
@@ -2439,7 +2439,7 @@ var ModelConverter = class _ModelConverter {
     if (_ModelConverter._isSystemLittleEndian()) {
       let typedDataArray = new Float32Array();
       if (dataViewMethod === "getFloat32") {
-        typedDataArray = this.oq(
+        typedDataArray = this.sq(
           Float32Array,
           uint8Array,
           byteOffsetFromBuffer,
@@ -2458,35 +2458,35 @@ var ModelConverter = class _ModelConverter {
           byteLength / componentBytes
         );
       } else if (dataViewMethod === "getInt16") {
-        typedDataArray = this.oq(
+        typedDataArray = this.sq(
           Int16Array,
           uint8Array,
           byteOffsetFromBuffer,
           byteLength / componentBytes
         );
       } else if (dataViewMethod === "getUint16") {
-        typedDataArray = this.oq(
+        typedDataArray = this.sq(
           Uint16Array,
           uint8Array,
           byteOffsetFromBuffer,
           byteLength / componentBytes
         );
       } else if (dataViewMethod === "getInt32") {
-        typedDataArray = this.oq(
+        typedDataArray = this.sq(
           Int32Array,
           uint8Array,
           byteOffsetFromBuffer,
           byteLength / componentBytes
         );
       } else if (dataViewMethod === "getUint32") {
-        typedDataArray = this.oq(
+        typedDataArray = this.sq(
           Uint32Array,
           uint8Array,
           byteOffsetFromBuffer,
           byteLength / componentBytes
         );
       }
-      float32Array = this.Gq(dataViewMethod, typedDataArray);
+      float32Array = this.Kq(dataViewMethod, typedDataArray);
     } else {
       const dataView = new DataView(uint8Array.buffer, byteOffsetFromBuffer + uint8Array.byteOffset, byteLength);
       const byteDelta = componentBytes * componentN;
@@ -2517,7 +2517,7 @@ var ModelConverter = class _ModelConverter {
             break;
         }
       }
-      float32Array = this.Gq(dataViewMethod, numberArray);
+      float32Array = this.Kq(dataViewMethod, numberArray);
     }
     accessor.extras.typedDataArray = float32Array;
     return float32Array;
@@ -2529,7 +2529,7 @@ var ModelConverter = class _ModelConverter {
    * @param numberArray
    * @returns
    */
-  static Gq(dataViewMethod, numberArray) {
+  static Kq(dataViewMethod, numberArray) {
     if (dataViewMethod === "getInt8") {
       return DataUtil.normalizedInt8ArrayToFloat32Array(numberArray);
     }
@@ -2556,7 +2556,7 @@ var ModelConverter = class _ModelConverter {
     Logger.default.error("Not considered");
     return new Float32Array();
   }
-  static lr(meshComponent) {
+  static pr(meshComponent) {
     const primitiveNumber = meshComponent.mesh.getPrimitiveNumber();
     let offsetSum = 0;
     for (let i = 0; i < primitiveNumber; i++) {
@@ -2579,7 +2579,7 @@ var ModelConverter = class _ModelConverter {
    * @param rnBuffer
    * @returns
    */
-  static sq(engine, accessor, rnBufferView) {
+  static wq(engine, accessor, rnBufferView) {
     var _a;
     let rnAccessor;
     if (rnBufferView != null) {
@@ -2623,17 +2623,17 @@ var ModelConverter = class _ModelConverter {
    * @param rnBuffer
    * @returns
    */
-  static pq(engine, accessor, rnBuffers) {
+  static tq(engine, accessor, rnBuffers) {
     const gltfBufferView = accessor.bufferViewObject;
     let rnBufferView;
     if (gltfBufferView != null) {
       const rnBuffer = rnBuffers[gltfBufferView.buffer];
-      rnBufferView = this.rq(gltfBufferView, rnBuffer);
+      rnBufferView = this.vq(gltfBufferView, rnBuffer);
     }
-    const rnAccessor = this.sq(engine, accessor, rnBufferView);
+    const rnAccessor = this.wq(engine, accessor, rnBufferView);
     return rnAccessor;
   }
-  static ar(engine, srcRnAccessor) {
+  static er(engine, srcRnAccessor) {
     const byteSize = srcRnAccessor.elementCount * 3 * 4;
     const dstRnBuffer = engine.memoryManager.createBufferOnDemand(BufferUse.GPUVertexData, byteSize, 16);
     const dstRnBufferView = dstRnBuffer.takeBufferView({
@@ -2651,15 +2651,15 @@ var ModelConverter = class _ModelConverter {
     dstRnAccessor.copyBuffer(srcRnAccessor);
     return dstRnAccessor;
   }
-  static Hq(engine, accessor, compositionNum, rnBuffer) {
+  static Lq(engine, accessor, compositionNum, rnBuffer) {
     const rnBufferView = rnBuffer.takeBufferView({
       byteLengthToNeed: accessor.count * compositionNum * 4,
       byteStride: 0
     }).unwrapForce();
-    const rnAccessor = this.sq(engine, accessor, rnBufferView);
+    const rnAccessor = this.wq(engine, accessor, rnBufferView);
     return rnAccessor;
   }
-  static rq(rnm2bufferView, rnBuffer) {
+  static vq(rnm2bufferView, rnBuffer) {
     var _a, _b;
     const rnBufferView = rnBuffer.takeBufferViewWithByteOffset({
       byteLengthToNeed: rnm2bufferView.byteLength,
@@ -2668,7 +2668,7 @@ var ModelConverter = class _ModelConverter {
     }).unwrapForce();
     return rnBufferView;
   }
-  static Op(draco, decoder, arrayBuffer) {
+  static Sp(draco, decoder, arrayBuffer) {
     const buffer = new draco.DecoderBuffer();
     buffer.Init(new Int8Array(arrayBuffer), arrayBuffer.byteLength);
     const geometryType = decoder.GetEncodedGeometryType(buffer);
@@ -2696,7 +2696,7 @@ var ModelConverter = class _ModelConverter {
     draco.destroy(buffer);
     return dracoGeometry;
   }
-  static er(draco, decoder, dracoGeometry, triangleStripDrawMode) {
+  static ir(draco, decoder, dracoGeometry, triangleStripDrawMode) {
     const geometryType = dracoGeometry.geometryType;
     if (geometryType !== draco.TRIANGULAR_MESH) {
       return void 0;
@@ -2726,28 +2726,28 @@ var ModelConverter = class _ModelConverter {
     }
     return indices;
   }
-  static Np(engine, primitive, rnBuffers, gltfModel, map) {
+  static Rp(engine, primitive, rnBuffers, gltfModel, map) {
     var _a, _b;
     const bufferView = gltfModel.bufferViews[(_a = primitive.extensions) == null ? void 0 : _a.KHR_draco_mesh_compression.bufferView];
-    const rnBufferView = this.rq(bufferView, rnBuffers[bufferView.buffer]);
+    const rnBufferView = this.vq(bufferView, rnBuffers[bufferView.buffer]);
     const arraybufferOfBufferView = new Uint8Array(rnBufferView.getUint8Array()).buffer;
     const draco = new DracoDecoderModule();
     const decoder = new draco.Decoder();
-    const dracoGeometry = this.Op(draco, decoder, arraybufferOfBufferView);
+    const dracoGeometry = this.Sp(draco, decoder, arraybufferOfBufferView);
     if (dracoGeometry == null) {
       draco.destroy(dracoGeometry);
       draco.destroy(decoder);
       return void 0;
     }
     const numPoints = dracoGeometry.num_points();
-    const rnBufferForDraco = this.fr(primitive, numPoints);
+    const rnBufferForDraco = this.jr(primitive, numPoints);
     const primitiveMode = PrimitiveMode.from(primitive.mode);
     let isTriangleStrip = false;
     if (primitiveMode === PrimitiveMode.TriangleStrip) {
       isTriangleStrip = true;
     }
-    const indices = this.er(draco, decoder, dracoGeometry, isTriangleStrip);
-    const indicesRnAccessor = this.Hq(
+    const indices = this.ir(draco, decoder, dracoGeometry, isTriangleStrip);
+    const indicesRnAccessor = this.Lq(
       engine,
       primitive.indicesObject,
       1,
@@ -2761,10 +2761,10 @@ var ModelConverter = class _ModelConverter {
       const attributeGltf2Accessor = primitive.attributesObjects[attributeName];
       let attributeRnAccessor;
       if (Is.not.exist(dracoAttributeId)) {
-        attributeRnAccessor = this.pq(engine, attributeGltf2Accessor, rnBuffers);
+        attributeRnAccessor = this.tq(engine, attributeGltf2Accessor, rnBuffers);
       } else {
         const compositionNum = CompositionType.fromString(attributeGltf2Accessor.type).getNumberOfComponents();
-        attributeRnAccessor = this.Hq(
+        attributeRnAccessor = this.Lq(
           engine,
           attributeGltf2Accessor,
           compositionNum,
@@ -2839,7 +2839,7 @@ var ModelConverter = class _ModelConverter {
       rnMaterial.setParameter(textureTransformRotationShaderSemantic, rotation);
     }
   }
-  static fr(primitive, numPoints) {
+  static jr(primitive, numPoints) {
     var _a;
     let byteLengthOfBufferForDraco = 0;
     if (Is.exist(primitive.indices)) {

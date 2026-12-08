@@ -160,23 +160,7 @@ export declare class Texture extends AbstractTexture implements Disposable {
         generateMipmap?: boolean | undefined;
         internalFormat?: TextureFormatEnum | undefined;
         level?: number | undefined;
-        type?: {
-            toString(): string;
-            toJSON(): number;
-            readonly __webgpu: string;
-            readonly __wgsl: string;
-            readonly __sizeInBytes: number;
-            readonly __dummyStr: "UNSIGNED_BYTE";
-            get wgsl(): string;
-            get webgpu(): string;
-            getSizeInBytes(): number;
-            isFloatingPoint(): boolean;
-            isInteger(): boolean;
-            isUnsignedInteger(): boolean;
-            readonly index: number;
-            readonly symbol: symbol;
-            readonly str: string;
-        } | undefined;
+        type?: import("..").ComponentTypeClass<"UNSIGNED_BYTE"> | undefined;
     }): Promise<void>;
     /**
      * Generates a texture by loading an image from a URL.
@@ -202,23 +186,7 @@ export declare class Texture extends AbstractTexture implements Disposable {
         generateMipmap?: boolean | undefined;
         internalFormat?: TextureFormatEnum | undefined;
         level?: number | undefined;
-        type?: {
-            toString(): string;
-            toJSON(): number;
-            readonly __webgpu: string;
-            readonly __wgsl: string;
-            readonly __sizeInBytes: number;
-            readonly __dummyStr: "UNSIGNED_BYTE";
-            get wgsl(): string;
-            get webgpu(): string;
-            getSizeInBytes(): number;
-            isFloatingPoint(): boolean;
-            isInteger(): boolean;
-            isUnsignedInteger(): boolean;
-            readonly index: number;
-            readonly symbol: symbol;
-            readonly str: string;
-        } | undefined;
+        type?: import("..").ComponentTypeClass<"UNSIGNED_BYTE"> | undefined;
     }): Promise<void>;
     /**
      * Generates a 1x1 pixel texture with a solid color.
@@ -414,22 +382,6 @@ export declare class Texture extends AbstractTexture implements Disposable {
         generateMipmap?: boolean | undefined;
         internalFormat?: TextureFormatEnum | undefined;
         level?: number | undefined;
-        type?: {
-            toString(): string;
-            toJSON(): number;
-            readonly __webgpu: string;
-            readonly __wgsl: string;
-            readonly __sizeInBytes: number;
-            readonly __dummyStr: "UNSIGNED_BYTE";
-            get wgsl(): string;
-            get webgpu(): string;
-            getSizeInBytes(): number;
-            isFloatingPoint(): boolean;
-            isInteger(): boolean;
-            isUnsignedInteger(): boolean;
-            readonly index: number;
-            readonly symbol: symbol;
-            readonly str: string;
-        } | undefined;
+        type?: import("..").ComponentTypeClass<"UNSIGNED_BYTE"> | undefined;
     }): Promise<Texture>;
 }

@@ -88,23 +88,7 @@ export declare class VideoTexture extends AbstractTexture {
         generateMipmap?: boolean | undefined;
         internalFormat?: import("..").TextureFormatEnum | undefined;
         mutedAutoPlay?: boolean | undefined;
-        type?: {
-            toString(): string;
-            toJSON(): number;
-            readonly __webgpu: string;
-            readonly __wgsl: string;
-            readonly __sizeInBytes: number;
-            readonly __dummyStr: "UNSIGNED_BYTE";
-            get wgsl(): string;
-            get webgpu(): string;
-            getSizeInBytes(): number;
-            isFloatingPoint(): boolean;
-            isInteger(): boolean;
-            isUnsignedInteger(): boolean;
-            readonly index: number;
-            readonly symbol: symbol;
-            readonly str: string;
-        } | undefined;
+        type?: import("..").ComponentTypeClass<"UNSIGNED_BYTE"> | undefined;
     }): Promise<void>;
     /**
      * Generates a texture from a video file URI.
@@ -138,23 +122,7 @@ export declare class VideoTexture extends AbstractTexture {
         internalFormat?: import("..").TextureFormatEnum | undefined;
         mutedAutoPlay?: boolean | undefined;
         playButtonDomElement?: undefined;
-        type?: {
-            toString(): string;
-            toJSON(): number;
-            readonly __webgpu: string;
-            readonly __wgsl: string;
-            readonly __sizeInBytes: number;
-            readonly __dummyStr: "UNSIGNED_BYTE";
-            get wgsl(): string;
-            get webgpu(): string;
-            getSizeInBytes(): number;
-            isFloatingPoint(): boolean;
-            isInteger(): boolean;
-            isUnsignedInteger(): boolean;
-            readonly index: number;
-            readonly symbol: symbol;
-            readonly str: string;
-        } | undefined;
+        type?: import("..").ComponentTypeClass<"UNSIGNED_BYTE"> | undefined;
     }): Promise<void>;
     /**
      * Updates the texture with the current video frame.

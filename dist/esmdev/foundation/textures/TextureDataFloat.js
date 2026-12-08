@@ -7,10 +7,10 @@ var TextureDataFloat = class _TextureDataFloat {
    * @param channels - The number of channels per pixel (e.g., 3 for RGB, 4 for RGBA)
    */
   constructor(width, height, channels) {
-    this.LC = channels;
-    this.hm = width;
-    this.yy = height;
-    this.MC = new Float32Array(width * height * channels);
+    this.PC = channels;
+    this.lm = width;
+    this.Cy = height;
+    this.QC = new Float32Array(width * height * channels);
   }
   /**
    * Resizes the texture data to new dimensions and channel count.
@@ -20,10 +20,10 @@ var TextureDataFloat = class _TextureDataFloat {
    * @param channels - The new number of channels per pixel
    */
   resize(width, height, channels) {
-    this.hm = width;
-    this.yy = height;
-    this.LC = channels;
-    this.MC = new Float32Array(_TextureDataFloat.transfer(this.MC.buffer, width * height * channels * 4));
+    this.lm = width;
+    this.Cy = height;
+    this.PC = channels;
+    this.QC = new Float32Array(_TextureDataFloat.transfer(this.QC.buffer, width * height * channels * 4));
   }
   /**
    * Sets the value of a specific channel at the given pixel coordinates.
@@ -33,28 +33,28 @@ var TextureDataFloat = class _TextureDataFloat {
    * @param value - The floating-point value to set for the channel
    */
   setPixelAtChannel(x, y, channelIdx, value) {
-    this.MC[y * this.hm * this.LC + x * this.LC + channelIdx] = value;
+    this.QC[y * this.lm * this.PC + x * this.PC + channelIdx] = value;
   }
   /**
    * Gets the width of the texture in pixels.
    * @returns The width of the texture
    */
   get width() {
-    return this.hm;
+    return this.lm;
   }
   /**
    * Gets the height of the texture in pixels.
    * @returns The height of the texture
    */
   get height() {
-    return this.yy;
+    return this.Cy;
   }
   /**
    * Gets the underlying Float32Array containing the texture data.
    * @returns The raw texture data as Float32Array
    */
   get data() {
-    return this.MC;
+    return this.QC;
   }
   /**
    * Gets the value of a specific channel at the given pixel coordinates.
@@ -64,7 +64,7 @@ var TextureDataFloat = class _TextureDataFloat {
    * @returns The floating-point value of the specified channel
    */
   getPixel(x, y, channelIdx) {
-    return this.MC[y * this.hm * this.LC + x * this.LC + channelIdx];
+    return this.QC[y * this.lm * this.PC + x * this.PC + channelIdx];
   }
   /**
    * Gets pixel data as a color object (ColorRgb or ColorRgba) at the specified coordinates.
@@ -78,19 +78,19 @@ var TextureDataFloat = class _TextureDataFloat {
     if (channels === 3) {
       return new typeClass(
         new Float32Array([
-          this.MC[y * this.hm * this.LC + x * this.LC + 0],
-          this.MC[y * this.hm * this.LC + x * this.LC + 1],
-          this.MC[y * this.hm * this.LC + x * this.LC + 2]
+          this.QC[y * this.lm * this.PC + x * this.PC + 0],
+          this.QC[y * this.lm * this.PC + x * this.PC + 1],
+          this.QC[y * this.lm * this.PC + x * this.PC + 2]
         ])
       );
     }
     if (channels === 4) {
       return new typeClass(
         new Float32Array([
-          this.MC[y * this.hm * this.LC + x * this.LC + 0],
-          this.MC[y * this.hm * this.LC + x * this.LC + 1],
-          this.MC[y * this.hm * this.LC + x * this.LC + 2],
-          this.MC[y * this.hm * this.LC + x * this.LC + 3]
+          this.QC[y * this.lm * this.PC + x * this.PC + 0],
+          this.QC[y * this.lm * this.PC + x * this.PC + 1],
+          this.QC[y * this.lm * this.PC + x * this.PC + 2],
+          this.QC[y * this.lm * this.PC + x * this.PC + 3]
         ])
       );
     }
@@ -103,8 +103,8 @@ var TextureDataFloat = class _TextureDataFloat {
    */
   getPixelAsArray(x, y) {
     const array = [];
-    for (let i = 0; i < this.LC; i++) {
-      array.push(this.MC[y * this.hm * this.LC + x * this.LC + i]);
+    for (let i = 0; i < this.PC; i++) {
+      array.push(this.QC[y * this.lm * this.PC + x * this.PC + i]);
     }
     return array;
   }
@@ -116,10 +116,10 @@ var TextureDataFloat = class _TextureDataFloat {
    * @param channels - The number of channels per pixel
    */
   initialize(width, height, channels) {
-    this.hm = width;
-    this.yy = height;
-    this.LC = channels;
-    this.MC = new Float32Array(width * height * channels);
+    this.lm = width;
+    this.Cy = height;
+    this.PC = channels;
+    this.QC = new Float32Array(width * height * channels);
   }
   /**
    * Transfers data from a source ArrayBuffer to a new ArrayBuffer with the specified length.

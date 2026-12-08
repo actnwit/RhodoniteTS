@@ -1,7 +1,7 @@
 import{Component as r}from"../../core/Component.js";function o(i,e,_=""){let n=_;n+=i._materialContent.getDefinitions();let t=i.getShaderDefines();for(let f of t)n+=`#define ${f}
 `;return n+=e,n}function s(i){let e="";return i.isBlend()&&(e+=`#define RN_IS_ALPHA_MODE_BLEND
 `),i.isMask()&&(e+=`#define RN_IS_ALPHA_MODE_MASK
-`),e}function N(i,e,_,n){return r.getStateVersion(i)+i.materialRepository._getBufferViewVersion(e.dg)+e.dg+e._materialContent.getMaterialSemanticsVariantName()+_+e._getFingerPrint()+n}function R(i){let e="",_=i.attributeSemantics;for(let n of _){if(n.indexOf("POSITION")!==-1){e+=`#define RN_USE_POSITION
+`),e}function N(i,e,_,n){return r.getStateVersion(i)+i.materialRepository._getBufferViewVersion(e.Sg)+e.Sg+e._materialContent.getMaterialSemanticsVariantName()+_+e._getFingerPrint()+n}function R(i){let e="",_=i.attributeSemantics;for(let n of _){if(n.indexOf("POSITION")!==-1){e+=`#define RN_USE_POSITION
 `;let t=i.getAttribute(n);t.componentType.isFloatingPoint()?e+=`#define RN_USE_POSITION_FLOAT
 `:t.componentType.isInteger()?e+=`#define RN_USE_POSITION_INT
 `:e+=`#define RN_USE_POSITION_UINT

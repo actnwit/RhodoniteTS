@@ -28,20 +28,20 @@ import { Gizmo } from "./Gizmo.js";
 var _TranslationGizmo = class _TranslationGizmo extends Gizmo {
   constructor() {
     super(...arguments);
-    this.ko = Vector3.zero();
-    this.mo = Vector3.zero();
-    this.uo = Vector3.zero();
-    this.gn = false;
-    this.On = this.Pn.bind(this);
-    this.Qn = this.Rn.bind(this);
-    this.zn = this.Sn.bind(this);
-    this.on = false;
+    this.oo = Vector3.zero();
+    this.qo = Vector3.zero();
+    this.yo = Vector3.zero();
+    this.ln = false;
+    this.Sn = this.Tn.bind(this);
+    this.Un = this.Vn.bind(this);
+    this.Dn = this.Wn.bind(this);
+    this.sn = false;
   }
   /**
    * Gets the resources for a specific engine, or undefined if not initialized.
    */
-  static fn(engine) {
-    return _TranslationGizmo.rn.get(engine.objectUID);
+  static kn(engine) {
+    return _TranslationGizmo.vn.get(engine.objectUID);
   }
   ///
   ///
@@ -53,7 +53,7 @@ var _TranslationGizmo = class _TranslationGizmo extends Gizmo {
    * @returns True if the gizmo is set up and ready to use, false otherwise
    */
   get isSetup() {
-    if (this.mm != null) {
+    if (this.qm != null) {
       return true;
     }
     return false;
@@ -65,7 +65,7 @@ var _TranslationGizmo = class _TranslationGizmo extends Gizmo {
    * constant in screen space. This value no longer affects the visual size.
    */
   set length(val) {
-    _TranslationGizmo.Vm = val;
+    _TranslationGizmo.Zm = val;
   }
   /**
    * Gets the current length/scale of the gizmo axes.
@@ -74,7 +74,7 @@ var _TranslationGizmo = class _TranslationGizmo extends Gizmo {
    * constant in screen space. This value no longer affects the visual size.
    */
   get length() {
-    return _TranslationGizmo.Vm;
+    return _TranslationGizmo.Zm;
   }
   /**
    * Sets the gizmo size as a fraction of the viewport height.
@@ -82,14 +82,14 @@ var _TranslationGizmo = class _TranslationGizmo extends Gizmo {
    * @param val - The ratio of the viewport height (for example, 0.12 for 12%)
    */
   set screenSpaceRatio(val) {
-    _TranslationGizmo.Mm = val;
+    _TranslationGizmo.Qm = val;
   }
   /**
    * Gets the gizmo size as a fraction of the viewport height.
    * @returns The ratio of the viewport height occupied by the gizmo's unit axis length
    */
   get screenSpaceRatio() {
-    return _TranslationGizmo.Mm;
+    return _TranslationGizmo.Qm;
   }
   /**
    * Sets the visibility of the gizmo and manages input event registration.
@@ -98,11 +98,11 @@ var _TranslationGizmo = class _TranslationGizmo extends Gizmo {
    * @param flg - True to show the gizmo, false to hide it
    */
   set isVisible(flg) {
-    const resources = _TranslationGizmo.fn(this.c);
+    const resources = _TranslationGizmo.kn(this.c);
     if (!resources) {
       return;
     }
-    if (this.tm === false && flg === true) {
+    if (this.xm === false && flg === true) {
       let eventTargetDom = window;
       if (Is.exist(this.c.config.eventTargetDom)) {
         eventTargetDom = this.c.config.eventTargetDom;
@@ -110,58 +110,58 @@ var _TranslationGizmo = class _TranslationGizmo extends Gizmo {
       InputManager.register(INPUT_HANDLING_STATE_GIZMO_TRANSLATION, [
         {
           eventName: getEvent("start"),
-          handler: this.On,
+          handler: this.Sn,
           options: {},
           classInstance: this,
           eventTargetDom
         },
         {
           eventName: getEvent("move"),
-          handler: this.Qn,
+          handler: this.Un,
           options: {},
           classInstance: this,
           eventTargetDom
         },
         {
           eventName: getEvent("end"),
-          handler: this.zn,
+          handler: this.Dn,
           options: {},
           classInstance: this,
           eventTargetDom
         },
         {
           eventName: "pointerleave",
-          handler: this.zn,
+          handler: this.Dn,
           options: {},
           classInstance: this,
           eventTargetDom
         }
       ]);
-      this.mm.getSceneGraph().addChild(resources.groupEntity.getSceneGraph());
-      this.un = this.nm;
-      if (_TranslationGizmo.sn === "local") {
-        const quaternion = _TranslationGizmo.yn;
-        const parent = this.nm.getSceneGraph().parent;
+      this.qm.getSceneGraph().addChild(resources.groupEntity.getSceneGraph());
+      this.yn = this.rm;
+      if (_TranslationGizmo.wn === "local") {
+        const quaternion = _TranslationGizmo.Cn;
+        const parent = this.rm.getSceneGraph().parent;
         if (Is.exist(parent)) {
           parent.getQuaternionRecursivelyTo(quaternion);
         } else {
           quaternion.identity();
         }
         resources.groupEntity.getTransform().localRotation = quaternion;
-      } else if (_TranslationGizmo.sn === "world") {
-        resources.groupEntity.getTransform().localRotation = _TranslationGizmo.yn.identity();
+      } else if (_TranslationGizmo.wn === "world") {
+        resources.groupEntity.getTransform().localRotation = _TranslationGizmo.Cn.identity();
       }
     }
-    if (this.tm === true && flg === false) {
+    if (this.xm === true && flg === false) {
       InputManager.unregister(INPUT_HANDLING_STATE_GIZMO_TRANSLATION);
-      this.mo = this.nm.getTransform().localPosition;
-      this.ko = Vector3.zero();
-      this.gn = false;
-      this.uo = this.nm.getTransform().localPosition;
-      _TranslationGizmo.dn = "none";
+      this.qo = this.rm.getTransform().localPosition;
+      this.oo = Vector3.zero();
+      this.ln = false;
+      this.yo = this.rm.getTransform().localPosition;
+      _TranslationGizmo.hn = "none";
     }
     InputManager.setActive(INPUT_HANDLING_STATE_GIZMO_TRANSLATION, flg);
-    this.um(flg);
+    this.ym(flg);
     resources.xyPlaneEntity.getSceneGraph().isVisible = false;
     resources.yzPlaneEntity.getSceneGraph().isVisible = false;
     resources.zxPlaneEntity.getSceneGraph().isVisible = false;
@@ -171,8 +171,8 @@ var _TranslationGizmo = class _TranslationGizmo extends Gizmo {
    * @param space - Either 'local' for object-relative coordinates or 'world' for global coordinates
    */
   setSpace(space) {
-    _TranslationGizmo.sn = space;
-    if (this.tm) {
+    _TranslationGizmo.wn = space;
+    if (this.xm) {
       this.isVisible = false;
       this.isVisible = true;
     }
@@ -182,7 +182,7 @@ var _TranslationGizmo = class _TranslationGizmo extends Gizmo {
    * @returns True if the gizmo is currently visible, false otherwise
    */
   get isVisible() {
-    return this.tm;
+    return this.xm;
   }
   ///
   ///
@@ -196,19 +196,19 @@ var _TranslationGizmo = class _TranslationGizmo extends Gizmo {
    * @internal
    */
   _setup() {
-    if (this.om()) {
+    if (this.sm()) {
       return;
     }
-    this.mm = createGroupEntity(this.c);
-    this.mm.tryToSetUniqueName(`TranslationGizmo_of_${this.nm.uniqueName}`, true);
-    this.mm.getSceneGraph().toMakeWorldMatrixTheSameAsLocalMatrix = true;
-    this.nm.getSceneGraph()._addGizmoChild(this.mm.getSceneGraph());
-    let resources = _TranslationGizmo.fn(this.c);
+    this.qm = createGroupEntity(this.c);
+    this.qm.tryToSetUniqueName(`TranslationGizmo_of_${this.rm.uniqueName}`, true);
+    this.qm.getSceneGraph().toMakeWorldMatrixTheSameAsLocalMatrix = true;
+    this.rm.getSceneGraph()._addGizmoChild(this.qm.getSceneGraph());
+    let resources = _TranslationGizmo.kn(this.c);
     if (!resources) {
-      resources = this.Tn();
-      _TranslationGizmo.rn.set(this.c.objectUID, resources);
+      resources = this.Xn();
+      _TranslationGizmo.vn.set(this.c.objectUID, resources);
     }
-    this.mm.getSceneGraph().addChild(resources.groupEntity.getSceneGraph());
+    this.qm.getSceneGraph().addChild(resources.groupEntity.getSceneGraph());
     resources.groupEntity.getSceneGraph().addChild(resources.xCubeEntity.getSceneGraph());
     resources.groupEntity.getSceneGraph().addChild(resources.yCubeEntity.getSceneGraph());
     resources.groupEntity.getSceneGraph().addChild(resources.zCubeEntity.getSceneGraph());
@@ -218,14 +218,14 @@ var _TranslationGizmo = class _TranslationGizmo extends Gizmo {
     resources.groupEntity.getSceneGraph().addChild(resources.xyPlaneEntity.getSceneGraph());
     resources.groupEntity.getSceneGraph().addChild(resources.yzPlaneEntity.getSceneGraph());
     resources.groupEntity.getSceneGraph().addChild(resources.zxPlaneEntity.getSceneGraph());
-    this.un = this.nm;
+    this.yn = this.rm;
     this.setGizmoTag();
-    this.mm.tryToSetTag({ tag: "Gizmo", value: "Translation" });
+    this.qm.tryToSetTag({ tag: "Gizmo", value: "Translation" });
   }
   /**
    * Creates all resources needed for the gizmo.
    */
-  Tn() {
+  Xn() {
     const coneRadius = 0.08;
     const coneHeight = 0.3;
     const coneSegments = 16;
@@ -392,20 +392,20 @@ var _TranslationGizmo = class _TranslationGizmo extends Gizmo {
    * @internal
    */
   _update() {
-    if (this.mm == null) {
+    if (this.qm == null) {
       return;
     }
-    const sg = this.nm.getSceneGraph();
+    const sg = this.rm.getSceneGraph();
     const aabb = sg.worldMergedAABBWithSkeletal;
     const worldPosition = aabb.isVanilla() ? sg.position : aabb.centerPoint;
-    const transform = this.mm.getTransform();
+    const transform = this.qm.getTransform();
     transform.localPosition = worldPosition;
-    const scale = Gizmo.wm(this.c, worldPosition, _TranslationGizmo.Mm);
+    const scale = Gizmo.Am(this.c, worldPosition, _TranslationGizmo.Qm);
     transform.localScale = Vector3.fromCopy3(scale, scale, scale);
-    this.vm();
-    if (this.gn) {
-      if (this.un === this.nm) {
-        this.nm.getTransform().localPosition = this.mo;
+    this.zm();
+    if (this.ln) {
+      if (this.yn === this.rm) {
+        this.rm.getTransform().localPosition = this.qo;
       }
     }
   }
@@ -419,13 +419,13 @@ var _TranslationGizmo = class _TranslationGizmo extends Gizmo {
    * Creates geometry for X, Y, and Z axis lines with appropriate colors.
    * @returns A primitive containing the line geometry for the gizmo axes
    */
-  static cn(engine) {
+  static gn(engine) {
     const positions = new Float32Array([
       // X axis
       0,
       0,
       0,
-      this.Vm,
+      this.Zm,
       0,
       0,
       // Y axis
@@ -433,7 +433,7 @@ var _TranslationGizmo = class _TranslationGizmo extends Gizmo {
       0,
       0,
       0,
-      this.Vm,
+      this.Zm,
       0,
       // Z axis
       0,
@@ -441,7 +441,7 @@ var _TranslationGizmo = class _TranslationGizmo extends Gizmo {
       0,
       0,
       0,
-      this.Vm
+      this.Zm
     ]);
     const color = new Float32Array([
       // X axis as Red
@@ -479,12 +479,12 @@ var _TranslationGizmo = class _TranslationGizmo extends Gizmo {
    * and configures the coordinate space transformation matrices.
    * @param evt - The pointer event containing click information
    */
-  Pn(evt) {
-    this.gn = true;
-    _TranslationGizmo.dn = "none";
+  Tn(evt) {
+    this.ln = true;
+    _TranslationGizmo.hn = "none";
     _TranslationGizmo.S = evt.clientX;
     _TranslationGizmo.T = evt.clientY;
-    const parent = this.nm.getSceneGraph().parent;
+    const parent = this.rm.getSceneGraph().parent;
     let worldMatrix = Matrix44.identity();
     if (Is.exist(parent)) {
       worldMatrix = parent.matrixInner.getRotate();
@@ -501,42 +501,42 @@ var _TranslationGizmo = class _TranslationGizmo extends Gizmo {
       scaleVec.z * worldMatrix.m21,
       scaleVec.z * worldMatrix.m22
     );
-    if (_TranslationGizmo.sn === "local") {
+    if (_TranslationGizmo.wn === "local") {
       rotMat = Matrix33.transpose(rotMat);
-    } else if (_TranslationGizmo.sn === "world") {
+    } else if (_TranslationGizmo.wn === "world") {
       rotMat = MutableMatrix33.identity();
     }
     const { xResult, yResult, zResult } = _TranslationGizmo.castRay(this.c, evt);
     let axisPicked = false;
     if (xResult.result) {
       assertExist(xResult.data);
-      this.ko = rotMat.multiplyVector(xResult.data.position.clone());
-      Logger.default.debug(`Down:${this.ko.toStringApproximately()}`);
-      _TranslationGizmo.dn = "x";
+      this.oo = rotMat.multiplyVector(xResult.data.position.clone());
+      Logger.default.debug(`Down:${this.oo.toStringApproximately()}`);
+      _TranslationGizmo.hn = "x";
       axisPicked = true;
     }
     if (yResult.result) {
       assertExist(yResult.data);
-      this.ko = rotMat.multiplyVector(yResult.data.position.clone());
-      Logger.default.debug(`Down:${this.ko.toStringApproximately()}`);
-      _TranslationGizmo.dn = "y";
+      this.oo = rotMat.multiplyVector(yResult.data.position.clone());
+      Logger.default.debug(`Down:${this.oo.toStringApproximately()}`);
+      _TranslationGizmo.hn = "y";
       axisPicked = true;
     }
     if (zResult.result) {
       assertExist(zResult.data);
-      this.ko = rotMat.multiplyVector(zResult.data.position.clone());
-      Logger.default.debug(`Down:${this.ko.toStringApproximately()}`);
-      _TranslationGizmo.dn = "z";
+      this.oo = rotMat.multiplyVector(zResult.data.position.clone());
+      Logger.default.debug(`Down:${this.oo.toStringApproximately()}`);
+      _TranslationGizmo.hn = "z";
       axisPicked = true;
     }
-    if (_TranslationGizmo.dn === "none" || axisPicked === false) {
-      this.gn = false;
+    if (_TranslationGizmo.hn === "none" || axisPicked === false) {
+      this.ln = false;
       return;
     }
     evt.preventDefault();
-    this.Xn();
-    if (this.un === this.nm) {
-      this.uo = this.nm.getTransform().localPosition;
+    this.$n();
+    if (this.yn === this.rm) {
+      this.yo = this.rm.getTransform().localPosition;
     }
   }
   /**
@@ -545,12 +545,12 @@ var _TranslationGizmo = class _TranslationGizmo extends Gizmo {
    * performs coordinate space transformations, and updates the target object's position.
    * @param evt - The pointer event containing movement information
    */
-  Rn(evt) {
+  Vn(evt) {
     evt.preventDefault();
-    if (Is.false(this.gn)) {
+    if (Is.false(this.ln)) {
       return;
     }
-    const resources = _TranslationGizmo.fn(this.c);
+    const resources = _TranslationGizmo.kn(this.c);
     if (!resources) {
       return;
     }
@@ -564,7 +564,7 @@ var _TranslationGizmo = class _TranslationGizmo extends Gizmo {
       CameraComponent,
       CameraComponent.getCurrent(this.c)
     );
-    const parent = this.nm.getSceneGraph().parent;
+    const parent = this.rm.getSceneGraph().parent;
     let worldMatrix = Matrix44.identity();
     if (Is.exist(parent)) {
       worldMatrix = parent.matrixInner.getRotate();
@@ -581,13 +581,13 @@ var _TranslationGizmo = class _TranslationGizmo extends Gizmo {
       scaleVec.z * worldMatrix.m21,
       scaleVec.z * worldMatrix.m22
     );
-    if (_TranslationGizmo.sn === "local") {
+    if (_TranslationGizmo.wn === "local") {
       rotMat = Matrix33.transpose(rotMat);
-    } else if (_TranslationGizmo.sn === "world") {
+    } else if (_TranslationGizmo.wn === "world") {
       rotMat = MutableMatrix33.identity();
     }
-    let pickInMovingPoint = this.ko.clone();
-    if (_TranslationGizmo.dn === "x") {
+    let pickInMovingPoint = this.oo.clone();
+    if (_TranslationGizmo.hn === "x") {
       const xResult = resources.xyPlaneEntity.getMesh().castRayFromScreenInWorld(x, y, activeCamera, viewport, 0);
       if (xResult.result) {
         assertExist(xResult.data);
@@ -595,7 +595,7 @@ var _TranslationGizmo = class _TranslationGizmo extends Gizmo {
         pickInMovingPoint = Vector3.fromCopy3(position.x, pickInMovingPoint.y, pickInMovingPoint.z);
       }
     }
-    if (_TranslationGizmo.dn === "y") {
+    if (_TranslationGizmo.hn === "y") {
       const yResult = resources.xyPlaneEntity.getMesh().castRayFromScreenInWorld(x, y, activeCamera, viewport, 0);
       if (yResult.result) {
         assertExist(yResult.data);
@@ -603,7 +603,7 @@ var _TranslationGizmo = class _TranslationGizmo extends Gizmo {
         pickInMovingPoint = Vector3.fromCopy3(pickInMovingPoint.x, position.y, pickInMovingPoint.z);
       }
     }
-    if (_TranslationGizmo.dn === "z") {
+    if (_TranslationGizmo.hn === "z") {
       const zResult = resources.yzPlaneEntity.getMesh().castRayFromScreenInWorld(x, y, activeCamera, viewport, 0);
       if (zResult.result) {
         assertExist(zResult.data);
@@ -611,22 +611,22 @@ var _TranslationGizmo = class _TranslationGizmo extends Gizmo {
         pickInMovingPoint = Vector3.fromCopy3(pickInMovingPoint.x, pickInMovingPoint.y, position.z);
       }
     }
-    const deltaVector3 = Vector3.subtractTo(pickInMovingPoint, this.ko, _TranslationGizmo.Hc);
+    const deltaVector3 = Vector3.subtractTo(pickInMovingPoint, this.oo, _TranslationGizmo.Hc);
     if (deltaVector3.length() === 0) {
       return;
     }
-    Logger.default.debug(`${this.nm.uniqueName}: ${deltaVector3.toStringApproximately()}`);
-    if (_TranslationGizmo.sn === "local") {
-      this.mo = Vector3.addTo(deltaVector3, this.uo, _TranslationGizmo.Dc);
-    } else if (_TranslationGizmo.sn === "world") {
-      const parent2 = this.nm.getSceneGraph().parent;
+    Logger.default.debug(`${this.rm.uniqueName}: ${deltaVector3.toStringApproximately()}`);
+    if (_TranslationGizmo.wn === "local") {
+      this.qo = Vector3.addTo(deltaVector3, this.yo, _TranslationGizmo.Dc);
+    } else if (_TranslationGizmo.wn === "world") {
+      const parent2 = this.rm.getSceneGraph().parent;
       let deltaInLocal = deltaVector3;
       if (Is.exist(parent2)) {
-        const parentRotation = parent2.getQuaternionRecursivelyTo(_TranslationGizmo.yn);
-        const inverseParentRotation = Quaternion.invertTo(parentRotation, _TranslationGizmo.vo);
+        const parentRotation = parent2.getQuaternionRecursivelyTo(_TranslationGizmo.Cn);
+        const inverseParentRotation = Quaternion.invertTo(parentRotation, _TranslationGizmo.zo);
         deltaInLocal = inverseParentRotation.transformVector3To(deltaVector3, _TranslationGizmo.Ec);
       }
-      this.mo = Vector3.addTo(this.uo, deltaInLocal, _TranslationGizmo.Dc);
+      this.qo = Vector3.addTo(this.yo, deltaInLocal, _TranslationGizmo.Dc);
     }
     this._update();
   }
@@ -636,28 +636,28 @@ var _TranslationGizmo = class _TranslationGizmo extends Gizmo {
    * the translation operation.
    * @param evt - The pointer event containing release information
    */
-  Sn(evt) {
+  Wn(evt) {
     evt.preventDefault();
-    this.gn = false;
-    _TranslationGizmo.dn = "none";
-    this._n();
-    if (this.un === this.nm) {
-      this.uo = this.nm.getTransform().localPosition;
+    this.ln = false;
+    _TranslationGizmo.hn = "none";
+    this.co();
+    if (this.yn === this.rm) {
+      this.yo = this.rm.getTransform().localPosition;
     }
   }
-  Xn() {
-    if (this.on) {
+  $n() {
+    if (this.sn) {
       return;
     }
     InputManager.disableCameraController();
-    this.on = true;
+    this.sn = true;
   }
-  _n() {
-    if (!this.on) {
+  co() {
+    if (!this.sn) {
       return;
     }
     InputManager.enableCameraController();
-    this.on = false;
+    this.sn = false;
   }
   /**
    * Performs ray casting against the entire gizmo group entity.
@@ -666,7 +666,7 @@ var _TranslationGizmo = class _TranslationGizmo extends Gizmo {
    * @returns Ray casting result containing intersection information
    */
   static castRay2(engine, evt) {
-    const resources = _TranslationGizmo.fn(engine);
+    const resources = _TranslationGizmo.kn(engine);
     if (!resources) {
       return { result: false };
     }
@@ -680,7 +680,7 @@ var _TranslationGizmo = class _TranslationGizmo extends Gizmo {
     const result = resources.groupEntity.getSceneGraph().castRayFromScreen(x, y, activeCamera, viewport, 0, []);
     return result;
   }
-  static go(x, y, camera, viewport, ...entities) {
+  static ko(x, y, camera, viewport, ...entities) {
     var _a, _b, _c, _d;
     let closestResult = { result: false };
     for (const entity of entities) {
@@ -707,7 +707,7 @@ var _TranslationGizmo = class _TranslationGizmo extends Gizmo {
    * @returns Object containing ray casting results for each axis (xResult, yResult, zResult)
    */
   static castRay(engine, evt) {
-    const resources = _TranslationGizmo.fn(engine);
+    const resources = _TranslationGizmo.kn(engine);
     const emptyResult = { result: false };
     if (!resources) {
       return { xResult: emptyResult, yResult: emptyResult, zResult: emptyResult };
@@ -719,7 +719,7 @@ var _TranslationGizmo = class _TranslationGizmo extends Gizmo {
     const y = rect.height - (evt.clientY - rect.top);
     const viewport = Vector4.fromCopy4(0, 0, width, height);
     const activeCamera = engine.componentRepository.getComponent(CameraComponent, CameraComponent.getCurrent(engine));
-    const xResult = _TranslationGizmo.go(
+    const xResult = _TranslationGizmo.ko(
       x,
       y,
       activeCamera,
@@ -727,7 +727,7 @@ var _TranslationGizmo = class _TranslationGizmo extends Gizmo {
       resources.xCubeEntity,
       resources.xConeEntity
     );
-    const yResult = _TranslationGizmo.go(
+    const yResult = _TranslationGizmo.ko(
       x,
       y,
       activeCamera,
@@ -735,7 +735,7 @@ var _TranslationGizmo = class _TranslationGizmo extends Gizmo {
       resources.yCubeEntity,
       resources.yConeEntity
     );
-    const zResult = _TranslationGizmo.go(
+    const zResult = _TranslationGizmo.ko(
       x,
       y,
       activeCamera,
@@ -751,7 +751,7 @@ var _TranslationGizmo = class _TranslationGizmo extends Gizmo {
    * @internal
    */
   _destroy() {
-    this.pm();
+    this.tm();
   }
   /**
    * Cleans up all static resources for a specific Engine.
@@ -759,22 +759,22 @@ var _TranslationGizmo = class _TranslationGizmo extends Gizmo {
    * @internal Called from Engine.destroy()
    */
   static _cleanupForEngine(engine) {
-    _TranslationGizmo.rn.delete(engine.objectUID);
-    _TranslationGizmo.dn = "none";
+    _TranslationGizmo.vn.delete(engine.objectUID);
+    _TranslationGizmo.hn = "none";
   }
 };
 /** Resources managed per-Engine instance */
-_TranslationGizmo.rn = /* @__PURE__ */ new Map();
+_TranslationGizmo.vn = /* @__PURE__ */ new Map();
 _TranslationGizmo.S = 0;
 _TranslationGizmo.T = 0;
-_TranslationGizmo.dn = "none";
-_TranslationGizmo.sn = "world";
-_TranslationGizmo.Vm = 1;
+_TranslationGizmo.hn = "none";
+_TranslationGizmo.wn = "world";
+_TranslationGizmo.Zm = 1;
 /** Gizmo size as a fraction of the viewport height (unit axis length). */
-_TranslationGizmo.Mm = 0.12;
+_TranslationGizmo.Qm = 0.12;
 /** Reusable quaternions for world-rotation calculations (avoids per-frame allocations) */
-_TranslationGizmo.yn = MutableQuaternion.identity();
-_TranslationGizmo.vo = MutableQuaternion.identity();
+_TranslationGizmo.Cn = MutableQuaternion.identity();
+_TranslationGizmo.zo = MutableQuaternion.identity();
 /** Reusable vectors for drag calculations (avoids per-frame allocations) */
 _TranslationGizmo.Hc = MutableVector3.zero();
 _TranslationGizmo.Dc = MutableVector3.zero();

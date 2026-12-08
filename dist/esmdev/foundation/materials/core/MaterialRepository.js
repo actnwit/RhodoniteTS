@@ -9,26 +9,26 @@ import { Logger } from "../../misc/Logger.js";
 import { Material } from "./Material.js";
 var _MaterialRepository = class _MaterialRepository {
   constructor() {
-    this.Gs = /* @__PURE__ */ new Map();
-    this.Is = /* @__PURE__ */ new Map();
-    this.Ns = /* @__PURE__ */ new Map();
-    this.Ls = /* @__PURE__ */ new Map();
-    this.Ms = /* @__PURE__ */ new Map();
-    this.Hs = /* @__PURE__ */ new Map();
-    this.Js = /* @__PURE__ */ new Map();
-    this.Qi = /* @__PURE__ */ new Map();
-    /** Tracks version incremented when a new buffer view is allocated for a material type. */
     this.Ks = /* @__PURE__ */ new Map();
+    this.Ms = /* @__PURE__ */ new Map();
+    this.Rs = /* @__PURE__ */ new Map();
+    this.Ps = /* @__PURE__ */ new Map();
+    this.Qs = /* @__PURE__ */ new Map();
+    this.Ls = /* @__PURE__ */ new Map();
+    this.Ns = /* @__PURE__ */ new Map();
+    this.Ui = /* @__PURE__ */ new Map();
+    /** Tracks version incremented when a new buffer view is allocated for a material type. */
+    this.Os = /* @__PURE__ */ new Map();
     /** Solo datum fields for each material type (engine-specific, not shared across engines) */
     this._soloDatumFields = /* @__PURE__ */ new Map();
     /** State version counter for tracking material changes (engine-specific) */
-    this.Pi = 0;
+    this.Ti = 0;
     /**
      * State version counter for changes that invalidate WebGPU bind groups and
      * render bundles (texture bindings, pipelines). Uniform-only updates do not
      * bump this, so render bundles stay reusable across frames.
      */
-    this.Os = 0;
+    this.Ss = 0;
   }
   /**
    * Registers a new material type with the repository.
@@ -41,8 +41,8 @@ var _MaterialRepository = class _MaterialRepository {
    * @returns True if the material type was successfully registered, false if it was already registered
    */
   registerMaterial(engine, materialTypeName, materialNode, materialCountPerBufferView = engine.config.materialCountPerBufferView) {
-    if (!this.Ms.has(materialTypeName)) {
-      this.Ps(materialTypeName, materialNode, materialCountPerBufferView);
+    if (!this.Qs.has(materialTypeName)) {
+      this.Ts(materialTypeName, materialNode, materialCountPerBufferView);
       return true;
     }
     return false;
@@ -58,7 +58,7 @@ var _MaterialRepository = class _MaterialRepository {
    * @returns Always returns true as the registration is forced
    */
   forceRegisterMaterial(engine, materialTypeName, materialNode, materialCountPerBufferView = engine.config.materialCountPerBufferView) {
-    this.Ps(materialTypeName, materialNode, materialCountPerBufferView);
+    this.Ts(materialTypeName, materialNode, materialCountPerBufferView);
     return true;
   }
   /**
@@ -68,7 +68,7 @@ var _MaterialRepository = class _MaterialRepository {
    * @returns True if the material type is registered, false otherwise
    */
   isRegisteredMaterialType(materialTypeName) {
-    return this.Ms.has(materialTypeName);
+    return this.Qs.has(materialTypeName);
   }
   /**
    * Retrieves a material instance by its unique identifier.
@@ -79,7 +79,7 @@ var _MaterialRepository = class _MaterialRepository {
    */
   getMaterialByMaterialUid(materialUid) {
     var _a;
-    return (_a = this.Gs.get(materialUid)) == null ? void 0 : _a.deref();
+    return (_a = this.Ks.get(materialUid)) == null ? void 0 : _a.deref();
   }
   /**
    * Gets all currently active material instances from the repository.
@@ -89,7 +89,7 @@ var _MaterialRepository = class _MaterialRepository {
    * @returns Array of WeakRef objects pointing to all registered materials
    */
   getAllMaterials() {
-    return Array.from(this.Gs.values());
+    return Array.from(this.Ks.values());
   }
   /**
    * Creates a new material instance of the specified type.
@@ -102,25 +102,25 @@ var _MaterialRepository = class _MaterialRepository {
    * @throws Error if the material type is not registered or maximum instances exceeded
    */
   createMaterial(engine, materialTypeName, materialNode) {
-    let countOfThisType = this.Ls.get(materialTypeName);
-    const materialCountPerBufferView = this.Hs.get(materialTypeName);
+    let countOfThisType = this.Ps.get(materialTypeName);
+    const materialCountPerBufferView = this.Ls.get(materialTypeName);
     const indexInTheBufferView = countOfThisType % materialCountPerBufferView;
     const indexOfBufferViews = Math.floor(countOfThisType / materialCountPerBufferView);
     let newlyAllocatedBufferView = false;
     if (indexInTheBufferView === 0) {
-      newlyAllocatedBufferView = this.Ss(engine, materialTypeName, materialNode, indexOfBufferViews);
+      newlyAllocatedBufferView = this.Ws(engine, materialTypeName, materialNode, indexOfBufferViews);
     }
     const material = new Material(
       engine,
-      this.Ns.get(materialTypeName),
-      ++_MaterialRepository.Rs,
+      this.Rs.get(materialTypeName),
+      ++_MaterialRepository.Vs,
       countOfThisType++,
       materialTypeName,
       materialNode
     );
-    this.Ts(material, countOfThisType, indexOfBufferViews, indexInTheBufferView);
+    this.Xs(material, countOfThisType, indexOfBufferViews, indexInTheBufferView);
     if (newlyAllocatedBufferView && indexOfBufferViews > 0) {
-      this.Us(materialTypeName);
+      this.Ys(materialTypeName);
     }
     return material;
   }
@@ -135,7 +135,7 @@ var _MaterialRepository = class _MaterialRepository {
    */
   isMaterialCompatible(currentMaterial, newMaterialNode) {
     var _a;
-    const existingMaterial = (_a = this.Gs.get(currentMaterial.materialUID)) == null ? void 0 : _a.deref();
+    const existingMaterial = (_a = this.Ks.get(currentMaterial.materialUID)) == null ? void 0 : _a.deref();
     if (Is.not.exist(existingMaterial)) {
       return false;
     }
@@ -157,20 +157,20 @@ var _MaterialRepository = class _MaterialRepository {
    * @param countOfThisType - The current count of instances for this material type
    * @private
    */
-  Ts(material, countOfThisType, indexOfBufferViews, _indexInTheBufferView) {
+  Xs(material, countOfThisType, indexOfBufferViews, _indexInTheBufferView) {
     {
-      this.Gs.set(material.materialUID, new WeakRef(material));
-      let map = this.Is.get(material.hs);
+      this.Ks.set(material.materialUID, new WeakRef(material));
+      let map = this.Ms.get(material.ls);
       if (Is.not.exist(map)) {
         map = /* @__PURE__ */ new Map();
-        this.Is.set(material.materialTypeName, map);
+        this.Ms.set(material.materialTypeName, map);
       }
       map.set(material.materialSID, new WeakRef(material));
-      this.Ls.set(material.materialTypeName, countOfThisType);
+      this.Ps.set(material.materialTypeName, countOfThisType);
     }
     if (Is.exist(material._materialContent)) {
       const semanticsInfoArray = material._materialContent._semanticsInfoArray;
-      const accessorMap = this.Qi.get(material.materialTypeName).get(indexOfBufferViews);
+      const accessorMap = this.Ui.get(material.materialTypeName).get(indexOfBufferViews);
       semanticsInfoArray.forEach((semanticsInfo) => {
         material._allFieldsInfo.set(semanticsInfo.semantic, semanticsInfo);
         if (!semanticsInfo.soloDatum) {
@@ -205,7 +205,7 @@ var _MaterialRepository = class _MaterialRepository {
    * @returns The byte offset divided by 16 (IndexOf16Bytes) for the property location
    */
   getLocationOffsetOfMemberOfMaterial(engine, materialTypeName, propertyName) {
-    const map = this.Is.get(materialTypeName);
+    const map = this.Ms.get(materialTypeName);
     const materialRef = Array.from(map.values()).find((m) => m.deref() !== void 0);
     if (Is.not.exist(materialRef == null ? void 0 : materialRef.deref())) {
       Logger.default.warn(
@@ -219,7 +219,7 @@ var _MaterialRepository = class _MaterialRepository {
       const value = this._soloDatumFields.get(material.materialTypeName).get(propertyName);
       return [value.value._v.byteOffset / 4 / 4];
     }
-    const propertiesOfBufferViews = this.Qi.get(materialTypeName);
+    const propertiesOfBufferViews = this.Ui.get(materialTypeName);
     const locationOffsets = [];
     propertiesOfBufferViews == null ? void 0 : propertiesOfBufferViews.forEach((properties) => {
       const accessor = properties.get(propertyName);
@@ -242,13 +242,13 @@ var _MaterialRepository = class _MaterialRepository {
    * @param materialCountPerBufferView - The number of materials per buffer view
    * @private
    */
-  Ps(materialTypeName, materialNode, materialCountPerBufferView) {
-    const materialTid = ++_MaterialRepository.Qs;
-    this.Ms.set(materialTypeName, materialNode);
-    this.Ns.set(materialTypeName, materialTid);
-    this.Hs.set(materialTypeName, materialCountPerBufferView);
-    this.Ls.set(materialTypeName, 0);
-    this.Ks.set(materialTypeName, 0);
+  Ts(materialTypeName, materialNode, materialCountPerBufferView) {
+    const materialTid = ++_MaterialRepository.Us;
+    this.Qs.set(materialTypeName, materialNode);
+    this.Rs.set(materialTypeName, materialTid);
+    this.Ls.set(materialTypeName, materialCountPerBufferView);
+    this.Ps.set(materialTypeName, 0);
+    this.Os.set(materialTypeName, 0);
   }
   /**
    * Allocates GPU buffer memory for a material type based on its shader semantics.
@@ -260,7 +260,7 @@ var _MaterialRepository = class _MaterialRepository {
    * @returns Whether a new BufferView was allocated (true) or an existing one was reused (false)
    * @private
    */
-  Ss(engine, materialTypeName, materialNode, indexOfBufferViews) {
+  Ws(engine, materialTypeName, materialNode, indexOfBufferViews) {
     var _a;
     let newlyAllocated = false;
     let totalByteLength = 0;
@@ -269,7 +269,7 @@ var _MaterialRepository = class _MaterialRepository {
       const alignedByteLength = calcAlignedByteLength(semanticInfo);
       let dataCount = 1;
       if (!semanticInfo.soloDatum) {
-        dataCount = this.Hs.get(materialTypeName);
+        dataCount = this.Ls.get(materialTypeName);
       }
       totalByteLength += alignedByteLength * dataCount;
       alignedByteLengthAndSemanticInfoArray.push({
@@ -277,15 +277,15 @@ var _MaterialRepository = class _MaterialRepository {
         semanticInfo
       });
     }
-    if (!this.Qi.has(materialTypeName)) {
-      this.Qi.set(materialTypeName, /* @__PURE__ */ new Map());
+    if (!this.Ui.has(materialTypeName)) {
+      this.Ui.set(materialTypeName, /* @__PURE__ */ new Map());
     }
     let bufferView;
-    if (this.Js.has(materialTypeName)) {
-      const map = this.Js.get(materialTypeName);
+    if (this.Ns.has(materialTypeName)) {
+      const map = this.Ns.get(materialTypeName);
       bufferView = map.get(indexOfBufferViews);
     } else {
-      this.Js.set(materialTypeName, /* @__PURE__ */ new Map());
+      this.Ns.set(materialTypeName, /* @__PURE__ */ new Map());
     }
     if (bufferView == null) {
       let bufferViewResult;
@@ -301,17 +301,17 @@ var _MaterialRepository = class _MaterialRepository {
         }
       } while (bufferViewResult.isErr());
       bufferView = bufferViewResult.get();
-      this.Js.get(materialTypeName).set(indexOfBufferViews, bufferView);
+      this.Ns.get(materialTypeName).set(indexOfBufferViews, bufferView);
       newlyAllocated = true;
-      const currentVersion = (_a = this.Ks.get(materialTypeName)) != null ? _a : 0;
-      this.Ks.set(materialTypeName, currentVersion + 1);
+      const currentVersion = (_a = this.Os.get(materialTypeName)) != null ? _a : 0;
+      this.Os.set(materialTypeName, currentVersion + 1);
     }
     for (let i = 0; i < alignedByteLengthAndSemanticInfoArray.length; i++) {
       const alignedByte = alignedByteLengthAndSemanticInfoArray[i].alignedByte;
       const semanticInfo = alignedByteLengthAndSemanticInfoArray[i].semanticInfo;
       let count = 1;
       if (!semanticInfo.soloDatum) {
-        count = this.Hs.get(materialTypeName);
+        count = this.Ls.get(materialTypeName);
       }
       let maxArrayLength = semanticInfo.arrayLength;
       if (CompositionType.isArray(semanticInfo.compositionType) && maxArrayLength == null) {
@@ -336,10 +336,10 @@ var _MaterialRepository = class _MaterialRepository {
           value: MathClassUtil.initWithFloat32Array(semanticInfo.initialValue, typedArray)
         });
       } else {
-        let properties = this.Qi.get(materialTypeName).get(indexOfBufferViews);
+        let properties = this.Ui.get(materialTypeName).get(indexOfBufferViews);
         if (properties == null) {
           const map = /* @__PURE__ */ new Map();
-          this.Qi.get(materialTypeName).set(indexOfBufferViews, map);
+          this.Ui.get(materialTypeName).set(indexOfBufferViews, map);
           properties = map;
         }
         properties.set(semanticInfo.semantic, accessor);
@@ -348,7 +348,7 @@ var _MaterialRepository = class _MaterialRepository {
     return newlyAllocated;
   }
   _getMaterialCountPerBufferView(materialTypeName) {
-    return this.Hs.get(materialTypeName);
+    return this.Ls.get(materialTypeName);
   }
   /**
    * Public accessor used by debugging tools. The material SID selects a buffer view
@@ -359,7 +359,7 @@ var _MaterialRepository = class _MaterialRepository {
   }
   _getBufferViewVersion(materialTypeName) {
     var _a;
-    return (_a = this.Ks.get(materialTypeName)) != null ? _a : 0;
+    return (_a = this.Os.get(materialTypeName)) != null ? _a : 0;
   }
   /**
    * Invalidates all shader programs for all registered materials.
@@ -370,7 +370,7 @@ var _MaterialRepository = class _MaterialRepository {
    */
   _makeShaderInvalidateToAllMaterials() {
     var _a;
-    for (const material of this.Gs.values()) {
+    for (const material of this.Ks.values()) {
       (_a = material.deref()) == null ? void 0 : _a.makeShadersInvalidate();
     }
   }
@@ -382,7 +382,7 @@ var _MaterialRepository = class _MaterialRepository {
    * @internal
    */
   _makeShaderInvalidateToMorphMaterials() {
-    for (const materialRef of this.Gs.values()) {
+    for (const materialRef of this.Ks.values()) {
       const material = materialRef.deref();
       if (material == null || material.isMorphing === false) {
         continue;
@@ -396,9 +396,9 @@ var _MaterialRepository = class _MaterialRepository {
       }
     }
   }
-  Us(materialTypeName) {
+  Ys(materialTypeName) {
     var _a;
-    const materials = this.Is.get(materialTypeName);
+    const materials = this.Ms.get(materialTypeName);
     if (materials == null) {
       return;
     }
@@ -412,14 +412,14 @@ var _MaterialRepository = class _MaterialRepository {
    * @returns The current state version number
    */
   get stateVersion() {
-    return this.Pi;
+    return this.Ti;
   }
   /**
    * Gets the state version that invalidates GPU bind groups and render bundles.
    * @returns The binding state version number
    */
   get bindingStateVersion() {
-    return this.Os;
+    return this.Ss;
   }
   /**
    * Increments the state version counter.
@@ -427,7 +427,7 @@ var _MaterialRepository = class _MaterialRepository {
    * @internal
    */
   _incrementStateVersion() {
-    this.Pi++;
+    this.Ti++;
   }
   /**
    * Increments the state version that invalidates WebGPU bind groups and
@@ -435,11 +435,11 @@ var _MaterialRepository = class _MaterialRepository {
    * @internal
    */
   _incrementBindingStateVersion() {
-    this.Os++;
+    this.Ss++;
   }
 };
-_MaterialRepository.Qs = -1;
-_MaterialRepository.Rs = -1;
+_MaterialRepository.Us = -1;
+_MaterialRepository.Vs = -1;
 var MaterialRepository = _MaterialRepository;
 export {
   MaterialRepository

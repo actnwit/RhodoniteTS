@@ -1,6 +1,6 @@
 import type { ObjectUID } from '../../types/CommonTypes';
-import type { WebGLResourceRepository } from '../../webgl/WebGLResourceRepository';
-import type { WebGpuResourceRepository } from '../../webgpu/WebGpuResourceRepository';
+import type { WebGLResourceRepository } from '../../webgl/resources/WebGLResourceRepository';
+import type { WebGpuResourceRepository } from '../../webgpu/resources/WebGpuResourceRepository';
 import type { WebARSystem } from '../../xr/WebARSystem';
 import type { WebXRSystem } from '../../xr/WebXRSystem';
 import { ComponentMemoryRegistry } from '../core/ComponentMemoryRegistry';

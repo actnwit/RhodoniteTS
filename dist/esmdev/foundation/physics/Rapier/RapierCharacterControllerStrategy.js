@@ -41,30 +41,30 @@ var initialMotionState = {
 var RapierCharacterControllerStrategy = class {
   constructor() {
     this.Sc = { ...defaultOptions };
-    this.Nv = MutableVector3.zero();
-    this.Av = MutableVector3.zero();
-    this.vv = 0;
-    this.uv = false;
-    this.Gv = false;
-    this.Hv = true;
-    this.Iv = Vector3.zero();
-    this.yv = 0;
-    this.zv = false;
-    this.Cv = initialMotionState;
-    this.Jv = 0;
+    this.Rv = MutableVector3.zero();
+    this.Ev = MutableVector3.zero();
+    this.zv = 0;
+    this.yv = false;
+    this.Kv = false;
+    this.Lv = true;
+    this.Mv = Vector3.zero();
+    this.Cv = 0;
     this.Dv = false;
-    this.Ev = false;
-    this.Fv = 0;
-    this.Kv = 0;
-    this.Bv = Vector3.one();
-    this.Pv = true;
-    this.Mv = false;
+    this.Gv = initialMotionState;
+    this.Nv = 0;
+    this.Hv = false;
+    this.Iv = false;
+    this.Jv = 0;
+    this.Ov = 0;
+    this.Fv = Vector3.one();
+    this.Tv = true;
+    this.Qv = false;
     /** Reusable quaternion for world-rotation lookups (avoids per-frame allocations) */
-    this.Qv = MutableQuaternion.identity();
+    this.Uv = MutableQuaternion.identity();
   }
   setup(entity, shapeInstance, options = {}) {
     var _a, _b, _c, _d, _e, _f;
-    if (this.rv != null) {
+    if (this.vv != null) {
       throw new Error("RapierCharacterControllerStrategy has already been set up.");
     }
     const { shapeIndex: _shapeIndex, radius: _radius, height: _height, ...movementOptions } = options;
@@ -100,7 +100,7 @@ var RapierCharacterControllerStrategy = class {
         `Rapier approximates asymmetric character capsule radii (${capsule.radiusBottom}, ${capsule.radiusTop}) with the maximum radius.`
       );
     }
-    const resolvedCapsule = this.Rv(shapeInstance, scale);
+    const resolvedCapsule = this.Vv(shapeInstance, scale);
     const radius = resolvedCapsule.radius;
     resolvedOptions.groundProbeRadius = (_e = options.groundProbeRadius) != null ? _e : radius * 0.8;
     if (!Number.isFinite(resolvedOptions.groundProbeRadius) || resolvedOptions.groundProbeRadius <= 0 || resolvedOptions.groundProbeRadius > radius) {
@@ -108,9 +108,9 @@ var RapierCharacterControllerStrategy = class {
         "Character controller groundProbeRadius must be positive and no greater than the capsule radius."
       );
     }
-    const colliderDesc = this.Sv(resolvedCapsule);
+    const colliderDesc = this.Wv(resolvedCapsule);
     const initialPosition = entity.getSceneGraph().position;
-    const initialRotation = entity.getSceneGraph().getQuaternionRecursivelyTo(this.Qv);
+    const initialRotation = entity.getSceneGraph().getQuaternionRecursivelyTo(this.Uv);
     const rigidBodyDesc = rapier.RigidBodyDesc.kinematicPositionBased().setTranslation(initialPosition.x, initialPosition.y, initialPosition.z).setRotation({
       x: initialRotation.x,
       y: initialRotation.y,
@@ -147,188 +147,188 @@ var RapierCharacterControllerStrategy = class {
           }
         }
       }
-      this.Mv = false;
+      this.Qv = false;
       throw error;
     }
-    this.sv = entity;
-    this.Ov = new PhysicsWorldQuery(new RapierPhysicsWorldQueryStrategy(entity.engine));
+    this.wv = entity;
+    this.Sv = new PhysicsWorldQuery(new RapierPhysicsWorldQueryStrategy(entity.engine));
     this.Sc = resolvedOptions;
-    this.Iv = resolvedCapsule.bottomOffset;
-    this.rv = rigidBody;
-    this.xv = collider;
-    this.tv = controller;
-    this.Lv = shapeInstance;
-    this.Bv = Vector3.fromCopy3(scale.x, scale.y, scale.z);
-    this.Pv = options.groundProbeRadius == null;
+    this.Mv = resolvedCapsule.bottomOffset;
+    this.vv = rigidBody;
+    this.Bv = collider;
+    this.xv = controller;
+    this.Pv = shapeInstance;
+    this.Fv = Vector3.fromCopy3(scale.x, scale.y, scale.z);
+    this.Tv = options.groundProbeRadius == null;
   }
   setDesiredHorizontalVelocity(velocity) {
-    this.Nv.setComponents(velocity.x, 0, velocity.z);
+    this.Rv.setComponents(velocity.x, 0, velocity.z);
   }
   requestJump() {
-    this.Gv = true;
+    this.Kv = true;
   }
   teleport(position) {
     var _a, _b, _c;
-    if (this.rv == null) {
+    if (this.vv == null) {
       throw new Error("RapierCharacterControllerStrategy.setup() must be called before teleport().");
     }
     const translation = { x: position.x, y: position.y, z: position.z };
-    this.rv.setTranslation(translation, true);
-    (_b = (_a = this.rv).setNextKinematicTranslation) == null ? void 0 : _b.call(_a, translation);
-    (_c = this.sv) == null ? void 0 : _c.getSceneGraph().setPositionWithoutPhysics(Vector3.fromCopy3(position.x, position.y, position.z));
-    this.vv = 0;
-    this.uv = false;
-    this.Gv = false;
-    this.Av.setComponents(0, 0, 0);
-    this.wv = void 0;
-    this.yv = 0;
-    this.zv = false;
-    this.Cv = initialMotionState;
-    this.Jv = 0;
+    this.vv.setTranslation(translation, true);
+    (_b = (_a = this.vv).setNextKinematicTranslation) == null ? void 0 : _b.call(_a, translation);
+    (_c = this.wv) == null ? void 0 : _c.getSceneGraph().setPositionWithoutPhysics(Vector3.fromCopy3(position.x, position.y, position.z));
+    this.zv = 0;
+    this.yv = false;
+    this.Kv = false;
+    this.Ev.setComponents(0, 0, 0);
+    this.Av = void 0;
+    this.Cv = 0;
     this.Dv = false;
-    this.Ev = false;
-    this.Fv = 0;
-    this.Kv = 0;
+    this.Gv = initialMotionState;
+    this.Nv = 0;
+    this.Hv = false;
+    this.Iv = false;
+    this.Jv = 0;
+    this.Ov = 0;
   }
   preStep(deltaTime) {
     var _a, _b;
-    if (!this.Hv || this.sv == null || this.rv == null || this.xv == null || this.tv == null) {
+    if (!this.Lv || this.wv == null || this.vv == null || this.Bv == null || this.xv == null) {
       return;
     }
-    this.Tv();
-    const current = this.Uv();
-    if (this.rv.setNextKinematicRotation == null) {
+    this.Xv();
+    const current = this.Yv();
+    if (this.vv.setNextKinematicRotation == null) {
       throw new Error("The injected Rapier rigid body does not support kinematic rotation.");
     }
-    const worldRotation = this.sv.getSceneGraph().getQuaternionRecursivelyTo(this.Qv);
-    this.rv.setNextKinematicRotation({
+    const worldRotation = this.wv.getSceneGraph().getQuaternionRecursivelyTo(this.Uv);
+    this.vv.setNextKinematicRotation({
       x: worldRotation.x,
       y: worldRotation.y,
       z: worldRotation.z,
       w: worldRotation.w
     });
-    this.zv = false;
+    this.Dv = false;
     const dt = Math.min(Math.max(deltaTime, 0), this.Sc.maxDeltaTime);
-    this.Jv = dt;
-    if (this.Gv && this.uv) {
-      this.vv = this.Sc.jumpSpeed;
-      this.uv = false;
+    this.Nv = dt;
+    if (this.Kv && this.yv) {
+      this.zv = this.Sc.jumpSpeed;
+      this.yv = false;
     } else {
-      this.vv -= this.Sc.gravity * dt;
+      this.zv -= this.Sc.gravity * dt;
     }
-    this.Gv = false;
+    this.Kv = false;
     const desiredMovement = {
-      x: this.Nv.x * dt,
-      y: this.vv * dt,
-      z: this.Nv.z * dt
+      x: this.Rv.x * dt,
+      y: this.zv * dt,
+      z: this.Rv.z * dt
     };
     const filterFlags = (_b = (_a = RapierPhysicsStrategy._getRapier().QueryFilterFlags) == null ? void 0 : _a.EXCLUDE_SENSORS) != null ? _b : 8;
-    this.tv.computeColliderMovement(this.xv, desiredMovement, filterFlags);
-    let movement = this.tv.computedMovement();
-    const collisionNormals = this.Vv();
-    if (this.vv > 0 && collisionNormals.some((normal) => normal.y < -0.5)) {
-      this.vv = 0;
+    this.xv.computeColliderMovement(this.Bv, desiredMovement, filterFlags);
+    let movement = this.xv.computedMovement();
+    const collisionNormals = this.Zv();
+    if (this.zv > 0 && collisionNormals.some((normal) => normal.y < -0.5)) {
+      this.zv = 0;
     }
-    this.uv = this.tv.computedGrounded();
-    const isDownwardMovementBlocked = this.Sc.stuckRecoveryEnabled && !this.uv && this.vv < 0 && desiredMovement.y < -1e-6 && movement.y > -1e-6;
-    this.yv = isDownwardMovementBlocked ? this.yv + 1 : 0;
-    if (this.yv >= this.Sc.stuckRecoveryFrameCount) {
-      this.tv.computeColliderMovement(this.xv, { x: 0, y: desiredMovement.y, z: 0 }, filterFlags);
-      const verticalMovement = this.tv.computedMovement();
+    this.yv = this.xv.computedGrounded();
+    const isDownwardMovementBlocked = this.Sc.stuckRecoveryEnabled && !this.yv && this.zv < 0 && desiredMovement.y < -1e-6 && movement.y > -1e-6;
+    this.Cv = isDownwardMovementBlocked ? this.Cv + 1 : 0;
+    if (this.Cv >= this.Sc.stuckRecoveryFrameCount) {
+      this.xv.computeColliderMovement(this.Bv, { x: 0, y: desiredMovement.y, z: 0 }, filterFlags);
+      const verticalMovement = this.xv.computedMovement();
       if (verticalMovement.y < -1e-6) {
         movement = verticalMovement;
       } else {
-        movement = this.Wv(movement, collisionNormals);
+        movement = this._v(movement, collisionNormals);
       }
-      this.uv = this.tv.computedGrounded();
-      this.zv = true;
-      this.yv = 0;
+      this.yv = this.xv.computedGrounded();
+      this.Dv = true;
+      this.Cv = 0;
     }
-    this.Av.setComponents(movement.x, movement.y, movement.z);
-    this.Fv = this.vv;
-    if (this.uv && this.vv < 0) {
-      if (!this.Dv && this.Ev) {
-        this.Kv = -this.vv;
+    this.Ev.setComponents(movement.x, movement.y, movement.z);
+    this.Jv = this.zv;
+    if (this.yv && this.zv < 0) {
+      if (!this.Hv && this.Iv) {
+        this.Ov = -this.zv;
       }
-      this.vv = 0;
+      this.zv = 0;
     }
     const next = {
       x: current.x + movement.x,
       y: current.y + movement.y,
       z: current.z + movement.z
     };
-    if (this.rv.setNextKinematicTranslation == null) {
+    if (this.vv.setNextKinematicTranslation == null) {
       throw new Error("The injected Rapier rigid body does not support kinematic translation.");
     }
-    this.rv.setNextKinematicTranslation(next);
+    this.vv.setNextKinematicTranslation(next);
   }
   postStep() {
-    if (!this.Hv || this.sv == null || this.rv == null) {
+    if (!this.Lv || this.wv == null || this.vv == null) {
       return;
     }
-    const position = this.rv.translation();
-    this.sv.getSceneGraph().setPositionWithoutPhysics(Vector3.fromCopy3(position.x, position.y, position.z));
-    this.Xv(position);
-    this.Yv();
+    const position = this.vv.translation();
+    this.wv.getSceneGraph().setPositionWithoutPhysics(Vector3.fromCopy3(position.x, position.y, position.z));
+    this.$v(position);
+    this.aw();
   }
   get isGrounded() {
-    return this.uv;
+    return this.yv;
   }
   get computedMovement() {
-    return this.Av;
+    return this.Ev;
   }
   get groundContact() {
-    return this.wv;
+    return this.Av;
   }
   get isRecovering() {
-    return this.zv;
+    return this.Dv;
   }
   get motionState() {
-    return this.Cv;
+    return this.Gv;
   }
   set enabled(value) {
-    this.Hv = value;
+    this.Lv = value;
     if (!value) {
-      this.wv = void 0;
-      this.yv = 0;
-      this.zv = false;
+      this.Av = void 0;
+      this.Cv = 0;
+      this.Dv = false;
     }
   }
   get enabled() {
-    return this.Hv;
+    return this.Lv;
   }
   destroy() {
     var _a, _b, _c;
     RapierPhysicsStrategy._unregisterStepParticipant(this);
-    const engine = (_a = this.sv) == null ? void 0 : _a.engine;
-    RapierPhysicsStrategy._unregisterExternalCollider(this.xv, engine);
+    const engine = (_a = this.wv) == null ? void 0 : _a.engine;
+    RapierPhysicsStrategy._unregisterExternalCollider(this.Bv, engine);
     const world = RapierPhysicsStrategy._getWorld(engine);
-    if (this.tv != null) {
-      (_b = world.removeCharacterController) == null ? void 0 : _b.call(world, this.tv);
+    if (this.xv != null) {
+      (_b = world.removeCharacterController) == null ? void 0 : _b.call(world, this.xv);
     }
-    if (this.rv != null) {
-      (_c = world.removeRigidBody) == null ? void 0 : _c.call(world, this.rv);
+    if (this.vv != null) {
+      (_c = world.removeRigidBody) == null ? void 0 : _c.call(world, this.vv);
     }
-    this.tv = void 0;
     this.xv = void 0;
-    this.rv = void 0;
-    this.sv = void 0;
-    this.Ov = void 0;
+    this.Bv = void 0;
+    this.vv = void 0;
     this.wv = void 0;
-    this.yv = 0;
-    this.zv = false;
-    this.Cv = initialMotionState;
-    this.Jv = 0;
+    this.Sv = void 0;
+    this.Av = void 0;
+    this.Cv = 0;
     this.Dv = false;
-    this.Ev = false;
-    this.Fv = 0;
-    this.Kv = 0;
-    this.Lv = void 0;
-    this.Bv = Vector3.one();
-    this.Pv = true;
-    this.Mv = false;
+    this.Gv = initialMotionState;
+    this.Nv = 0;
+    this.Hv = false;
+    this.Iv = false;
+    this.Jv = 0;
+    this.Ov = 0;
+    this.Pv = void 0;
+    this.Fv = Vector3.one();
+    this.Tv = true;
+    this.Qv = false;
   }
-  Rv(shapeInstance, worldScale) {
+  Vv(shapeInstance, worldScale) {
     if (shapeInstance.shape.type !== "capsule") {
       throw new Error("RapierCharacterControllerStrategy requires a capsule ShapeInstance.");
     }
@@ -339,9 +339,9 @@ var RapierCharacterControllerStrategy = class {
       shapeInstance.localRotation,
       worldScale
     );
-    if (resolved.approximated && !this.Mv) {
+    if (resolved.approximated && !this.Qv) {
       Logger.default.warn("Rapier conservatively approximates non-uniform scale for the character capsule.");
-      this.Mv = true;
+      this.Qv = true;
     }
     const localPosition = Vector3.fromCopy3(
       shapeInstance.localPosition.x * worldScale.x,
@@ -357,7 +357,7 @@ var RapierCharacterControllerStrategy = class {
       bottomOffset: Vector3.add(localPosition, downwardExtent)
     };
   }
-  Sv(resolved) {
+  Wv(resolved) {
     var _a, _b, _c, _d;
     const rapier = RapierPhysicsStrategy._getRapier();
     let colliderDesc = rapier.ColliderDesc.capsule(resolved.halfHeight, resolved.radius);
@@ -370,36 +370,36 @@ var RapierCharacterControllerStrategy = class {
     })) != null ? _d : colliderDesc;
     return colliderDesc;
   }
-  Tv() {
-    if (this.sv == null || this.rv == null || this.xv == null || this.Lv == null) {
+  Xv() {
+    if (this.wv == null || this.vv == null || this.Bv == null || this.Pv == null) {
       return;
     }
-    const scale = this.sv.getSceneGraph()._getPhysicsWorldScale();
+    const scale = this.wv.getSceneGraph()._getPhysicsWorldScale();
     const absoluteScale = Vector3.fromCopy3(Math.abs(scale.x), Math.abs(scale.y), Math.abs(scale.z));
-    const hasChanged = Math.abs(scale.x - this.Bv.x) > 1e-6 || Math.abs(scale.y - this.Bv.y) > 1e-6 || Math.abs(scale.z - this.Bv.z) > 1e-6;
+    const hasChanged = Math.abs(scale.x - this.Fv.x) > 1e-6 || Math.abs(scale.y - this.Fv.y) > 1e-6 || Math.abs(scale.z - this.Fv.z) > 1e-6;
     if (!hasChanged) {
       return;
     }
     if (![absoluteScale.x, absoluteScale.y, absoluteScale.z].every(Number.isFinite) || absoluteScale.x <= 0 || absoluteScale.y <= 0 || absoluteScale.z <= 0) {
       throw new Error("Character controller scale components must remain finite and non-zero after setup.");
     }
-    const world = RapierPhysicsStrategy._getWorld(this.sv.engine);
+    const world = RapierPhysicsStrategy._getWorld(this.wv.engine);
     if (world.removeRigidBody == null) {
       throw new Error("The injected Rapier world does not support rebuilding a scaled character body.");
     }
-    const resolved = this.Rv(this.Lv, scale);
-    const groundProbeRadius = this.Pv ? resolved.radius * 0.8 : this.Sc.groundProbeRadius;
+    const resolved = this.Vv(this.Pv, scale);
+    const groundProbeRadius = this.Tv ? resolved.radius * 0.8 : this.Sc.groundProbeRadius;
     if (!Number.isFinite(groundProbeRadius) || groundProbeRadius <= 0 || groundProbeRadius > resolved.radius) {
       throw new Error(
         "Character controller groundProbeRadius must be positive and no greater than the scaled capsule radius."
       );
     }
-    const colliderDesc = this.Sv(resolved);
-    const position = this.rv.translation();
-    const rotation = this.rv.rotation();
+    const colliderDesc = this.Wv(resolved);
+    const position = this.vv.translation();
+    const rotation = this.vv.rotation();
     const rigidBodyDesc = RapierPhysicsStrategy._getRapier().RigidBodyDesc.kinematicPositionBased().setTranslation(position.x, position.y, position.z).setRotation({ x: rotation.x, y: rotation.y, z: rotation.z, w: rotation.w });
-    const previousRigidBody = this.rv;
-    const previousCollider = this.xv;
+    const previousRigidBody = this.vv;
+    const previousCollider = this.Bv;
     const rigidBody = world.createRigidBody(rigidBodyDesc);
     let collider;
     try {
@@ -408,19 +408,19 @@ var RapierCharacterControllerStrategy = class {
       world.removeRigidBody(rigidBody);
       throw error;
     }
-    RapierPhysicsStrategy._registerExternalCollider(collider, this.sv);
-    RapierPhysicsStrategy._unregisterExternalCollider(previousCollider, this.sv.engine, true);
+    RapierPhysicsStrategy._registerExternalCollider(collider, this.wv);
+    RapierPhysicsStrategy._unregisterExternalCollider(previousCollider, this.wv.engine, true);
     world.removeRigidBody(previousRigidBody);
-    this.rv = rigidBody;
-    this.xv = collider;
-    this.Iv = resolved.bottomOffset;
+    this.vv = rigidBody;
+    this.Bv = collider;
+    this.Mv = resolved.bottomOffset;
     this.Sc.groundProbeRadius = groundProbeRadius;
-    this.Bv = Vector3.fromCopy3(scale.x, scale.y, scale.z);
+    this.Fv = Vector3.fromCopy3(scale.x, scale.y, scale.z);
   }
-  Uv() {
-    const rigidBody = this.rv;
+  Yv() {
+    const rigidBody = this.vv;
     const current = rigidBody.translation();
-    const sceneGraphPosition = this.sv.getSceneGraph().position;
+    const sceneGraphPosition = this.wv.getSceneGraph().position;
     const hasChanged = Math.abs(sceneGraphPosition.x - current.x) > 1e-6 || Math.abs(sceneGraphPosition.y - current.y) > 1e-6 || Math.abs(sceneGraphPosition.z - current.z) > 1e-6;
     if (!hasChanged) {
       return current;
@@ -433,17 +433,17 @@ var RapierCharacterControllerStrategy = class {
     rigidBody.setTranslation(synchronized, true);
     return synchronized;
   }
-  Yv() {
-    const dt = this.Jv;
+  aw() {
+    const dt = this.Nv;
     const velocity = dt > 0 ? Vector3.fromCopy3(
-      this.Av.x / dt,
-      this.Av.y / dt,
-      this.Av.z / dt
+      this.Ev.x / dt,
+      this.Ev.y / dt,
+      this.Ev.z / dt
     ) : Vector3.zero();
-    const state = this.Zv();
-    const previous = this.Cv;
-    const isGroundedNow = this.uv;
-    this.Cv = {
+    const state = this.bw();
+    const previous = this.Gv;
+    const isGroundedNow = this.yv;
+    this.Gv = {
       state,
       velocity,
       horizontalSpeed: Math.hypot(velocity.x, velocity.z),
@@ -451,45 +451,45 @@ var RapierCharacterControllerStrategy = class {
       groundedDuration: isGroundedNow ? previous.groundedDuration + dt : 0,
       airborneDuration: isGroundedNow ? 0 : previous.airborneDuration + dt,
       stateElapsedTime: state === previous.state ? previous.stateElapsedTime + dt : dt,
-      landingImpactSpeed: this.Kv,
-      groundContact: this.wv
+      landingImpactSpeed: this.Ov,
+      groundContact: this.Av
     };
-    this.Dv = isGroundedNow;
+    this.Hv = isGroundedNow;
     if (isGroundedNow) {
-      this.Ev = true;
+      this.Iv = true;
     }
   }
-  Zv() {
-    if (this.zv) {
+  bw() {
+    if (this.Dv) {
       return "recovering";
     }
-    if (!this.Ev && this.uv) {
+    if (!this.Iv && this.yv) {
       return "grounded";
     }
-    if (!this.Dv && this.uv) {
+    if (!this.Hv && this.yv) {
       return "landing";
     }
-    if (this.uv) {
+    if (this.yv) {
       return "grounded";
     }
-    if (this.wv != null && !this.wv.isWalkable && this.Fv <= 0) {
+    if (this.Av != null && !this.Av.isWalkable && this.Jv <= 0) {
       return "sliding";
     }
-    return this.Fv > 1e-6 ? "rising" : "falling";
+    return this.Jv > 1e-6 ? "rising" : "falling";
   }
-  Vv() {
+  Zv() {
     var _a, _b, _c, _d, _e;
-    const count = (_c = (_b = (_a = this.tv) == null ? void 0 : _a.numComputedCollisions) == null ? void 0 : _b.call(_a)) != null ? _c : 0;
+    const count = (_c = (_b = (_a = this.xv) == null ? void 0 : _a.numComputedCollisions) == null ? void 0 : _b.call(_a)) != null ? _c : 0;
     const normals = [];
     for (let i = 0; i < count; i++) {
-      const collision = (_e = (_d = this.tv) == null ? void 0 : _d.computedCollision) == null ? void 0 : _e.call(_d, i);
+      const collision = (_e = (_d = this.xv) == null ? void 0 : _d.computedCollision) == null ? void 0 : _e.call(_d, i);
       if (collision != null) {
         normals.push(collision.normal1);
       }
     }
     return normals;
   }
-  Wv(movement, normals) {
+  _v(movement, normals) {
     let x = 0;
     let z = 0;
     for (const normal of normals) {
@@ -503,22 +503,22 @@ var RapierCharacterControllerStrategy = class {
     const scale = this.Sc.stuckRecoveryDistance / length;
     return { x: x * scale, y: Math.min(movement.y, 0), z: z * scale };
   }
-  Xv(position) {
+  $v(position) {
     var _a, _b;
-    if (this.sv == null) {
-      this.wv = void 0;
+    if (this.wv == null) {
+      this.Av = void 0;
       return;
     }
-    const bodyRotation = (_a = this.rv) == null ? void 0 : _a.rotation();
-    const capsuleBottomOffset = bodyRotation == null ? this.Iv : Quaternion.fromCopy4(bodyRotation.x, bodyRotation.y, bodyRotation.z, bodyRotation.w).transformVector3(
-      this.Iv
+    const bodyRotation = (_a = this.vv) == null ? void 0 : _a.rotation();
+    const capsuleBottomOffset = bodyRotation == null ? this.Mv : Quaternion.fromCopy4(bodyRotation.x, bodyRotation.y, bodyRotation.z, bodyRotation.w).transformVector3(
+      this.Mv
     );
     const capsuleBottom = Vector3.add(Vector3.fromCopy3(position.x, position.y, position.z), capsuleBottomOffset);
     const start = Vector3.add(
       capsuleBottom,
       Vector3.fromCopy3(0, this.Sc.groundProbeRadius + this.Sc.groundProbeStartOffset, 0)
     );
-    const hit = (_b = this.Ov) == null ? void 0 : _b.castSphere(
+    const hit = (_b = this.Sv) == null ? void 0 : _b.castSphere(
       start,
       this.Sc.groundProbeRadius,
       Vector3.fromCopy3(0, -1, 0),
@@ -527,16 +527,16 @@ var RapierCharacterControllerStrategy = class {
         includeSensors: false,
         collisionGroup: this.Sc.groundCollisionGroup,
         collisionMask: this.Sc.groundCollisionMask,
-        excludeEntities: [this.sv]
+        excludeEntities: [this.wv]
       }
     );
     if (hit == null || hit.normal.y <= 0) {
-      this.wv = void 0;
+      this.Av = void 0;
       return;
     }
     const normal = Vector3.normalize(hit.normal);
     const slopeAngle = Math.acos(Math.min(1, Math.max(-1, normal.y)));
-    this.wv = {
+    this.Av = {
       entity: hit.entity,
       bindingId: hit.bindingId,
       position: hit.position,

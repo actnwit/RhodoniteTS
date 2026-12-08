@@ -10,7 +10,7 @@ var RenderBuffer = class extends RnObject {
     /** The height of the render buffer in pixels */
     this.height = 0;
     /** The internal texture format of the render buffer */
-    this.nC = TextureFormat.Depth24;
+    this.rC = TextureFormat.Depth24;
     /** The unique identifier for the texture resource in the graphics API */
     this._textureResourceUid = -1;
     /** The unique identifier for the texture view resource */
@@ -18,9 +18,9 @@ var RenderBuffer = class extends RnObject {
     /** The unique identifier for the texture view used as a render target */
     this._textureViewAsRenderTargetResourceUid = -1;
     /** Flag indicating whether MSAA (Multi-Sample Anti-Aliasing) is enabled */
-    this.tC = false;
+    this.xC = false;
     /** The number of samples used for MSAA */
-    this.sC = 4;
+    this.wC = 4;
     this.c = engine;
   }
   /**
@@ -28,21 +28,21 @@ var RenderBuffer = class extends RnObject {
    * @param fbo - The frame buffer object to associate with this render buffer
    */
   set _fbo(fbo) {
-    this.$B = fbo;
+    this.dC = fbo;
   }
   /**
    * Gets the associated frame buffer object.
    * @returns The frame buffer object or undefined if not set
    */
   get fbo() {
-    return this.$B;
+    return this.dC;
   }
   /**
    * Gets the MSAA sample count for this render buffer.
    * @returns The number of samples used for multi-sample anti-aliasing
    */
   get sampleCount() {
-    return this.sC;
+    return this.wC;
   }
   /**
    * Creates and initializes the render buffer with the specified parameters.
@@ -55,12 +55,12 @@ var RenderBuffer = class extends RnObject {
    * @param options.isMSAA - Whether to enable multi-sample anti-aliasing (default: false)
    * @param options.sampleCountMSAA - The number of MSAA samples (default: current sample count)
    */
-  create(width, height, internalFormat, { isMSAA = false, sampleCountMSAA = this.sC } = {}) {
+  create(width, height, internalFormat, { isMSAA = false, sampleCountMSAA = this.wC } = {}) {
     this.width = width;
     this.height = height;
-    this.tC = isMSAA;
-    this.sC = sampleCountMSAA;
-    this.nC = internalFormat;
+    this.xC = isMSAA;
+    this.wC = sampleCountMSAA;
+    this.rC = internalFormat;
     const cgApiResourceRepository = this.c.cgApiResourceRepository;
     this._textureResourceUid = cgApiResourceRepository.createRenderBuffer(
       width,
@@ -93,7 +93,7 @@ var RenderBuffer = class extends RnObject {
    */
   resize(width, height) {
     this.destroy3DAPIResources();
-    this.create(width, height, this.nC, { isMSAA: this.tC });
+    this.create(width, height, this.rC, { isMSAA: this.xC });
   }
   /**
    * Destroys all GPU resources associated with this render buffer.

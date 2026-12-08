@@ -13,7 +13,7 @@ var DummyTextures = class _DummyTextures {
    */
   constructor(engine) {
     /** Whether the sheen LUT texture has been requested (it is loaded only when a material uses sheen). */
-    this.gs = false;
+    this.ks = false;
     this.dummyWhiteTexture = new Texture(engine);
     this.dummyBlueTexture = new Texture(engine);
     this.dummyBlackTexture = new Texture(engine);
@@ -61,7 +61,7 @@ var DummyTextures = class _DummyTextures {
    * texture is generated, so the lazy background load is not enough for that path.
    */
   async loadSheenLutTexture() {
-    this.gs = true;
+    this.ks = true;
     await this.sheenLutTexture.generateSheenLutTextureFromDataUri();
   }
   /**
@@ -70,7 +70,7 @@ var DummyTextures = class _DummyTextures {
    * The same Texture object is updated in place when the image arrives.
    */
   requestSheenLutTexture() {
-    if (this.gs) {
+    if (this.ks) {
       return;
     }
     void this.loadSheenLutTexture().catch((error) => {

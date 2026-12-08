@@ -13,23 +13,23 @@ var _AbstractTexture = class _AbstractTexture extends RnObject {
    */
   constructor(engine) {
     super();
-    this.hm = 0;
-    this.yy = 0;
-    this.lC = 0;
-    this.mC = 1;
-    this.nC = TextureFormat.RGBA8;
-    this.oC = PixelFormat.RGBA;
+    this.lm = 0;
+    this.Cy = 0;
+    this.pC = 0;
+    this.qC = 1;
+    this.rC = TextureFormat.RGBA8;
+    this.sC = PixelFormat.RGBA;
     this.Gc = ComponentType.UnsignedByte;
-    this.hC = false;
-    this.eC = false;
-    this.gC = false;
-    this.jC = false;
-    this.Ku = "untitled";
+    this.lC = false;
+    this.iC = false;
+    this.kC = false;
+    this.nC = false;
+    this.Ou = "untitled";
     this._textureResourceUid = -1;
     this._samplerResourceUid = -1;
     this._textureViewResourceUid = -1;
     this._textureViewAsRenderTargetResourceUid = -1;
-    this.fC = ++_AbstractTexture.iC;
+    this.jC = ++_AbstractTexture.mC;
     this.c = engine;
   }
   /**
@@ -38,7 +38,7 @@ var _AbstractTexture = class _AbstractTexture extends RnObject {
    * @returns The unique texture UID
    */
   get textureUID() {
-    return this.fC;
+    return this.jC;
   }
   /**
    * Gets the width of the texture in pixels.
@@ -46,7 +46,7 @@ var _AbstractTexture = class _AbstractTexture extends RnObject {
    * @returns The texture width
    */
   get width() {
-    return this.hm;
+    return this.lm;
   }
   /**
    * Calculates the width of the texture at a specific mip level.
@@ -55,7 +55,7 @@ var _AbstractTexture = class _AbstractTexture extends RnObject {
    * @returns The width at the specified mip level (minimum 1 pixel)
    */
   getWidthAtMipLevel(mipLevel) {
-    return Math.max(1, Math.floor(this.hm / 2 ** mipLevel));
+    return Math.max(1, Math.floor(this.lm / 2 ** mipLevel));
   }
   /**
    * Calculates the height of the texture at a specific mip level.
@@ -64,7 +64,7 @@ var _AbstractTexture = class _AbstractTexture extends RnObject {
    * @returns The height at the specified mip level (minimum 1 pixel)
    */
   getHeightAtMipLevel(mipLevel) {
-    return Math.max(1, Math.floor(this.yy / 2 ** mipLevel));
+    return Math.max(1, Math.floor(this.Cy / 2 ** mipLevel));
   }
   /**
    * Sets the width of the texture in pixels.
@@ -72,7 +72,7 @@ var _AbstractTexture = class _AbstractTexture extends RnObject {
    * @param val - The new width value
    */
   set width(val) {
-    this.hm = val;
+    this.lm = val;
   }
   /**
    * Gets the height of the texture in pixels.
@@ -80,7 +80,7 @@ var _AbstractTexture = class _AbstractTexture extends RnObject {
    * @returns The texture height
    */
   get height() {
-    return this.yy;
+    return this.Cy;
   }
   /**
    * Sets the height of the texture in pixels.
@@ -88,7 +88,7 @@ var _AbstractTexture = class _AbstractTexture extends RnObject {
    * @param val - The new height value
    */
   set height(val) {
-    this.yy = val;
+    this.Cy = val;
   }
   /**
    * Checks if the texture is ready for use.
@@ -96,7 +96,7 @@ var _AbstractTexture = class _AbstractTexture extends RnObject {
    * @returns True if the texture is ready, false otherwise
    */
   get isTextureReady() {
-    return this.gC;
+    return this.kC;
   }
   /**
    * Checks if the texture has started loading.
@@ -104,7 +104,7 @@ var _AbstractTexture = class _AbstractTexture extends RnObject {
    * @returns True if loading has started, false otherwise
    */
   get startedToLoad() {
-    return this.jC;
+    return this.nC;
   }
   /**
    * Checks whether this texture is marked as a dummy (placeholder) texture.
@@ -112,7 +112,7 @@ var _AbstractTexture = class _AbstractTexture extends RnObject {
    * @returns True if the texture is marked as dummy, false otherwise
    */
   get isDummyTexture() {
-    return this.eC;
+    return this.iC;
   }
   /**
    * Marks this texture as a dummy (placeholder) texture.
@@ -120,7 +120,7 @@ var _AbstractTexture = class _AbstractTexture extends RnObject {
    * @param isDummy - Whether to mark the texture as dummy (default: true)
    */
   markAsDummyTexture(isDummy = true) {
-    this.eC = isDummy;
+    this.iC = isDummy;
   }
   /**
    * Gets the HTML image element associated with this texture.
@@ -128,7 +128,7 @@ var _AbstractTexture = class _AbstractTexture extends RnObject {
    * @returns The HTML image element or undefined if not available
    */
   get htmlImageElement() {
-    return this.bC;
+    return this.fC;
   }
   /**
    * Gets or creates an HTML canvas element with the texture content.
@@ -139,13 +139,13 @@ var _AbstractTexture = class _AbstractTexture extends RnObject {
   get htmlCanvasElement() {
     const canvas = document.createElement("canvas");
     const ctx = canvas == null ? void 0 : canvas.getContext("2d");
-    this.cC = canvas;
-    if (Is.exist(ctx) && Is.exist(this.bC)) {
-      canvas.width = this.bC.width;
-      canvas.height = this.bC.height;
-      ctx.drawImage(this.bC, 0, 0, this.bC.width, this.bC.height);
+    this.gC = canvas;
+    if (Is.exist(ctx) && Is.exist(this.fC)) {
+      canvas.width = this.fC.width;
+      canvas.height = this.fC.height;
+      ctx.drawImage(this.fC, 0, 0, this.fC.width, this.fC.height);
     }
-    return this.cC;
+    return this.gC;
   }
   /**
    * Gets the URI/URL of the texture source.
@@ -153,7 +153,7 @@ var _AbstractTexture = class _AbstractTexture extends RnObject {
    * @returns The texture URI or undefined if not set
    */
   get uri() {
-    return this.kC;
+    return this.oC;
   }
   /**
    * Sets the name of the texture.
@@ -161,7 +161,7 @@ var _AbstractTexture = class _AbstractTexture extends RnObject {
    * @param name - The new texture name
    */
   set name(name) {
-    this.Ku = name;
+    this.Ou = name;
   }
   /**
    * Gets the name of the texture.
@@ -169,7 +169,7 @@ var _AbstractTexture = class _AbstractTexture extends RnObject {
    * @returns The texture name
    */
   get name() {
-    return this.Ku;
+    return this.Ou;
   }
   /**
    * Retrieves image data from a rectangular region of the texture.
@@ -182,10 +182,10 @@ var _AbstractTexture = class _AbstractTexture extends RnObject {
    * @returns ImageData object containing the pixel data
    */
   getImageData(x, y, width, height) {
-    if (this.dC === void 0) {
+    if (this.hC === void 0) {
       this.createInternalCanvasContext();
     }
-    return this.dC.getImageData(x, y, width, height);
+    return this.hC.getImageData(x, y, width, height);
   }
   /**
    * Gets a single pixel value at the specified coordinates as a specific type.
@@ -232,7 +232,7 @@ var _AbstractTexture = class _AbstractTexture extends RnObject {
     for (let i = 0; i < numberOfComponents; i++) {
       data[i] = value.at(i);
     }
-    this.dC.putImageData(pixel, x, y);
+    this.hC.putImageData(pixel, x, y);
   }
   /**
    * Sets a specific channel value for a pixel at the given coordinates.
@@ -247,7 +247,7 @@ var _AbstractTexture = class _AbstractTexture extends RnObject {
     const pixel = this.getImageData(x, y, 1, 1);
     const data = pixel.data;
     data[channelIdx] = value;
-    this.dC.putImageData(pixel, x, y);
+    this.hC.putImageData(pixel, x, y);
   }
   /**
    * Checks if the texture contains transparent pixels.
@@ -255,7 +255,7 @@ var _AbstractTexture = class _AbstractTexture extends RnObject {
    * @returns True if the texture has transparency, false otherwise
    */
   get isTransparent() {
-    return this.hC;
+    return this.lC;
   }
   /**
    * Creates an internal canvas context for pixel manipulation operations.
@@ -263,15 +263,15 @@ var _AbstractTexture = class _AbstractTexture extends RnObject {
    */
   createInternalCanvasContext() {
     let canvas;
-    if (this.cC != null) {
-      canvas = this.cC;
+    if (this.gC != null) {
+      canvas = this.gC;
     } else {
       canvas = document.createElement("canvas");
       canvas.width = this.width;
       canvas.height = this.height;
     }
-    this.cC = canvas;
-    this.dC = canvas.getContext("2d");
+    this.gC = canvas;
+    this.hC = canvas.getContext("2d");
   }
   /**
    * Converts the texture data to a TextureDataFloat object with the specified number of channels.
@@ -302,7 +302,7 @@ var _AbstractTexture = class _AbstractTexture extends RnObject {
    *          or undefined if the texture is not ready or reading fails
    */
   async getTexturePixelDataFromGPU() {
-    if (!this.gC || this._textureResourceUid < 0 || this.hm <= 0 || this.yy <= 0) {
+    if (!this.kC || this._textureResourceUid < 0 || this.lm <= 0 || this.Cy <= 0) {
       return void 0;
     }
     try {
@@ -311,8 +311,8 @@ var _AbstractTexture = class _AbstractTexture extends RnObject {
         this._textureResourceUid,
         0,
         0,
-        this.hm,
-        this.yy
+        this.lm,
+        this.Cy
       );
       return pixels;
     } catch (e) {
@@ -334,19 +334,19 @@ var _AbstractTexture = class _AbstractTexture extends RnObject {
       return void 0;
     }
     const canvas = document.createElement("canvas");
-    canvas.width = this.hm;
-    canvas.height = this.yy;
+    canvas.width = this.lm;
+    canvas.height = this.Cy;
     const ctx = canvas.getContext("2d");
     if (!ctx) {
       return void 0;
     }
-    const imageData = new ImageData(new Uint8ClampedArray(pixels), this.hm, this.yy);
+    const imageData = new ImageData(new Uint8ClampedArray(pixels), this.lm, this.Cy);
     ctx.putImageData(imageData, 0, 0);
     return canvas;
   }
 };
 _AbstractTexture.InvalidTextureUid = -1;
-_AbstractTexture.iC = _AbstractTexture.InvalidTextureUid;
+_AbstractTexture.mC = _AbstractTexture.InvalidTextureUid;
 var AbstractTexture = _AbstractTexture;
 export {
   AbstractTexture

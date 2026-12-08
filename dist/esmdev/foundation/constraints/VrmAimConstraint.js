@@ -14,11 +14,11 @@ var VrmAimConstraint = class {
    * @param dstEntity - The entity that will be rotated to aim toward the source entity
    */
   constructor(srcEntity, aimAxis, weight, dstEntity) {
-    this.Zg = srcEntity;
-    this.Ai = aimAxis;
-    this.Bi = weight;
-    this.zi = dstEntity;
-    this.zi.getTransform()._backupTransformAsRest();
+    this._g = srcEntity;
+    this.Ei = aimAxis;
+    this.Fi = weight;
+    this.Di = dstEntity;
+    this.Di.getTransform()._backupTransformAsRest();
   }
   /**
    * Converts an aim axis string to its corresponding unit vector in local space.
@@ -68,11 +68,11 @@ var VrmAimConstraint = class {
    * The constraint respects the entity's rest pose and parent transformations.
    */
   update() {
-    const aimAxis = this.getAxisVector(this.Ai);
-    const dstParentWorldQuat = Is.exist(this.zi.getSceneGraph().parent) ? this.zi.getSceneGraph().parent.rotation : Quaternion.identity();
-    const dstRestQuat = this.zi.localRotationRestInner;
+    const aimAxis = this.getAxisVector(this.Ei);
+    const dstParentWorldQuat = Is.exist(this.Di.getSceneGraph().parent) ? this.Di.getSceneGraph().parent.rotation : Quaternion.identity();
+    const dstRestQuat = this.Di.localRotationRestInner;
     const fromVec = Quaternion.multiply(dstParentWorldQuat, dstRestQuat).transformVector3(aimAxis);
-    const toVec = Vector3.normalize(Vector3.subtract(this.Zg.position, this.zi.position));
+    const toVec = Vector3.normalize(Vector3.subtract(this._g.position, this.Di.position));
     const fromToQuat = Quaternion.fromToRotation(fromVec, toVec);
     const targetQuat = Quaternion.lerp(
       dstRestQuat,
@@ -80,9 +80,9 @@ var VrmAimConstraint = class {
         Quaternion.multiply(Quaternion.multiply(Quaternion.invert(dstParentWorldQuat), fromToQuat), dstParentWorldQuat),
         dstRestQuat
       ),
-      this.Bi
+      this.Fi
     );
-    this.zi.localRotation = targetQuat;
+    this.Di.localRotation = targetQuat;
   }
 };
 export {

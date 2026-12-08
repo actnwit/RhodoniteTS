@@ -20,19 +20,19 @@ var ShaderGraphResolver = class _ShaderGraphResolver {
    */
   static createVertexShaderCode(engine, vertexNodes, varyingNodes, commonShaderPart) {
     const shaderNodes = vertexNodes.concat();
-    const sortedShaderNodes = this.Vs(shaderNodes);
+    const sortedShaderNodes = this.Zs(shaderNodes);
     let vertexShaderPrerequisites = "";
     const nodes = sortedShaderNodes.concat(varyingNodes);
     vertexShaderPrerequisites += commonShaderPart.getVertexPrerequisites(engine, nodes);
     let shaderBody = "";
-    shaderBody += _ShaderGraphResolver.Ws(
+    shaderBody += _ShaderGraphResolver._s(
       engine,
       // sortedShaderNodes,
       sortedShaderNodes.concat(varyingNodes.filter((node) => node.getShaderStage() !== "Fragment")),
       ShaderType.VertexShader
     );
     try {
-      shaderBody += _ShaderGraphResolver.Xs(engine, nodes, true, commonShaderPart);
+      shaderBody += _ShaderGraphResolver.$s(engine, nodes, true, commonShaderPart);
     } catch (e) {
       Logger.default.error(e);
       return void 0;
@@ -53,10 +53,10 @@ var ShaderGraphResolver = class _ShaderGraphResolver {
    */
   static createPixelShaderCode(engine, pixelNodes, commonShaderPart, shadingGroups) {
     const shaderNodes = pixelNodes.concat();
-    const sortedShaderNodes = this.Vs(shaderNodes);
+    const sortedShaderNodes = this.Zs(shaderNodes);
     let pixelShaderPrerequisites = commonShaderPart.getPixelPrerequisites(engine, sortedShaderNodes);
     let shaderBody = "";
-    shaderBody += _ShaderGraphResolver.Ws(
+    shaderBody += _ShaderGraphResolver._s(
       engine,
       sortedShaderNodes.filter((node) => node.getShaderStage() !== "Vertex"),
       ShaderType.PixelShader,
@@ -69,19 +69,19 @@ var ShaderGraphResolver = class _ShaderGraphResolver {
       const sortedObjectIds = Array.from(shadingGroups.keys()).sort((a, b) => a - b);
       for (const objectId of sortedObjectIds) {
         const shadingNodes = shadingGroups.get(objectId);
-        const sortedShadingNodes = this.Vs(shadingNodes);
-        const { varInputNames, varOutputNames, collectedShaderBody } = this.Ys(
+        const sortedShadingNodes = this.Zs(shadingNodes);
+        const { varInputNames, varOutputNames, collectedShaderBody } = this.at(
           engine,
           sortedShadingNodes,
           false,
           commonShaderPart
         );
-        const body = collectedShaderBody + this.Zs(engine, sortedShadingNodes, varInputNames, varOutputNames, false);
+        const body = collectedShaderBody + this.bt(engine, sortedShadingNodes, varInputNames, varOutputNames, false);
         shadingSections.push({ objectId, functionName: `${functionPrefix}_${objectId}`, body });
       }
     }
     try {
-      shaderBody += _ShaderGraphResolver.Xs(
+      shaderBody += _ShaderGraphResolver.$s(
         engine,
         sortedShaderNodes,
         false,
@@ -103,7 +103,7 @@ var ShaderGraphResolver = class _ShaderGraphResolver {
    * Graphs without that prefix (e.g. a single component built directly) are grouped
    * under object id 0.
    */
-  static _s(json, nodeInstances) {
+  static ct(json, nodeInstances) {
     var _a, _b;
     const groups = /* @__PURE__ */ new Map();
     const incoming = /* @__PURE__ */ new Map();
@@ -152,7 +152,7 @@ var ShaderGraphResolver = class _ShaderGraphResolver {
    * @returns True if all nodes are valid, false if any node has missing required connections
    * @private
    */
-  static it(shaderNodes) {
+  static mt(shaderNodes) {
     const _shaderNodeUids = [];
     for (let i = 0; i < shaderNodes.length; i++) {
       const shaderNode = shaderNodes[i];
@@ -175,7 +175,7 @@ var ShaderGraphResolver = class _ShaderGraphResolver {
    * @throws Error if the graph contains cycles
    * @private
    */
-  static Vs(shaderNodes) {
+  static Zs(shaderNodes) {
     const sortedNodeArray = [];
     const inputNumArray = [];
     const queue = [];
@@ -241,7 +241,7 @@ var ShaderGraphResolver = class _ShaderGraphResolver {
    * @returns String containing all function definitions
    * @private
    */
-  static Ws(engine, shaderNodes, shaderType, embeddedShaderFunctionNames) {
+  static _s(engine, shaderNodes, shaderType, embeddedShaderFunctionNames) {
     let shaderText = "";
     const existVertexFunctions = [];
     for (let i = 0; i < shaderNodes.length; i++) {
@@ -261,7 +261,7 @@ var ShaderGraphResolver = class _ShaderGraphResolver {
    * Defines varying variables for vertex-to-fragment communication.
    * @private
    */
-  static $s(engine, shaderNodes, isVertexStage) {
+  static dt(engine, shaderNodes, isVertexStage) {
     let shaderBody = "";
     const definedVaryings = /* @__PURE__ */ new Set();
     if (engine.engineState.currentRenderBackend !== RenderBackend.WebGPU) {
@@ -295,7 +295,7 @@ var ShaderGraphResolver = class _ShaderGraphResolver {
    * Collects input and output variable names for shader nodes.
    * @private
    */
-  static Ys(engine, shaderNodes, isVertexStage, commonShaderPart) {
+  static at(engine, shaderNodes, isVertexStage, commonShaderPart) {
     const varInputNames = [];
     const varOutputNames = [];
     let collectedShaderBody = "";
@@ -307,10 +307,10 @@ var ShaderGraphResolver = class _ShaderGraphResolver {
       varOutputNames[i] = [];
     }
     for (let i = 0; i < shaderNodes.length; i++) {
-      this.at(i, shaderNodes, varOutputNames, existingOutputs, existingOutputsVarName);
+      this.et(i, shaderNodes, varOutputNames, existingOutputs, existingOutputsVarName);
     }
     for (let i = 0; i < shaderNodes.length; i++) {
-      collectedShaderBody += this.bt(
+      collectedShaderBody += this.ft(
         engine,
         i,
         shaderNodes,
@@ -328,7 +328,7 @@ var ShaderGraphResolver = class _ShaderGraphResolver {
    * Collects input variables for a specific node.
    * @private
    */
-  static bt(engine, nodeIndex, shaderNodes, varInputNames, varOutputNames, existingInputs, existingOutputsVarName, isVertexStage, commonShaderPart) {
+  static ft(engine, nodeIndex, shaderNodes, varInputNames, varOutputNames, existingInputs, existingOutputsVarName, isVertexStage, commonShaderPart) {
     const shaderNode = shaderNodes[nodeIndex];
     if (varInputNames[nodeIndex] == null) {
       varInputNames[nodeIndex] = [];
@@ -341,13 +341,13 @@ var ShaderGraphResolver = class _ShaderGraphResolver {
     for (let j = 0; j < shaderNode.getInputs().length; j++) {
       const inputConnection = inputConnections[j];
       if (inputConnection == null) {
-        const defaultValue = this.ct(engine, shaderNode, j);
+        const defaultValue = this.gt(engine, shaderNode, j);
         if (defaultValue) {
           varInputNames[nodeIndex].push(defaultValue);
         }
         continue;
       }
-      const { varName, rowStr } = this.dt(
+      const { varName, rowStr } = this.ht(
         engine,
         inputConnection,
         shaderNode,
@@ -371,7 +371,7 @@ var ShaderGraphResolver = class _ShaderGraphResolver {
    * Checks if the defaultValue is a struct type (Record<string, ValueTypes>) rather than a primitive ValueTypes.
    * @private
    */
-  static et(defaultValue) {
+  static it(defaultValue) {
     if (typeof defaultValue !== "object" || defaultValue === null) {
       return false;
     }
@@ -385,7 +385,7 @@ var ShaderGraphResolver = class _ShaderGraphResolver {
    * If the glslStr starts with 'struct ', extracts and returns the struct name.
    * @private
    */
-  static ft(compositionType) {
+  static jt(compositionType) {
     const glslStr = compositionType.getGlslStr(ComponentType.Unknown);
     if (glslStr.startsWith("struct ")) {
       return glslStr.replace("struct ", "");
@@ -396,9 +396,9 @@ var ShaderGraphResolver = class _ShaderGraphResolver {
    * Generates a shader initialization string for a struct type default value.
    * @private
    */
-  static gt(compositionType, defaultValue, isWebGPU) {
+  static kt(compositionType, defaultValue, isWebGPU) {
     var _a;
-    const structName = (_a = this.ft(compositionType)) != null ? _a : "";
+    const structName = (_a = this.jt(compositionType)) != null ? _a : "";
     const memberValues = [];
     for (const [_key, value] of Object.entries(defaultValue)) {
       if (isWebGPU) {
@@ -415,14 +415,14 @@ var ShaderGraphResolver = class _ShaderGraphResolver {
    * Otherwise, a zero value based on the socket's compositionType and componentType will be generated.
    * @private
    */
-  static ct(engine, shaderNode, inputIndex) {
+  static gt(engine, shaderNode, inputIndex) {
     const inputSocket = shaderNode.getInputs()[inputIndex];
     const isWebGPU = engine.engineState.currentRenderBackend === RenderBackend.WebGPU;
     const isBool = inputSocket.componentType === ComponentType.Bool;
     const isInt = inputSocket.componentType === ComponentType.Int || inputSocket.componentType === ComponentType.UnsignedInt;
     if (inputSocket.defaultValue != null) {
-      if (this.et(inputSocket.defaultValue)) {
-        return this.gt(inputSocket.compositionType, inputSocket.defaultValue, isWebGPU);
+      if (this.it(inputSocket.defaultValue)) {
+        return this.kt(inputSocket.compositionType, inputSocket.defaultValue, isWebGPU);
       }
       const primitiveValue = inputSocket.defaultValue;
       if (isBool) {
@@ -442,7 +442,7 @@ var ShaderGraphResolver = class _ShaderGraphResolver {
    * Processes an input connection and returns variable name and shader statement.
    * @private
    */
-  static dt(engine, inputConnection, shaderNode, isVertexStage, existingInputs, commonShaderPart) {
+  static ht(engine, inputConnection, shaderNode, isVertexStage, existingInputs, commonShaderPart) {
     const inputNode = AbstractShaderNode._shaderNodes[inputConnection.shaderNodeUid];
     const outputSocketOfPrev = inputNode.getOutput(inputConnection.outputNameOfPrev);
     const inputSocketOfThis = shaderNode.getInput(inputConnection.inputNameOfThis);
@@ -470,7 +470,7 @@ var ShaderGraphResolver = class _ShaderGraphResolver {
    * Collects output variables for a specific node.
    * @private
    */
-  static at(nodeIndex, shaderNodes, varOutputNames, existingOutputs, existingOutputsVarName) {
+  static et(nodeIndex, shaderNodes, varOutputNames, existingOutputs, existingOutputsVarName) {
     const prevShaderNode = shaderNodes[nodeIndex - 1];
     if (!prevShaderNode) return;
     for (let j = 0; j < shaderNodes.length; j++) {
@@ -499,7 +499,7 @@ var ShaderGraphResolver = class _ShaderGraphResolver {
    * Generates shader code for the nodes.
    * @private
    */
-  static Zs(engine, shaderNodes, varInputNames, varOutputNames, isVertexStage) {
+  static bt(engine, shaderNodes, varInputNames, varOutputNames, isVertexStage) {
     let shaderBody = "";
     let dummyVarCounter = 0;
     for (let i = 0; i < shaderNodes.length; i++) {
@@ -555,7 +555,7 @@ var ShaderGraphResolver = class _ShaderGraphResolver {
    * Handles vertex-to-fragment data passing in vertex stage.
    * @private
    */
-  static ht(engine, shaderNodes, _varInputNames, varOutputNames) {
+  static lt(engine, shaderNodes, _varInputNames, varOutputNames) {
     let shaderBody = "";
     const assignedVaryings = /* @__PURE__ */ new Set();
     for (let i = 0; i < shaderNodes.length; i++) {
@@ -614,20 +614,20 @@ var ShaderGraphResolver = class _ShaderGraphResolver {
    * @throws Error if shader construction fails
    * @private
    */
-  static Xs(engine, shaderNodes, isVertexStage, commonShaderPart, shadingSections) {
+  static $s(engine, shaderNodes, isVertexStage, commonShaderPart, shadingSections) {
     let shaderBody = "";
-    shaderBody += this.$s(engine, shaderNodes, isVertexStage);
+    shaderBody += this.dt(engine, shaderNodes, isVertexStage);
     shaderBody += commonShaderPart.getMainBegin(engine, isVertexStage);
-    const { varInputNames, varOutputNames, collectedShaderBody } = this.Ys(
+    const { varInputNames, varOutputNames, collectedShaderBody } = this.at(
       engine,
       shaderNodes,
       isVertexStage,
       commonShaderPart
     );
     shaderBody += collectedShaderBody;
-    shaderBody += this.Zs(engine, shaderNodes, varInputNames, varOutputNames, isVertexStage);
+    shaderBody += this.bt(engine, shaderNodes, varInputNames, varOutputNames, isVertexStage);
     if (isVertexStage) {
-      shaderBody += this.ht(engine, shaderNodes, varInputNames, varOutputNames);
+      shaderBody += this.lt(engine, shaderNodes, varInputNames, varOutputNames);
     }
     shaderBody += commonShaderPart.getMainEnd(engine, isVertexStage, shadingSections);
     return shaderBody;
@@ -655,7 +655,7 @@ var ShaderGraphResolver = class _ShaderGraphResolver {
   static generateShaderCodeFromJson(engine, json, commonShaderPart, pixelEndNodeNames = ["outColor", "conditionalDiscard", "outDistance", "outUnion", "outShadingColor"]) {
     const { nodeInstances, textureInfos } = constructShaderNodesFromJson(json);
     const constructedNodes = Object.values(nodeInstances);
-    const nodes = this.Vs(constructedNodes);
+    const nodes = this.Zs(constructedNodes);
     resolveShaderStage(nodes);
     const varyingNodes = filterNodesForVarying(nodes, "outColor");
     const varyingNodesForDiscard = filterNodesForVarying(nodes, "conditionalDiscard");
@@ -668,7 +668,7 @@ var ShaderGraphResolver = class _ShaderGraphResolver {
       allVaryingNodes,
       commonShaderPart
     );
-    const shadingGroups = this._s(json, nodeInstances);
+    const shadingGroups = this.ct(json, nodeInstances);
     const pixelRet = _ShaderGraphResolver.createPixelShaderCode(engine, pixelNodes, commonShaderPart, shadingGroups);
     if (vertexRet == null || pixelRet == null) {
       return;

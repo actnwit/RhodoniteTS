@@ -6,7 +6,7 @@ import type { RenderPass } from '../../foundation/renderer/RenderPass';
 import type { CubeTexture } from '../../foundation/textures/CubeTexture';
 import type { Matrix44, RenderTargetTextureCube } from '../../import';
 import type { Index } from '../../types/CommonTypes';
-import type { WebGLContextWrapper } from '../WebGLContextWrapper';
+import type { WebGLContextWrapper } from '../context/WebGLContextWrapper';
 export type RenderingArgWebGL = {
     glw: WebGLContextWrapper;
     entity: IMeshEntity;

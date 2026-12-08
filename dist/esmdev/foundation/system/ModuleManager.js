@@ -1,7 +1,7 @@
 // src/foundation/system/ModuleManager.ts
 var ModuleManager = class _ModuleManager {
   constructor() {
-    this._B = /* @__PURE__ */ new Map();
+    this.cC = /* @__PURE__ */ new Map();
   }
   /* eslint-disable prettier/prettier */
   /**
@@ -71,7 +71,7 @@ var ModuleManager = class _ModuleManager {
         "../../xr/main.js"
       )).default;
     }
-    this._B.set(moduleName, module);
+    this.cC.set(moduleName, module);
     return module;
   }
   /**
@@ -90,7 +90,7 @@ var ModuleManager = class _ModuleManager {
    * ```
    */
   getModule(moduleName) {
-    return this._B.get(moduleName);
+    return this.cC.get(moduleName);
   }
   /**
    * Gets the singleton instance of ModuleManager.
@@ -104,10 +104,10 @@ var ModuleManager = class _ModuleManager {
    * ```
    */
   static getInstance() {
-    if (!this.gj) {
-      this.gj = new _ModuleManager();
+    if (!this.kj) {
+      this.kj = new _ModuleManager();
     }
-    return this.gj;
+    return this.kj;
   }
 };
 export {

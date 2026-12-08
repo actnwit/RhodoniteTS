@@ -11,9 +11,9 @@ var _Gizmo = class _Gizmo extends RnObject {
    */
   constructor(engine, target) {
     super();
-    this.tm = false;
+    this.xm = false;
     this.c = engine;
-    this.nm = target;
+    this.rm = target;
     this.setGizmoTag();
   }
   ///
@@ -26,23 +26,23 @@ var _Gizmo = class _Gizmo extends RnObject {
    * @param flg - True to make the gizmo visible, false to hide it
    */
   set isVisible(flg) {
-    this.um(flg);
+    this.ym(flg);
   }
   /**
    * Gets the current visibility state of the gizmo
    * @returns True if the gizmo is visible, false otherwise
    */
   get isVisible() {
-    return this.tm;
+    return this.xm;
   }
   /**
    * Internal method to set the visibility of the gizmo and all its child entities
    * @param flg - True to show the gizmo, false to hide it
    */
-  um(flg) {
-    this.tm = flg;
-    if (this.mm) {
-      this.mm.getSceneGraph().setVisibilityRecursively(flg);
+  ym(flg) {
+    this.xm = flg;
+    if (this.qm) {
+      this.qm.getSceneGraph().setVisibilityRecursively(flg);
     }
   }
   /**
@@ -57,9 +57,9 @@ var _Gizmo = class _Gizmo extends RnObject {
    *
    * @internal
    */
-  pm() {
-    const topEntity = this.mm;
-    this.mm = void 0;
+  tm() {
+    const topEntity = this.qm;
+    this.qm = void 0;
     if (topEntity == null) {
       return;
     }
@@ -71,11 +71,11 @@ var _Gizmo = class _Gizmo extends RnObject {
    * Determines whether the gizmo setup should be skipped
    * @returns True if setup should be skipped, false otherwise
    */
-  om() {
+  sm() {
     if (this.isSetup) {
       return true;
     }
-    if (this.nm.matchTag("Being", "gizmo")) {
+    if (this.rm.matchTag("Being", "gizmo")) {
       return true;
     }
     return false;
@@ -86,13 +86,13 @@ var _Gizmo = class _Gizmo extends RnObject {
    * and processing pipelines
    */
   setGizmoTag() {
-    if (this.mm) {
-      this.mm.tryToSetTag({ tag: "Being", value: "gizmo" });
-      const sceneGraphs = flattenHierarchy(this.mm.getSceneGraph(), false);
+    if (this.qm) {
+      this.qm.tryToSetTag({ tag: "Being", value: "gizmo" });
+      const sceneGraphs = flattenHierarchy(this.qm.getSceneGraph(), false);
       for (const sg of sceneGraphs) {
         sg.entity.tryToSetTag({ tag: "Being", value: "gizmo" });
       }
-      this.mm.tryToSetTag({
+      this.qm.tryToSetTag({
         tag: "type",
         value: "background-assets"
       });
@@ -108,9 +108,9 @@ var _Gizmo = class _Gizmo extends RnObject {
    * rendered with its previous transform until some later frame re-uploads the data.
    * @internal
    */
-  vm() {
+  zm() {
     var _a;
-    const topSceneGraph = (_a = this.mm) == null ? void 0 : _a.getSceneGraph();
+    const topSceneGraph = (_a = this.qm) == null ? void 0 : _a.getSceneGraph();
     if (topSceneGraph == null) {
       return;
     }
@@ -142,7 +142,7 @@ var _Gizmo = class _Gizmo extends RnObject {
    * @returns The uniform scale to apply to the gizmo's top entity
    * @internal
    */
-  static wm(engine, worldPosition, screenSpaceRatio) {
+  static Am(engine, worldPosition, screenSpaceRatio) {
     if (!Number.isFinite(screenSpaceRatio) || screenSpaceRatio <= 0) {
       return 1;
     }
@@ -161,8 +161,8 @@ var _Gizmo = class _Gizmo extends RnObject {
       const orthographicScale = screenSpaceRatio * 2 / verticalScale;
       return Number.isFinite(orthographicScale) && orthographicScale > 0 ? orthographicScale : 1;
     }
-    cameraComponent.viewMatrix.multiplyVector3To(worldPosition, _Gizmo.sm);
-    const viewDepth = -_Gizmo.sm.z;
+    cameraComponent.viewMatrix.multiplyVector3To(worldPosition, _Gizmo.wm);
+    const viewDepth = -_Gizmo.wm.z;
     const zNear = cameraComponent.zNearInner;
     const nearLimit = Number.isFinite(zNear) && zNear > 0 ? zNear : 1e-4;
     const depth = Number.isFinite(viewDepth) ? Math.max(viewDepth, nearLimit) : nearLimit;
@@ -171,7 +171,7 @@ var _Gizmo = class _Gizmo extends RnObject {
   }
 };
 /** Scratch vector used to transform a world position into view space. */
-_Gizmo.sm = MutableVector3.zero();
+_Gizmo.wm = MutableVector3.zero();
 var Gizmo = _Gizmo;
 export {
   Gizmo

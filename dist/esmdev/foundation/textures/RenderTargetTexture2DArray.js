@@ -6,7 +6,7 @@ import { AbstractReadableRenderTargetTexture } from "./AbstractReadableRenderTar
 var RenderTargetTexture2DArray = class extends AbstractReadableRenderTargetTexture {
   constructor() {
     super(...arguments);
-    this.yu = 0;
+    this.Cu = 0;
   }
   /**
    * Creates and initializes the 2D texture array with the specified parameters.
@@ -28,42 +28,42 @@ var RenderTargetTexture2DArray = class extends AbstractReadableRenderTargetTextu
     type = ComponentType.UnsignedByte,
     arrayLength
   }) {
-    this.hm = width;
-    this.yy = height;
-    this.lC = level;
-    this.nC = internalFormat;
-    this.oC = format;
+    this.lm = width;
+    this.Cy = height;
+    this.pC = level;
+    this.rC = internalFormat;
+    this.sC = format;
     this.Gc = type;
-    this.yu = arrayLength;
-    this.aC();
+    this.Cu = arrayLength;
+    this.eC();
   }
   /**
    * Gets the number of layers in the texture array.
    * @returns The array length (number of layers)
    */
   get arrayLength() {
-    return this.yu;
+    return this.Cu;
   }
   /**
    * Creates the underlying graphics API resources for the render target texture array.
    * This method handles both WebGL and WebGPU resource creation.
    * @private
    */
-  aC() {
+  eC() {
     const cgApiResourceRepository = this.c.cgApiResourceRepository;
     const texture = cgApiResourceRepository.createRenderTargetTextureArray({
-      width: this.hm,
-      height: this.yy,
-      level: this.lC,
-      internalFormat: this.nC,
-      format: this.oC,
+      width: this.lm,
+      height: this.Cy,
+      level: this.pC,
+      internalFormat: this.rC,
+      format: this.sC,
       type: this.Gc,
-      arrayLength: this.yu
+      arrayLength: this.Cu
     });
     this._textureResourceUid = texture;
     this._textureViewResourceUid = cgApiResourceRepository.createTextureView2dArray(
       this._textureResourceUid,
-      this.yu
+      this.Cu
     );
     this._textureViewAsRenderTargetResourceUid = cgApiResourceRepository.createTextureView2dArrayAsRenderTarget(
       this._textureResourceUid,
@@ -100,7 +100,7 @@ var RenderTargetTexture2DArray = class extends AbstractReadableRenderTargetTextu
    * @param targetTexture2D - The target 2D texture to copy data to
    */
   blitToTexture2dFromTexture2dArrayFake(targetTexture2D) {
-    if (this.yu === 0) {
+    if (this.Cu === 0) {
       return;
     }
     const webglResourceRepository = this.c.webglResourceRepository;

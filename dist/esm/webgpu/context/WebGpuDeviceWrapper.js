@@ -1,0 +1,1 @@
+var e=class{constructor(t,a,n){this.vP=t,this.e=t.getContext("webgpu"),this.pP=a,this.oP=n;let r=navigator.gpu.getPreferredCanvasFormat();this.e.configure({device:this.oP,format:r,alphaMode:"premultiplied"})}get canvas(){return this.vP}get gpuAdapter(){return this.pP}get gpuDevice(){return this.oP}get context(){return this.e}};export{e as WebGpuDeviceWrapper};

@@ -1,0 +1,26 @@
+// src/webgpu/resources/DirtyRange.ts
+var DirtyRange = class {
+  constructor() {
+    this.min = Number.POSITIVE_INFINITY;
+    this.max = 0;
+  }
+  add(begin, end) {
+    if (begin < this.min) {
+      this.min = begin;
+    }
+    if (end > this.max) {
+      this.max = end;
+    }
+  }
+  get isEmpty() {
+    return this.max <= this.min;
+  }
+  clear() {
+    this.min = Number.POSITIVE_INFINITY;
+    this.max = 0;
+  }
+};
+export {
+  DirtyRange
+};
+//# sourceMappingURL=data:application/json;base64,ewogICJ2ZXJzaW9uIjogMywKICAic291cmNlcyI6IFsiLi4vLi4vLi4vLi4vc3JjL3dlYmdwdS9yZXNvdXJjZXMvRGlydHlSYW5nZS50cyJdLAogICJzb3VyY2VzQ29udGVudCI6IFsiLyoqIEEgZGlydHkgcmFuZ2Ugb2YgdGFibGUgc2xvdHMgW21pbiwgbWF4KSwgdXBsb2FkZWQgYXQgb25jZS4gKi9cbmV4cG9ydCBjbGFzcyBEaXJ0eVJhbmdlIHtcbiAgbWluID0gTnVtYmVyLlBPU0lUSVZFX0lORklOSVRZO1xuICBtYXggPSAwO1xuICBhZGQoYmVnaW46IG51bWJlciwgZW5kOiBudW1iZXIpIHtcbiAgICBpZiAoYmVnaW4gPCB0aGlzLm1pbikge1xuICAgICAgdGhpcy5taW4gPSBiZWdpbjtcbiAgICB9XG4gICAgaWYgKGVuZCA+IHRoaXMubWF4KSB7XG4gICAgICB0aGlzLm1heCA9IGVuZDtcbiAgICB9XG4gIH1cbiAgZ2V0IGlzRW1wdHkoKSB7XG4gICAgcmV0dXJuIHRoaXMubWF4IDw9IHRoaXMubWluO1xuICB9XG4gIGNsZWFyKCkge1xuICAgIHRoaXMubWluID0gTnVtYmVyLlBPU0lUSVZFX0lORklOSVRZO1xuICAgIHRoaXMubWF4ID0gMDtcbiAgfVxufVxuIl0sCiAgIm1hcHBpbmdzIjogIjtBQUNPLElBQU0sYUFBTixNQUFpQjtBQUFBLEVBQWpCO0FBQ0wsZUFBTSxPQUFPO0FBQ2IsZUFBTTtBQUFBO0FBQUEsRUFDTixJQUFJLE9BQWUsS0FBYTtBQUM5QixRQUFJLFFBQVEsS0FBSyxLQUFLO0FBQ3BCLFdBQUssTUFBTTtBQUFBLElBQ2I7QUFDQSxRQUFJLE1BQU0sS0FBSyxLQUFLO0FBQ2xCLFdBQUssTUFBTTtBQUFBLElBQ2I7QUFBQSxFQUNGO0FBQUEsRUFDQSxJQUFJLFVBQVU7QUFDWixXQUFPLEtBQUssT0FBTyxLQUFLO0FBQUEsRUFDMUI7QUFBQSxFQUNBLFFBQVE7QUFDTixTQUFLLE1BQU0sT0FBTztBQUNsQixTQUFLLE1BQU07QUFBQSxFQUNiO0FBQ0Y7IiwKICAibmFtZXMiOiBbXQp9Cg==

@@ -19,16 +19,16 @@ var PbrEmissivePropsShaderNode = class extends AbstractShaderNode {
       codeGLSL: PbrEmissivePropsShaderityObjectGLSL.code,
       codeWGSL: PbrEmissivePropsShaderityObjectWGSL.code
     });
-    this.Zr.push(
+    this.bs.push(
       new Socket("emissiveFactor", CompositionType.Vec3, ComponentType.Float, Vector3.fromCopy3(0, 0, 0))
     );
-    this.Zr.push(
+    this.bs.push(
       new Socket("emissiveTexture", CompositionType.Vec4, ComponentType.Float, Vector4.fromCopy4(1, 1, 1, 1))
     );
-    this.Zr.push(
+    this.bs.push(
       new Socket("emissiveStrength", CompositionType.Scalar, ComponentType.Float, Scalar.fromCopyNumber(1))
     );
-    this.as.push(new Socket("outEmissiveProps", CompositionType.EmissiveProps, ComponentType.Unknown));
+    this.es.push(new Socket("outEmissiveProps", CompositionType.EmissiveProps, ComponentType.Unknown));
   }
   /**
    * Gets the output socket that contains the result of the PBR shading operation.
@@ -36,7 +36,7 @@ var PbrEmissivePropsShaderNode = class extends AbstractShaderNode {
    * @returns The output socket containing the PBR shading result
    */
   getSocketOutput() {
-    return this.as[0];
+    return this.es[0];
   }
 };
 export {

@@ -45,7 +45,7 @@ var ShadowMapDecodeClassicMaterialContent = class extends AbstractMaterialConten
       ShadowMapDecodeSingleShaderFragment,
       engine
     );
-    this.Kr = encodedDepthRenderPass;
+    this.Or = encodedDepthRenderPass;
     const encodedDepthFramebuffer = encodedDepthRenderPass.getFramebuffer();
     if (encodedDepthFramebuffer == null) {
       Logger.default.error("encodedDepthRenderPass does not have framebuffer");
@@ -252,12 +252,12 @@ var ShadowMapDecodeClassicMaterialContent = class extends AbstractMaterialConten
         CameraComponent.getCurrent(engine)
       );
     }
-    const encodedDepthCameraComponent = this.Kr.cameraComponent;
+    const encodedDepthCameraComponent = this.Or.cameraComponent;
     material.setParameter("zNearInner", encodedDepthCameraComponent.zNearInner);
     material.setParameter("zFarInner", encodedDepthCameraComponent.zFarInner);
     material.setParameter(
       "lightViewProjectionMatrix",
-      this.Kr.cameraComponent.viewProjectionMatrix
+      this.Or.cameraComponent.viewProjectionMatrix
     );
     this.setMorphInfo(engine, shaderProgram, args.primitive);
   }
@@ -293,9 +293,9 @@ ShadowMapDecodeClassicMaterialContent.DepthTexture = new ShaderSemanticsClass({
 /** Shader semantic indicating whether the light source is a point light */
 ShadowMapDecodeClassicMaterialContent.IsPointLight = new ShaderSemanticsClass({ str: "isPointLight" });
 /** Cached value of the last used near clipping plane distance for optimization */
-ShadowMapDecodeClassicMaterialContent.Br = 0;
+ShadowMapDecodeClassicMaterialContent.Fr = 0;
 /** Cached value of the last used far clipping plane distance for optimization */
-ShadowMapDecodeClassicMaterialContent.Cr = 0;
+ShadowMapDecodeClassicMaterialContent.Gr = 0;
 export {
   ShadowMapDecodeClassicMaterialContent
 };

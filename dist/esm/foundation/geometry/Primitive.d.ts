@@ -1,5 +1,5 @@
 import type { Count, Index, Offset, PrimitiveUID, TypedArray } from '../../types/CommonTypes';
-import type { MultiDrawEntry, MultiDrawGroup } from '../../webgl/MultiDraw';
+import type { MultiDrawEntry, MultiDrawGroup } from '../../webgl/draw/MultiDraw';
 import { RnObject } from '../core/RnObject';
 import { type ComponentTypeEnum } from '../definitions/ComponentType';
 import { type CompositionTypeEnum } from '../definitions/CompositionType';

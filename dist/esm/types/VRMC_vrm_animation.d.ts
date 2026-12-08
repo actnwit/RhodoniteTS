@@ -13,9 +13,9 @@ export interface VRMC_vrm_animation {
         }>;
     };
     expressions?: {
-        preset?: Record<ExpressionPreset, {
+        preset?: Partial<Record<ExpressionPreset, {
             node: number;
-        }>;
+        }>>;
         custom?: Record<string, {
             node: number;
         }>;

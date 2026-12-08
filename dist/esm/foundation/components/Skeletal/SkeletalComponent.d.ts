@@ -72,6 +72,13 @@ export declare class SkeletalComponent extends Component {
     private __boneDataArrayLength;
     private __boneTranslateScaleWork;
     private __jointMatrix;
+    /**
+     * `__jointMatrix` as of the last invalidation of the world AABB with skeletal. Frustum culling and the
+     * AABB gizmo read that AABB, which `SceneGraphComponent.getWorldAABBWithSkeletal` builds from
+     * `__jointMatrix`, so a change has to invalidate the cached AABB (see
+     * {@link __invalidateWorldAABBWithSkeletalIfJointMatrixChanged}).
+     */
+    private __lastAABBJointMatrix;
     private __isWorldMatrixVanilla;
     _isCulled: boolean;
     private static __skinCalculationCache;
@@ -307,6 +314,24 @@ export declare class SkeletalComponent extends Component {
      * Only follower joints are registered for early return (__currentFrameCachedEntityUIDs).
      */
     $logic(): void;
+    /**
+     * Updates `__jointMatrix` from the current pose while the skin is frustum-culled.
+     *
+     * `__jointMatrix` approximates the transform of the whole skinned mesh: `getWorldAABBWithSkeletal`
+     * applies it to the local mesh AABB, and frustum culling tests that AABB. Because the skinned mesh node
+     * itself usually keeps a static world matrix, nothing else invalidates the cached AABB while the
+     * skeleton animates. Without this update the AABB would stay at the pose of the last visible frame, so a
+     * mesh culled once (e.g. while it walked out of the view) could never come back into view.
+     */
+    private __updateJointMatrixWhileCulled;
+    /**
+     * Marks the world AABB with skeletal of the skinned mesh as dirty when `__jointMatrix` changed.
+     *
+     * The AABB is cached per scene graph node and invalidated only through the transform hierarchy, but the
+     * skinned mesh node does not move when its skeleton does. Consumers (frustum culling, the AABB gizmo,
+     * camera controllers, the shadow auto fit) would otherwise keep using the AABB of an old pose.
+     */
+    private __invalidateWorldAABBWithSkeletalIfJointMatrixChanged;
     /**
      * Calculates the determinant of the upper-left 3x3 part of a column-major 4x4 matrix.
      *

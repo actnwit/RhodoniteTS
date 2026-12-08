@@ -13,7 +13,7 @@ import { VectorN } from "../math/VectorN.js";
 import { getLightClusterGlobalPropertyLength } from "../renderer/lightCluster/LightClusterLayout.js";
 var GlobalDataRepository = class _GlobalDataRepository {
   constructor(engine) {
-    this.ej = /* @__PURE__ */ new Map();
+    this.ij = /* @__PURE__ */ new Map();
     this.c = engine;
   }
   /**
@@ -37,7 +37,7 @@ var GlobalDataRepository = class _GlobalDataRepository {
       needUniformInDataTextureMode: true,
       initialValue: new VectorN(new Float32Array(WellKnownComponentTIDs.maxWellKnownTidNumber))
     };
-    this.fj(currentComponentSIDsInfo, 1);
+    this.jj(currentComponentSIDsInfo, 1);
     this.takeOne("currentComponentSIDs");
     const skeletalComponentSIDInfo = {
       semantic: "skinningMode",
@@ -49,7 +49,7 @@ var GlobalDataRepository = class _GlobalDataRepository {
       isInternalSetting: true,
       initialValue: Scalar.fromCopyNumber(-1)
     };
-    this.fj(skeletalComponentSIDInfo, 1);
+    this.jj(skeletalComponentSIDInfo, 1);
     this.takeOne("skinningMode");
     const lightNumberInfo = {
       semantic: "lightNumber",
@@ -61,7 +61,7 @@ var GlobalDataRepository = class _GlobalDataRepository {
       isInternalSetting: true,
       initialValue: Scalar.fromCopyNumber(0)
     };
-    this.fj(lightNumberInfo, 1);
+    this.jj(lightNumberInfo, 1);
     this.takeOne("lightNumber");
     const clusteredLightDataLength = getLightClusterGlobalPropertyLength(this.c.config.maxLightListLength);
     const clusteredLightDataInfo = {
@@ -75,7 +75,7 @@ var GlobalDataRepository = class _GlobalDataRepository {
       isInternalSetting: true,
       initialValue: new VectorN(new Float32Array(clusteredLightDataLength * 4))
     };
-    this.fj(clusteredLightDataInfo, 1);
+    this.jj(clusteredLightDataInfo, 1);
     this.takeOne("clusteredLightData");
     const ambientLightIntensityInfo = {
       semantic: "ambientLightIntensity",
@@ -87,7 +87,7 @@ var GlobalDataRepository = class _GlobalDataRepository {
       isInternalSetting: true,
       initialValue: Vector3.fromCopy3(0, 0, 0)
     };
-    this.fj(ambientLightIntensityInfo, 1);
+    this.jj(ambientLightIntensityInfo, 1);
     this.takeOne("ambientLightIntensity");
     const backBufferTextureSize = {
       semantic: "backBufferTextureSize",
@@ -100,7 +100,7 @@ var GlobalDataRepository = class _GlobalDataRepository {
       needUniformInDataTextureMode: true,
       initialValue: Vector2.fromCopy2(0, 0)
     };
-    this.fj(backBufferTextureSize, 1);
+    this.jj(backBufferTextureSize, 1);
     this.takeOne("backBufferTextureSize");
     const vrState = {
       semantic: "vrState",
@@ -115,7 +115,7 @@ var GlobalDataRepository = class _GlobalDataRepository {
       // x: 0: not vr, 1: vr
       // y: 0: left eye, 1: right eye
     };
-    this.fj(vrState, 1);
+    this.jj(vrState, 1);
     this.takeOne("vrState");
     const timeInfo = {
       semantic: "time",
@@ -127,7 +127,7 @@ var GlobalDataRepository = class _GlobalDataRepository {
       isInternalSetting: true,
       initialValue: Scalar.fromCopyNumber(0)
     };
-    this.fj(timeInfo, 1);
+    this.jj(timeInfo, 1);
     this.takeOne("time");
   }
   /**
@@ -147,7 +147,7 @@ var GlobalDataRepository = class _GlobalDataRepository {
    * @param maxCount - The maximum number of instances this property can have
    * @private
    */
-  fj(semanticInfo, maxCount) {
+  jj(semanticInfo, maxCount) {
     const alignedByteLength = calcAlignedByteLength(semanticInfo);
     let bufferViewResult;
     let requireBufferLayerIndex = 0;
@@ -178,7 +178,7 @@ var GlobalDataRepository = class _GlobalDataRepository {
       maxCount,
       accessor
     };
-    this.ej.set(semanticInfo.semantic, globalPropertyStruct);
+    this.ij.set(semanticInfo.semantic, globalPropertyStruct);
   }
   /**
    * Allocates and returns a new instance of the specified global property.
@@ -188,7 +188,7 @@ var GlobalDataRepository = class _GlobalDataRepository {
    * @returns The newly allocated property value object, or undefined if the property doesn't exist
    */
   takeOne(shaderSemantic) {
-    const globalPropertyStruct = this.ej.get(shaderSemantic);
+    const globalPropertyStruct = this.ij.get(shaderSemantic);
     if (globalPropertyStruct) {
       const semanticInfo = globalPropertyStruct.shaderSemanticsInfo;
       const typedArray = globalPropertyStruct.accessor.takeOne();
@@ -208,7 +208,7 @@ var GlobalDataRepository = class _GlobalDataRepository {
    * @param value - The new value to set for this property instance
    */
   setValue(shaderSemantic, countIndex, value) {
-    const globalPropertyStruct = this.ej.get(shaderSemantic);
+    const globalPropertyStruct = this.ij.get(shaderSemantic);
     if (globalPropertyStruct) {
       const valueObj = globalPropertyStruct.values[countIndex];
       MathClassUtil._setForce(valueObj, value);
@@ -222,7 +222,7 @@ var GlobalDataRepository = class _GlobalDataRepository {
    * @returns The value object for the specified property instance, or undefined if not found
    */
   getValue(shaderSemantic, countIndex) {
-    const globalPropertyStruct = this.ej.get(shaderSemantic);
+    const globalPropertyStruct = this.ij.get(shaderSemantic);
     if (globalPropertyStruct) {
       const valueObj = globalPropertyStruct.values[countIndex];
       return valueObj;
@@ -235,7 +235,7 @@ var GlobalDataRepository = class _GlobalDataRepository {
    */
   getPropertyTable() {
     const table = [];
-    this.ej.forEach((globalPropertyStruct, semantic) => {
+    this.ij.forEach((globalPropertyStruct, semantic) => {
       table.push({
         semantic,
         info: globalPropertyStruct.shaderSemanticsInfo,
@@ -256,7 +256,7 @@ var GlobalDataRepository = class _GlobalDataRepository {
   _setUniformLocationsForWebGL2ModeOnly(shaderProgramUid) {
     const webglResourceRepository = this.c.webglResourceRepository;
     const semanticsInfoArray = [];
-    this.ej.forEach((globalPropertyStruct) => {
+    this.ij.forEach((globalPropertyStruct) => {
       const semanticInfo = globalPropertyStruct.shaderSemanticsInfo;
       if (semanticInfo.needUniformInDataTextureMode) {
         semanticsInfoArray.push(semanticInfo);
@@ -280,7 +280,7 @@ var GlobalDataRepository = class _GlobalDataRepository {
    * @returns The offset in 16-byte units, or -1 if the property is not found
    */
   getLocationOffsetOfProperty(propertyName) {
-    const globalPropertyStruct = this.ej.get(propertyName);
+    const globalPropertyStruct = this.ij.get(propertyName);
     if (globalPropertyStruct) {
       const accessor = globalPropertyStruct.accessor;
       const byteOffsetOfExistingBuffers = this.c.memoryManager.getByteOffsetOfExistingBuffers(
@@ -305,7 +305,7 @@ var GlobalDataRepository = class _GlobalDataRepository {
    * @internal
    */
   _addPropertiesStr(vertexPropertiesStr, pixelPropertiesStr, propertySetter) {
-    this.ej.forEach((globalPropertyStruct) => {
+    this.ij.forEach((globalPropertyStruct) => {
       const info = globalPropertyStruct.shaderSemanticsInfo;
       if (info.stage === ShaderType.VertexShader || info.stage === ShaderType.VertexAndPixelShader) {
         vertexPropertiesStr += propertySetter(this.c, info);

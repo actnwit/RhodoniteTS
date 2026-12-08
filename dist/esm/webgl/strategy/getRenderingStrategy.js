@@ -1,0 +1,1 @@
+import{RenderBackend as r}from"../../foundation/definitions/RenderBackend.js";import{ModuleManager as o}from"../../foundation/system/ModuleManager.js";var a=(t,e)=>{let n=o.getInstance().getModule("webgl");if(r.isWebGL2Backend(e))return n.WebGLStrategyWebGL2.init(t);throw new Error(`No WebGL rendering strategy for render backend "${e.str}".`)},b=a;export{b as default};

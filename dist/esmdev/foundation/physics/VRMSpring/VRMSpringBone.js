@@ -88,27 +88,27 @@ var _VRMSpringBone = class _VRMSpringBone extends RnObject {
    */
   _calcWorldSpaceBoneLength() {
     const mat = this.node.getSceneGraph().matrixInner;
-    const v3A = mat.getTranslateTo(_VRMSpringBone.Mg);
-    let v3B = _VRMSpringBone.bx;
+    const v3A = mat.getTranslateTo(_VRMSpringBone.Ng);
+    let v3B = _VRMSpringBone.fx;
     const children = this.node.getSceneGraph().children;
     if (children.length > 0) {
-      v3B = children[0].matrixInner.getTranslateTo(_VRMSpringBone.Ng);
+      v3B = children[0].matrixInner.getTranslateTo(_VRMSpringBone.Og);
     } else {
-      v3B = Vector3.multiplyMatrix4To(this.initialLocalChildPosition, mat, _VRMSpringBone.bu);
+      v3B = Vector3.multiplyMatrix4To(this.initialLocalChildPosition, mat, _VRMSpringBone.fu);
     }
-    this.boneLength = Vector3.subtractTo(v3A, v3B, _VRMSpringBone.cu).length();
+    this.boneLength = Vector3.subtractTo(v3A, v3B, _VRMSpringBone.gu).length();
   }
 };
 /** Temporary vector for internal calculations */
-_VRMSpringBone.Mg = MutableVector3.zero();
-/** Temporary vector for internal calculations */
 _VRMSpringBone.Ng = MutableVector3.zero();
+/** Temporary vector for internal calculations */
+_VRMSpringBone.Og = MutableVector3.zero();
 /** Temporary zero vector for internal calculations */
-_VRMSpringBone.bx = Vector3.zero();
+_VRMSpringBone.fx = Vector3.zero();
 /** Temporary vector for internal calculations */
-_VRMSpringBone.bu = MutableVector3.zero();
+_VRMSpringBone.fu = MutableVector3.zero();
 /** Temporary vector for internal calculations */
-_VRMSpringBone.cu = MutableVector3.zero();
+_VRMSpringBone.gu = MutableVector3.zero();
 var VRMSpringBone = _VRMSpringBone;
 export {
   VRMSpringBone

@@ -132,5 +132,5 @@ export declare abstract class AbstractMatrix implements IMatrix {
      * @param arrayBuffer - The ArrayBuffer to compare against
      * @returns True if the internal storage uses the same ArrayBuffer, false otherwise
      */
-    isTheSourceSame(arrayBuffer: ArrayBuffer): boolean;
+    isTheSourceSame(arrayBuffer: ArrayBufferLike): boolean;
 }

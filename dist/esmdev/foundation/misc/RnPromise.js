@@ -4,7 +4,7 @@ var RnPromise = class _RnPromise extends Promise {
     super((_resolve, _reject) => {
     });
     this.name = "";
-    this.bv = {
+    this.fv = {
       promiseAllNum: 0,
       resolvedNum: 0,
       rejectedNum: 0,
@@ -12,9 +12,9 @@ var RnPromise = class _RnPromise extends Promise {
       processedPromises: []
     };
     if (arg instanceof Promise) {
-      this.cv = arg;
+      this.gv = arg;
     } else {
-      this.cv = new Promise(arg);
+      this.gv = new Promise(arg);
     }
   }
   static resolve(arg) {
@@ -56,8 +56,8 @@ var RnPromise = class _RnPromise extends Promise {
       };
       for (const promise of promises) {
         const rnPromise = _RnPromise.resolve(promise);
-        rnPromise.dv = callback;
-        rnPromise.bv = callbackObj;
+        rnPromise.hv = callback;
+        rnPromise.fv = callbackObj;
         rnPromises.push(rnPromise);
       }
       return new _RnPromise(Promise.all(rnPromises));
@@ -85,18 +85,18 @@ var RnPromise = class _RnPromise extends Promise {
     let onFulfilledWrapper;
     if (onfulfilled) {
       onFulfilledWrapper = (value) => {
-        if (this.bv.promiseAllNum !== 0 && this.bv.processedPromises.indexOf(this) === -1) {
-          this.bv.pendingNum--;
-          this.bv.resolvedNum++;
-          this.bv.processedPromises.push(this);
+        if (this.fv.promiseAllNum !== 0 && this.fv.processedPromises.indexOf(this) === -1) {
+          this.fv.pendingNum--;
+          this.fv.resolvedNum++;
+          this.fv.processedPromises.push(this);
         }
-        if (this.dv) {
-          this.dv(this.bv);
+        if (this.hv) {
+          this.hv(this.fv);
         }
         return onfulfilled(value);
       };
     }
-    return this.cv.then(onFulfilledWrapper, onrejected);
+    return this.gv.then(onFulfilledWrapper, onrejected);
   }
   /**
    * Attaches a callback for only the rejection of the Promise.
@@ -105,7 +105,7 @@ var RnPromise = class _RnPromise extends Promise {
    * @returns A Promise for the completion of the callback
    */
   catch(onRejected) {
-    return new _RnPromise(this.cv.catch(onRejected));
+    return new _RnPromise(this.gv.catch(onRejected));
   }
   /**
    * Attaches a callback that is invoked when the Promise is settled (fulfilled or rejected).
@@ -115,7 +115,7 @@ var RnPromise = class _RnPromise extends Promise {
    * @returns A Promise for the completion of the callback
    */
   finally(onFinally) {
-    return this.cv.finally(onFinally);
+    return this.gv.finally(onFinally);
   }
   /**
    * Creates a Promise that is rejected with the given error.

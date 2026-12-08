@@ -1,11 +1,11 @@
-import getRenderingStrategy from './getRenderingStrategy';
+import { WebGLContextWrapper } from './context/WebGLContextWrapper';
+import { WebGLFrameRenderer } from './frame/WebGLFrameRenderer';
+import { WebGLMeshResources } from './resources/WebGLMeshResources';
+import { type VertexHandles as vertexHandles, WebGLResourceRepository } from './resources/WebGLResourceRepository';
 import { StandardShaderPart } from './shaders/StandardShaderPart';
-import { WebGLContextWrapper } from './WebGLContextWrapper';
-import { WebGLFrameRenderer } from './WebGLFrameRenderer';
-import { WebGLMeshResources } from './WebGLMeshResources';
-import { type VertexHandles as vertexHandles, WebGLResourceRepository } from './WebGLResourceRepository';
-import type { WebGLStrategy as webGLStrategy } from './WebGLStrategy';
-import { WebGLStrategyWebGL2 } from './WebGLStrategyWebGL2';
+import getRenderingStrategy from './strategy/getRenderingStrategy';
+import type { WebGLStrategy as webGLStrategy } from './strategy/WebGLStrategy';
+import { WebGLStrategyWebGL2 } from './strategy/WebGLStrategyWebGL2';
 declare const WebGL: Readonly<{
     getRenderingStrategy: typeof getRenderingStrategy;
     StandardShaderPart: typeof StandardShaderPart;

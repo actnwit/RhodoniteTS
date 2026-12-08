@@ -37,6 +37,12 @@ export declare class SceneGraphComponent extends Component {
      * either can break the "this node and all ancestors are AABB-dirty" guarantee of a mark.
      */
     private static __aabbDirtyChainEpoch;
+    /**
+     * Validity epoch of the per-node `__aabbDirtyChainEpochWithSkeletal` marks. Kept apart from
+     * `__aabbDirtyChainEpoch` because a chain marked by {@link setWorldAABBDirtyWithSkeletalParentRecursively}
+     * only guarantees the skeletal flag, not the non-skeletal one.
+     */
+    private static __aabbDirtyChainEpochWithSkeletal;
     private _worldMatrix;
     private _worldMatrixRest;
     private _normalMatrix;
@@ -62,6 +68,12 @@ export declare class SceneGraphComponent extends Component {
      * so an upward propagation reaching this node can stop here.
      */
     private __aabbDirtyChainEpoch;
+    /**
+     * Epoch at which this node was last visited by {@link setWorldAABBDirtyWithSkeletalParentRecursively}.
+     * While it equals the static epoch, this node and all of its ancestors are known to have the skeletal
+     * AABB dirty, so an upward propagation reaching this node can stop here.
+     */
+    private __aabbDirtyChainEpochWithSkeletal;
     /** `__worldMatrixVersion` when logicForce last ran; while unchanged, $logic has nothing to update. */
     private __settledWorldMatrixVersion;
     /** Component creation count when logicForce last ran (a mesh may have been attached since). */
@@ -303,6 +315,17 @@ export declare class SceneGraphComponent extends Component {
      * O(changed nodes * depth).
      */
     setWorldAABBDirtyParentRecursively(): void;
+    /**
+     * Marks only the world AABB with skeletal of this node and all of its ancestors as dirty.
+     *
+     * Used when the skeletal transforms change (the joint matrix of a `SkeletalComponent`): those move the
+     * AABB with skeletal of the skinned mesh, while the non-skeletal AABB — which is built from the static
+     * mesh transform — stays valid.
+     *
+     * The walk stops at the first node already marked in the current epoch, like
+     * {@link setWorldAABBDirtyParentRecursively}.
+     */
+    setWorldAABBDirtyWithSkeletalParentRecursively(): void;
     /**
      * Adds a SceneGraph component as a child of this node.
      * @param sg - The SceneGraph component to add as a child

@@ -1,0 +1,59 @@
+// src/webgpu/context/WebGpuDeviceWrapper.ts
+var WebGpuDeviceWrapper = class {
+  /**
+   * Creates a new WebGpuDeviceWrapper instance.
+   * Initializes the WebGPU context and configures the canvas with the provided device.
+   *
+   * @param canvas - The HTML canvas element to be used for WebGPU rendering
+   * @param gpuAdapter - The WebGPU adapter for the graphics hardware
+   * @param gpuDevice - The WebGPU device for executing GPU operations
+   */
+  constructor(canvas, gpuAdapter, gpuDevice) {
+    this.dH = canvas;
+    this.a = canvas.getContext("webgpu");
+    this.eH = gpuAdapter;
+    this.cH = gpuDevice;
+    const presentationFormat = navigator.gpu.getPreferredCanvasFormat();
+    this.a.configure({
+      device: this.cH,
+      format: presentationFormat,
+      alphaMode: "premultiplied"
+    });
+  }
+  /**
+   * Gets the HTML canvas element associated with this wrapper.
+   *
+   * @returns The canvas element used for WebGPU rendering
+   */
+  get canvas() {
+    return this.dH;
+  }
+  /**
+   * Gets the WebGPU adapter associated with this wrapper.
+   *
+   * @returns The WebGPU adapter representing the graphics hardware
+   */
+  get gpuAdapter() {
+    return this.eH;
+  }
+  /**
+   * Gets the WebGPU device associated with this wrapper.
+   *
+   * @returns The WebGPU device for executing GPU operations
+   */
+  get gpuDevice() {
+    return this.cH;
+  }
+  /**
+   * Gets the WebGPU canvas context associated with this wrapper.
+   *
+   * @returns The configured WebGPU canvas context for rendering
+   */
+  get context() {
+    return this.a;
+  }
+};
+export {
+  WebGpuDeviceWrapper
+};
+//# sourceMappingURL=data:application/json;base64,ewogICJ2ZXJzaW9uIjogMywKICAic291cmNlcyI6IFsiLi4vLi4vLi4vLi4vc3JjL3dlYmdwdS9jb250ZXh0L1dlYkdwdURldmljZVdyYXBwZXIudHMiXSwKICAic291cmNlc0NvbnRlbnQiOiBbIi8qKlxuICogQSB3cmFwcGVyIGNsYXNzIGZvciBXZWJHUFUgZGV2aWNlIG1hbmFnZW1lbnQgYW5kIGNhbnZhcyBjb250ZXh0IGNvbmZpZ3VyYXRpb24uXG4gKiBUaGlzIGNsYXNzIGVuY2Fwc3VsYXRlcyB0aGUgV2ViR1BVIGFkYXB0ZXIsIGRldmljZSwgYW5kIGNhbnZhcyBjb250ZXh0LFxuICogcHJvdmlkaW5nIGEgY29udmVuaWVudCBpbnRlcmZhY2UgZm9yIFdlYkdQVSByZW5kZXJpbmcgb3BlcmF0aW9ucy5cbiAqL1xuZXhwb3J0IGNsYXNzIFdlYkdwdURldmljZVdyYXBwZXIge1xuICBwcml2YXRlIF9fY2FudmFzOiBIVE1MQ2FudmFzRWxlbWVudDtcbiAgcHJpdmF0ZSBfX2dwdUFkYXB0ZXI6IEdQVUFkYXB0ZXI7XG4gIHByaXZhdGUgX19ncHVEZXZpY2U6IEdQVURldmljZTtcbiAgcHJpdmF0ZSBfX2NvbnRleHQ6IEdQVUNhbnZhc0NvbnRleHQ7XG5cbiAgLyoqXG4gICAqIENyZWF0ZXMgYSBuZXcgV2ViR3B1RGV2aWNlV3JhcHBlciBpbnN0YW5jZS5cbiAgICogSW5pdGlhbGl6ZXMgdGhlIFdlYkdQVSBjb250ZXh0IGFuZCBjb25maWd1cmVzIHRoZSBjYW52YXMgd2l0aCB0aGUgcHJvdmlkZWQgZGV2aWNlLlxuICAgKlxuICAgKiBAcGFyYW0gY2FudmFzIC0gVGhlIEhUTUwgY2FudmFzIGVsZW1lbnQgdG8gYmUgdXNlZCBmb3IgV2ViR1BVIHJlbmRlcmluZ1xuICAgKiBAcGFyYW0gZ3B1QWRhcHRlciAtIFRoZSBXZWJHUFUgYWRhcHRlciBmb3IgdGhlIGdyYXBoaWNzIGhhcmR3YXJlXG4gICAqIEBwYXJhbSBncHVEZXZpY2UgLSBUaGUgV2ViR1BVIGRldmljZSBmb3IgZXhlY3V0aW5nIEdQVSBvcGVyYXRpb25zXG4gICAqL1xuICBjb25zdHJ1Y3RvcihjYW52YXM6IEhUTUxDYW52YXNFbGVtZW50LCBncHVBZGFwdGVyOiBHUFVBZGFwdGVyLCBncHVEZXZpY2U6IEdQVURldmljZSkge1xuICAgIHRoaXMuX19jYW52YXMgPSBjYW52YXM7XG4gICAgdGhpcy5fX2NvbnRleHQgPSBjYW52YXMuZ2V0Q29udGV4dCgnd2ViZ3B1JykgYXMgdW5rbm93biBhcyBHUFVDYW52YXNDb250ZXh0O1xuICAgIHRoaXMuX19ncHVBZGFwdGVyID0gZ3B1QWRhcHRlcjtcbiAgICB0aGlzLl9fZ3B1RGV2aWNlID0gZ3B1RGV2aWNlO1xuICAgIGNvbnN0IHByZXNlbnRhdGlvbkZvcm1hdCA9IG5hdmlnYXRvci5ncHUuZ2V0UHJlZmVycmVkQ2FudmFzRm9ybWF0KCk7XG4gICAgdGhpcy5fX2NvbnRleHQuY29uZmlndXJlKHtcbiAgICAgIGRldmljZTogdGhpcy5fX2dwdURldmljZSxcbiAgICAgIGZvcm1hdDogcHJlc2VudGF0aW9uRm9ybWF0LFxuICAgICAgYWxwaGFNb2RlOiAncHJlbXVsdGlwbGllZCcsXG4gICAgfSk7XG4gIH1cblxuICAvKipcbiAgICogR2V0cyB0aGUgSFRNTCBjYW52YXMgZWxlbWVudCBhc3NvY2lhdGVkIHdpdGggdGhpcyB3cmFwcGVyLlxuICAgKlxuICAgKiBAcmV0dXJucyBUaGUgY2FudmFzIGVsZW1lbnQgdXNlZCBmb3IgV2ViR1BVIHJlbmRlcmluZ1xuICAgKi9cbiAgZ2V0IGNhbnZhcygpOiBIVE1MQ2FudmFzRWxlbWVudCB7XG4gICAgcmV0dXJuIHRoaXMuX19jYW52YXM7XG4gIH1cblxuICAvKipcbiAgICogR2V0cyB0aGUgV2ViR1BVIGFkYXB0ZXIgYXNzb2NpYXRlZCB3aXRoIHRoaXMgd3JhcHBlci5cbiAgICpcbiAgICogQHJldHVybnMgVGhlIFdlYkdQVSBhZGFwdGVyIHJlcHJlc2VudGluZyB0aGUgZ3JhcGhpY3MgaGFyZHdhcmVcbiAgICovXG4gIGdldCBncHVBZGFwdGVyKCk6IEdQVUFkYXB0ZXIge1xuICAgIHJldHVybiB0aGlzLl9fZ3B1QWRhcHRlcjtcbiAgfVxuXG4gIC8qKlxuICAgKiBHZXRzIHRoZSBXZWJHUFUgZGV2aWNlIGFzc29jaWF0ZWQgd2l0aCB0aGlzIHdyYXBwZXIuXG4gICAqXG4gICAqIEByZXR1cm5zIFRoZSBXZWJHUFUgZGV2aWNlIGZvciBleGVjdXRpbmcgR1BVIG9wZXJhdGlvbnNcbiAgICovXG4gIGdldCBncHVEZXZpY2UoKTogR1BVRGV2aWNlIHtcbiAgICByZXR1cm4gdGhpcy5fX2dwdURldmljZTtcbiAgfVxuXG4gIC8qKlxuICAgKiBHZXRzIHRoZSBXZWJHUFUgY2FudmFzIGNvbnRleHQgYXNzb2NpYXRlZCB3aXRoIHRoaXMgd3JhcHBlci5cbiAgICpcbiAgICogQHJldHVybnMgVGhlIGNvbmZpZ3VyZWQgV2ViR1BVIGNhbnZhcyBjb250ZXh0IGZvciByZW5kZXJpbmdcbiAgICovXG4gIGdldCBjb250ZXh0KCk6IEdQVUNhbnZhc0NvbnRleHQge1xuICAgIHJldHVybiB0aGlzLl9fY29udGV4dDtcbiAgfVxufVxuIl0sCiAgIm1hcHBpbmdzIjogIjtBQUtPLElBQU0sc0JBQU4sTUFBMEI7QUFBQTtBQUFBO0FBQUE7QUFBQTtBQUFBO0FBQUE7QUFBQTtBQUFBO0FBQUEsRUFjL0IsWUFBWSxRQUEyQixZQUF3QixXQUFzQjtBQUNuRixTQUFLQSxLQUFXO0FBQ2hCLFNBQUtDLElBQVksT0FBTyxXQUFXLFFBQVE7QUFDM0MsU0FBS0MsS0FBZTtBQUNwQixTQUFLQyxLQUFjO0FBQ25CLFVBQU0scUJBQXFCLFVBQVUsSUFBSSx5QkFBeUI7QUFDbEUsU0FBS0YsRUFBVSxVQUFVO0FBQUEsTUFDdkIsUUFBUSxLQUFLRTtBQUFBLE1BQ2IsUUFBUTtBQUFBLE1BQ1IsV0FBVztBQUFBLElBQ2IsQ0FBQztBQUFBLEVBQ0g7QUFBQTtBQUFBO0FBQUE7QUFBQTtBQUFBO0FBQUEsRUFPQSxJQUFJLFNBQTRCO0FBQzlCLFdBQU8sS0FBS0g7QUFBQSxFQUNkO0FBQUE7QUFBQTtBQUFBO0FBQUE7QUFBQTtBQUFBLEVBT0EsSUFBSSxhQUF5QjtBQUMzQixXQUFPLEtBQUtFO0FBQUEsRUFDZDtBQUFBO0FBQUE7QUFBQTtBQUFBO0FBQUE7QUFBQSxFQU9BLElBQUksWUFBdUI7QUFDekIsV0FBTyxLQUFLQztBQUFBLEVBQ2Q7QUFBQTtBQUFBO0FBQUE7QUFBQTtBQUFBO0FBQUEsRUFPQSxJQUFJLFVBQTRCO0FBQzlCLFdBQU8sS0FBS0Y7QUFBQSxFQUNkO0FBQ0Y7IiwKICAibmFtZXMiOiBbIl9fY2FudmFzIiwgIl9fY29udGV4dCIsICJfX2dwdUFkYXB0ZXIiLCAiX19ncHVEZXZpY2UiXQp9Cg==

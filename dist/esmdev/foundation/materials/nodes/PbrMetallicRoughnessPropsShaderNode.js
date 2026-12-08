@@ -18,17 +18,17 @@ var PbrMetallicRoughnessPropsShaderNode = class extends AbstractShaderNode {
       codeGLSL: PbrMetallicRoughnessPropsShaderityObjectGLSL.code,
       codeWGSL: PbrMetallicRoughnessPropsShaderityObjectWGSL.code
     });
-    this.Zr.push(
+    this.bs.push(
       new Socket("metallicFactor", CompositionType.Scalar, ComponentType.Float, Scalar.fromCopyNumber(1))
     );
-    this.Zr.push(
+    this.bs.push(
       new Socket("roughnessFactor", CompositionType.Scalar, ComponentType.Float, Scalar.fromCopyNumber(1))
     );
-    this.Zr.push(
+    this.bs.push(
       new Socket("metallicRoughnessTexture", CompositionType.Vec4, ComponentType.Float, Vector4.fromCopy4(1, 1, 1, 1))
     );
-    this.as.push(new Socket("outMetallic", CompositionType.Scalar, ComponentType.Float));
-    this.as.push(new Socket("outRoughness", CompositionType.Scalar, ComponentType.Float));
+    this.es.push(new Socket("outMetallic", CompositionType.Scalar, ComponentType.Float));
+    this.es.push(new Socket("outRoughness", CompositionType.Scalar, ComponentType.Float));
   }
   /**
    * Gets the output socket that contains the result of the PBR shading operation.
@@ -36,7 +36,7 @@ var PbrMetallicRoughnessPropsShaderNode = class extends AbstractShaderNode {
    * @returns The output socket containing the PBR shading result
    */
   getSocketOutput() {
-    return this.as[0];
+    return this.es[0];
   }
 };
 export {

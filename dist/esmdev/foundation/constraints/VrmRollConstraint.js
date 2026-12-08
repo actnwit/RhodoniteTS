@@ -11,11 +11,11 @@ var VrmRollConstraint = class {
    * @param dstEntity - The destination entity that will receive the constrained rotation
    */
   constructor(srcEntity, rollAxis, weight, dstEntity) {
-    this.Zg = srcEntity;
-    this.Ci = rollAxis;
-    this.Bi = weight;
-    this.zi = dstEntity;
-    this.zi.getTransform()._backupTransformAsRest();
+    this._g = srcEntity;
+    this.Gi = rollAxis;
+    this.Fi = weight;
+    this.Di = dstEntity;
+    this.Di.getTransform()._backupTransformAsRest();
   }
   /**
    * Gets the unit vector for the specified roll axis.
@@ -49,29 +49,29 @@ var VrmRollConstraint = class {
    */
   update() {
     const deltaSrcQuat = Quaternion.multiply(
-      Quaternion.invert(this.Zg.localRotationRestInner),
-      this.Zg.localRotationInner
+      Quaternion.invert(this._g.localRotationRestInner),
+      this._g.localRotationInner
     );
     const deltaSrcQuatInParent = Quaternion.multiply(
-      Quaternion.multiply(this.Zg.localRotationRestInner, deltaSrcQuat),
-      Quaternion.invert(this.Zg.localRotationRestInner)
+      Quaternion.multiply(this._g.localRotationRestInner, deltaSrcQuat),
+      Quaternion.invert(this._g.localRotationRestInner)
     );
     const deltaSrcQuatInDst = Quaternion.multiply(
-      Quaternion.multiply(Quaternion.invert(this.zi.localRotationRestInner), deltaSrcQuatInParent),
-      this.zi.localRotationRestInner
+      Quaternion.multiply(Quaternion.invert(this.Di.localRotationRestInner), deltaSrcQuatInParent),
+      this.Di.localRotationRestInner
     );
-    const rollAxis = this.getAxisVector(this.Ci);
+    const rollAxis = this.getAxisVector(this.Gi);
     const toVec = deltaSrcQuatInDst.transformVector3(rollAxis);
     const fromToQuat = Quaternion.fromToRotation(rollAxis, toVec);
     const targetQuat = Quaternion.lerp(
-      this.zi.localRotationRestInner,
+      this.Di.localRotationRestInner,
       Quaternion.multiply(
-        Quaternion.multiply(this.zi.localRotationRestInner, Quaternion.invert(fromToQuat)),
+        Quaternion.multiply(this.Di.localRotationRestInner, Quaternion.invert(fromToQuat)),
         deltaSrcQuatInDst
       ),
-      this.Bi
+      this.Fi
     );
-    this.zi.localRotation = targetQuat;
+    this.Di.localRotation = targetQuat;
   }
 };
 export {

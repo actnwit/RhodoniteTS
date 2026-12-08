@@ -3,26 +3,26 @@ import { _from, _fromString, EnumClass } from "../misc/EnumIO.js";
 import { RnException } from "../misc/RnException.js";
 var _VertexAttributeClass = class _VertexAttributeClass extends EnumClass {
   constructor({ str, shaderStr, attributeSlot, gltfComponentN, isIntegerType }) {
-    super({ index: _VertexAttributeClass.Ij++, str });
-    this.Nj = attributeSlot;
-    this.Mj = shaderStr;
-    this.Lj = gltfComponentN;
-    this.Oj = isIntegerType != null ? isIntegerType : false;
+    super({ index: _VertexAttributeClass.Mj++, str });
+    this.Rj = attributeSlot;
+    this.Qj = shaderStr;
+    this.Pj = gltfComponentN;
+    this.Sj = isIntegerType != null ? isIntegerType : false;
   }
   getAttributeSlot() {
-    return this.Nj;
+    return this.Rj;
   }
   get shaderStr() {
-    return this.Mj;
+    return this.Qj;
   }
   get isIntegerType() {
-    return this.Oj;
+    return this.Sj;
   }
   get attributeTypeName() {
     return this.str;
   }
   _setShaderStr(str) {
-    this.Mj = this.Mj + str;
+    this.Qj = this.Qj + str;
   }
   get X() {
     return `${this.attributeTypeName}.X`;
@@ -46,110 +46,110 @@ var _VertexAttributeClass = class _VertexAttributeClass extends EnumClass {
     return `${this.attributeTypeName}.X,${this.attributeTypeName}.Y,${this.attributeTypeName}.Z,${this.attributeTypeName}.W`;
   }
   getVertexAttributeComponentsAsGltf() {
-    if (this.Lj === 1) {
+    if (this.Pj === 1) {
       return this.X;
     }
-    if (this.Lj === 2) {
+    if (this.Pj === 2) {
       return this.XY;
     }
-    if (this.Lj === 3) {
+    if (this.Pj === 3) {
       return this.XYZ;
     }
-    if (this.Lj === 4) {
+    if (this.Pj === 4) {
       return this.XYZW;
     }
     throw new RnException({
       message: "Invalid gltf component number",
-      error: this.Lj
+      error: this.Pj
     });
   }
-  static Kj(desc) {
+  static Oj(desc) {
     return new _VertexAttributeClass(desc);
   }
 };
-_VertexAttributeClass.Ij = -1;
+_VertexAttributeClass.Mj = -1;
 var VertexAttributeClass = _VertexAttributeClass;
-var Unknown = VertexAttributeClass.Kj({
+var Unknown = VertexAttributeClass.Oj({
   str: "UNKNOWN",
   shaderStr: "a_unknown",
   attributeSlot: -1,
   gltfComponentN: 0
 });
-var Position = VertexAttributeClass.Kj({
+var Position = VertexAttributeClass.Oj({
   str: "POSITION",
   shaderStr: "a_position",
   attributeSlot: 0,
   gltfComponentN: 3
 });
-var Normal = VertexAttributeClass.Kj({
+var Normal = VertexAttributeClass.Oj({
   str: "NORMAL",
   shaderStr: "a_normal",
   attributeSlot: 1,
   gltfComponentN: 3
 });
-var Tangent = VertexAttributeClass.Kj({
+var Tangent = VertexAttributeClass.Oj({
   str: "TANGENT",
   shaderStr: "a_tangent",
   attributeSlot: 2,
   gltfComponentN: 4
 });
-var Texcoord0 = VertexAttributeClass.Kj({
+var Texcoord0 = VertexAttributeClass.Oj({
   str: "TEXCOORD_0",
   shaderStr: "a_texcoord_0",
   attributeSlot: 3,
   gltfComponentN: 2
 });
-var Texcoord1 = VertexAttributeClass.Kj({
+var Texcoord1 = VertexAttributeClass.Oj({
   str: "TEXCOORD_1",
   shaderStr: "a_texcoord_1",
   attributeSlot: 4,
   gltfComponentN: 2
 });
-var Color0 = VertexAttributeClass.Kj({
+var Color0 = VertexAttributeClass.Oj({
   str: "COLOR_0",
   shaderStr: "a_color_0",
   attributeSlot: 5,
   gltfComponentN: 4
 });
-var Joints0 = VertexAttributeClass.Kj({
+var Joints0 = VertexAttributeClass.Oj({
   str: "JOINTS_0",
   shaderStr: "a_joints_0",
   attributeSlot: 6,
   gltfComponentN: 4,
   isIntegerType: true
 });
-var Weights0 = VertexAttributeClass.Kj({
+var Weights0 = VertexAttributeClass.Oj({
   str: "WEIGHTS_0",
   shaderStr: "a_weights_0",
   attributeSlot: 7,
   gltfComponentN: 4
 });
-var Instance = VertexAttributeClass.Kj({
+var Instance = VertexAttributeClass.Oj({
   str: "INSTANCE",
   shaderStr: "a_instanceBase",
   attributeSlot: 8,
   gltfComponentN: 4,
   isIntegerType: true
 });
-var FaceNormal = VertexAttributeClass.Kj({
+var FaceNormal = VertexAttributeClass.Oj({
   str: "FACE_NORMAL",
   shaderStr: "a_faceNormal",
   attributeSlot: 9,
   gltfComponentN: 3
 });
-var BaryCentricCoord = VertexAttributeClass.Kj({
+var BaryCentricCoord = VertexAttributeClass.Oj({
   str: "BARY_CENTRIC_COORD",
   shaderStr: "a_baryCentricCoord",
   attributeSlot: 10,
   gltfComponentN: 4
 });
-var Texcoord2 = VertexAttributeClass.Kj({
+var Texcoord2 = VertexAttributeClass.Oj({
   str: "TEXCOORD_2",
   shaderStr: "a_texcoord_2",
   attributeSlot: 11,
   gltfComponentN: 2
 });
-var MaterialSid = VertexAttributeClass.Kj({
+var MaterialSid = VertexAttributeClass.Oj({
   str: "MATERIAL_SID",
   shaderStr: "a_materialSid",
   attributeSlot: 12,

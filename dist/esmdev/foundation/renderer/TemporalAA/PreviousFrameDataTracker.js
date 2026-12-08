@@ -1,8 +1,8 @@
 // src/foundation/renderer/TemporalAA/PreviousFrameDataTracker.ts
 var PreviousFrameDataTracker = class {
   constructor() {
-    this.aj = [];
-    this.jy = /* @__PURE__ */ new Map();
+    this.ej = [];
+    this.ny = /* @__PURE__ */ new Map();
   }
   /**
    * Sets the entities to track. The state of the entities that are no longer tracked is dropped.
@@ -10,14 +10,14 @@ var PreviousFrameDataTracker = class {
    * @param entities - The entities rendered with motion vectors
    */
   setEntities(entities) {
-    this.aj = entities;
+    this.ej = entities;
     const sceneGraphs = /* @__PURE__ */ new Set();
     for (const entity of entities) {
       sceneGraphs.add(entity.getSceneGraph());
     }
-    for (const sceneGraph of this.jy.keys()) {
+    for (const sceneGraph of this.ny.keys()) {
       if (!sceneGraphs.has(sceneGraph)) {
-        this.jy.delete(sceneGraph);
+        this.ny.delete(sceneGraph);
       }
     }
   }
@@ -28,7 +28,7 @@ var PreviousFrameDataTracker = class {
    */
   update() {
     let isWritten = false;
-    for (const entity of this.aj) {
+    for (const entity of this.ej) {
       const skeletal = entity.tryToGetSkeletal();
       if (skeletal != null) {
         skeletal._enablePreviousBoneData();
@@ -37,10 +37,10 @@ var PreviousFrameDataTracker = class {
         }
       }
       const sceneGraph = entity.getSceneGraph();
-      const state = this.jy.get(sceneGraph);
+      const state = this.ny.get(sceneGraph);
       if (state == null) {
         sceneGraph._previousWorldMatrixInner.copyComponents(sceneGraph.matrixInner);
-        this.jy.set(sceneGraph, { version: sceneGraph.worldMatrixVersion, isSettling: true });
+        this.ny.set(sceneGraph, { version: sceneGraph.worldMatrixVersion, isSettling: true });
         isWritten = true;
         continue;
       }
@@ -56,8 +56,8 @@ var PreviousFrameDataTracker = class {
   }
   /** Drops all tracked entities. */
   clear() {
-    this.aj = [];
-    this.jy.clear();
+    this.ej = [];
+    this.ny.clear();
   }
 };
 export {

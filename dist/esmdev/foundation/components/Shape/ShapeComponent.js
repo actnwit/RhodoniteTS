@@ -11,8 +11,8 @@ import { WellKnownComponentTIDs } from "../WellKnownComponentTIDs.js";
 var ShapeComponent = class extends Component {
   constructor(engine, entityUid, componentSid, entityRepository, isReUse) {
     super(engine, entityUid, componentSid, entityRepository, isReUse);
-    this.Wg = /* @__PURE__ */ new Map();
-    this.Xg = 0;
+    this.Xg = /* @__PURE__ */ new Map();
+    this.Yg = 0;
     this.moveStageTo(ProcessStage.Logic);
   }
   static get componentTID() {
@@ -23,10 +23,10 @@ var ShapeComponent = class extends Component {
   }
   addShape(descriptor, localTransform = {}) {
     var _a;
-    const instance = this.Yg(descriptor, localTransform);
-    const index = this.Xg++;
-    this.Wg.set(index, instance);
-    (_a = this.Vg) == null ? void 0 : _a.rebuild();
+    const instance = this.Zg(descriptor, localTransform);
+    const index = this.Yg++;
+    this.Xg.set(index, instance);
+    (_a = this.Wg) == null ? void 0 : _a.rebuild();
     return index;
   }
   /**
@@ -42,14 +42,14 @@ var ShapeComponent = class extends Component {
    */
   updateShape(index, descriptor, localTransform = {}) {
     var _a;
-    if (!this.Wg.has(index)) {
+    if (!this.Xg.has(index)) {
       return false;
     }
-    this.Wg.set(index, this.Yg(descriptor, localTransform));
-    (_a = this.Vg) == null ? void 0 : _a.rebuild();
+    this.Xg.set(index, this.Zg(descriptor, localTransform));
+    (_a = this.Wg) == null ? void 0 : _a.rebuild();
     return true;
   }
-  Yg(descriptor, localTransform) {
+  Zg(descriptor, localTransform) {
     var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n;
     const shape = normalizeShapeDescriptor(descriptor);
     const positionX = (_b = (_a = localTransform.position) == null ? void 0 : _a.x) != null ? _b : 0;
@@ -134,62 +134,62 @@ var ShapeComponent = class extends Component {
     );
   }
   getShape(index = 0) {
-    return this.Wg.get(index);
+    return this.Xg.get(index);
   }
   removeShape(index) {
     var _a;
-    if (!Number.isInteger(index) || index < 0 || !this.Wg.delete(index)) {
+    if (!Number.isInteger(index) || index < 0 || !this.Xg.delete(index)) {
       return false;
     }
-    (_a = this.Vg) == null ? void 0 : _a.rebuild();
+    (_a = this.Wg) == null ? void 0 : _a.rebuild();
     return true;
   }
   clearShapes() {
     var _a;
-    this.Wg.clear();
-    (_a = this.Vg) == null ? void 0 : _a.rebuild();
+    this.Xg.clear();
+    (_a = this.Wg) == null ? void 0 : _a.rebuild();
   }
   get shapeCount() {
-    return this.Wg.size;
+    return this.Xg.size;
   }
   /** @internal Iterates stable shape indices and their instances. */
   _getShapeEntries() {
-    return this.Wg.entries();
+    return this.Xg.entries();
   }
   $logic() {
     var _a;
-    if ((_a = this.Vg) == null ? void 0 : _a.isVisible) {
-      this.Vg._update();
+    if ((_a = this.Wg) == null ? void 0 : _a.isVisible) {
+      this.Wg._update();
     }
   }
   set isShapeGizmoVisible(visible) {
-    if (visible && this.Vg == null) {
-      this.Vg = new (_getGizmoClass("shape"))(this.c, this);
-      this.Vg._setup();
+    if (visible && this.Wg == null) {
+      this.Wg = new (_getGizmoClass("shape"))(this.c, this);
+      this.Wg._setup();
     }
-    if (this.Vg != null) {
-      this.Vg.isVisible = visible;
+    if (this.Wg != null) {
+      this.Wg.isVisible = visible;
     }
   }
   get isShapeGizmoVisible() {
     var _a, _b;
-    return (_b = (_a = this.Vg) == null ? void 0 : _a.isVisible) != null ? _b : false;
+    return (_b = (_a = this.Wg) == null ? void 0 : _a.isVisible) != null ? _b : false;
   }
   get shapeGizmo() {
-    return this.Vg;
+    return this.Wg;
   }
   /** @internal Copies immutable ShapeInstances while preserving their stable indices. */
   _shallowCopyFrom(component_) {
     const component = component_;
-    this.Wg = new Map(component.Wg);
-    this.Xg = component.Xg;
+    this.Xg = new Map(component.Xg);
+    this.Yg = component.Yg;
   }
   _destroy() {
     var _a;
-    (_a = this.Vg) == null ? void 0 : _a._destroy();
-    this.Vg = void 0;
+    (_a = this.Wg) == null ? void 0 : _a._destroy();
+    this.Wg = void 0;
     this.clearShapes();
-    this.Xg = 0;
+    this.Yg = 0;
     super._destroy();
   }
   addThisComponentToEntity(base, _componentClass) {

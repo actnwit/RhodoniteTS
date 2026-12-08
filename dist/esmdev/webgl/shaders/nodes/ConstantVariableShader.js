@@ -12,10 +12,10 @@ var ConstantVariableShader = class extends StandardShaderPart {
    */
   constructor(__functionName, __compositionType, __componentType) {
     super();
-    this.rG = __functionName;
-    this.ut = __compositionType;
-    this.wt = __componentType;
-    this.sG = "";
+    this.rF = __functionName;
+    this.yt = __compositionType;
+    this.At = __componentType;
+    this.sF = "";
   }
   /**
    * Sets the constant value that will be output by the generated shader function.
@@ -38,16 +38,16 @@ var ConstantVariableShader = class extends StandardShaderPart {
    */
   setConstantValue(value) {
     let constant = "";
-    if (this.wt.isFloatingPoint()) {
+    if (this.At.isFloatingPoint()) {
       constant = value.glslStrAsFloat;
-    } else if (this.wt.isInteger()) {
+    } else if (this.At.isInteger()) {
       constant = value.glslStrAsInt;
-    } else if (this.wt.isUnsignedInteger()) {
+    } else if (this.At.isUnsignedInteger()) {
       constant = value.glslStrAsUint;
-    } else if (this.wt === ComponentType.Bool) {
+    } else if (this.At === ComponentType.Bool) {
       constant = value.x ? "true" : "false";
     }
-    this.sG = constant;
+    this.sF = constant;
   }
   /**
    * Generates the vertex shader function definition that outputs the constant value.
@@ -74,16 +74,16 @@ var ConstantVariableShader = class extends StandardShaderPart {
   getVertexShaderDefinitions(engine) {
     if (engine.engineState.currentRenderBackend === RenderBackend.WebGPU) {
       return `
-      fn ${this.rG}(
-        outValue: ptr<function, ${this.ut.toWGSLType(this.wt)}>) {
-        *outValue = ${this.sG};
+      fn ${this.rF}(
+        outValue: ptr<function, ${this.yt.toWGSLType(this.At)}>) {
+        *outValue = ${this.sF};
       }
       `;
     }
     return `
-      void ${this.rG}(
-        out ${this.ut.getGlslStr(this.wt)} outValue) {
-        outValue = ${this.sG};
+      void ${this.rF}(
+        out ${this.yt.getGlslStr(this.At)} outValue) {
+        outValue = ${this.sF};
       }
       `;
   }
@@ -113,16 +113,16 @@ var ConstantVariableShader = class extends StandardShaderPart {
   getPixelShaderDefinitions(engine) {
     if (engine.engineState.currentRenderBackend === RenderBackend.WebGPU) {
       return `
-      fn ${this.rG}(
-        outValue: ptr<function, ${this.ut.toWGSLType(this.wt)}>) {
-        *outValue = ${this.sG};
+      fn ${this.rF}(
+        outValue: ptr<function, ${this.yt.toWGSLType(this.At)}>) {
+        *outValue = ${this.sF};
       }
       `;
     }
     return `
-      void ${this.rG}(
-        out ${this.ut.getGlslStr(this.wt)} outValue) {
-        outValue = ${this.sG};
+      void ${this.rF}(
+        out ${this.yt.getGlslStr(this.At)} outValue) {
+        outValue = ${this.sF};
       }
       `;
   }

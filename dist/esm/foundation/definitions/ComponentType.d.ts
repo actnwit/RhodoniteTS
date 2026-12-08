@@ -9,7 +9,7 @@ export interface ComponentTypeEnum extends EnumIO {
     isInteger(): boolean;
     isUnsignedInteger(): boolean;
 }
-declare class ComponentTypeClass<TypeName extends string> extends EnumClass implements ComponentTypeEnum {
+export declare class ComponentTypeClass<TypeName extends string> extends EnumClass implements ComponentTypeEnum {
     readonly __webgpu: string;
     readonly __wgsl: string;
     readonly __sizeInBytes: number;

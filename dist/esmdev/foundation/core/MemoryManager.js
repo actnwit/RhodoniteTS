@@ -10,9 +10,9 @@ var MemoryManager = class _MemoryManager {
    * @param maxGPUDataStorageSize - The maximum GPU data storage size in bytes
    */
   constructor(engine, maxGPUDataStorageSize) {
-    this.hj = /* @__PURE__ */ new Map();
-    this.ij = /* @__PURE__ */ new Map();
-    this.jj = 0;
+    this.lj = /* @__PURE__ */ new Map();
+    this.mj = /* @__PURE__ */ new Map();
+    this.nj = 0;
     // private __bufferSizeDivisionRatiosForGPUInstanceDataUsage = [
     //   1 / 8192,
     //   1 / 4096,
@@ -27,10 +27,10 @@ var MemoryManager = class _MemoryManager {
     //   3 / 16,
     //   8 / 16,
     // ];
-    this.mj = [8 / 32];
+    this.qj = [8 / 32];
     this.c = engine;
-    this.kj = engine.config.bufferSizeDivisionRatiosForGPUInstanceDataUsage;
-    this.jj = maxGPUDataStorageSize;
+    this.oj = engine.config.bufferSizeDivisionRatiosForGPUInstanceDataUsage;
+    this.nj = maxGPUDataStorageSize;
   }
   /**
    * Creates a MemoryManager instance if it doesn't exist, or returns the existing instance.
@@ -46,7 +46,7 @@ var MemoryManager = class _MemoryManager {
    * @param memorySize - The original memory size in bytes
    * @returns The adjusted memory size that is a multiple of 4 bytes
    */
-  oj(memorySize) {
+  sj(memorySize) {
     return memorySize + (memorySize % 4 === 0 ? 0 : 4 - memorySize % 4);
   }
   /**
@@ -55,13 +55,13 @@ var MemoryManager = class _MemoryManager {
    * @param bufferUse - The type of buffer to create
    * @returns The newly created Buffer instance
    */
-  lj(bufferUse) {
+  pj(bufferUse) {
     const count = this.getLayerCountOfTheBufferUsage(bufferUse);
-    let rawMemorySize = this.jj * 1 / 16;
+    let rawMemorySize = this.nj * 1 / 16;
     if (bufferUse === BufferUse.GPUInstanceData) {
-      rawMemorySize = this.jj * this.kj[count];
+      rawMemorySize = this.nj * this.oj[count];
     } else if (bufferUse === BufferUse.GPUVertexData) {
-      rawMemorySize = this.jj * this.mj[count];
+      rawMemorySize = this.nj * this.qj[count];
     }
     const memorySize = Math.floor(rawMemorySize / 16) * 16;
     const arrayBuffer = new ArrayBuffer(memorySize);
@@ -77,10 +77,10 @@ var MemoryManager = class _MemoryManager {
       bufferUsage: bufferUse,
       indexOfTheBufferUsage: count
     });
-    let bufferMap = this.hj.get(bufferUse);
+    let bufferMap = this.lj.get(bufferUse);
     if (bufferMap == null) {
       bufferMap = /* @__PURE__ */ new Map();
-      this.hj.set(bufferUse, bufferMap);
+      this.lj.set(bufferUse, bufferMap);
     }
     bufferMap.set(count, buffer);
     this.incrementCountOfTheBufferUsage(bufferUse);
@@ -92,7 +92,7 @@ var MemoryManager = class _MemoryManager {
    * @returns The Buffer instance if it exists, undefined otherwise
    */
   getBuffer(bufferUse, indexOfTheBufferLayer) {
-    const bufferMap = this.hj.get(bufferUse);
+    const bufferMap = this.lj.get(bufferUse);
     if (bufferMap == null) {
       return void 0;
     }
@@ -108,10 +108,10 @@ var MemoryManager = class _MemoryManager {
   createOrGetBuffer(bufferUse, requireIndexOfTheBufferLayer = 0) {
     const currentBufferLayerCount = this.getLayerCountOfTheBufferUsage(bufferUse);
     if (requireIndexOfTheBufferLayer >= currentBufferLayerCount) {
-      return this.lj(bufferUse);
+      return this.pj(bufferUse);
     }
     let buffer = this.getBuffer(bufferUse, Math.min(requireIndexOfTheBufferLayer, currentBufferLayerCount - 1));
-    return buffer != null ? buffer : this.lj(bufferUse);
+    return buffer != null ? buffer : this.pj(bufferUse);
   }
   /**
    * Checks whether a buffer use takes part in the GPU data layout, where buffers are addressed
@@ -119,7 +119,7 @@ var MemoryManager = class _MemoryManager {
    * @param bufferUse - The type of buffer to check
    * @returns True when buffers of this use are registered as layers of the buffer use
    */
-  static nj(bufferUse) {
+  static rj(bufferUse) {
     return bufferUse === BufferUse.GPUInstanceData || bufferUse === BufferUse.GPUVertexData;
   }
   /**
@@ -144,7 +144,7 @@ var MemoryManager = class _MemoryManager {
   createBufferOnDemand(bufferUse, size, byteAlign) {
     const alignedSize = DataUtil.addPaddingBytes(size, byteAlign);
     const arrayBuffer = new ArrayBuffer(alignedSize);
-    const isLayerAddressed = _MemoryManager.nj(bufferUse);
+    const isLayerAddressed = _MemoryManager.rj(bufferUse);
     const count = isLayerAddressed ? this.getLayerCountOfTheBufferUsage(bufferUse) : 0;
     const buffer = new Buffer({
       byteLength: arrayBuffer.byteLength,
@@ -157,10 +157,10 @@ var MemoryManager = class _MemoryManager {
     if (!isLayerAddressed) {
       return buffer;
     }
-    let bufferMap = this.hj.get(bufferUse);
+    let bufferMap = this.lj.get(bufferUse);
     if (bufferMap == null) {
       bufferMap = /* @__PURE__ */ new Map();
-      this.hj.set(bufferUse, bufferMap);
+      this.lj.set(bufferUse, bufferMap);
     }
     bufferMap.set(count, buffer);
     this.incrementCountOfTheBufferUsage(bufferUse);
@@ -180,11 +180,11 @@ var MemoryManager = class _MemoryManager {
    * @returns The count of the buffer layers
    */
   getLayerCountOfTheBufferUsage(bufferUse) {
-    const count = this.ij.get(bufferUse);
+    const count = this.mj.get(bufferUse);
     if (count != null) {
       return count;
     }
-    this.ij.set(bufferUse, 0);
+    this.mj.set(bufferUse, 0);
     return 0;
   }
   /**
@@ -192,12 +192,12 @@ var MemoryManager = class _MemoryManager {
    * @param bufferUse - The type of buffer to increment the count of layers of
    */
   incrementCountOfTheBufferUsage(bufferUse) {
-    const count = this.ij.get(bufferUse);
+    const count = this.mj.get(bufferUse);
     if (count == null) {
-      this.ij.set(bufferUse, 1);
+      this.mj.set(bufferUse, 1);
       return;
     }
-    this.ij.set(bufferUse, count + 1);
+    this.mj.set(bufferUse, count + 1);
   }
   /**
    * Gets the sizes of the buffers for the specified buffer use type.
@@ -322,8 +322,8 @@ var MemoryManager = class _MemoryManager {
    * After calling this method, the MemoryManager should not be used.
    */
   destroy() {
-    this.hj.clear();
-    this.ij.clear();
+    this.lj.clear();
+    this.mj.clear();
   }
 };
 export {

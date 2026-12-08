@@ -9,20 +9,20 @@ import { Socket } from "../core/Socket.js";
 var Texture2DShaderNode = class extends AbstractShaderNode {
   constructor() {
     super("texture2D", {});
-    this.$r += `_${this.ds}`;
-    this._r = new Texture2DShader(this.$r);
-    this.Zr.push(new Socket("uv", CompositionType.Vec2, ComponentType.Float));
-    this.Zr.push(new Socket("scale", CompositionType.Vec2, ComponentType.Float, Vector2.fromCopy2(1, 1)));
-    this.Zr.push(new Socket("offset", CompositionType.Vec2, ComponentType.Float, Vector2.fromCopy2(0, 0)));
-    this.Zr.push(new Socket("rotation", CompositionType.Scalar, ComponentType.Float, Scalar.fromCopyNumber(0)));
-    this.Zr.push(new Socket("lod", CompositionType.Scalar, ComponentType.Float, Scalar.fromCopyNumber(-1)));
-    this.as.push(new Socket("rgba", CompositionType.Vec4, ComponentType.Float));
-    this.as.push(new Socket("rgb", CompositionType.Vec3, ComponentType.Float));
-    this.as.push(new Socket("r", CompositionType.Scalar, ComponentType.Float));
-    this.as.push(new Socket("g", CompositionType.Scalar, ComponentType.Float));
-    this.as.push(new Socket("b", CompositionType.Scalar, ComponentType.Float));
-    this.as.push(new Socket("a", CompositionType.Scalar, ComponentType.Float));
-    this.as.push(new Socket("uvOut", CompositionType.Vec2, ComponentType.Float));
+    this.ds += `_${this.hs}`;
+    this.cs = new Texture2DShader(this.ds);
+    this.bs.push(new Socket("uv", CompositionType.Vec2, ComponentType.Float));
+    this.bs.push(new Socket("scale", CompositionType.Vec2, ComponentType.Float, Vector2.fromCopy2(1, 1)));
+    this.bs.push(new Socket("offset", CompositionType.Vec2, ComponentType.Float, Vector2.fromCopy2(0, 0)));
+    this.bs.push(new Socket("rotation", CompositionType.Scalar, ComponentType.Float, Scalar.fromCopyNumber(0)));
+    this.bs.push(new Socket("lod", CompositionType.Scalar, ComponentType.Float, Scalar.fromCopyNumber(-1)));
+    this.es.push(new Socket("rgba", CompositionType.Vec4, ComponentType.Float));
+    this.es.push(new Socket("rgb", CompositionType.Vec3, ComponentType.Float));
+    this.es.push(new Socket("r", CompositionType.Scalar, ComponentType.Float));
+    this.es.push(new Socket("g", CompositionType.Scalar, ComponentType.Float));
+    this.es.push(new Socket("b", CompositionType.Scalar, ComponentType.Float));
+    this.es.push(new Socket("a", CompositionType.Scalar, ComponentType.Float));
+    this.es.push(new Socket("uvOut", CompositionType.Vec2, ComponentType.Float));
   }
   /**
    * Sets sRGB flag for the texture
@@ -30,7 +30,7 @@ var Texture2DShaderNode = class extends AbstractShaderNode {
    * @param sRGB - The sRGB flag
    */
   setSrgbFlag(sRGB) {
-    this._r.setSrgbFlag(sRGB);
+    this.cs.setSrgbFlag(sRGB);
   }
   /**
    * Sets the texture variable name in the shader.
@@ -39,7 +39,7 @@ var Texture2DShaderNode = class extends AbstractShaderNode {
    * @param value - The variable name to use for the texture in the shader
    */
   setTextureName(value) {
-    this._r.setVariableName(value);
+    this.cs.setVariableName(value);
   }
 };
 export {

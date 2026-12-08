@@ -12,5 +12,5 @@ export interface IArrayBufferBasedMathNumber {
      * @param arrayBuffer - The ArrayBuffer to compare with the underlying buffer
      * @returns true if the ArrayBuffer is the same instance, false otherwise
      */
-    isTheSourceSame(arrayBuffer: ArrayBuffer): boolean;
+    isTheSourceSame(arrayBuffer: ArrayBufferLike): boolean;
 }

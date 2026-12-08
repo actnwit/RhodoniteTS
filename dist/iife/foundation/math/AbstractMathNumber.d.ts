@@ -15,5 +15,5 @@ export declare abstract class AbstractArrayBufferBaseMathNumber implements IArra
      * @param arrayBuffer - The ArrayBuffer to compare against
      * @returns True if the internal typed array uses the same ArrayBuffer, false otherwise
      */
-    isTheSourceSame(arrayBuffer: ArrayBuffer): boolean;
+    isTheSourceSame(arrayBuffer: ArrayBufferLike): boolean;
 }

@@ -2,7 +2,7 @@
 var GetComponentFromEntities = /* @__PURE__ */ Symbol();
 var getComponentFromEntitiesStr = "getComponentFromEntities";
 function getComponentFromEntities(ComponentClass) {
-  const that = this.Pj;
+  const that = this.Tj;
   const components = [];
   that.forEach((entity) => {
     const component = entity.getComponentByComponentTID(ComponentClass.componentTID);
@@ -14,7 +14,7 @@ function getComponentFromEntities(ComponentClass) {
 }
 var EnhancedArrayMethods = class {
   constructor(__raw) {
-    this.Pj = __raw;
+    this.Tj = __raw;
   }
 };
 var enhanceInner = () => {
