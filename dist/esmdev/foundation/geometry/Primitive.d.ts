@@ -160,6 +160,13 @@ export declare class Primitive extends RnObject {
      */
     set material(mat: Material);
     /**
+     * Writes the primitive type bits of the sort key. Blend primitives zero them
+     * for the same reason as the Material UID bits: within a blend bucket the
+     * primitives must be ordered by view depth, not by primitive type.
+     * @param mode - The primitive mode of this primitive
+     */
+    private __setPrimitiveTypeSortKey;
+    /**
      * Gets the current material assigned to this primitive.
      * @returns The material currently in use
      */

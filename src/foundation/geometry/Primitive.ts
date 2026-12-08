@@ -311,25 +311,49 @@ export class Primitive extends RnObject {
    */
   set material(mat: Material) {
     this.__material = mat;
-    this.setSortKey(PrimitiveSortKey_BitOffset_Material, PrimitiveSortKey_BitLength_Material, mat.materialUID);
+    const isBlend = mat.isBlend();
+    // Blend primitives are ordered by view depth, which lives outside the sort
+    // key. Keep their Material UID bits zero so that the sort key comparison
+    // falls through to the depth tiebreak inside the same translucency bucket.
+    // The Render Queue bits are left untouched as an explicit override.
+    this.setSortKey(
+      PrimitiveSortKey_BitOffset_Material,
+      PrimitiveSortKey_BitLength_Material,
+      isBlend ? 0 : mat.materialUID
+    );
 
     let translucencyType = 0; // opaque
     if (mat.isTranslucentOpaque()) {
       translucencyType = 1; // translucent
-    } else if (mat.isBlend()) {
-      if (mat.zWriteWhenBlend) {
-        translucencyType = 2; // blend with ZWrite
-      } else {
-        translucencyType = 3; // blend without ZWrite
-      }
+    } else if (isBlend) {
+      translucencyType = mat.zWriteWhenBlend ? 2 : 3; // blend with/without ZWrite
     }
     this.setSortKey(
       PrimitiveSortKey_BitOffset_TranslucencyType,
       PrimitiveSortKey_BitLength_TranslucencyType,
       translucencyType
     );
+    this.__setPrimitiveTypeSortKey(this.__mode);
     mat._addBelongPrimitive(this);
     this.__invalidateMultiDrawGroup();
+  }
+
+  /**
+   * Writes the primitive type bits of the sort key. Blend primitives zero them
+   * for the same reason as the Material UID bits: within a blend bucket the
+   * primitives must be ordered by view depth, not by primitive type.
+   * @param mode - The primitive mode of this primitive
+   */
+  private __setPrimitiveTypeSortKey(mode: PrimitiveModeEnum) {
+    // The material setter runs before setData assigns the real mode, so the
+    // mode can still be PrimitiveMode.Unknown (index -1) here. setData writes
+    // the type bits again once the mode is known.
+    const primitiveType = mode.index >= 0 ? mode.index : 0;
+    this.setSortKey(
+      PrimitiveSortKey_BitOffset_PrimitiveType,
+      PrimitiveSortKey_BitLength_PrimitiveType,
+      this.__material.isBlend() ? 0 : primitiveType
+    );
   }
 
   /**
@@ -348,11 +372,8 @@ export class Primitive extends RnObject {
    * @param value - The value to encode in the specified bit range
    */
   setSortKey(offset: PrimitiveSortKeyOffset, length: PrimitiveSortKeyLength, value: number) {
-    const offsetValue = value << offset;
-    this._sortkey |= offsetValue;
-
     // Creates a mask with the specified bit length
-    let mask = (1 << length) - 1;
+    const mask = (1 << length) - 1;
     // Clear designated offset bits
     this._sortkey &= ~(mask << offset);
     // Writes a value to the specified offset
@@ -480,7 +501,7 @@ export class Primitive extends RnObject {
       });
     }
     this.__mode = mode;
-    this.setSortKey(PrimitiveSortKey_BitOffset_PrimitiveType, PrimitiveSortKey_BitLength_PrimitiveType, mode.index);
+    this.__setPrimitiveTypeSortKey(mode);
 
     this.__primitiveUid = Primitive.__primitiveCount++;
     Primitive.__primitives[this.__primitiveUid] = new WeakRef(this);
