@@ -15,7 +15,7 @@ const engine = await Rn.Engine.init({
 const POINT_LIGHT_FAR_PLANE = 20;
 
 // Point Light
-let pointLight = Rn.MeshHelper.createSphere(engine) as Rn.IMeshEntity & Rn.ILightEntityMethods;
+let pointLight = Rn.MeshHelper.createSphere(engine) as unknown as Rn.IMeshEntity & Rn.ILightEntityMethods;
 pointLight = engine.entityRepository.tryToAddComponentToEntityByTID(
   Rn.WellKnownComponentTIDs.LightComponentTID,
   pointLight
