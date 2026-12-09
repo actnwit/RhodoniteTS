@@ -1,13 +1,14 @@
+import type { Offset, Size } from '../../types/CommonTypes';
 import { RangeAllocator } from './RangeAllocator';
 
 /** A range of a GPU buffer owned by WebGpuBufferArena. */
 export type WebGpuBufferRange = {
   buffer: GPUBuffer;
-  offset: number;
+  offset: Offset;
   /** The size of the data in bytes, as passed to setVertexBuffer()/setIndexBuffer(). */
-  size: number;
+  size: Size;
   /** The allocated size in bytes (the data size rounded up to the write alignment). */
-  allocatedSize: number;
+  allocatedSize: Size;
   chunk: WebGpuBufferArenaChunk;
 };
 
@@ -17,10 +18,10 @@ type WebGpuBufferArenaChunk = {
 };
 
 /** Offsets of vertex buffers must be multiples of 4 and those of index buffers multiples of the index size. */
-const RANGE_ALIGNMENT = 16;
+const RANGE_ALIGNMENT: Size = 16;
 /** queue.writeBuffer() requires the size to be a multiple of 4. */
-const WRITE_ALIGNMENT = 4;
-const DEFAULT_CHUNK_SIZE = 64 * 1024 * 1024;
+const WRITE_ALIGNMENT: Size = 4;
+const DEFAULT_CHUNK_SIZE: Size = 64 * 1024 * 1024;
 
 /**
  * Sub-allocates vertex and index data from a few large GPU buffers.
@@ -41,7 +42,7 @@ export class WebGpuBufferArena {
    * @param usage - The usage of the chunk buffers. COPY_DST is added for uploads.
    * @param chunkSize - The size of a chunk in bytes. Larger data gets a dedicated chunk.
    */
-  constructor(device: GPUDevice, usage: GPUBufferUsageFlags, chunkSize = DEFAULT_CHUNK_SIZE) {
+  constructor(device: GPUDevice, usage: GPUBufferUsageFlags, chunkSize: Size = DEFAULT_CHUNK_SIZE) {
     this.__device = device;
     this.__usage = usage | GPUBufferUsage.COPY_DST;
     this.__chunkSize = Math.min(chunkSize, device.limits.maxBufferSize);

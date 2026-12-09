@@ -1,18 +1,19 @@
+import type { Count, Offset } from '../../types/CommonTypes';
 import { RangeAllocator } from '../resources/RangeAllocator';
 
 /** The number of vertices deformed by one workgroup of the deformation compute shader. */
-export const GpuDeformChunkSize = 64;
+export const GpuDeformChunkSize: Count = 64;
 
 /** The capacities of the deformation tables. */
 export interface GpuDeformCapacities {
   /** The number of source vertex slots (the undeformed vertices of the meshes, shared by their instances). */
-  sourceVertices: number;
+  sourceVertices: Count;
   /** The number of deformed vertex slots (the vertices of every instance). */
-  deformedVertices: number;
+  deformedVertices: Count;
   /** The number of bounding box slots (one per instance). */
-  bounds: number;
+  bounds: Count;
   /** The number of chunk slots (one per GpuDeformChunkSize vertices of a primitive of an instance). */
-  chunks: number;
+  chunks: Count;
 }
 
 /**
@@ -25,23 +26,23 @@ export interface GpuDeformEntry {
   /** The object identifying the deformation (the instance variation data of the mesh). */
   readonly key: object;
   /** The vertex counts of the primitives of the mesh. */
-  readonly primitiveVertexCounts: readonly number[];
+  readonly primitiveVertexCounts: readonly Count[];
   /** The index of the first vertex of each primitive among the vertices of the mesh. */
-  readonly primitiveOffsets: readonly number[];
+  readonly primitiveOffsets: readonly Offset[];
   /** The number of chunks of each primitive (`ceil(vertexCount / GpuDeformChunkSize)`). */
-  readonly primitiveChunkCounts: readonly number[];
+  readonly primitiveChunkCounts: readonly Count[];
   /** The number of vertices of the mesh (the sum of the primitive vertex counts). */
-  readonly vertexCount: number;
+  readonly vertexCount: Count;
   /** The number of chunks of one instance (the sum of the primitive chunk counts). */
-  readonly chunkCountPerInstance: number;
-  readonly instanceCount: number;
-  readonly sourceBase: number;
-  readonly deformedBase: number;
-  readonly boundsBase: number;
-  readonly chunkBase: number;
-  readonly chunkCount: number;
+  readonly chunkCountPerInstance: Count;
+  readonly instanceCount: Count;
+  readonly sourceBase: Offset;
+  readonly deformedBase: Offset;
+  readonly boundsBase: Offset;
+  readonly chunkBase: Offset;
+  readonly chunkCount: Count;
   /** The number of the cull groups that use the deformation. */
-  refCount: number;
+  refCount: Count;
 }
 
 /**
@@ -60,8 +61,8 @@ export class GpuDeformRegistry {
   private __boundsAllocator: RangeAllocator;
   private __chunkAllocator: RangeAllocator;
   private __entries = new Map<object, GpuDeformEntry>();
-  private __boundsHighWater = 0;
-  private __chunkHighWater = 0;
+  private __boundsHighWater: Count = 0;
+  private __chunkHighWater: Count = 0;
   private __overflowed = false;
   private __failedDemand: GpuDeformCapacities = { sourceVertices: 0, deformedVertices: 0, bounds: 0, chunks: 0 };
   private __version = 0;
@@ -88,17 +89,17 @@ export class GpuDeformRegistry {
   }
 
   /** The number of the live entries. */
-  get entryCount(): number {
+  get entryCount(): Count {
     return this.__entries.size;
   }
 
   /** One past the highest bounds slot allocated since the last reset (the range to clear before deforming). */
-  get boundsHighWater(): number {
+  get boundsHighWater(): Count {
     return this.__boundsHighWater;
   }
 
   /** One past the highest chunk slot allocated since the last reset (the dispatch size). */
-  get chunkHighWater(): number {
+  get chunkHighWater(): Count {
     return this.__chunkHighWater;
   }
 
@@ -134,8 +135,8 @@ export class GpuDeformRegistry {
    */
   acquire(
     key: object,
-    primitiveVertexCounts: readonly number[],
-    instanceCount: number
+    primitiveVertexCounts: readonly Count[],
+    instanceCount: Count
   ): { entry: GpuDeformEntry; isNew: boolean } | undefined {
     const existing = this.__entries.get(key);
     if (existing !== undefined) {
@@ -145,8 +146,8 @@ export class GpuDeformRegistry {
     if (instanceCount <= 0 || primitiveVertexCounts.length === 0) {
       return undefined;
     }
-    const primitiveOffsets: number[] = [];
-    const primitiveChunkCounts: number[] = [];
+    const primitiveOffsets: Offset[] = [];
+    const primitiveChunkCounts: Count[] = [];
     let vertexCount = 0;
     let chunkCountPerInstance = 0;
     for (const count of primitiveVertexCounts) {
