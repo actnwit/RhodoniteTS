@@ -1,14 +1,17 @@
+import type { Index } from '../../types/CommonTypes';
+
 /**
  * The union of the table slots [begin, end) marked dirty since the last upload, written in one queue.writeBuffer.
  *
- * It holds a single contiguous span, not a set of ranges: marking slots near both ends of a table uploads everything
+ * begin and end are slot indices (Index), not byte or word offsets: the caller scales them by the slot size. It
+ * holds a single contiguous span, not a set of ranges: marking slots near both ends of a table uploads everything
  * in between as well.
  */
 export class DirtySpan {
-  begin = Number.POSITIVE_INFINITY;
-  end = 0;
+  begin: Index = Number.POSITIVE_INFINITY;
+  end: Index = 0;
 
-  add(begin: number, end: number) {
+  add(begin: Index, end: Index) {
     if (begin < this.begin) {
       this.begin = begin;
     }
