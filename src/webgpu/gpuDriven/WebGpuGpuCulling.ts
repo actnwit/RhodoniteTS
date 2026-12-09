@@ -5,7 +5,7 @@ import { Mesh } from '../../foundation/geometry/Mesh';
 import type { Primitive } from '../../foundation/geometry/Primitive';
 import type { Engine } from '../../foundation/system/Engine';
 import type { WebGpuGpuTimer } from '../frame/WebGpuGpuTimer';
-import { DirtyRange } from '../resources/DirtyRange';
+import { DirtySpan } from '../resources/DirtySpan';
 import {
   type GpuCullingCapacities,
   GpuCullingChunkSize,
@@ -126,11 +126,11 @@ export class WebGpuGpuCulling {
   private __viewsF32 = new Float32Array(0);
   private __uploadedViewsF32 = new Float32Array(0);
 
-  private __recordsDirty = new DirtyRange();
-  private __groupsDirty = new DirtyRange();
-  private __drawGroupsDirty = new DirtyRange();
-  private __argsDirty = new DirtyRange();
-  private __chunksDirty = new DirtyRange();
+  private __recordsDirty = new DirtySpan();
+  private __groupsDirty = new DirtySpan();
+  private __drawGroupsDirty = new DirtySpan();
+  private __argsDirty = new DirtySpan();
+  private __chunksDirty = new DirtySpan();
 
   /**
    * The live group of each group slot, with the vertex buffer range of its visible instances and the source of its
@@ -687,12 +687,12 @@ export class WebGpuGpuCulling {
     this.__scratchIdsBuffer?.destroy();
   }
 
-  private __uploadDirty(buffer: GPUBuffer, mirror: Uint32Array, dirty: DirtyRange, wordsPerSlot: number) {
+  private __uploadDirty(buffer: GPUBuffer, mirror: Uint32Array, dirty: DirtySpan, wordsPerSlot: number) {
     if (dirty.isEmpty) {
       return;
     }
-    const begin = dirty.min * wordsPerSlot;
-    const end = Math.min(dirty.max * wordsPerSlot, mirror.length);
+    const begin = dirty.begin * wordsPerSlot;
+    const end = Math.min(dirty.end * wordsPerSlot, mirror.length);
     this.__device.queue.writeBuffer(buffer, begin * 4, mirror, begin, end - begin);
     dirty.clear();
   }

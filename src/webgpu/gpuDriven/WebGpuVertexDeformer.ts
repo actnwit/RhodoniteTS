@@ -7,7 +7,7 @@ import type { Accessor } from '../../foundation/memory/Accessor';
 import type { Engine } from '../../foundation/system/Engine';
 import { AttributeReader } from '../buffers/AttributeReader';
 import type { WebGpuGpuTimer } from '../frame/WebGpuGpuTimer';
-import { DirtyRange } from '../resources/DirtyRange';
+import { DirtySpan } from '../resources/DirtySpan';
 import {
   type GpuDeformCapacities,
   GpuDeformChunkSize,
@@ -103,8 +103,8 @@ export class WebGpuVertexDeformer {
   private __sourcesU32!: Uint32Array;
   private __sourcesF32!: Float32Array;
   private __chunksU32!: Uint32Array;
-  private __sourcesDirty = new DirtyRange();
-  private __chunksDirty = new DirtyRange();
+  private __sourcesDirty = new DirtySpan();
+  private __chunksDirty = new DirtySpan();
 
   private __entryInfos = new Map<GpuDeformEntry, EntryInfo>();
   private __version = 0;
@@ -458,12 +458,12 @@ export class WebGpuVertexDeformer {
     this.__boundsBuffer?.destroy();
   }
 
-  private __uploadDirty(buffer: GPUBuffer, mirror: Uint32Array, dirty: DirtyRange, wordsPerSlot: number) {
+  private __uploadDirty(buffer: GPUBuffer, mirror: Uint32Array, dirty: DirtySpan, wordsPerSlot: number) {
     if (dirty.isEmpty) {
       return;
     }
-    const begin = dirty.min * wordsPerSlot;
-    const end = Math.min(dirty.max * wordsPerSlot, mirror.length);
+    const begin = dirty.begin * wordsPerSlot;
+    const end = Math.min(dirty.end * wordsPerSlot, mirror.length);
     this.__device.queue.writeBuffer(buffer, begin * 4, mirror, begin, end - begin);
     dirty.clear();
   }
