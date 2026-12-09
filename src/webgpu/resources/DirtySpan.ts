@@ -11,6 +11,14 @@ export class DirtySpan {
   begin: Index = Number.POSITIVE_INFINITY;
   end: Index = 0;
 
+  /**
+   * Marks the slots [begin, end) dirty, widening the span to cover them.
+   *
+   * Both arguments are slot indices of the table that the caller uploads, so their valid values are
+   * `0 <= begin < end <= slot count`. An empty (`end === begin`) or reversed (`end < begin`) range is ignored.
+   * Nothing else is validated, because the class does not know the table size: negative indices are a caller bug,
+   * and the upload that follows would fail.
+   */
   add(begin: Index, end: Index) {
     if (end <= begin) {
       return;
