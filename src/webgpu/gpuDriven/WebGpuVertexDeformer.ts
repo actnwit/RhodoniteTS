@@ -242,9 +242,9 @@ export class WebGpuVertexDeformer {
     const chunks = this.__chunksU32;
     for (let k = 0; k < entry.chunkCount; k++) {
       // An unused chunk slot deforms no vertex.
-      chunks[(entry.chunkBase + k) * ChunkWordSize + 1] = 0;
+      chunks[(entry.chunkRange.offset + k) * ChunkWordSize + 1] = 0;
     }
-    this.__chunksDirty.add(entry.chunkBase, entry.chunkBase + entry.chunkCount);
+    this.__chunksDirty.add(entry.chunkRange.offset, entry.chunkRange.offset + entry.chunkCount);
     this.__version++;
   }
 
@@ -263,12 +263,12 @@ export class WebGpuVertexDeformer {
 
   /** The index of the first deformed vertex of an instance (the w of its instance ids minus 1). */
   getInstanceDeformedBase(entry: GpuDeformEntry, instanceIndex: number): number {
-    return entry.deformedBase + instanceIndex * entry.vertexCount;
+    return entry.deformedRange.offset + instanceIndex * entry.vertexCount;
   }
 
   /** The bounding box slot of an instance. */
   getInstanceBoundsSlot(entry: GpuDeformEntry, instanceIndex: number): number {
-    return entry.boundsBase + instanceIndex;
+    return entry.boundsRange.offset + instanceIndex;
   }
 
   /**
@@ -481,7 +481,7 @@ export class WebGpuVertexDeformer {
       const joints = new AttributeReader(findAttribute(primitive, 'JOINTS_0'));
       const weights = new AttributeReader(findAttribute(primitive, 'WEIGHTS_0'));
       const baryCentricCoord = new AttributeReader(findAttribute(primitive, 'BARY_CENTRIC_COORD'));
-      const base = entry.sourceBase + entry.primitiveOffsets[p];
+      const base = entry.sourceRange.offset + entry.primitiveOffsets[p];
       const vertexCount = entry.primitiveVertexCounts[p];
       for (let v = 0; v < vertexCount; v++) {
         const w = (base + v) * SourceVertexWordSize;
@@ -506,7 +506,7 @@ export class WebGpuVertexDeformer {
         }
       }
     }
-    this.__sourcesDirty.add(entry.sourceBase, entry.sourceBase + entry.vertexCount);
+    this.__sourcesDirty.add(entry.sourceRange.offset, entry.sourceRange.offset + entry.vertexCount);
   }
 
   /**
@@ -545,7 +545,7 @@ export class WebGpuVertexDeformer {
       }
       const instanceDeformedBase = this.getInstanceDeformedBase(entry, i);
       const boundsSlot = this.getInstanceBoundsSlot(entry, i);
-      let chunkIndex = entry.chunkBase + i * entry.chunkCountPerInstance;
+      let chunkIndex = entry.chunkRange.offset + i * entry.chunkCountPerInstance;
       for (let p = 0; p < info.primitives.length; p++) {
         const primitive = info.primitives[p];
         // The same condition as the vertex shaders (RN_IS_MORPHING and uniformDrawParameters.morphTargetNumber), for
@@ -568,7 +568,7 @@ export class WebGpuVertexDeformer {
         for (let k = 0; k < entry.primitiveChunkCounts[p]; k++) {
           const first = k * GpuDeformChunkSize;
           const w = chunkIndex * ChunkWordSize;
-          chunks[w] = entry.sourceBase + primitiveOffset + first;
+          chunks[w] = entry.sourceRange.offset + primitiveOffset + first;
           chunks[w + 1] = Math.min(GpuDeformChunkSize, vertexCount - first);
           chunks[w + 2] = instanceDeformedBase + primitiveOffset + first;
           chunks[w + 3] = boundsSlot;
@@ -584,7 +584,7 @@ export class WebGpuVertexDeformer {
         }
       }
     }
-    this.__chunksDirty.add(entry.chunkBase, entry.chunkBase + entry.chunkCount);
+    this.__chunksDirty.add(entry.chunkRange.offset, entry.chunkRange.offset + entry.chunkCount);
   }
 
   /**

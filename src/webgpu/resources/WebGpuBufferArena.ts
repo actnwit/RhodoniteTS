@@ -1,16 +1,29 @@
 import type { Offset, Size } from '../../types/CommonTypes';
-import { RangeAllocator } from './RangeAllocator';
+import { RangeAllocator, type RangeHandle } from './RangeAllocator';
 
 /** A range of a GPU buffer owned by WebGpuBufferArena. */
-export type WebGpuBufferRange = {
-  buffer: GPUBuffer;
-  offset: Offset;
+export class WebGpuBufferRange {
+  /** The buffer of the chunk the range belongs to. */
+  readonly buffer: GPUBuffer;
+  /** The allocated range of the chunk's allocator, which owns the range until release(). */
+  readonly handle: RangeHandle;
   /** The size of the data in bytes, as passed to setVertexBuffer()/setIndexBuffer(). */
-  size: Size;
-  /** The allocated size in bytes (the data size rounded up to the write alignment). */
-  allocatedSize: Size;
-  chunk: WebGpuBufferArenaChunk;
-};
+  readonly size: Size;
+  /** The chunk the range belongs to. */
+  readonly chunk: WebGpuBufferArenaChunk;
+
+  constructor(buffer: GPUBuffer, handle: RangeHandle, size: Size, chunk: WebGpuBufferArenaChunk) {
+    this.buffer = buffer;
+    this.handle = handle;
+    this.size = size;
+    this.chunk = chunk;
+  }
+
+  /** The offset of the data in the buffer (the offset of the allocated range in the chunk). */
+  get offset(): Offset {
+    return this.handle.offset;
+  }
+}
 
 type WebGpuBufferArenaChunk = {
   buffer: GPUBuffer;
@@ -62,24 +75,25 @@ export class WebGpuBufferArena {
     const size = data.byteLength;
     const allocatedSize = Math.max(Math.ceil(size / WRITE_ALIGNMENT) * WRITE_ALIGNMENT, WRITE_ALIGNMENT);
     let chunk: WebGpuBufferArenaChunk | undefined;
-    let offset = -1;
+    let handle: RangeHandle | undefined;
     for (let i = 0; i < this.__chunks.length; i++) {
-      offset = this.__chunks[i].allocator.allocate(allocatedSize, RANGE_ALIGNMENT);
-      if (offset >= 0) {
+      handle = this.__chunks[i].allocator.allocate(allocatedSize, RANGE_ALIGNMENT);
+      if (handle !== undefined) {
         chunk = this.__chunks[i];
         break;
       }
     }
-    if (chunk == null) {
+    if (chunk === undefined || handle === undefined) {
       const capacity = Math.max(this.__chunkSize, Math.ceil(allocatedSize / RANGE_ALIGNMENT) * RANGE_ALIGNMENT);
       chunk = {
         buffer: this.__device.createBuffer({ size: capacity, usage: this.__usage }),
         allocator: new RangeAllocator(capacity),
       };
       this.__chunks.push(chunk);
-      offset = chunk.allocator.allocate(allocatedSize, RANGE_ALIGNMENT);
+      // The new chunk is empty and at least as large as the range, so this allocation succeeds.
+      handle = chunk.allocator.allocate(allocatedSize, RANGE_ALIGNMENT)!;
     }
-    const range: WebGpuBufferRange = { buffer: chunk.buffer, offset, size, allocatedSize, chunk };
+    const range = new WebGpuBufferRange(chunk.buffer, handle, size, chunk);
     this.write(range, data);
     return range;
   }
@@ -90,7 +104,7 @@ export class WebGpuBufferArena {
    * @param data - The data to upload
    */
   write(range: WebGpuBufferRange, data: Uint8Array) {
-    const size = Math.min(data.byteLength, range.allocatedSize);
+    const size = Math.min(data.byteLength, range.handle.size);
     if (size === 0) {
       return;
     }
@@ -106,19 +120,23 @@ export class WebGpuBufferArena {
       source.set(data.subarray(0, size));
       source.fill(0, size);
     }
-    this.__device.queue.writeBuffer(range.buffer, range.offset, source as Uint8Array<ArrayBuffer>, 0, writeSize);
+    this.__device.queue.writeBuffer(range.buffer, range.handle.offset, source as Uint8Array<ArrayBuffer>, 0, writeSize);
   }
 
   /**
    * Releases a range. A chunk without any range left is destroyed, except the last one, which is kept
    * so that repeatedly creating and deleting a small mesh does not reallocate a whole chunk.
    * Writes to the queue are ordered after the commands submitted before, so a released range can be
-   * reused for new data even if a submitted command still reads it.
+   * reused for new data even if a submitted command still reads it. Releasing a range twice is rejected
+   * and leaves the chunks alone.
    * @param range - The range returned by allocate()
+   * @returns True when the range was released
    */
-  release(range: WebGpuBufferRange) {
+  release(range: WebGpuBufferRange): boolean {
     const chunk = range.chunk;
-    chunk.allocator.release(range.offset, range.allocatedSize);
+    if (!chunk.allocator.release(range.handle)) {
+      return false;
+    }
     if (chunk.allocator.isEmpty && this.__chunks.length > 1) {
       const index = this.__chunks.indexOf(chunk);
       if (index >= 0) {
@@ -126,6 +144,7 @@ export class WebGpuBufferArena {
       }
       chunk.buffer.destroy();
     }
+    return true;
   }
 
   /** Destroys all the chunks. */
