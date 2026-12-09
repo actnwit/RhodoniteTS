@@ -45,6 +45,8 @@ test('RangeAllocator merges released ranges with their neighbors', () => {
 });
 
 test('RangeAllocator rejects a stale or foreign handle', () => {
+  // A released slot is reused with the same offset and size, so only the generation (bumped on release)
+  // tells the stale handle apart from the live one.
   const allocator = new RangeAllocator(64);
   const a = allocator.allocate(16, 16)!;
   expect(allocator.release(a)).toBe(true);
@@ -53,16 +55,27 @@ test('RangeAllocator rejects a stale or foreign handle', () => {
   expect(allocator.usedSize).toBe(0);
   expect(allocator.getFreeRanges()).toEqual([[0, 64]]);
 
-  const b = allocator.allocate(32, 16)!;
+  const b = allocator.allocate(16, 16)!;
+  expect(b.slot).toBe(a.slot);
+  expect(b.offset).toBe(a.offset);
+  expect(b.size).toBe(a.size);
+  expect(b.generation).not.toBe(a.generation);
   const free = allocator.getFreeRanges();
   expect(allocator.release(a)).toBe(false);
   expect(allocator.getFreeRanges()).toEqual(free);
-  expect(allocator.usedSize).toBe(32);
+  expect(allocator.usedSize).toBe(16);
 
-  // A handle of another allocator is rejected, even when its slot and generation match.
+  // A handle of another allocator is rejected even when it matches a live range in every field but the
+  // owner: both allocators went through the same release-then-allocate cycle.
   const other = new RangeAllocator(64);
+  expect(other.release(other.allocate(16, 16)!)).toBe(true);
   const c = other.allocate(16, 16)!;
+  expect(c.slot).toBe(b.slot);
+  expect(c.generation).toBe(b.generation);
+  expect(c.offset).toBe(b.offset);
+  expect(c.size).toBe(b.size);
   expect(allocator.release(c)).toBe(false);
+  expect(allocator.usedSize).toBe(16);
   expect(other.usedSize).toBe(16);
   expect(allocator.release(b)).toBe(true);
   expect(other.release(c)).toBe(true);
