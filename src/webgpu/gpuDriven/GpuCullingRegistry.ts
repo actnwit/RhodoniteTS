@@ -1,28 +1,30 @@
-import type { Count, Index, Offset } from '../../types/CommonTypes';
-import { RangeAllocator } from '../resources/RangeAllocator';
+import type { Count, Index } from '../../types/CommonTypes';
+import { RangeAllocator, type RangeHandle } from '../resources/RangeAllocator';
 
 /**
  * A cull group: the instances of one mesh drawn with one view (camera) in one render bundle.
  *
- * The group owns the instance slots `[rangeBase, rangeBase + instanceCount)`. The culling compute shader tests the
- * instances stored in those slots and writes the visible ones, compacted and in their original order, to the same
- * slots of the visible instance buffer. Every draw of the mesh in the bundle (each primitive, and the depth prepass)
- * binds that range as its instance vertex buffer and takes its instance count from the group.
+ * The group owns the instance slots `[instanceRange.offset, instanceRange.offset + instanceCount)`. The culling
+ * compute shader tests the instances stored in those slots and writes the visible ones, compacted and in their
+ * original order, to the same slots of the visible instance buffer. Every draw of the mesh in the bundle (each
+ * primitive, and the depth prepass) binds that range as its instance vertex buffer and takes its instance count
+ * from the group.
  */
 export interface GpuCullingGroup {
   /** The slot of the group in the group table. */
   readonly index: Index;
-  /** The first instance slot of the group. */
-  readonly rangeBase: Offset;
+  /** The owned instance slot range. Its offset is the first instance slot of the group. */
+  readonly instanceRange: RangeHandle;
   /** The number of instance slots of the group. */
   readonly instanceCount: Count;
   /** The view (camera frustum) the instances are culled with. */
   readonly viewIndex: Index;
   /**
-   * The first chunk slot of the group. The instances are culled in chunks of `GpuCullingChunkSize` consecutive
-   * instances, one workgroup per chunk, so that a group with many instances is culled in parallel.
+   * The owned chunk slot range. Its offset is the first chunk slot of the group. The instances are culled in chunks
+   * of `GpuCullingChunkSize` consecutive instances, one workgroup per chunk, so that a group with many instances is
+   * culled in parallel.
    */
-  readonly chunkBase: Offset;
+  readonly chunkRange: RangeHandle;
   /** The number of chunk slots of the group (`ceil(instanceCount / GpuCullingChunkSize)`). */
   readonly chunkCount: Count;
 }
@@ -50,7 +52,7 @@ export interface GpuCullingCapacities {
   groups: Count;
   /** The number of indirect draw slots. */
   draws: Count;
-  /** The number of chunk slots (see `GpuCullingGroup.chunkBase`). */
+  /** The number of chunk slots (see `GpuCullingGroup.chunkRange`). */
   chunks: Count;
 }
 
@@ -182,24 +184,24 @@ export class GpuCullingRegistry {
     }
 
     const chunkCount = Math.ceil(instanceCount / GpuCullingChunkSize);
-    const rangeBase = this.__instanceAllocator.allocate(instanceCount, 1);
-    const chunkBase = this.__chunkAllocator.allocate(chunkCount, 1);
+    const instanceRange = this.__instanceAllocator.allocate(instanceCount, 1);
+    const chunkRange = this.__chunkAllocator.allocate(chunkCount, 1);
     const hasGroupSlot = this.__freeGroups.length > 0 || this.__groupHighWater < this.__capacities.groups;
-    if (rangeBase < 0 || chunkBase < 0 || !hasGroupSlot) {
-      if (rangeBase >= 0) {
-        this.__instanceAllocator.release(rangeBase, instanceCount);
+    if (instanceRange === undefined || chunkRange === undefined || !hasGroupSlot) {
+      if (instanceRange !== undefined) {
+        this.__instanceAllocator.release(instanceRange);
       }
-      if (chunkBase >= 0) {
-        this.__chunkAllocator.release(chunkBase, chunkCount);
+      if (chunkRange !== undefined) {
+        this.__chunkAllocator.release(chunkRange);
       }
       this.__recordOverflow(instanceCount, 1, 0, chunkCount);
       return undefined;
     }
     const index = this.__freeGroups.length > 0 ? this.__freeGroups.pop()! : this.__groupHighWater++;
-    const group: GpuCullingGroup = { index, rangeBase, instanceCount, viewIndex, chunkBase, chunkCount };
+    const group: GpuCullingGroup = { index, instanceRange, instanceCount, viewIndex, chunkRange, chunkCount };
     this.__usedInstanceSlots += instanceCount;
     this.__usedChunkSlots += chunkCount;
-    this.__chunkHighWater = Math.max(this.__chunkHighWater, chunkBase + chunkCount);
+    this.__chunkHighWater = Math.max(this.__chunkHighWater, chunkRange.offset + chunkCount);
     recording.groups.push(group);
     if (groupsOfKey === undefined) {
       groupsOfKey = new Map();
@@ -298,9 +300,9 @@ export class GpuCullingRegistry {
     const released: GpuCullingReleased = { groups: [], draws: [] };
     for (const allocations of retired) {
       for (const group of allocations.groups) {
-        this.__instanceAllocator.release(group.rangeBase, group.instanceCount);
+        this.__instanceAllocator.release(group.instanceRange);
         this.__usedInstanceSlots -= group.instanceCount;
-        this.__chunkAllocator.release(group.chunkBase, group.chunkCount);
+        this.__chunkAllocator.release(group.chunkRange);
         this.__usedChunkSlots -= group.chunkCount;
         this.__freeGroups.push(group.index);
         released.groups.push(group);

@@ -16,7 +16,9 @@ test('GpuCullingRegistry shares a group between the draws of a mesh and view in 
   expect(a1).not.toBe(a0);
   expect(new Set([a0.index, a1.index, b0.index]).size).toBe(3);
   // The instance ranges do not overlap.
-  const ranges = [a0, a1, b0].map(g => [g.rangeBase, g.rangeBase + g.instanceCount]).sort((x, y) => x[0] - y[0]);
+  const ranges = [a0, a1, b0]
+    .map(g => [g.instanceRange.offset, g.instanceRange.offset + g.instanceCount])
+    .sort((x, y) => x[0] - y[0]);
   for (let i = 1; i < ranges.length; i++) {
     expect(ranges[i][0]).toBeGreaterThanOrEqual(ranges[i - 1][1]);
   }
@@ -69,7 +71,7 @@ test('GpuCullingRegistry releases the allocations of a replaced bundle only in r
 
   registry.beginRecording();
   const reused = registry.getOrAllocateGroup(mesh, 0, 16)!;
-  expect(reused.rangeBase).toBe(0);
+  expect(reused.instanceRange.offset).toBe(0);
   expect(reused.index).toBe(old.index);
   expect(registry.allocateDraw()).toBe(0);
 });
@@ -124,7 +126,7 @@ test('GpuCullingRegistry reports the capacities needed after an overflow', () =>
   expect(registry.groupHighWater).toBe(0);
   expect(registry.capacities).toEqual({ instances: 32, groups: 8, draws: 16, chunks: 16 });
   registry.beginRecording();
-  expect(registry.getOrAllocateGroup({}, 0, 32)!.rangeBase).toBe(0);
+  expect(registry.getOrAllocateGroup({}, 0, 32)!.instanceRange.offset).toBe(0);
 });
 
 test('GpuCullingRegistry bumps its version on allocation and release', () => {
@@ -146,7 +148,7 @@ test('GpuCullingRegistry splits a group into chunks of GpuCullingChunkSize insta
   const b = registry.getOrAllocateGroup({}, 0, GpuCullingChunkSize * 2 + 1)!;
   expect(a.chunkCount).toBe(1);
   expect(b.chunkCount).toBe(3);
-  expect(b.chunkBase).toBe(a.chunkBase + a.chunkCount);
+  expect(b.chunkRange.offset).toBe(a.chunkRange.offset + a.chunkCount);
   expect(registry.chunkHighWater).toBe(4);
   // The chunk table is full.
   expect(registry.getOrAllocateGroup({}, 0, GpuCullingChunkSize * 28 + 1)).toBeUndefined();
@@ -154,5 +156,5 @@ test('GpuCullingRegistry splits a group into chunks of GpuCullingChunkSize insta
   registry.finishRecording(undefined);
   registry.releaseRetired();
   registry.beginRecording();
-  expect(registry.getOrAllocateGroup({}, 0, GpuCullingChunkSize * 32)!.chunkBase).toBe(0);
+  expect(registry.getOrAllocateGroup({}, 0, GpuCullingChunkSize * 32)!.chunkRange.offset).toBe(0);
 });

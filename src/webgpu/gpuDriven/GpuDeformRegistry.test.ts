@@ -15,8 +15,8 @@ test('GpuDeformRegistry lays out the primitives and instances of an entry', () =
   expect(entry.chunkCountPerInstance).toBe(3);
   expect(entry.chunkCount).toBe(9);
   expect(entry.instanceCount).toBe(3);
-  expect(registry.boundsHighWater).toBe(entry.boundsBase + 3);
-  expect(registry.chunkHighWater).toBe(entry.chunkBase + 9);
+  expect(registry.boundsHighWater).toBe(entry.boundsRange.offset + 3);
+  expect(registry.chunkHighWater).toBe(entry.chunkRange.offset + 9);
 });
 
 test('GpuDeformRegistry shares an entry between its references and frees it with the last one', () => {
@@ -39,8 +39,8 @@ test('GpuDeformRegistry shares an entry between its references and frees it with
 
   // The freed ranges are reused.
   const again = registry.acquire({}, [10], 2)!;
-  expect(again.entry.sourceBase).toBe(first.entry.sourceBase);
-  expect(again.entry.deformedBase).toBe(first.entry.deformedBase);
+  expect(again.entry.sourceRange.offset).toBe(first.entry.sourceRange.offset);
+  expect(again.entry.deformedRange.offset).toBe(first.entry.deformedRange.offset);
 });
 
 test('GpuDeformRegistry keeps the ranges of the entries apart', () => {
@@ -48,17 +48,33 @@ test('GpuDeformRegistry keeps the ranges of the entries apart', () => {
   const a = registry.acquire({}, [64, 64], 2)!.entry;
   const b = registry.acquire({}, [10], 3)!.entry;
   const overlaps = (x0: number, x1: number, y0: number, y1: number) => x0 < y1 && y0 < x1;
-  expect(overlaps(a.sourceBase, a.sourceBase + a.vertexCount, b.sourceBase, b.sourceBase + b.vertexCount)).toBe(false);
   expect(
     overlaps(
-      a.deformedBase,
-      a.deformedBase + a.vertexCount * a.instanceCount,
-      b.deformedBase,
-      b.deformedBase + b.vertexCount * b.instanceCount
+      a.sourceRange.offset,
+      a.sourceRange.offset + a.vertexCount,
+      b.sourceRange.offset,
+      b.sourceRange.offset + b.vertexCount
     )
   ).toBe(false);
-  expect(overlaps(a.boundsBase, a.boundsBase + 2, b.boundsBase, b.boundsBase + 3)).toBe(false);
-  expect(overlaps(a.chunkBase, a.chunkBase + a.chunkCount, b.chunkBase, b.chunkBase + b.chunkCount)).toBe(false);
+  expect(
+    overlaps(
+      a.deformedRange.offset,
+      a.deformedRange.offset + a.vertexCount * a.instanceCount,
+      b.deformedRange.offset,
+      b.deformedRange.offset + b.vertexCount * b.instanceCount
+    )
+  ).toBe(false);
+  expect(overlaps(a.boundsRange.offset, a.boundsRange.offset + 2, b.boundsRange.offset, b.boundsRange.offset + 3)).toBe(
+    false
+  );
+  expect(
+    overlaps(
+      a.chunkRange.offset,
+      a.chunkRange.offset + a.chunkCount,
+      b.chunkRange.offset,
+      b.chunkRange.offset + b.chunkCount
+    )
+  ).toBe(false);
 });
 
 test('GpuDeformRegistry records the demand of a failed allocation and starts over on reset', () => {

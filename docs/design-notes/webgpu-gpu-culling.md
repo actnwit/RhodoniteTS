@@ -21,6 +21,10 @@ The design follows the object-culling pattern of toji.dev's "Render Bundles" art
 - `GpuCullingRegistry` manages the instance and chunk ranges with `RangeAllocator`. Group and draw slots are owned
   by bundle keys and released only after submit. On overflow, the buffers grow ×2, the registry resets and the
   bundles are cleared.
+- `RangeAllocator` hands out a `RangeHandle` per range (offset, size, slot and generation). The registries release
+  ranges through the handle, so a stale, double or foreign handle (including one issued by the allocator a table
+  reset replaced) is rejected instead of corrupting the free ranges; the numeric offset is only read for the GPU
+  tables while the handle is live.
 - A culled mesh still records its draw with zero instances, so its pipeline and bind groups are still set.
 
 ### Four passes, 64-instance chunks

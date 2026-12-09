@@ -1,5 +1,5 @@
 import type { Count, Offset } from '../../types/CommonTypes';
-import { RangeAllocator } from '../resources/RangeAllocator';
+import { RangeAllocator, type RangeHandle } from '../resources/RangeAllocator';
 
 /** The number of vertices deformed by one workgroup of the deformation compute shader. */
 export const GpuDeformChunkSize: Count = 64;
@@ -19,8 +19,8 @@ export interface GpuDeformCapacities {
 /**
  * The deformation of the instances of a mesh, shared by the cull groups of the mesh (one per view and render bundle).
  *
- * The deformed vertices of instance `i` start at `deformedBase + i * vertexCount`, followed by the vertices of the
- * primitives of the mesh in order (see `primitiveOffsets`).
+ * The deformed vertices of instance `i` start at `deformedRange.offset + i * vertexCount`, followed by the vertices
+ * of the primitives of the mesh in order (see `primitiveOffsets`).
  */
 export interface GpuDeformEntry {
   /** The object identifying the deformation (the instance variation data of the mesh). */
@@ -36,10 +36,14 @@ export interface GpuDeformEntry {
   /** The number of chunks of one instance (the sum of the primitive chunk counts). */
   readonly chunkCountPerInstance: Count;
   readonly instanceCount: Count;
-  readonly sourceBase: Offset;
-  readonly deformedBase: Offset;
-  readonly boundsBase: Offset;
-  readonly chunkBase: Offset;
+  /** The owned range of the source (undeformed) vertex slots, shared by the instances. */
+  readonly sourceRange: RangeHandle;
+  /** The owned range of the deformed vertex slots (`vertexCount * instanceCount` slots, instance-major). */
+  readonly deformedRange: RangeHandle;
+  /** The owned range of the bounding box slots (one per instance). */
+  readonly boundsRange: RangeHandle;
+  /** The owned range of the chunk slots (`chunkCountPerInstance * instanceCount`). */
+  readonly chunkRange: RangeHandle;
   readonly chunkCount: Count;
   /** The number of the cull groups that use the deformation. */
   refCount: Count;
@@ -163,22 +167,27 @@ export class GpuDeformRegistry {
     const deformedCount = vertexCount * instanceCount;
     const chunkCount = chunkCountPerInstance * instanceCount;
 
-    const sourceBase = this.__sourceAllocator.allocate(vertexCount, 1);
-    const deformedBase = this.__deformedAllocator.allocate(deformedCount, 1);
-    const boundsBase = this.__boundsAllocator.allocate(instanceCount, 1);
-    const chunkBase = this.__chunkAllocator.allocate(chunkCount, 1);
-    if (sourceBase < 0 || deformedBase < 0 || boundsBase < 0 || chunkBase < 0) {
-      if (sourceBase >= 0) {
-        this.__sourceAllocator.release(sourceBase, vertexCount);
+    const sourceRange = this.__sourceAllocator.allocate(vertexCount, 1);
+    const deformedRange = this.__deformedAllocator.allocate(deformedCount, 1);
+    const boundsRange = this.__boundsAllocator.allocate(instanceCount, 1);
+    const chunkRange = this.__chunkAllocator.allocate(chunkCount, 1);
+    if (
+      sourceRange === undefined ||
+      deformedRange === undefined ||
+      boundsRange === undefined ||
+      chunkRange === undefined
+    ) {
+      if (sourceRange !== undefined) {
+        this.__sourceAllocator.release(sourceRange);
       }
-      if (deformedBase >= 0) {
-        this.__deformedAllocator.release(deformedBase, deformedCount);
+      if (deformedRange !== undefined) {
+        this.__deformedAllocator.release(deformedRange);
       }
-      if (boundsBase >= 0) {
-        this.__boundsAllocator.release(boundsBase, instanceCount);
+      if (boundsRange !== undefined) {
+        this.__boundsAllocator.release(boundsRange);
       }
-      if (chunkBase >= 0) {
-        this.__chunkAllocator.release(chunkBase, chunkCount);
+      if (chunkRange !== undefined) {
+        this.__chunkAllocator.release(chunkRange);
       }
       this.__overflowed = true;
       const failed = this.__failedDemand;
@@ -196,16 +205,16 @@ export class GpuDeformRegistry {
       vertexCount,
       chunkCountPerInstance,
       instanceCount,
-      sourceBase,
-      deformedBase,
-      boundsBase,
-      chunkBase,
+      sourceRange,
+      deformedRange,
+      boundsRange,
+      chunkRange,
       chunkCount,
       refCount: 1,
     };
     this.__entries.set(key, entry);
-    this.__boundsHighWater = Math.max(this.__boundsHighWater, boundsBase + instanceCount);
-    this.__chunkHighWater = Math.max(this.__chunkHighWater, chunkBase + chunkCount);
+    this.__boundsHighWater = Math.max(this.__boundsHighWater, boundsRange.offset + instanceCount);
+    this.__chunkHighWater = Math.max(this.__chunkHighWater, chunkRange.offset + chunkCount);
     this.__version++;
     return { entry, isNew: true };
   }
@@ -224,10 +233,10 @@ export class GpuDeformRegistry {
       return false;
     }
     this.__entries.delete(entry.key);
-    this.__sourceAllocator.release(entry.sourceBase, entry.vertexCount);
-    this.__deformedAllocator.release(entry.deformedBase, entry.vertexCount * entry.instanceCount);
-    this.__boundsAllocator.release(entry.boundsBase, entry.instanceCount);
-    this.__chunkAllocator.release(entry.chunkBase, entry.chunkCount);
+    this.__sourceAllocator.release(entry.sourceRange);
+    this.__deformedAllocator.release(entry.deformedRange);
+    this.__boundsAllocator.release(entry.boundsRange);
+    this.__chunkAllocator.release(entry.chunkRange);
     this.__version++;
     return true;
   }
