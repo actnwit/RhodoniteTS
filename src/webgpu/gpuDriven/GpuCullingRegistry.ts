@@ -1,3 +1,4 @@
+import type { Count, Index, Offset } from '../../types/CommonTypes';
 import { RangeAllocator } from '../resources/RangeAllocator';
 
 /**
@@ -10,47 +11,47 @@ import { RangeAllocator } from '../resources/RangeAllocator';
  */
 export interface GpuCullingGroup {
   /** The slot of the group in the group table. */
-  readonly index: number;
+  readonly index: Index;
   /** The first instance slot of the group. */
-  readonly rangeBase: number;
+  readonly rangeBase: Offset;
   /** The number of instance slots of the group. */
-  readonly instanceCount: number;
+  readonly instanceCount: Count;
   /** The view (camera frustum) the instances are culled with. */
-  readonly viewIndex: number;
+  readonly viewIndex: Index;
   /**
    * The first chunk slot of the group. The instances are culled in chunks of `GpuCullingChunkSize` consecutive
    * instances, one workgroup per chunk, so that a group with many instances is culled in parallel.
    */
-  readonly chunkBase: number;
+  readonly chunkBase: Offset;
   /** The number of chunk slots of the group (`ceil(instanceCount / GpuCullingChunkSize)`). */
-  readonly chunkCount: number;
+  readonly chunkCount: Count;
 }
 
 /** The number of instances culled by one workgroup. */
-export const GpuCullingChunkSize = 64;
+export const GpuCullingChunkSize: Count = 64;
 
 /** The allocations of one recorded render bundle. */
 interface BundleAllocations {
   groups: GpuCullingGroup[];
-  draws: number[];
+  draws: Index[];
 }
 
 /** The allocations released by `releaseRetired`, so that the caller can clear their GPU table entries. */
 export interface GpuCullingReleased {
   groups: GpuCullingGroup[];
-  draws: number[];
+  draws: Index[];
 }
 
 /** The capacities of the registry tables. */
 export interface GpuCullingCapacities {
   /** The number of instance slots. */
-  instances: number;
+  instances: Count;
   /** The number of cull groups. */
-  groups: number;
+  groups: Count;
   /** The number of indirect draw slots. */
-  draws: number;
+  draws: Count;
   /** The number of chunk slots (see `GpuCullingGroup.chunkBase`). */
-  chunks: number;
+  chunks: Count;
 }
 
 /**
@@ -70,21 +71,21 @@ export class GpuCullingRegistry {
   private __capacities: GpuCullingCapacities;
   private __instanceAllocator: RangeAllocator;
   private __chunkAllocator: RangeAllocator;
-  private __chunkHighWater = 0;
-  private __usedChunkSlots = 0;
-  private __freeGroups: number[] = [];
-  private __groupHighWater = 0;
-  private __freeDraws: number[] = [];
-  private __drawHighWater = 0;
+  private __chunkHighWater: Count = 0;
+  private __usedChunkSlots: Count = 0;
+  private __freeGroups: Index[] = [];
+  private __groupHighWater: Count = 0;
+  private __freeDraws: Index[] = [];
+  private __drawHighWater: Count = 0;
   private __bundles = new Map<string, BundleAllocations>();
   private __recording?: BundleAllocations;
   /** The groups of the bundle being recorded, by key object (the mesh) and view. */
-  private __recordingGroups = new Map<object, Map<number, GpuCullingGroup>>();
+  private __recordingGroups = new Map<object, Map<Index, GpuCullingGroup>>();
   private __retired: BundleAllocations[] = [];
   private __overflowed = false;
   /** The demand of the failed allocations since the last reset. */
   private __failedDemand: GpuCullingCapacities = { instances: 0, groups: 0, draws: 0, chunks: 0 };
-  private __usedInstanceSlots = 0;
+  private __usedInstanceSlots: Count = 0;
   private __version = 0;
 
   /**
@@ -102,22 +103,22 @@ export class GpuCullingRegistry {
   }
 
   /** One past the highest group slot that was ever allocated since the last reset (the dispatch size). */
-  get groupHighWater(): number {
+  get groupHighWater(): Count {
     return this.__groupHighWater;
   }
 
   /** One past the highest chunk slot that was ever allocated since the last reset (the dispatch size). */
-  get chunkHighWater(): number {
+  get chunkHighWater(): Count {
     return this.__chunkHighWater;
   }
 
   /** One past the highest draw slot that was ever allocated since the last reset (the dispatch size). */
-  get drawHighWater(): number {
+  get drawHighWater(): Count {
     return this.__drawHighWater;
   }
 
   /** The number of the live (not released) groups. */
-  get liveGroupCount(): number {
+  get liveGroupCount(): Count {
     return this.__groupHighWater - this.__freeGroups.length;
   }
 
@@ -169,7 +170,7 @@ export class GpuCullingRegistry {
    * @param instanceCount - The number of instances of the mesh
    * @returns The group, or undefined when no bundle is being recorded or a table is full
    */
-  getOrAllocateGroup(key: object, viewIndex: number, instanceCount: number): GpuCullingGroup | undefined {
+  getOrAllocateGroup(key: object, viewIndex: Index, instanceCount: Count): GpuCullingGroup | undefined {
     const recording = this.__recording;
     if (recording === undefined || instanceCount <= 0) {
       return undefined;
@@ -213,7 +214,7 @@ export class GpuCullingRegistry {
    * Allocates an indirect draw slot in the bundle being recorded.
    * @returns The draw slot, or -1 when no bundle is being recorded or the draw table is full
    */
-  allocateDraw(): number {
+  allocateDraw(): Index {
     const recording = this.__recording;
     if (recording === undefined) {
       return -1;

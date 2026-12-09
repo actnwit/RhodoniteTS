@@ -1,21 +1,24 @@
+import type { Offset, Size } from '../../types/CommonTypes';
+
 /**
- * A first-fit allocator of byte ranges within a fixed-size region.
+ * A first-fit allocator of ranges within a fixed-size region.
  *
  * Free ranges are kept sorted by offset and merged with their neighbors on release, so the region does
- * not fragment into unusable pieces when ranges are allocated and released repeatedly.
- * It does not touch any GPU resource; WebGpuBufferArena uses it to sub-allocate large GPU buffers.
+ * not fragment into unusable pieces when ranges are allocated and released repeatedly. The unit of the
+ * sizes and offsets is up to the caller: bytes in WebGpuBufferArena, table slots in GpuCullingRegistry
+ * and GpuDeformRegistry. It does not touch any GPU resource.
  */
 export class RangeAllocator {
-  private readonly __capacity: number;
+  private readonly __capacity: Size;
   /** Sorted, non-overlapping, non-adjacent free ranges. */
-  private __freeOffsets: number[] = [];
-  private __freeSizes: number[] = [];
-  private __usedSize = 0;
+  private __freeOffsets: Offset[] = [];
+  private __freeSizes: Size[] = [];
+  private __usedSize: Size = 0;
 
   /**
-   * @param capacity - The size of the region in bytes
+   * @param capacity - The size of the region
    */
-  constructor(capacity: number) {
+  constructor(capacity: Size) {
     this.__capacity = capacity;
     if (capacity > 0) {
       this.__freeOffsets.push(0);
@@ -23,13 +26,13 @@ export class RangeAllocator {
     }
   }
 
-  /** The size of the region in bytes. */
-  get capacity(): number {
+  /** The size of the region. */
+  get capacity(): Size {
     return this.__capacity;
   }
 
-  /** The total size of the allocated ranges in bytes. */
-  get usedSize(): number {
+  /** The total size of the allocated ranges. */
+  get usedSize(): Size {
     return this.__usedSize;
   }
 
@@ -40,11 +43,11 @@ export class RangeAllocator {
 
   /**
    * Allocates a range.
-   * @param size - The size in bytes
-   * @param alignment - The alignment of the returned offset in bytes
+   * @param size - The size
+   * @param alignment - The alignment of the returned offset
    * @returns The offset of the range, or -1 if no free range is large enough
    */
-  allocate(size: number, alignment: number): number {
+  allocate(size: Size, alignment: Size): Offset {
     const offsets = this.__freeOffsets;
     const sizes = this.__freeSizes;
     for (let i = 0; i < offsets.length; i++) {
@@ -79,9 +82,9 @@ export class RangeAllocator {
   /**
    * Releases a range returned by allocate().
    * @param offset - The offset of the range
-   * @param size - The size of the range in bytes
+   * @param size - The size of the range
    */
-  release(offset: number, size: number) {
+  release(offset: Offset, size: Size) {
     const offsets = this.__freeOffsets;
     const sizes = this.__freeSizes;
     // Index of the first free range after the released one.
@@ -116,7 +119,7 @@ export class RangeAllocator {
   }
 
   /** The free ranges as [offset, size] pairs, for tests and debugging. */
-  getFreeRanges(): [number, number][] {
+  getFreeRanges(): [Offset, Size][] {
     return this.__freeOffsets.map((offset, i) => [offset, this.__freeSizes[i]]);
   }
 }
