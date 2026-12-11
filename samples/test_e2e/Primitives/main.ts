@@ -46,14 +46,14 @@ function createGroupOfShapes(): Rn.IMeshEntity {
 }
 
 function createGrid() {
-  const shape = Rn.MeshHelper.createGrid(engine);
+  const shape = Rn.createGrid(engine);
   shape.localEulerAngles = Rn.Vector3.fromCopy3(90, 0, 0);
 
   return shape;
 }
 
 function createPlane() {
-  const shape = Rn.MeshHelper.createPlane(engine);
+  const shape = Rn.createPlane(engine);
   shape.localEulerAngles = Rn.Vector3.fromCopy3(90, 0, 0);
   shape.localPosition = Rn.Vector3.fromCopy3(3, 0, 0);
 
@@ -61,7 +61,7 @@ function createPlane() {
 }
 
 function createCube() {
-  const shape = Rn.MeshHelper.createCube(engine);
+  const shape = Rn.createCube(engine);
   shape.localEulerAngles = Rn.Vector3.fromCopy3(90, 0, 0);
   shape.localPosition = Rn.Vector3.fromCopy3(0, 3, 0);
 
@@ -69,7 +69,7 @@ function createCube() {
 }
 
 function createAxis() {
-  const shape = Rn.MeshHelper.createAxis(engine);
+  const shape = Rn.createAxis(engine);
   shape.localEulerAngles = Rn.Vector3.fromCopy3(90, 0, 0);
   shape.localPosition = Rn.Vector3.fromCopy3(0, 6, 0);
 
@@ -77,7 +77,7 @@ function createAxis() {
 }
 
 function createJoint() {
-  const shape = Rn.MeshHelper.createJoint(engine);
+  const shape = Rn.createJoint(engine);
   shape.localEulerAngles = Rn.Vector3.fromCopy3(90, 0, 0);
   shape.localPosition = Rn.Vector3.fromCopy3(3, 3, 0);
 
@@ -85,7 +85,7 @@ function createJoint() {
 }
 
 function createLine() {
-  const shape = Rn.MeshHelper.createLine(engine);
+  const shape = Rn.createLine(engine);
   shape.localEulerAngles = Rn.Vector3.fromCopy3(90, 0, 0);
   shape.localPosition = Rn.Vector3.fromCopy3(6, 3, 0);
 
@@ -93,7 +93,7 @@ function createLine() {
 }
 
 function createSphere() {
-  const shape = Rn.MeshHelper.createSphere(engine);
+  const shape = Rn.createSphere(engine);
   shape.localEulerAngles = Rn.Vector3.fromCopy3(90, 0, 0);
   shape.localPosition = Rn.Vector3.fromCopy3(6, 6, 0);
 
@@ -101,7 +101,7 @@ function createSphere() {
 }
 
 function createCone() {
-  const shape = Rn.MeshHelper.createCone(engine);
+  const shape = Rn.createCone(engine);
   shape.localEulerAngles = Rn.Vector3.fromCopy3(90, 0, 0);
   shape.localPosition = Rn.Vector3.fromCopy3(3, 6, 0);
 
@@ -109,7 +109,7 @@ function createCone() {
 }
 
 function createRing() {
-  const shape = Rn.MeshHelper.createRing(engine);
+  const shape = Rn.createRing(engine);
   shape.localEulerAngles = Rn.Vector3.fromCopy3(90, 0, 0);
   shape.localPosition = Rn.Vector3.fromCopy3(6, 0, 0);
 
@@ -117,7 +117,7 @@ function createRing() {
 }
 
 function createCapsule() {
-  const shape = Rn.MeshHelper.createCapsule(engine);
+  const shape = Rn.createCapsule(engine);
   shape.localEulerAngles = Rn.Vector3.fromCopy3(90, 0, 0);
   shape.localPosition = Rn.Vector3.fromCopy3(9, 0, 0);
 
