@@ -32,6 +32,7 @@ import { Logger } from '../../misc/Logger';
 import type { Engine } from '../../system/Engine';
 import type { AbstractTexture } from '../../textures/AbstractTexture';
 import { Sampler } from '../../textures/Sampler';
+import type { MaterialTypeSchema } from '../schema/defineMaterialType';
 import type { AbstractMaterialContent } from './AbstractMaterialContent';
 import type { MaterialTypeName, ShaderVariable } from './MaterialTypes';
 
@@ -44,6 +45,8 @@ type PrimitiveFingerPrint = string;
 export interface MaterialTypeRuntime {
   /** The name of the material type. */
   readonly name: string;
+  /** The declaration of the material type (e.g. for its glTF bindings). */
+  readonly schema: MaterialTypeSchema;
   /** Creates the typed parameter object (`material.params`) of a material of this type. */
   _createParams(material: Material): object;
   /** Returns the handle of an application-set parameter of this type by its name. */

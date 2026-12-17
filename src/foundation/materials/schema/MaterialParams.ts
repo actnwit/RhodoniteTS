@@ -64,8 +64,38 @@ export type TextureParamBackendOverride = {
   readonly sampler?: InitialSamplerName;
 };
 
+/**
+ * How a glTF value is converted to the parameter value. `angleToDirection`: the glTF value is an angle in radians and
+ * the parameter stores `[cos, sin]` of it (`KHR_materials_anisotropy` rotation).
+ */
+export type GltfValueEncoding = 'angleToDirection';
+
+/**
+ * Where a parameter is stored in a glTF material: a JSON pointer relative to the material object, e.g.
+ * `/pbrMetallicRoughness/baseColorFactor`. A texture parameter points to its textureInfo object. The glTF importer,
+ * the exporter and `KHR_animation_pointer` (`/materials/<index><pointer>`) use it.
+ *
+ * The string form is the pointer alone; the object form adds:
+ * - `default`: the glTF default, written by the importer when the object holding the property exists but the property
+ *   does not (e.g. a `KHR_materials_*` factor). Without it the importer writes present values only.
+ * - `encoding`: how the glTF value is converted (see {@link GltfValueEncoding}). Encoded parameters are not animated
+ *   through `KHR_animation_pointer`.
+ * - `import`: `false` when the importer sets the parameter itself (e.g. `alphaCutoff`, which applies to alpha mode
+ *   MASK only); the binding still serves `KHR_animation_pointer`.
+ */
+export type GltfParamBinding =
+  | string
+  | {
+      readonly pointer: string;
+      readonly default?: number | readonly number[];
+      readonly encoding?: GltfValueEncoding;
+      readonly import?: boolean;
+    };
+
 /** Options shared by every parameter definition. */
 export type CommonParamOptions = {
+  /** Where the parameter is stored in a glTF material (see {@link GltfParamBinding}). */
+  readonly gltf?: GltfParamBinding;
   /**
    * The feature(s) of the material type whose shader code declares the parameter; the parameter exists when any of
    * them is enabled. Parameters without `when` always exist.

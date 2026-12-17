@@ -26,4 +26,4 @@ export { createSynthesizeHDRMaterial } from './createSynthesizeHDRMaterial';
 export { createToneMappingMaterial } from './createToneMappingMaterial';
 export { createVarianceShadowMapDecodeClassicSingleMaterial } from './createVarianceShadowMapDecodeClassicSingleMaterial';
 export { reuseOrRecreateCustomMaterial } from './nodeBasedMaterialCommon';
-export { PbrUber, type PbrUberMaterialType } from './PbrUberMaterialType';
+export { getGltfMaterialBindingsOf, PbrUber, type PbrUberMaterialType } from './PbrUberMaterialType';

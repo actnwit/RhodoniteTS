@@ -1,7 +1,7 @@
 # Typed material schema
 
-Status: step 1 of a staged redesign (2026-12). `PbrUber` is the only material type declared with a schema; the
-other materials still declare their parameters in shader comments.
+Status: steps 1 and 3 (glTF import and `KHR_animation_pointer`) of a staged redesign (2026-12). `PbrUber` is the only
+material type declared with a schema; the other materials still declare their parameters in shader comments.
 
 ## Why
 
@@ -43,7 +43,64 @@ is the single source:
 - Texture parameters set through the typed API never switch the alpha mode. `setTextureParameter` still does this for
   compatibility.
 
+## glTF bindings
+
+Before, the glTF side of a parameter was written three times, by hand: the importer set every factor, texture,
+`texCoord` and `KHR_texture_transform` property in about 600 lines of per-extension code; the importer derived
+parameter names from `KHR_animation_pointer` strings with string heuristics; the exporter had its own
+`MATERIAL_POINTER_SUFFIX_MAP` / `MATERIAL_TEXTURE_PATHS`. They disagreed: the exporter mapped `clearcoatNormalScale`,
+which no material has, and both sides animated `anisotropyRotation` as a scalar although the material stores
+`[cos, sin]`.
+
+Now a parameter declares where it lives in a glTF material with `gltf` (`GltfParamBinding`): a JSON pointer relative
+to the material object (`/pbrMetallicRoughness/baseColorFactor`; a texture parameter points to its textureInfo), with
+an optional glTF `default`, an `encoding` (`angleToDirection` for the anisotropy rotation) and `import: false` for
+parameters the importer sets itself (`alphaCutoff`, which applies to alpha mode MASK only).
+
+- `getGltfMaterialBindings(schema)` (`GltfMaterialBindings.ts`) builds the table once per schema: `byParam`,
+  `byPointer`, and per binding the parent pointer, the default and whether `KHR_animation_pointer` can target it
+  (floats stored as they are; not textures, the integer `texCoord` or encoded values). It rejects malformed or
+  duplicated pointers.
+- `getGltfMaterialBindingsOf(material)` returns the bindings of the material's type, or the PbrUber ones for a
+  material without a schema (node-based, MToon, ...). These read glTF parameters by the same names, as before.
+- `importGltfMaterialParams` (`importer/GltfMaterialParamsImporter.ts`) replaces the per-extension importer code. It
+  writes present properties, and the glTF default of an omitted property whose holding object exists (the factors of
+  a present `KHR_materials_*` extension, the three `KHR_texture_transform` values, metallic/roughness). It writes by
+  name, so a material without the parameter ignores it, as before. It applies `KHR_materials_unlit`, which skips the
+  metallic-roughness, normal, occlusion and emissive textures. Textures still go through `setTextureParameter`, so a
+  transparent base color texture still switches the alpha mode to Blend.
+- The importer's pointer animation and the exporter's pointer targets look the binding up by pointer / by parameter.
+- Only the importer has a fallback for pointers without a binding: the parameter named after the property
+  (`<texture>Transform<Offset|Scale|Rotation>` for a `KHR_texture_transform` property, else the last segment), for
+  materials of other types and vendor extensions. The fallback is refused when that name is bound to another glTF
+  property, so `/extensions/EXT_x/roughnessFactor` does not animate the core roughness factor.
+- The exporter emits a material animation only for a parameter with an animatable binding; others are skipped with a
+  warning. A vendor property must therefore declare a binding to round-trip.
+- Before emitting a channel, the exporter makes sure the exported material contains the target: the material body
+  omits glTF defaults, so it creates the missing extension objects (and adds them to `extensionsUsed`) and writes the
+  property with the parameter's current value. A missing textureInfo cannot be created, so such a channel is skipped
+  with a warning instead of pointing at nothing.
+- Bindings accept only kinds with a glTF counterpart (numbers, booleans, `vec2`-`vec4`, textures) and no `solo`
+  parameters, whose single value is shared by every material of the type. The importer checks each asset value against
+  the binding's kind and skips invalid ones with a warning. It resolves a texture info that the loader did not link
+  through its `index`, and leaves the fallback texture bound when the image is not loaded
+  (`convertToRhodoniteObjectSimple`).
+
 ## Verification
+
+Step 3 compared the material parameters, alpha mode, culling and translucency that the old and the new importer set
+for synthetic glTF materials: every extension with all properties, textures and transforms; extensions without
+properties; textures without transforms; partial transforms; unlit; blend; minimal and empty materials. They were
+identical. Two cases differ on purpose:
+
+- An unlit material no longer gets the `KHR_texture_transform` of its (unused, unset) normal texture.
+- A material without `pbrMetallicRoughness` now gets its occlusion texture and `KHR_materials_*` properties. The old
+  importer read them only inside the `pbrMetallicRoughness` branch, so it enabled the features but dropped the values.
+  Such a material with `KHR_materials_transmission` now also enables the transmission rendering
+  (`rnLoaderOptions.transmission`).
+
+`MaterialAnimationPointerRoundTrip.test.ts` imports a glTF with material pointer animations through the built
+package and exports it again.
 
 Step 1 must be invisible: `createPbrUberMaterial` became a wrapper over `PbrUber.create`.
 
@@ -71,7 +128,12 @@ Step 1 must be invisible: `createPbrUberMaterial` became a wrapper over `PbrUber
 - Solo parameters (`solo: true`) are one value per material type; `MaterialRepository` carries that value into each
   new buffer view instead of resetting it to the initial value.
 
+- A glTF binding with `default` writes that value whenever the object holding the property exists. Give a default only
+  where glTF defines one for an omitted property, and declare it even when it equals the initial value: materials
+  without a schema receive the same writes by name.
+
 ## Next steps
 
-Drive the glTF importer, exporter and `KHR_animation_pointer` mapping from the schema. Then move the other materials
-over, add a codemod for the name-based calls, and remove the untyped API in a major release.
+Drive the exporter's material output (factors, textures, extension objects and the omission of glTF defaults) from the
+bindings. Then move the other materials over, add a codemod for the name-based calls, and remove the untyped API in a
+major release.

@@ -1,0 +1,234 @@
+import { describe, expect, test, vi } from 'vitest';
+import type { RnM2Material } from '../../types/RnM2';
+import { RenderBackend } from '../definitions/RenderBackend';
+import { TextureParameter } from '../definitions/TextureParameter';
+import { defineMaterialType, getParam } from '../materials/schema/defineMaterialType';
+import { param } from '../materials/schema/MaterialParams';
+import { Logger } from '../misc/Logger';
+import { Engine } from '../system/Engine';
+import { Sampler } from '../textures/Sampler';
+import { Texture } from '../textures/Texture';
+import { importGltfMaterialParams } from './GltfMaterialParamsImporter';
+
+const engine = await Engine.init({
+  backend: RenderBackend.None,
+  canvas: document.createElement('canvas'),
+  notToDisplayRnInfoAtInit: true,
+});
+
+const shader = { code: '', shaderStage: 'fragment' as const, isFragmentShader: true };
+const BASE_COLOR_TEXTURE = '/pbrMetallicRoughness/baseColorTexture';
+const EXT = '/extensions/KHR_materials_x';
+
+let typeCounter = 0;
+function defineTestType() {
+  return defineMaterialType({
+    name: `GltfImportTest${typeCounter++}`,
+    shaders: () => ({ webgl: { vertex: shader, pixel: shader }, webgpu: { vertex: shader, pixel: shader } }),
+    features: { off: { define: 'RN_OFF', default: false } },
+    params: {
+      baseColorFactor: param.vec4([1, 1, 1, 1], { gltf: '/pbrMetallicRoughness/baseColorFactor' }),
+      baseColorTexture: param.texture2d('white', { slot: 1, gltf: BASE_COLOR_TEXTURE }),
+      baseColorTexcoordIndex: param.i32(0, { gltf: `${BASE_COLOR_TEXTURE}/texCoord` }),
+      baseColorTextureTransformOffset: param.vec2([0, 0], {
+        gltf: { pointer: `${BASE_COLOR_TEXTURE}/extensions/KHR_texture_transform/offset`, default: [0, 0] },
+      }),
+      // An initial value other than the glTF default, so the tests see the default being written.
+      baseColorTextureTransformScale: param.vec2([2, 2], {
+        gltf: { pointer: `${BASE_COLOR_TEXTURE}/extensions/KHR_texture_transform/scale`, default: [1, 1] },
+      }),
+      metallicFactor: param.f32(1, { gltf: { pointer: '/pbrMetallicRoughness/metallicFactor', default: 1 } }),
+      roughnessFactor: param.f32(1, { gltf: { pointer: '/pbrMetallicRoughness/roughnessFactor', default: 1 } }),
+      emissiveFactor: param.vec3([0, 0, 0], { gltf: '/emissiveFactor' }),
+      normalTexture: param.texture2d('black', { slot: 2, gltf: '/normalTexture' }),
+      normalScale: param.f32(1, { gltf: '/normalTexture/scale' }),
+      xFactor: param.f32(0.25, { gltf: { pointer: `${EXT}/xFactor`, default: 0.75 } }),
+      xRotation: param.vec2([1, 0], {
+        gltf: { pointer: `${EXT}/xRotation`, default: 0, encoding: 'angleToDirection' },
+      }),
+      alphaCutoff: param.f32(0.01, { gltf: { pointer: '/alphaCutoff', default: 0.5, import: false } }),
+      gated: param.f32(0, { when: 'off', gltf: '/gated' }),
+      xEnabled: param.bool(false, { gltf: `${EXT}/xEnabled` }),
+      xTexture: param.texture2d('white', { slot: 3, gltf: `${EXT}/xTexture` }),
+    },
+  });
+}
+
+const textures = [new Texture(engine), new Texture(engine)];
+const samplers = [
+  new Sampler(engine, {
+    magFilter: TextureParameter.Nearest,
+    minFilter: TextureParameter.Nearest,
+    wrapS: TextureParameter.ClampToEdge,
+    wrapT: TextureParameter.ClampToEdge,
+  }),
+];
+
+function textureInfo(source: number, extra: Record<string, unknown> = {}) {
+  return { index: source, texture: { source, sampler: 0 }, ...extra };
+}
+
+describe('importGltfMaterialParams', () => {
+  test('writes present values, textures with their samplers, and decoded values', () => {
+    const Type = defineTestType();
+    const material = Type.create(engine);
+    const json = {
+      pbrMetallicRoughness: {
+        baseColorFactor: [0.5, 0.25, 1, 1],
+        metallicFactor: 0.5,
+        baseColorTexture: textureInfo(0, {
+          texCoord: 1,
+          extensions: { KHR_texture_transform: { offset: [0.5, 0.25] } },
+        }),
+      },
+      normalTexture: textureInfo(1, { scale: 0.5 }),
+      emissiveFactor: [1, 0, 0],
+      alphaCutoff: 0.9,
+      gated: 3,
+      extensions: { KHR_materials_x: { xRotation: Math.PI / 2 } },
+    } as unknown as RnM2Material;
+
+    importGltfMaterialParams(material, json, textures, samplers);
+
+    expect(Array.from(getParam(material, Type.p.baseColorFactor)!._v)).toEqual([0.5, 0.25, 1, 1]);
+    expect(getParam(material, Type.p.metallicFactor)).toBe(0.5);
+    // Omitted, but its binding has a default and its parent object exists.
+    expect(getParam(material, Type.p.roughnessFactor)).toBe(1);
+    expect(getParam(material, Type.p.baseColorTexture)).toEqual({ texture: textures[0], sampler: samplers[0] });
+    expect(getParam(material, Type.p.baseColorTexcoordIndex)).toBe(1);
+    expect(Array.from(getParam(material, Type.p.baseColorTextureTransformOffset)!._v)).toEqual([0.5, 0.25]);
+    expect(Array.from(getParam(material, Type.p.baseColorTextureTransformScale)!._v)).toEqual([1, 1]);
+    expect(getParam(material, Type.p.normalTexture)!.texture).toBe(textures[1]);
+    expect(getParam(material, Type.p.normalScale)).toBe(0.5);
+    expect(Array.from(getParam(material, Type.p.emissiveFactor)!._v)).toEqual([1, 0, 0]);
+    // The extension exists: the omitted factor gets its glTF default, not the initial value.
+    expect(getParam(material, Type.p.xFactor)).toBe(0.75);
+    const rotation = Array.from(getParam(material, Type.p.xRotation)!._v);
+    expect(rotation[0]).toBeCloseTo(0);
+    expect(rotation[1]).toBeCloseTo(1);
+    // `import: false`: the caller sets it (alpha mode MASK only).
+    expect(getParam(material, Type.p.alphaCutoff)).toBeCloseTo(0.01);
+  });
+
+  test('leaves parameters whose parent object is missing at their initial values', () => {
+    const Type = defineTestType();
+    const material = Type.create(engine);
+    importGltfMaterialParams(material, {} as RnM2Material, textures, samplers);
+
+    expect(getParam(material, Type.p.metallicFactor)).toBe(1);
+    expect(getParam(material, Type.p.xFactor)).toBe(0.25);
+    expect(Array.from(getParam(material, Type.p.xRotation)!._v)).toEqual([1, 0]);
+    expect(Array.from(getParam(material, Type.p.baseColorTextureTransformScale)!._v)).toEqual([2, 2]);
+    expect(getParam(material, Type.p.baseColorTexture)!.texture).not.toBe(textures[0]);
+  });
+
+  test('skips textureInfo objects without a texture source', () => {
+    const Type = defineTestType();
+    const material = Type.create(engine);
+    const before = getParam(material, Type.p.baseColorTexture)!.texture;
+    const json = { pbrMetallicRoughness: { baseColorTexture: { index: 0 } } } as unknown as RnM2Material;
+    importGltfMaterialParams(material, json, textures, samplers);
+    expect(getParam(material, Type.p.baseColorTexture)!.texture).toBe(before);
+  });
+
+  test('applies KHR_materials_unlit', () => {
+    const Type = defineTestType();
+    const material = Type.create(engine);
+    const json = {
+      pbrMetallicRoughness: { metallicFactor: 0.5, roughnessFactor: 0.25, baseColorTexture: textureInfo(0) },
+      normalTexture: textureInfo(1, { scale: 0.5, extensions: { KHR_texture_transform: { offset: [1, 1] } } }),
+      emissiveFactor: [1, 1, 1],
+      extensions: { KHR_materials_unlit: {} },
+    } as unknown as RnM2Material;
+
+    importGltfMaterialParams(material, json, textures, samplers);
+
+    expect(getParam(material, Type.p.baseColorTexture)!.texture).toBe(textures[0]);
+    expect(getParam(material, Type.p.normalTexture)!.texture).not.toBe(textures[1]);
+    expect(getParam(material, Type.p.normalScale)).toBe(1);
+    expect(getParam(material, Type.p.metallicFactor)).toBe(0);
+    expect(getParam(material, Type.p.roughnessFactor)).toBe(1);
+    expect(Array.from(getParam(material, Type.p.emissiveFactor)!._v)).toEqual([0, 0, 0]);
+  });
+
+  test('treats inherited properties as omitted', () => {
+    const Type = defineTestType();
+    const material = Type.create(engine);
+    const pbrMetallicRoughness = Object.create({ metallicFactor: 0.25 });
+    importGltfMaterialParams(material, { pbrMetallicRoughness } as RnM2Material, textures, samplers);
+    // The glTF default, not the inherited value.
+    expect(getParam(material, Type.p.metallicFactor)).toBe(1);
+  });
+
+  test('skips values of the wrong type or size with a warning and converts booleans', () => {
+    const warn = vi.spyOn(Logger.default, 'warn').mockImplementation(() => {});
+    const Type = defineTestType();
+    const material = Type.create(engine);
+    const json = {
+      pbrMetallicRoughness: { baseColorFactor: [1, 0, 0], metallicFactor: '0.5', roughnessFactor: 0.5 },
+      emissiveFactor: [1, 0, 0, 1, 0],
+      extensions: { KHR_materials_x: { xRotation: [1, 0], xEnabled: true } },
+    } as unknown as RnM2Material;
+
+    importGltfMaterialParams(material, json, textures, samplers);
+
+    expect(Array.from(getParam(material, Type.p.baseColorFactor)!._v)).toEqual([1, 1, 1, 1]);
+    expect(getParam(material, Type.p.metallicFactor)).toBe(1);
+    expect(getParam(material, Type.p.roughnessFactor)).toBe(0.5);
+    expect(Array.from(getParam(material, Type.p.emissiveFactor)!._v)).toEqual([0, 0, 0]);
+    expect(Array.from(getParam(material, Type.p.xRotation)!._v)).toEqual([1, 0]);
+    expect(getParam(material, Type.p.xEnabled)).toBe(true);
+    const warned = warn.mock.calls.map(([message]) => String(message)).join('\n');
+    for (const name of ['baseColorFactor', 'metallicFactor', 'emissiveFactor', 'xRotation']) {
+      expect(warned).toContain(`'${name}'`);
+    }
+    warn.mockRestore();
+  });
+
+  test('resolves texture infos that the loader did not link through their index', () => {
+    const Type = defineTestType();
+    const material = Type.create(engine);
+    const json = { extensions: { KHR_materials_x: { xTexture: { index: 0 } } } } as unknown as RnM2Material;
+    importGltfMaterialParams(material, json, textures, samplers, [{ source: 1, sampler: 0 }]);
+    expect(getParam(material, Type.p.xTexture)).toEqual({ texture: textures[1], sampler: samplers[0] });
+  });
+
+  test('keeps the fallback texture when the image is not loaded', () => {
+    const Type = defineTestType();
+    const material = Type.create(engine);
+    const before = getParam(material, Type.p.baseColorTexture)!.texture;
+    const json = { pbrMetallicRoughness: { baseColorTexture: textureInfo(0) } } as unknown as RnM2Material;
+    // convertToRhodoniteObjectSimple passes no textures.
+    expect(() => importGltfMaterialParams(material, json, [], [])).not.toThrow();
+    expect(getParam(material, Type.p.baseColorTexture)!.texture).toBe(before);
+  });
+
+  test('replaces invalid values of an unlit material and keeps import: false bindings', () => {
+    const warn = vi.spyOn(Logger.default, 'warn').mockImplementation(() => {});
+    const Type = defineMaterialType({
+      name: `GltfImportUnlitTest${typeCounter++}`,
+      shaders: () => ({ webgl: { vertex: shader, pixel: shader }, webgpu: { vertex: shader, pixel: shader } }),
+      features: {},
+      params: {
+        metallicFactor: param.f32(0.5, { gltf: { pointer: '/pbrMetallicRoughness/metallicFactor', import: false } }),
+        roughnessFactor: param.f32(0.5, { gltf: '/pbrMetallicRoughness/roughnessFactor' }),
+        emissiveFactor: param.vec3([1, 1, 1], { gltf: '/emissiveFactor' }),
+      },
+    });
+    const material = Type.create(engine);
+    const json = {
+      pbrMetallicRoughness: { metallicFactor: 0.25, roughnessFactor: 'bad' },
+      emissiveFactor: [1, 1],
+      extensions: { KHR_materials_unlit: {} },
+    } as unknown as RnM2Material;
+
+    importGltfMaterialParams(material, json, textures, samplers);
+
+    // The caller manages it: neither the asset value nor the unlit value is written.
+    expect(getParam(material, Type.p.metallicFactor)).toBe(0.5);
+    expect(getParam(material, Type.p.roughnessFactor)).toBe(1);
+    expect(Array.from(getParam(material, Type.p.emissiveFactor)!._v)).toEqual([0, 0, 0]);
+    expect(warn).not.toHaveBeenCalled();
+    warn.mockRestore();
+  });
+});

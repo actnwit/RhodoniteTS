@@ -25,7 +25,10 @@ import { CameraType, LightType, TextureParameter } from '../definitions';
 import type { Mesh } from '../geometry/Mesh';
 import type { Primitive } from '../geometry/Primitive';
 import type { IAnimationEntity, IMeshEntity, ISceneGraphEntity, ISkeletalEntity } from '../helpers/EntityHelper';
+import { getGltfMaterialBindingsOf } from '../helpers/materials/PbrUberMaterialType';
 import type { Material } from '../materials/core/Material';
+import type { GltfMaterialBinding } from '../materials/schema/GltfMaterialBindings';
+import { isTextureParamKind } from '../materials/schema/MaterialParams';
 import type { IAnimatedValue } from '../math/IAnimatedValue';
 import { MathUtil } from '../math/MathUtil';
 import { Quaternion } from '../math/Quaternion';
@@ -827,48 +830,121 @@ export class Gltf2Exporter {
     semantic: string,
     trackName: string
   ): AnimationChannelTargetOverride | null {
-    const indices = this.__findMaterialIndicesForAnimatedValue(semantic, channel.animatedValue);
-    if (indices.length === 0) {
+    const materials = this.__findMaterialsForAnimatedValue(semantic, channel.animatedValue);
+    if (materials.length === 0) {
       this.__logUnsupportedMaterialSemantic(semantic, true);
       return null;
     }
 
-    const pointerSuffix = this.__getMaterialPointerSuffix(semantic);
-    if (Is.not.exist(pointerSuffix)) {
-      this.__logUnsupportedMaterialSemantic(semantic, false);
-      return null;
-    }
-
-    this.__ensureExtensionUsed(json, 'KHR_animation_pointer');
-
     const targets: AnimationChannelTargetResolution[] = [];
-    for (const materialIndex of indices) {
-      const pointer = `/materials/${materialIndex}${pointerSuffix}`;
-      if (!this.__shouldEmitPointerTarget(trackName, pointer)) {
+    const emitted = new Set<number>();
+    for (const [rnMaterial, gltfIndices] of materials) {
+      const binding = getGltfMaterialBindingsOf(rnMaterial).byParam(semantic);
+      if (binding == null || !binding.animatable) {
+        this.__logUnsupportedMaterialSemantic(semantic, false);
         continue;
       }
-      targets.push({
-        path: 'pointer',
-        extensions: {
-          KHR_animation_pointer: {
-            pointer,
+      this.__ensureExtensionUsed(json, 'KHR_animation_pointer');
+      for (const materialIndex of gltfIndices) {
+        if (emitted.has(materialIndex)) {
+          continue;
+        }
+        emitted.add(materialIndex);
+        const pointer = `/materials/${materialIndex}${binding.pointer}`;
+        if (!this.__ensureMaterialAnimationTarget(json, materialIndex, rnMaterial, binding)) {
+          Logger.default.warn(
+            `KHR_animation_pointer: the animation of '${semantic}' is not exported, because the exported material has no '${binding.parentPointer}' to hold it.`
+          );
+          continue;
+        }
+        if (!this.__shouldEmitPointerTarget(trackName, pointer)) {
+          continue;
+        }
+        targets.push({
+          path: 'pointer',
+          extensions: {
+            KHR_animation_pointer: {
+              pointer,
+            },
           },
-        },
-      });
+        });
+      }
     }
 
     return targets.length > 0 ? targets : null;
   }
 
-  private static __findMaterialIndicesForAnimatedValue(semantic: string, animatedValue: IAnimatedValue) {
-    const indices: number[] = [];
+  /**
+   * Makes sure that the exported material contains the property an animation channel targets. The material body
+   * omits glTF defaults (e.g. an extension whose factors are all default), so the property or the objects holding it
+   * may be missing: they are created, with the property set to the parameter's current value. A missing textureInfo
+   * cannot be created (it needs a texture), so the target is then unusable.
+   * @returns Whether the target exists in the exported material
+   */
+  private static __ensureMaterialAnimationTarget(
+    json: Gltf2Ex,
+    materialIndex: number,
+    rnMaterial: Material,
+    binding: GltfMaterialBinding
+  ): boolean {
+    const gltfMaterial = json.materials[materialIndex] as unknown as Record<string, unknown> | undefined;
+    if (gltfMaterial == null) {
+      return false;
+    }
+    const bindings = getGltfMaterialBindingsOf(rnMaterial);
+    const keys = binding.parentPointer === '' ? [] : binding.parentPointer.slice(1).split('/');
+    const decode = (token: string) => token.replace(/~1/g, '/').replace(/~0/g, '~');
+
+    // Check first, so that a refused target leaves the exported material unchanged.
+    let node: unknown = gltfMaterial;
+    let path = '';
+    for (const token of keys) {
+      path = `${path}/${token}`;
+      const child = node != null ? (node as Record<string, unknown>)[decode(token)] : undefined;
+      if (child == null) {
+        const owner = bindings.byPointer(path);
+        if (owner != null && isTextureParamKind(owner.kind)) {
+          return false;
+        }
+      } else if (typeof child !== 'object' || Array.isArray(child)) {
+        return false;
+      }
+      node = child;
+    }
+
+    let parent = gltfMaterial;
+    let parentKey = '';
+    for (const token of keys) {
+      const key = decode(token);
+      if (parent[key] == null) {
+        parent[key] = {};
+        if (parentKey === 'extensions') {
+          this.__ensureExtensionUsed(json, key);
+        }
+      }
+      parent = parent[key] as Record<string, unknown>;
+      parentKey = key;
+    }
+    if (parent[binding.property] == null) {
+      const current = rnMaterial.getParameter(binding.param) as { _v?: ArrayLike<number> } | number | undefined;
+      const values = typeof current === 'number' ? [current] : current?._v != null ? Array.from(current._v) : undefined;
+      if (values == null || values.length === 0) {
+        return false;
+      }
+      parent[binding.property] = values.length === 1 ? values[0] : values;
+    }
+    return true;
+  }
+
+  private static __findMaterialsForAnimatedValue(semantic: string, animatedValue: IAnimatedValue) {
+    const materials: [Material, number[]][] = [];
     for (const [rnMaterial, gltfIndices] of this.__materialToGltfMaterialIndices.entries()) {
       const parameter = rnMaterial.getParameter(semantic);
       if (parameter === animatedValue) {
-        indices.push(...gltfIndices);
+        materials.push([rnMaterial, gltfIndices]);
       }
     }
-    return Array.from(new Set(indices));
+    return materials;
   }
 
   private static __resolveLightAnimationTarget(
@@ -943,27 +1019,6 @@ export class Gltf2Exporter {
         },
       },
     };
-  }
-
-  private static __getMaterialPointerSuffix(semantic: string): string | undefined {
-    const direct = MATERIAL_POINTER_SUFFIX_MAP[semantic];
-    if (Is.exist(direct)) {
-      return direct;
-    }
-
-    const transformMatch = semantic.match(/^(.*)Transform(Offset|Scale|Rotation)$/);
-    if (transformMatch) {
-      const textureName = transformMatch[1];
-      const transformType = transformMatch[2];
-      const texturePath = MATERIAL_TEXTURE_PATHS[textureName];
-      if (Is.not.exist(texturePath)) {
-        return undefined;
-      }
-      const property = transformType.toLowerCase();
-      return `${texturePath}/extensions/KHR_texture_transform/${property}`;
-    }
-
-    return undefined;
   }
 
   private static __logUnsupportedMaterialSemantic(semantic: string, missingMaterial: boolean) {
@@ -2030,60 +2085,6 @@ export class Gltf2Exporter {
     }
   }
 }
-
-const MATERIAL_POINTER_SUFFIX_MAP: Record<string, string> = {
-  baseColorFactor: '/pbrMetallicRoughness/baseColorFactor',
-  metallicFactor: '/pbrMetallicRoughness/metallicFactor',
-  roughnessFactor: '/pbrMetallicRoughness/roughnessFactor',
-  emissiveFactor: '/emissiveFactor',
-  emissiveStrength: '/extensions/KHR_materials_emissive_strength/emissiveStrength',
-  diffuseTransmissionFactor: '/extensions/KHR_materials_diffuse_transmission/diffuseTransmissionFactor',
-  diffuseTransmissionColorFactor: '/extensions/KHR_materials_diffuse_transmission/diffuseTransmissionColorFactor',
-  transmissionFactor: '/extensions/KHR_materials_transmission/transmissionFactor',
-  thicknessFactor: '/extensions/KHR_materials_volume/thicknessFactor',
-  attenuationDistance: '/extensions/KHR_materials_volume/attenuationDistance',
-  attenuationColor: '/extensions/KHR_materials_volume/attenuationColor',
-  dispersion: '/extensions/KHR_materials_dispersion/dispersion',
-  ior: '/extensions/KHR_materials_ior/ior',
-  iridescenceFactor: '/extensions/KHR_materials_iridescence/iridescenceFactor',
-  iridescenceIor: '/extensions/KHR_materials_iridescence/iridescenceIor',
-  iridescenceThicknessMinimum: '/extensions/KHR_materials_iridescence/iridescenceThicknessMinimum',
-  iridescenceThicknessMaximum: '/extensions/KHR_materials_iridescence/iridescenceThicknessMaximum',
-  clearcoatFactor: '/extensions/KHR_materials_clearcoat/clearcoatFactor',
-  clearcoatRoughnessFactor: '/extensions/KHR_materials_clearcoat/clearcoatRoughnessFactor',
-  clearcoatNormalScale: '/extensions/KHR_materials_clearcoat/clearcoatNormalTexture/scale',
-  clearcoatNormalTextureScale: '/extensions/KHR_materials_clearcoat/clearcoatNormalTexture/scale',
-  sheenColorFactor: '/extensions/KHR_materials_sheen/sheenColorFactor',
-  sheenRoughnessFactor: '/extensions/KHR_materials_sheen/sheenRoughnessFactor',
-  specularFactor: '/extensions/KHR_materials_specular/specularFactor',
-  specularColorFactor: '/extensions/KHR_materials_specular/specularColorFactor',
-  anisotropyStrength: '/extensions/KHR_materials_anisotropy/anisotropyStrength',
-  anisotropyRotation: '/extensions/KHR_materials_anisotropy/anisotropyRotation',
-  normalScale: '/normalTexture/scale',
-  occlusionStrength: '/occlusionTexture/strength',
-};
-
-const MATERIAL_TEXTURE_PATHS: Record<string, string> = {
-  baseColorTexture: '/pbrMetallicRoughness/baseColorTexture',
-  metallicRoughnessTexture: '/pbrMetallicRoughness/metallicRoughnessTexture',
-  normalTexture: '/normalTexture',
-  occlusionTexture: '/occlusionTexture',
-  emissiveTexture: '/emissiveTexture',
-  diffuseTransmissionTexture: '/extensions/KHR_materials_diffuse_transmission/diffuseTransmissionTexture',
-  diffuseTransmissionColorTexture: '/extensions/KHR_materials_diffuse_transmission/diffuseTransmissionColorTexture',
-  transmissionTexture: '/extensions/KHR_materials_transmission/transmissionTexture',
-  thicknessTexture: '/extensions/KHR_materials_volume/thicknessTexture',
-  clearcoatTexture: '/extensions/KHR_materials_clearcoat/clearcoatTexture',
-  clearcoatRoughnessTexture: '/extensions/KHR_materials_clearcoat/clearcoatRoughnessTexture',
-  clearcoatNormalTexture: '/extensions/KHR_materials_clearcoat/clearcoatNormalTexture',
-  sheenColorTexture: '/extensions/KHR_materials_sheen/sheenColorTexture',
-  sheenRoughnessTexture: '/extensions/KHR_materials_sheen/sheenRoughnessTexture',
-  specularTexture: '/extensions/KHR_materials_specular/specularTexture',
-  specularColorTexture: '/extensions/KHR_materials_specular/specularColorTexture',
-  iridescenceTexture: '/extensions/KHR_materials_iridescence/iridescenceTexture',
-  iridescenceThicknessTexture: '/extensions/KHR_materials_iridescence/iridescenceThicknessTexture',
-  anisotropyTexture: '/extensions/KHR_materials_anisotropy/anisotropyTexture',
-};
 
 const LIGHT_POINTER_SUFFIX_MAP: Record<string, string> = {
   light_color: '/color',
