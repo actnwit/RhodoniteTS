@@ -573,6 +573,7 @@ export function defineMaterialType<const S extends MaterialTypeSchema>(schema: S
 
   const runtime: MaterialTypeRuntime = {
     name: schema.name,
+    schema,
     _createParams(material: Material) {
       ParamsClass ??= createParamsClass(handles);
       return new ParamsClass(material);

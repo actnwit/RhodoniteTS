@@ -204,7 +204,9 @@ src/xr/                 # WebXR support
   `foundation/helpers/materials/PbrUberMaterialType.ts`). Its parameters are declared there, not in the
   `PbrSingleShader` sources: add or change a parameter in the schema (with `when` for the feature that declares it).
   `PbrUber.create(engine, { features })` returns a material with typed `params`; `createPbrUberMaterial` is an
-  untyped wrapper. See `docs/design-notes/typed-material-schema.md`
+  untyped wrapper. A parameter stored in glTF declares its JSON pointer with `gltf`; the glTF importer
+  (`importer/GltfMaterialParamsImporter.ts`) and the `KHR_animation_pointer` import/export read these bindings, so a new
+  glTF material property needs only the schema entry. See `docs/design-notes/typed-material-schema.md`
 - Node-based materials (`createNodeBasedCustomMaterial`, the raymarching factories) and MToon
   (`createMToon0xMaterial`, `createMToon1Material`) live in
   `foundation/helpers/materials/optionalMaterials.ts` and are exported from the

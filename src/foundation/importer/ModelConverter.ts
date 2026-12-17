@@ -1,5 +1,5 @@
 import type { AnimationPathName, AnimationSampler, AnimationTrackName } from '../../types/AnimationTypes';
-import type { Array3, Byte, Count, Index, Size, TypedArray, VectorComponentN } from '../../types/CommonTypes';
+import type { Byte, Count, Index, Size, TypedArray, VectorComponentN } from '../../types/CommonTypes';
 import {
   type GltfLoadOption,
   type KHR_lights_punctual_Light,
@@ -22,10 +22,8 @@ import type {
   RnM2Material,
   RnM2Mesh,
   RnM2Node,
-  RnM2PbrMetallicRoughness,
   RnM2Primitive,
   RnM2SparseIndices,
-  RnM2TextureInfo,
   RnM2TextureSampler,
 } from '../../types/RnM2';
 import type { Vrm0xMaterialProperty } from '../../types/VRM0x';
@@ -51,7 +49,6 @@ import { CompositionType } from '../definitions/CompositionType';
 import { LightType } from '../definitions/LightType';
 import { PrimitiveMode } from '../definitions/PrimitiveMode';
 import { SdfShapeType } from '../definitions/SdfShapeType';
-import type { ShaderSemanticsName } from '../definitions/ShaderSemantics';
 import { ShadingModel } from '../definitions/ShadingModel';
 import { TextureParameter } from '../definitions/TextureParameter';
 import { VertexAttribute, type VertexAttributeSemanticsJoinedString } from '../definitions/VertexAttribute';
@@ -68,6 +65,7 @@ import type {
 import { attachLightShadowCamera } from '../helpers/EntityHelper';
 import { createClassicUberMaterial } from '../helpers/materials/createClassicUberMaterial';
 import { createPbrUberMaterial } from '../helpers/materials/createPbrUberMaterial';
+import { getGltfMaterialBindingsOf } from '../helpers/materials/PbrUberMaterialType';
 import type { Material } from '../materials/core/Material';
 import { AnimatedQuaternion } from '../math/AnimatedQuaternion';
 import { AnimatedScalar } from '../math/AnimatedScalar';
@@ -78,12 +76,9 @@ import { AnimatedVectorN } from '../math/AnimatedVectorN';
 import type { IAnimatedValue } from '../math/IAnimatedValue';
 import { MathUtil } from '../math/MathUtil';
 import { Matrix44 } from '../math/Matrix44';
-import { MutableVector2 } from '../math/MutableVector2';
 import { Quaternion } from '../math/Quaternion';
 import { Scalar } from '../math/Scalar';
-import { Vector2 } from '../math/Vector2';
 import { Vector3 } from '../math/Vector3';
-import { Vector4 } from '../math/Vector4';
 import type { Accessor } from '../memory/Accessor';
 import { Buffer } from '../memory/Buffer';
 import type { BufferView } from '../memory/BufferView';
@@ -95,6 +90,7 @@ import type { Engine } from '../system/Engine';
 import { Sampler } from '../textures/Sampler';
 import { Texture } from '../textures/Texture';
 import { detectBoneDataTypeForSkin } from './BoneDataTypeDetector';
+import { importGltfMaterialParams } from './GltfMaterialParamsImporter';
 import { preloadKhrPhysicsSupport, setupKhrStaticColliders } from './KhrPhysicsImporter';
 import { RhodoniteImportExtension } from './RhodoniteImportExtension';
 
@@ -1075,19 +1071,9 @@ export class ModelConverter {
     } else {
       throw new Error(`Unsupported component number: ${outputComponentN}`);
     }
-    let shaderSemanticName = '';
-    if (pointer.includes('KHR_texture_transform')) {
-      const split = pointer.split('/');
-      const textureName = split[split.length - 4];
-      const transformType = split[split.length - 1];
-      const capitalizedTransformType = transformType.charAt(0).toUpperCase() + transformType.slice(1);
-      shaderSemanticName = `${textureName}Transform${capitalizedTransformType}`;
-    } else if (pointer.includes('normalTexture/scale')) {
-      shaderSemanticName = 'normalScale';
-    } else if (pointer.includes('occlusionTexture/strength')) {
-      shaderSemanticName = 'occlusionStrength';
-    } else {
-      shaderSemanticName = pointer.split('/').pop()!;
+    const shaderSemanticName = this.__getAnimatedMaterialParamName(material, pointer.slice(match[0].length - 1));
+    if (shaderSemanticName == null) {
+      return;
     }
     material.setParameter(shaderSemanticName, animatedValue);
 
@@ -1106,6 +1092,25 @@ export class ModelConverter {
         }
       }
     }
+  }
+
+  /**
+   * Returns the parameter a KHR_animation_pointer animates in a material.
+   * @param material - The material
+   * @param pointer - The pointer relative to the material, e.g. `/pbrMetallicRoughness/baseColorFactor`
+   * @returns The parameter name, or undefined when the pointer targets a property that cannot be animated
+   */
+  private static __getAnimatedMaterialParamName(material: Material, pointer: string): string | undefined {
+    const binding = getGltfMaterialBindingsOf(material).byPointer(pointer);
+    if (binding != null) {
+      if (!binding.animatable) {
+        Logger.default.warn(`KHR_animation_pointer: the material property '${pointer}' cannot be animated.`);
+        return undefined;
+      }
+      return binding.param;
+    }
+    // A property without a binding (e.g. of a vendor extension): the parameter of the same name, if the material has it.
+    return pointer.split('/').pop()!;
   }
 
   /**
@@ -2477,20 +2482,12 @@ export class ModelConverter {
     rnSamplers: Sampler[],
     isOutline: boolean
   ) {
-    const isUnlit = materialJson.extensions?.KHR_materials_unlit != null;
     const options = gltfModel.asset.extras!.rnLoaderOptions;
     const pbrMetallicRoughness = materialJson.pbrMetallicRoughness;
     if (pbrMetallicRoughness != null) {
-      // BaseColor Factor
-      setupPbrMetallicRoughness(
-        pbrMetallicRoughness,
-        material,
-        gltfModel,
-        options,
-        materialJson,
-        rnTextures,
-        rnSamplers
-      );
+      if (!options!.transmission) {
+        options!.transmission = Is.exist(materialJson.extensions?.KHR_materials_transmission);
+      }
     } else {
       let param: Index = ShadingModel.Phong.index;
       if (materialJson?.extras?.technique) {
@@ -2512,27 +2509,9 @@ export class ModelConverter {
       }
     }
 
-    const emissiveFactor = isUnlit ? ([0, 0, 0] as Array3<number>) : materialJson.emissiveFactor;
-    if (emissiveFactor != null) {
-      material.setParameter('emissiveFactor', Vector3.fromCopyArray3(emissiveFactor));
-    }
-
-    const emissiveTexture = materialJson.emissiveTexture;
-    if (emissiveTexture != null && Is.falsy(isUnlit)) {
-      const rnTexture = rnTextures[emissiveTexture.texture!.source!];
-      const rnSampler = rnSamplers[emissiveTexture.texture!.sampler!];
-      material.setTextureParameter('emissiveTexture', rnTexture, rnSampler);
-      if (Number.parseFloat(gltfModel.asset?.version) >= 2 && emissiveTexture.texCoord != null) {
-        material.setParameter('emissiveTexcoordIndex', emissiveTexture.texCoord);
-      }
-      ModelConverter._setupTextureTransform(
-        emissiveTexture!,
-        material,
-        'emissiveTextureTransformScale',
-        'emissiveTextureTransformOffset',
-        'emissiveTextureTransformRotation'
-      );
-    }
+    // Factors, textures, texture coordinate sets, KHR_texture_transform and the KHR_materials_* properties,
+    // driven by the glTF bindings of the material type's schema.
+    importGltfMaterialParams(material, materialJson, rnTextures, rnSamplers);
 
     let alphaMode = materialJson.alphaMode;
     if (options?.alphaMode) {
@@ -2552,29 +2531,6 @@ export class ModelConverter {
     if (doubleSided != null && !isOutline) {
       material.cullFace = !doubleSided;
     }
-
-    const normalTexture = materialJson.normalTexture;
-    if (normalTexture != null && Is.falsy(isUnlit)) {
-      const rnTexture = rnTextures[normalTexture.texture!.source!];
-      const rnSampler = rnSamplers[normalTexture.texture!.sampler!];
-      material.setTextureParameter('normalTexture', rnTexture, rnSampler);
-      if (Number.parseFloat(gltfModel.asset?.version) >= 2) {
-        if (normalTexture.texCoord != null) {
-          material.setParameter('normalTexcoordIndex', normalTexture.texCoord);
-        }
-
-        if (normalTexture.scale != null) {
-          material.setParameter('normalScale', normalTexture.scale);
-        }
-      }
-    }
-    ModelConverter._setupTextureTransform(
-      normalTexture!,
-      material,
-      'normalTextureTransformScale',
-      'normalTextureTransformOffset',
-      'normalTextureTransformRotation'
-    );
 
     // For Extension
     if (this._checkRnGltfLoaderOptionsExist(gltfModel)) {
@@ -3449,37 +3405,6 @@ export class ModelConverter {
     return indicesRnAccessor;
   }
 
-  static _setupTextureTransform(
-    textureJson: RnM2TextureInfo,
-    rnMaterial: Material,
-    textureTransformScaleShaderSemantic: ShaderSemanticsName,
-    textureTransformOffsetShaderSemantic: ShaderSemanticsName,
-    textureTransformRotationShaderSemantic: ShaderSemanticsName
-  ) {
-    if (textureJson?.extensions?.KHR_texture_transform) {
-      const transformScale = MutableVector2.fromCopyArray([1.0, 1.0]);
-      const transformOffset = MutableVector2.fromCopyArray([0.0, 0.0]);
-      let rotation = 0;
-
-      const transformJson = textureJson.extensions.KHR_texture_transform;
-      if (transformJson.scale != null) {
-        transformScale.x = transformJson.scale[0];
-        transformScale.y = transformJson.scale[1];
-      }
-      if (transformJson.offset != null) {
-        transformOffset.x = transformJson.offset[0];
-        transformOffset.y = transformJson.offset[1];
-      }
-      if (transformJson.rotation != null) {
-        rotation = transformJson.rotation;
-      }
-
-      rnMaterial.setParameter(textureTransformScaleShaderSemantic, transformScale);
-      rnMaterial.setParameter(textureTransformOffsetShaderSemantic, transformOffset);
-      rnMaterial.setParameter(textureTransformRotationShaderSemantic, rotation);
-    }
-  }
-
   private static __createBufferForDecompressedData(primitive: RnM2Primitive, numPoints: number): Buffer {
     let byteLengthOfBufferForDraco = 0;
 
@@ -3697,665 +3622,6 @@ function setupMToon1(
     const uvAnimationRotationSpeedFactor = mToon.uvAnimationRotationSpeedFactor;
     if (uvAnimationRotationSpeedFactor != null) {
       material.setParameter('uvAnimationRotationSpeedFactor', uvAnimationRotationSpeedFactor);
-    }
-  }
-}
-
-/**
- * Sets up PBR metallic-roughness material parameters
- * @param pbrMetallicRoughness - The PBR metallic-roughness data
- * @param material - The material to configure
- * @param gltfModel - The glTF model data
- * @param options - Loader options
- * @param materialJson - The material JSON data
- * @param rnTextures - Array of Rhodonite textures
- * @param rnSamplers - Array of Rhodonite samplers
- */
-function setupPbrMetallicRoughness(
-  pbrMetallicRoughness: RnM2PbrMetallicRoughness,
-  material: Material,
-  gltfModel: RnM2,
-  options: GltfLoadOption | undefined,
-  materialJson: RnM2Material,
-  rnTextures: Texture[],
-  rnSamplers: Sampler[]
-) {
-  const isUnlit = materialJson.extensions?.KHR_materials_unlit != null;
-
-  const baseColorFactor = pbrMetallicRoughness.baseColorFactor;
-  if (baseColorFactor != null) {
-    material.setParameter('baseColorFactor', Vector4.fromCopyArray4(baseColorFactor));
-  }
-
-  // BaseColor Texture
-  const baseColorTexture = pbrMetallicRoughness.baseColorTexture;
-  if (baseColorTexture != null) {
-    const rnTexture = rnTextures[baseColorTexture.texture!.source!];
-    const rnSampler = rnSamplers[baseColorTexture.texture!.sampler!];
-    material.setTextureParameter('baseColorTexture', rnTexture, rnSampler);
-    if (baseColorTexture.texCoord != null) {
-      material.setParameter('baseColorTexcoordIndex', baseColorTexture.texCoord);
-    }
-    ModelConverter._setupTextureTransform(
-      baseColorTexture!,
-      material,
-      'baseColorTextureTransformScale',
-      'baseColorTextureTransformOffset',
-      'baseColorTextureTransformRotation'
-    );
-  }
-
-  // Ambient Occlusion Texture
-  const occlusionTexture = materialJson.occlusionTexture;
-  if (occlusionTexture != null && Is.falsy(isUnlit)) {
-    const rnTexture = rnTextures[occlusionTexture.texture!.source!];
-    const rnSampler = rnSamplers[occlusionTexture.texture!.sampler!];
-    material.setTextureParameter('occlusionTexture', rnTexture, rnSampler);
-    if (occlusionTexture.texCoord != null) {
-      material.setParameter('occlusionTexcoordIndex', occlusionTexture.texCoord);
-    }
-    if (occlusionTexture.strength != null) {
-      material.setParameter('occlusionStrength', occlusionTexture.strength);
-    }
-    ModelConverter._setupTextureTransform(
-      occlusionTexture,
-      material,
-      'occlusionTextureTransformScale',
-      'occlusionTextureTransformOffset',
-      'occlusionTextureTransformRotation'
-    );
-  }
-
-  // Metallic Factor
-  let metallicFactor = pbrMetallicRoughness.metallicFactor;
-  metallicFactor = isUnlit ? 0 : (metallicFactor ?? 1);
-  let roughnessFactor = pbrMetallicRoughness.roughnessFactor;
-  roughnessFactor = isUnlit ? 1 : (roughnessFactor ?? 1);
-  material.setParameter('metallicFactor', metallicFactor);
-  material.setParameter('roughnessFactor', roughnessFactor);
-
-  // Metallic roughness texture
-  const metallicRoughnessTexture = pbrMetallicRoughness.metallicRoughnessTexture;
-  if (metallicRoughnessTexture != null && Is.falsy(isUnlit)) {
-    const rnTexture = rnTextures[metallicRoughnessTexture.texture!.source!];
-    const rnSampler = rnSamplers[metallicRoughnessTexture.texture!.sampler!];
-    material.setTextureParameter('metallicRoughnessTexture', rnTexture, rnSampler);
-    if (metallicRoughnessTexture.texCoord != null) {
-      material.setParameter('metallicRoughnessTexcoordIndex', metallicRoughnessTexture.texCoord);
-    }
-    ModelConverter._setupTextureTransform(
-      metallicRoughnessTexture!,
-      material,
-      'metallicRoughnessTextureTransformScale',
-      'metallicRoughnessTextureTransformOffset',
-      'metallicRoughnessTextureTransformRotation'
-    );
-  }
-
-  // if (Is.exist(metallicRoughnessTexture?.texture?.image?.image)) {
-  //   const image = metallicRoughnessTexture!.texture!.image!.image;
-  //   const width = image.width;
-  //   const height = image.height;
-
-  //   const metallicRoughnessCanvas = convertHTMLImageElementToCanvas(image, width, height);
-  // }
-
-  // ClearCoat
-  setup_KHR_materials_clearcoat(materialJson, material, gltfModel, rnTextures, rnSamplers);
-
-  // Transmission
-  const transmission = setup_KHR_materials_transmission(materialJson, material, gltfModel, rnTextures, rnSamplers);
-  if (!options!.transmission) {
-    options!.transmission = transmission;
-  }
-
-  setup_KHR_materials_volume(materialJson, material, gltfModel, rnTextures, rnSamplers);
-
-  setup_KHR_materials_sheen(materialJson, material, gltfModel, rnTextures, rnSamplers);
-
-  setup_KHR_materials_specular(materialJson, material, gltfModel, rnTextures, rnSamplers);
-
-  setup_KHR_materials_ior(materialJson, material, gltfModel);
-
-  setup_KHR_materials_iridescence(materialJson, material, gltfModel, rnTextures, rnSamplers);
-
-  setup_KHR_materials_anisotropy(materialJson, material, gltfModel, rnTextures, rnSamplers);
-
-  setup_KHR_materials_emissive_strength(materialJson, material, gltfModel);
-
-  setup_KHR_materials_dispersion(materialJson, material, gltfModel);
-
-  setup_KHR_materials_diffuse_transmission(materialJson, material, gltfModel, rnTextures, rnSamplers);
-}
-
-/**
- * Sets up KHR_materials_transmission extension parameters
- * @param materialJson - The material JSON data
- * @param material - The material to configure
- * @param gltfModel - The glTF model data
- * @param rnTextures - Array of Rhodonite textures
- * @param rnSamplers - Array of Rhodonite samplers
- * @returns True if transmission was configured
- */
-function setup_KHR_materials_transmission(
-  materialJson: RnM2Material,
-  material: Material,
-  _gltfModel: RnM2,
-  rnTextures: Texture[],
-  rnSamplers: Sampler[]
-) {
-  const KHR_materials_transmission = materialJson.extensions?.KHR_materials_transmission;
-  if (Is.exist(KHR_materials_transmission)) {
-    const transmissionFactor = Is.exist(KHR_materials_transmission.transmissionFactor)
-      ? KHR_materials_transmission.transmissionFactor
-      : 0.0;
-    material.setParameter('transmissionFactor', transmissionFactor);
-
-    const transmissionTexture = KHR_materials_transmission.transmissionTexture;
-    if (Is.exist(transmissionTexture)) {
-      const rnTransmissionTexture = rnTextures[transmissionTexture.texture!.source!];
-      const rnSampler = rnSamplers[transmissionTexture.texture!.sampler!];
-      material.setTextureParameter('transmissionTexture', rnTransmissionTexture, rnSampler);
-      if (transmissionTexture.texCoord != null) {
-        material.setParameter('transmissionTexcoordIndex', transmissionTexture.texCoord);
-      }
-      ModelConverter._setupTextureTransform(
-        transmissionTexture,
-        material,
-        'transmissionTextureTransformScale',
-        'transmissionTextureTransformOffset',
-        'transmissionTextureTransformRotation'
-      );
-    }
-    return true;
-  }
-  return false;
-}
-
-/**
- * Sets up KHR_materials_clearcoat extension parameters
- * @param materialJson - The material JSON data
- * @param material - The material to configure
- * @param gltfModel - The glTF model data
- * @param rnTextures - Array of Rhodonite textures
- * @param rnSamplers - Array of Rhodonite samplers
- */
-function setup_KHR_materials_clearcoat(
-  materialJson: RnM2Material,
-  material: Material,
-  _gltfModel: RnM2,
-  rnTextures: Texture[],
-  rnSamplers: Sampler[]
-) {
-  const KHR_materials_clearcoat = materialJson?.extensions?.KHR_materials_clearcoat;
-  if (Is.exist(KHR_materials_clearcoat)) {
-    // ClearCoat Factor
-    const clearcoatFactor = Is.exist(KHR_materials_clearcoat.clearcoatFactor)
-      ? KHR_materials_clearcoat.clearcoatFactor
-      : 0.0;
-    material.setParameter('clearcoatFactor', clearcoatFactor);
-    // ClearCoat Texture
-    const clearcoatTexture = KHR_materials_clearcoat.clearcoatTexture;
-    if (clearcoatTexture != null) {
-      const rnClearCoatTexture = rnTextures[clearcoatTexture.texture!.source!];
-      const rnSampler = rnSamplers[clearcoatTexture.texture!.sampler!];
-      material.setTextureParameter('clearcoatTexture', rnClearCoatTexture, rnSampler);
-      if (clearcoatTexture.texCoord != null) {
-        material.setParameter('clearcoatTexcoordIndex', clearcoatTexture.texCoord);
-      }
-      // ClearCoat Texture Transform
-      ModelConverter._setupTextureTransform(
-        clearcoatTexture,
-        material,
-        'clearcoatTextureTransformScale',
-        'clearcoatTextureTransformOffset',
-        'clearcoatTextureTransformRotation'
-      );
-    }
-    // ClearCoat Roughness Factor
-    const clearcoatRoughnessFactor = Is.exist(KHR_materials_clearcoat.clearcoatRoughnessFactor)
-      ? KHR_materials_clearcoat.clearcoatRoughnessFactor
-      : 0.0;
-    material.setParameter('clearcoatRoughnessFactor', clearcoatRoughnessFactor);
-    // ClearCoat Roughness Texture
-    const clearcoatRoughnessTexture = KHR_materials_clearcoat.clearcoatRoughnessTexture;
-    if (clearcoatRoughnessTexture != null) {
-      const rnClearCoatRoughnessTexture = rnTextures[clearcoatRoughnessTexture.texture!.source!];
-      const rnSampler = rnSamplers[clearcoatRoughnessTexture.texture!.sampler!];
-      material.setTextureParameter('clearcoatRoughnessTexture', rnClearCoatRoughnessTexture, rnSampler);
-      if (clearcoatRoughnessTexture.texCoord != null) {
-        material.setParameter('clearcoatRoughnessTexcoordIndex', clearcoatRoughnessTexture.texCoord);
-      }
-      // ClearCoat Roughness Texture Transform
-      ModelConverter._setupTextureTransform(
-        clearcoatRoughnessTexture,
-        material,
-        'clearcoatRoughnessTextureTransformScale',
-        'clearcoatRoughnessTextureTransformOffset',
-        'clearcoatRoughnessTextureTransformRotation'
-      );
-    }
-    // ClearCoat Normal Texture
-    const clearcoatNormalTexture = KHR_materials_clearcoat.clearcoatNormalTexture;
-    if (clearcoatNormalTexture != null) {
-      const rnClearCoatNormalTexture = rnTextures[clearcoatNormalTexture.texture!.source!];
-      const rnSampler = rnSamplers[clearcoatNormalTexture.texture!.sampler!];
-      material.setTextureParameter('clearcoatNormalTexture', rnClearCoatNormalTexture, rnSampler);
-      if (clearcoatNormalTexture.texCoord != null) {
-        material.setParameter('clearcoatNormalTexcoordIndex', clearcoatNormalTexture.texCoord);
-      }
-      // ClearCoat Normal Texture Transform
-      ModelConverter._setupTextureTransform(
-        clearcoatNormalTexture,
-        material,
-        'clearcoatNormalTextureTransformScale',
-        'clearcoatNormalTextureTransformOffset',
-        'clearcoatNormalTextureTransformRotation'
-      );
-    }
-  }
-}
-
-/**
- * Sets up KHR_materials_volume extension parameters
- * @param materialJson - The material JSON data
- * @param material - The material to configure
- * @param gltfModel - The glTF model data
- * @param rnTextures - Array of Rhodonite textures
- * @param rnSamplers - Array of Rhodonite samplers
- */
-function setup_KHR_materials_volume(
-  materialJson: RnM2Material,
-  material: Material,
-  _gltfModel: RnM2,
-  rnTextures: Texture[],
-  rnSamplers: Sampler[]
-): void {
-  const KHR_materials_volume = materialJson?.extensions?.KHR_materials_volume;
-  if (Is.exist(KHR_materials_volume)) {
-    const thicknessFactor = KHR_materials_volume.thicknessFactor ? KHR_materials_volume.thicknessFactor : 0.0;
-    if (thicknessFactor != null) {
-      material.setParameter('thicknessFactor', thicknessFactor);
-    }
-    const thicknessTexture = KHR_materials_volume.thicknessTexture;
-    if (thicknessTexture != null) {
-      const rnThicknessTexture = rnTextures[thicknessTexture.texture!.source!];
-      const rnSampler = rnSamplers[thicknessTexture.texture!.sampler!];
-      material.setTextureParameter('thicknessTexture', rnThicknessTexture, rnSampler);
-      if (thicknessTexture.texCoord != null) {
-        material.setParameter('thicknessTexcoordIndex', thicknessTexture.texCoord);
-      }
-      // Thickness Texture Transform
-      ModelConverter._setupTextureTransform(
-        thicknessTexture,
-        material,
-        'thicknessTextureTransformScale',
-        'thicknessTextureTransformOffset',
-        'thicknessTextureTransformRotation'
-      );
-    }
-    const INF = 1e20;
-    const attenuationDistance = KHR_materials_volume.attenuationDistance
-      ? KHR_materials_volume.attenuationDistance
-      : INF;
-    material.setParameter('attenuationDistance', attenuationDistance);
-    const attenuationColor = KHR_materials_volume.attenuationColor
-      ? Vector3.fromCopyArray3(KHR_materials_volume.attenuationColor)
-      : Vector3.fromCopy3(1.0, 1.0, 1.0);
-    if (attenuationColor != null) {
-      material.setParameter('attenuationColor', attenuationColor);
-    }
-  }
-}
-
-/**
- * Sets up KHR_materials_sheen extension parameters
- * @param materialJson - The material JSON data
- * @param material - The material to configure
- * @param gltfModel - The glTF model data
- * @param rnTextures - Array of Rhodonite textures
- * @param rnSamplers - Array of Rhodonite samplers
- */
-function setup_KHR_materials_sheen(
-  materialJson: RnM2Material,
-  material: Material,
-  _gltfModel: RnM2,
-  rnTextures: Texture[],
-  rnSamplers: Sampler[]
-) {
-  const KHR_materials_sheen = materialJson?.extensions?.KHR_materials_sheen;
-  if (Is.exist(KHR_materials_sheen)) {
-    const sheenColorFactor = Is.exist(KHR_materials_sheen.sheenColorFactor)
-      ? KHR_materials_sheen.sheenColorFactor
-      : [0.0, 0.0, 0.0];
-    material.setParameter('sheenColorFactor', Vector3.fromCopyArray3(sheenColorFactor));
-    const sheenColorTexture = KHR_materials_sheen.sheenColorTexture;
-    if (sheenColorTexture != null) {
-      const rnSheenColorTexture = rnTextures[sheenColorTexture.texture!.source!];
-      const rnSampler = rnSamplers[sheenColorTexture.texture!.sampler!];
-      material.setTextureParameter('sheenColorTexture', rnSheenColorTexture, rnSampler);
-      if (sheenColorTexture.texCoord != null) {
-        material.setParameter('sheenColorTexcoordIndex', sheenColorTexture.texCoord);
-      }
-      // Sheen Color Texture Transform
-      ModelConverter._setupTextureTransform(
-        sheenColorTexture,
-        material,
-        'sheenColorTextureTransformScale',
-        'sheenColorTextureTransformOffset',
-        'sheenColorTextureTransformRotation'
-      );
-    }
-    const sheenRoughnessFactor = Is.exist(KHR_materials_sheen.sheenRoughnessFactor)
-      ? KHR_materials_sheen.sheenRoughnessFactor
-      : 0.0;
-    material.setParameter('sheenRoughnessFactor', sheenRoughnessFactor);
-    const sheenRoughnessTexture = KHR_materials_sheen.sheenRoughnessTexture;
-    if (sheenRoughnessTexture != null) {
-      const rnSheenRoughnessTexture = rnTextures[sheenRoughnessTexture.texture!.source!];
-      const rnSampler = rnSamplers[sheenRoughnessTexture.texture!.sampler!];
-      material.setTextureParameter('sheenRoughnessTexture', rnSheenRoughnessTexture, rnSampler);
-      if (sheenRoughnessTexture.texCoord != null) {
-        material.setParameter('sheenRoughnessTexcoordIndex', sheenRoughnessTexture.texCoord);
-      }
-      // Sheen Roughness Texture Transform
-      ModelConverter._setupTextureTransform(
-        sheenRoughnessTexture,
-        material,
-        'sheenRoughnessTextureTransformScale',
-        'sheenRoughnessTextureTransformOffset',
-        'sheenRoughnessTextureTransformRotation'
-      );
-    }
-  }
-}
-
-/**
- * Sets up KHR_materials_specular extension parameters
- * @param materialJson - The material JSON data
- * @param material - The material to configure
- * @param gltfModel - The glTF model data
- * @param rnTextures - Array of Rhodonite textures
- * @param rnSamplers - Array of Rhodonite samplers
- */
-function setup_KHR_materials_specular(
-  materialJson: RnM2Material,
-  material: Material,
-  _gltfModel: RnM2,
-  rnTextures: Texture[],
-  rnSamplers: Sampler[]
-) {
-  const KHR_materials_specular = materialJson?.extensions?.KHR_materials_specular;
-  if (Is.exist(KHR_materials_specular)) {
-    const specularFactor = Is.exist(KHR_materials_specular.specularFactor)
-      ? KHR_materials_specular.specularFactor
-      : 1.0;
-    material.setParameter('specularFactor', specularFactor);
-    const specularTexture = KHR_materials_specular.specularTexture;
-    if (specularTexture != null) {
-      const rnSpecularTexture = rnTextures[specularTexture.texture!.source!];
-      const rnSampler = rnSamplers[specularTexture.texture!.sampler!];
-      material.setTextureParameter('specularTexture', rnSpecularTexture, rnSampler);
-      if (specularTexture.texCoord != null) {
-        material.setParameter('specularTexcoordIndex', specularTexture.texCoord);
-      }
-      // Specular Texture Transform
-      ModelConverter._setupTextureTransform(
-        specularTexture,
-        material,
-        'specularTextureTransformScale',
-        'specularTextureTransformOffset',
-        'specularTextureTransformRotation'
-      );
-    }
-    const specularColorFactor = Is.exist(KHR_materials_specular.specularColorFactor)
-      ? KHR_materials_specular.specularColorFactor
-      : [1.0, 1.0, 1.0];
-    material.setParameter('specularColorFactor', Vector3.fromCopyArray3(specularColorFactor));
-    const specularColorTexture = KHR_materials_specular.specularColorTexture;
-    if (specularColorTexture != null) {
-      const rnSpecularColorTexture = rnTextures[specularColorTexture.texture!.source!];
-      const rnSampler = rnSamplers[specularColorTexture.texture!.sampler!];
-      material.setTextureParameter('specularColorTexture', rnSpecularColorTexture, rnSampler);
-      if (specularColorTexture.texCoord != null) {
-        material.setParameter('specularColorTexcoordIndex', specularColorTexture.texCoord);
-      }
-      // Specular Color Texture Transform
-      ModelConverter._setupTextureTransform(
-        specularColorTexture,
-        material,
-        'specularColorTextureTransformScale',
-        'specularColorTextureTransformOffset',
-        'specularColorTextureTransformRotation'
-      );
-    }
-  }
-}
-
-/**
- * Sets up KHR_materials_ior extension parameters
- * @param materialJson - The material JSON data
- * @param material - The material to configure
- * @param gltfModel - The glTF model data
- */
-function setup_KHR_materials_ior(materialJson: RnM2Material, material: Material, _gltfModel: RnM2) {
-  const KHR_materials_ior = materialJson?.extensions?.KHR_materials_ior;
-  if (Is.exist(KHR_materials_ior)) {
-    const ior = Is.exist(KHR_materials_ior.ior) ? KHR_materials_ior.ior : 1.5;
-    material.setParameter('ior', ior);
-  }
-}
-
-/**
- * Sets up KHR_materials_iridescence extension parameters
- * @param materialJson - The material JSON data
- * @param material - The material to configure
- * @param gltfModel - The glTF model data
- * @param rnTextures - Array of Rhodonite textures
- * @param rnSamplers - Array of Rhodonite samplers
- */
-function setup_KHR_materials_iridescence(
-  materialJson: RnM2Material,
-  material: Material,
-  _gltfModel: RnM2,
-  rnTextures: Texture[],
-  rnSamplers: Sampler[]
-) {
-  const KHR_materials_iridescence = materialJson?.extensions?.KHR_materials_iridescence;
-  if (Is.exist(KHR_materials_iridescence)) {
-    const iridescenceFactor = Is.exist(KHR_materials_iridescence.iridescenceFactor)
-      ? KHR_materials_iridescence.iridescenceFactor
-      : 0.0;
-    material.setParameter('iridescenceFactor', iridescenceFactor);
-    const iridescenceTexture = KHR_materials_iridescence.iridescenceTexture;
-    if (iridescenceTexture != null) {
-      const rnIridescenceTexture = rnTextures[iridescenceTexture.texture!.source!];
-      const rnSampler = rnSamplers[iridescenceTexture.texture!.sampler!];
-      material.setTextureParameter('iridescenceTexture', rnIridescenceTexture, rnSampler);
-      if (iridescenceTexture.texCoord != null) {
-        material.setParameter('iridescenceTexcoordIndex', iridescenceTexture.texCoord);
-      }
-      // Iridescence Texture Transform
-      ModelConverter._setupTextureTransform(
-        iridescenceTexture,
-        material,
-        'iridescenceTextureTransformScale',
-        'iridescenceTextureTransformOffset',
-        'iridescenceTextureTransformRotation'
-      );
-    }
-    const iridescenceIor = Is.exist(KHR_materials_iridescence.iridescenceIor)
-      ? KHR_materials_iridescence.iridescenceIor
-      : 1.3;
-    material.setParameter('iridescenceIor', iridescenceIor);
-
-    const iridescenceThicknessMinimum = Is.exist(KHR_materials_iridescence.iridescenceThicknessMinimum)
-      ? KHR_materials_iridescence.iridescenceThicknessMinimum
-      : 100.0;
-    material.setParameter('iridescenceThicknessMinimum', iridescenceThicknessMinimum);
-
-    const iridescenceThicknessMaximum = Is.exist(KHR_materials_iridescence.iridescenceThicknessMaximum)
-      ? KHR_materials_iridescence.iridescenceThicknessMaximum
-      : 400.0;
-    material.setParameter('iridescenceThicknessMaximum', iridescenceThicknessMaximum);
-
-    const iridescenceThicknessTexture = KHR_materials_iridescence.iridescenceThicknessTexture;
-    if (iridescenceThicknessTexture != null) {
-      const rnIridescenceThicknessTexture = rnTextures[iridescenceThicknessTexture.texture!.source!];
-      const rnSampler = rnSamplers[iridescenceThicknessTexture.texture!.sampler!];
-      material.setTextureParameter('iridescenceThicknessTexture', rnIridescenceThicknessTexture, rnSampler);
-      if (iridescenceThicknessTexture.texCoord != null) {
-        material.setParameter('iridescenceThicknessTexcoordIndex', iridescenceThicknessTexture.texCoord);
-      }
-      // Iridescence Thickness Texture Transform
-      ModelConverter._setupTextureTransform(
-        iridescenceThicknessTexture,
-        material,
-        'iridescenceThicknessTextureTransformScale',
-        'iridescenceThicknessTextureTransformOffset',
-        'iridescenceThicknessTextureTransformRotation'
-      );
-    }
-  }
-}
-
-/**
- * Sets up KHR_materials_anisotropy extension parameters
- * @param materialJson - The material JSON data
- * @param material - The material to configure
- * @param gltfModel - The glTF model data
- * @param rnTextures - Array of Rhodonite textures
- * @param rnSamplers - Array of Rhodonite samplers
- */
-function setup_KHR_materials_anisotropy(
-  materialJson: RnM2Material,
-  material: Material,
-  _gltfModel: RnM2,
-  rnTextures: Texture[],
-  rnSamplers: Sampler[]
-) {
-  const KHR_materials_anisotropy = materialJson?.extensions?.KHR_materials_anisotropy;
-  if (Is.exist(KHR_materials_anisotropy)) {
-    const anisotropyStrength = Is.exist(KHR_materials_anisotropy.anisotropyStrength)
-      ? KHR_materials_anisotropy.anisotropyStrength
-      : 0.0;
-    material.setParameter('anisotropyStrength', anisotropyStrength);
-    const anisotropyRotation = Is.exist(KHR_materials_anisotropy.anisotropyRotation)
-      ? KHR_materials_anisotropy.anisotropyRotation
-      : 0.0;
-    material.setParameter(
-      'anisotropyRotation',
-      Vector2.fromCopy2(Math.cos(anisotropyRotation), Math.sin(anisotropyRotation))
-    );
-
-    const anisotropyTexture = KHR_materials_anisotropy.anisotropyTexture;
-    if (anisotropyTexture != null) {
-      const rnAnisotropyTexture = rnTextures[anisotropyTexture.texture!.source!];
-      const rnSampler = rnSamplers[anisotropyTexture.texture!.sampler!];
-      material.setTextureParameter('anisotropyTexture', rnAnisotropyTexture, rnSampler);
-      if (anisotropyTexture.texCoord != null) {
-        material.setParameter('anisotropyTexcoordIndex', anisotropyTexture.texCoord);
-      }
-      // Anisotropy Texture Transform
-      ModelConverter._setupTextureTransform(
-        anisotropyTexture,
-        material,
-        'anisotropyTextureTransformScale',
-        'anisotropyTextureTransformOffset',
-        'anisotropyTextureTransformRotation'
-      );
-    }
-  }
-}
-
-/**
- * Sets up KHR_materials_emissive_strength extension parameters
- * @param materialJson - The material JSON data
- * @param material - The material to configure
- * @param gltfModel - The glTF model data
- */
-function setup_KHR_materials_emissive_strength(materialJson: RnM2Material, material: Material, _gltfModel: RnM2) {
-  const KHR_materials_emissive_strength = materialJson?.extensions?.KHR_materials_emissive_strength;
-  if (Is.exist(KHR_materials_emissive_strength)) {
-    const emissiveStrength = Is.exist(KHR_materials_emissive_strength.emissiveStrength)
-      ? KHR_materials_emissive_strength.emissiveStrength
-      : 1.0;
-    material.setParameter('emissiveStrength', emissiveStrength);
-  }
-}
-
-/**
- * Sets up KHR_materials_dispersion extension parameters
- * @param materialJson - The material JSON data
- * @param material - The material to configure
- * @param gltfModel - The glTF model data
- */
-function setup_KHR_materials_dispersion(materialJson: RnM2Material, material: Material, _gltfModel: RnM2) {
-  const KHR_materials_dispersion = materialJson?.extensions?.KHR_materials_dispersion;
-  if (Is.exist(KHR_materials_dispersion)) {
-    const dispersion = Is.exist(KHR_materials_dispersion.dispersion) ? KHR_materials_dispersion.dispersion : 0.0;
-    material.setParameter('dispersion', dispersion);
-  }
-}
-
-/**
- * Sets up KHR_materials_diffuse_transmission extension parameters
- * @param materialJson - The material JSON data
- * @param material - The material to configure
- * @param gltfModel - The glTF model data
- * @param rnTextures - Array of Rhodonite textures
- * @param rnSamplers - Array of Rhodonite samplers
- */
-function setup_KHR_materials_diffuse_transmission(
-  materialJson: RnM2Material,
-  material: Material,
-  _gltfModel: RnM2,
-  rnTextures: Texture[],
-  rnSamplers: Sampler[]
-) {
-  const KHR_materials_diffuse_transmission = materialJson?.extensions?.KHR_materials_diffuse_transmission;
-  if (Is.exist(KHR_materials_diffuse_transmission)) {
-    const diffuseTransmissionFactor = Is.exist(KHR_materials_diffuse_transmission.diffuseTransmissionFactor)
-      ? KHR_materials_diffuse_transmission.diffuseTransmissionFactor
-      : 0.0;
-    material.setParameter('diffuseTransmissionFactor', diffuseTransmissionFactor);
-    const diffuseTransmissionTexture = KHR_materials_diffuse_transmission.diffuseTransmissionTexture;
-    if (diffuseTransmissionTexture != null) {
-      const rnDiffuseTransmissionTexture = rnTextures[diffuseTransmissionTexture.texture!.source!];
-      const rnSampler = rnSamplers[diffuseTransmissionTexture.texture!.sampler!];
-      material.setTextureParameter('diffuseTransmissionTexture', rnDiffuseTransmissionTexture, rnSampler);
-      if (diffuseTransmissionTexture.texCoord != null) {
-        material.setParameter('diffuseTransmissionTexcoordIndex', diffuseTransmissionTexture.texCoord);
-      }
-      // Diffuse Transmission Texture Transform
-      ModelConverter._setupTextureTransform(
-        diffuseTransmissionTexture,
-        material,
-        'diffuseTransmissionTextureTransformScale',
-        'diffuseTransmissionTextureTransformOffset',
-        'diffuseTransmissionTextureTransformRotation'
-      );
-    }
-    const diffuseTransmissionColorFactor = Is.exist(KHR_materials_diffuse_transmission.diffuseTransmissionColorFactor)
-      ? KHR_materials_diffuse_transmission.diffuseTransmissionColorFactor
-      : [1.0, 1.0, 1.0];
-    material.setParameter('diffuseTransmissionColorFactor', Vector3.fromCopyArray3(diffuseTransmissionColorFactor));
-    const diffuseTransmissionColorTexture = KHR_materials_diffuse_transmission.diffuseTransmissionColorTexture;
-    if (diffuseTransmissionColorTexture != null) {
-      const rnDiffuseTransmissionColorTexture = rnTextures[diffuseTransmissionColorTexture.texture!.source!];
-      const rnSampler = rnSamplers[diffuseTransmissionColorTexture.texture!.sampler!];
-      material.setTextureParameter('diffuseTransmissionColorTexture', rnDiffuseTransmissionColorTexture, rnSampler);
-      if (diffuseTransmissionColorTexture.texCoord != null) {
-        material.setParameter('diffuseTransmissionColorTexcoordIndex', diffuseTransmissionColorTexture.texCoord);
-      }
-      // Diffuse Transmission Color Texture Transform
-      ModelConverter._setupTextureTransform(
-        diffuseTransmissionColorTexture,
-        material,
-        'diffuseTransmissionColorTextureTransformScale',
-        'diffuseTransmissionColorTextureTransformOffset',
-        'diffuseTransmissionColorTextureTransformRotation'
-      );
     }
   }
 }
