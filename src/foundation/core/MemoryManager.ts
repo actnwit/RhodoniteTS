@@ -72,6 +72,14 @@ export class MemoryManager {
    */
   private __createBuffer(bufferUse: BufferUseEnum) {
     const count = this.getLayerCountOfTheBufferUsage(bufferUse);
+    const configuredLayerCount = this.getConfiguredLayerCount(bufferUse);
+    if (configuredLayerCount !== undefined && count >= configuredLayerCount) {
+      // The size of each layer comes from its division ratio. A layer past the configured ratios would have no size,
+      // so a caller retrying the next layer until an allocation fits would add empty layers forever.
+      throw new Error(
+        `MemoryManager: no buffer layer left for ${bufferUse.str}: all ${configuredLayerCount} configured layers exist.`
+      );
+    }
     let rawMemorySize = (this.__maxGPUDataStorageSize * 1) / 16;
     if (bufferUse === BufferUse.GPUInstanceData) {
       rawMemorySize = this.__maxGPUDataStorageSize * this.__bufferSizeDivisionRatiosForGPUInstanceDataUsage[count];
@@ -204,6 +212,23 @@ export class MemoryManager {
    */
   getActiveBufferLayerIndexOfTheBufferUsage(bufferUse: BufferUseEnum): Index {
     return this.getLayerCountOfTheBufferUsage(bufferUse) - 1;
+  }
+
+  /**
+   * Gets the number of buffer layers that `createOrGetBuffer` can create for the buffer use. Each layer of
+   * `GPUInstanceData` / `GPUVertexData` has its own division ratio of the GPU data storage size, so there are as
+   * many layers as ratios; the other buffer uses have no limit.
+   * @param bufferUse - The type of buffer
+   * @returns The number of creatable layers, or undefined when it is not limited
+   */
+  getConfiguredLayerCount(bufferUse: BufferUseEnum): Count | undefined {
+    if (bufferUse === BufferUse.GPUInstanceData) {
+      return this.__bufferSizeDivisionRatiosForGPUInstanceDataUsage.length;
+    }
+    if (bufferUse === BufferUse.GPUVertexData) {
+      return this.__bufferSizeDivisionRatiosForGPUVertexDataUsage.length;
+    }
+    return undefined;
   }
 
   /**

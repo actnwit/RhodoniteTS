@@ -1,5 +1,5 @@
 import type { RenderBackendEnum } from '../../foundation/definitions/RenderBackend';
-import type { Byte, CGAPIResourceHandle, Count, Index, IndexOf16Bytes } from '../../types/CommonTypes';
+import type { CGAPIResourceHandle, Count, Index, IndexOf16Bytes } from '../../types/CommonTypes';
 import { WellKnownComponentTIDs } from '../components/WellKnownComponentTIDs';
 import { BufferUse } from '../definitions/BufferUse';
 import { ComponentType } from '../definitions/ComponentType';
@@ -15,7 +15,6 @@ import { Vector4 } from '../math/Vector4';
 import { VectorN } from '../math/VectorN';
 import type { Accessor } from '../memory/Accessor';
 import type { BufferView } from '../memory/BufferView';
-import type { Result } from '../misc/Result';
 import { getLightClusterGlobalPropertyLength } from '../renderer/lightCluster/LightClusterLayout';
 import type { Engine } from '../system/Engine';
 
@@ -264,27 +263,36 @@ export class GlobalDataRepository {
    */
   private __registerProperty(semanticInfo: ShaderSemanticsInfo, maxCount: Count): void {
     const alignedByteLength = calcAlignedByteLength(semanticInfo);
+    const byteLengthToNeed = alignedByteLength * maxCount;
 
-    let bufferViewResult: Result<BufferView, { 'Buffer.byteLength': Byte; 'Buffer.takenSizeInByte': Byte }>;
-    let requireBufferLayerIndex = 0;
-    do {
-      const buffer = this.__engine.memoryManager.createOrGetBuffer(BufferUse.GPUInstanceData, requireBufferLayerIndex);
-      bufferViewResult = buffer.takeBufferView({
-        byteLengthToNeed: alignedByteLength * maxCount,
-        byteStride: 0,
-      });
-      if (bufferViewResult.isErr()) {
-        requireBufferLayerIndex++;
+    // The first configured layer with room wins; a full layer does not stop the search. The search ends at the last
+    // configured layer: there is no layer past it, so a property that fits none of them is an error (for example a
+    // large Config.maxEnvironmentNumber) instead of a retry that never ends.
+    const memoryManager = this.__engine.memoryManager;
+    const layerCount = memoryManager.getConfiguredLayerCount(BufferUse.GPUInstanceData) ?? 0;
+    let bufferView: BufferView | undefined;
+    for (let layer = 0; layer < layerCount && bufferView === undefined; layer++) {
+      const bufferViewResult = memoryManager
+        .createOrGetBuffer(BufferUse.GPUInstanceData, layer)
+        .takeBufferView({ byteLengthToNeed, byteStride: 0 });
+      if (bufferViewResult.isOk()) {
+        bufferView = bufferViewResult.get();
       }
-    } while (bufferViewResult.isErr());
+    }
+    if (bufferView === undefined) {
+      throw new Error(
+        `GlobalDataRepository: the global property '${semanticInfo.semantic}' (${maxCount} x ${alignedByteLength} bytes) ` +
+          `fits in no GPU instance data buffer layer. Reduce its count (e.g. Config.maxEnvironmentNumber) or ` +
+          'enlarge the layers (Config.bufferSizeDivisionRatiosForGPUInstanceDataUsage).'
+      );
+    }
 
     let maxArrayLength = semanticInfo.arrayLength;
     if (CompositionType.isArray(semanticInfo.compositionType) && maxArrayLength == null) {
       maxArrayLength = 100;
     }
 
-    const accessor = bufferViewResult
-      .get()
+    const accessor = bufferView
       .takeAccessor({
         compositionType: semanticInfo.compositionType,
         componentType: ComponentType.Float,
