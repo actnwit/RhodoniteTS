@@ -147,6 +147,8 @@ export function addRaymarchingPbrIblSemanticInfo(engine: Engine, additionalShade
     initialValue: [-1, engine.dummyTextures.dummyBlackCubeTexture, cubeSampler],
     min: 0,
     max: Number.MAX_VALUE,
+    // Bound from the environment of the render pass (see Environment)
+    isInternalSetting: true,
   });
   additionalShaderSemanticInfo.push({
     semantic: 'specularEnvTexture',
@@ -156,6 +158,8 @@ export function addRaymarchingPbrIblSemanticInfo(engine: Engine, additionalShade
     initialValue: [-1, engine.dummyTextures.dummyBlackCubeTexture, cubeSampler],
     min: 0,
     max: Number.MAX_VALUE,
+    // Bound from the environment of the render pass (see Environment)
+    isInternalSetting: true,
   });
   additionalShaderSemanticInfo.push({
     semantic: 'inverseEnvironment',
@@ -165,43 +169,6 @@ export function addRaymarchingPbrIblSemanticInfo(engine: Engine, additionalShade
     initialValue: Scalar.fromCopyNumber(0),
     min: 0,
     max: 1,
-    valueStep: 1,
-  });
-  // y and z are the diffuse/specular contributions. Zero by default so that the
-  // IBL work is skipped until the pipeline supplies an environment.
-  additionalShaderSemanticInfo.push({
-    semantic: 'iblParameter',
-    componentType: ComponentType.Float,
-    compositionType: CompositionType.Vec4,
-    stage,
-    isHiddenInEditor: true,
-    initialValue: Vector4.fromCopy4(1, 0, 0, 0),
-    min: 0,
-    max: 10,
-    valueStep: 0.001,
-  });
-
-  additionalShaderSemanticInfo.push({
-    semantic: 'iblMipLevelSkip',
-    componentType: ComponentType.Float,
-    compositionType: CompositionType.Scalar,
-    stage,
-    isHiddenInEditor: true,
-    initialValue: Scalar.fromCopyNumber(0),
-    min: 0,
-    max: 10,
-    valueStep: 0.1,
-  });
-
-  additionalShaderSemanticInfo.push({
-    semantic: 'hdriFormat',
-    componentType: ComponentType.Int,
-    compositionType: CompositionType.Vec2,
-    stage,
-    isHiddenInEditor: true,
-    initialValue: Vector2.fromCopy2(0, 0),
-    min: 0,
-    max: 5,
     valueStep: 1,
   });
 }
@@ -458,7 +425,7 @@ export function createNodeBasedRaymarchingCustomMaterial(
   if (pbrFeatures.isSheen) {
     // The sheen environment texture must be settable by the pipeline on the
     // buffer-less raymarching draw, so it is not an internal setting here.
-    addPbrSheenSemanticInfo(engine, additionalShaderSemanticInfo, { sheenEnvIsInternalSetting: false });
+    addPbrSheenSemanticInfo(engine, additionalShaderSemanticInfo);
   }
   if (pbrFeatures.isTransmission) {
     // The transmission shading samples the resolved scene color, which the pipeline

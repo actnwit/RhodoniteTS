@@ -64,7 +64,7 @@ const expression = new Rn.Expression();
 expression.addRenderPasses([backgroundRenderPass, renderPassMain, renderPassGamma]);
 
 // set ibl textures
-await setIBLTexture();
+await setIBLTexture([expression]);
 
 // draw
 draw([expression], 0);
@@ -137,13 +137,13 @@ function createAndSetFrameBufferAndMSAAFramebuffer(renderPass: Rn.RenderPass, re
   renderPass.setResolveFramebuffer(framebufferMSAA);
 }
 
-async function setIBLTexture() {
-  const meshRendererComponents = engine.componentRepository.getComponentsWithType(
-    Rn.MeshRendererComponent
-  ) as Rn.MeshRendererComponent[];
-
-  for (const meshRendererComponent of meshRendererComponents) {
-    await meshRendererComponent.setIBLCubeMap(assets.diffuse, assets.specular);
+async function setIBLTexture(expressions: Rn.Expression[]) {
+  // The render passes draw with this image-based lighting environment.
+  const environment = new Rn.Environment(engine, { diffuse: assets.diffuse, specular: assets.specular });
+  for (const expression of expressions) {
+    for (const renderPass of expression.renderPasses) {
+      renderPass.environment = environment;
+    }
   }
 }
 

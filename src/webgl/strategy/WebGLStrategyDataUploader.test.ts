@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { WellKnownComponentTIDs } from '../../foundation/components/WellKnownComponentTIDs';
+import { CURRENT_ENVIRONMENT_SID_INDEX } from '../../foundation/core/GlobalDataRepository';
 import { WebGLStrategyDataUploader } from './WebGLStrategyDataUploader';
 
 /** Creates the helper over fake engine services and a fake data texture. */
@@ -149,15 +150,19 @@ describe('WebGLStrategyDataUploader instance tables and bindings', () => {
 });
 
 describe('WebGLStrategyDataUploader component SIDs and light clusters', () => {
-  test('sets the material SID and the camera SID', () => {
+  test('sets the material SID, the camera SID and the environment SID', () => {
     const context = setup();
-    const renderPass = { cameraComponent: { componentSID: 7 } } as any;
+    const renderPass = {
+      cameraComponent: { componentSID: 7 },
+      _getEffectiveEnvironment: () => ({ environmentSID: 3 }),
+    } as any;
 
     context.uploader.setCurrentComponentSIDsForEachPrimitive({} as any, { materialSID: 42 } as any, {} as any);
     context.uploader.setCurrentComponentSIDsForEachDisplayIdx(renderPass, 0, false);
 
     expect(context.sids._v[0]).toBe(42);
     expect(context.sids._v[WellKnownComponentTIDs.CameraComponentTID]).toBe(7);
+    expect(context.sids._v[CURRENT_ENVIRONMENT_SID_INDEX]).toBe(3);
   });
 
   test('skips an unchanged currentComponentSIDs upload to the same program', () => {

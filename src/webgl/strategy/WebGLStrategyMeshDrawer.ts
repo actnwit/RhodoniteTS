@@ -12,6 +12,7 @@ import type { Engine } from '../../foundation/system/Engine';
 import type { CGAPIResourceHandle, Index, PrimitiveUID, WebGLResourceHandle } from '../../types/CommonTypes';
 import type { WebGLContextWrapper } from '../context/WebGLContextWrapper';
 import type { DeferredMultiDraw } from '../draw/MultiDraw';
+import { bindEnvironmentTexturesWebGL } from '../draw/WebGLEnvironmentTextures';
 import {
   _setMaterialParametersToGpuWebGL,
   _setMaterialParametersToGpuWebGLWithoutInternalSetting,
@@ -55,6 +56,11 @@ export class WebGLStrategyMeshDrawer {
   private __lastMaterial?: WeakRef<Material>;
   private __lastMaterialStateVersion = -1;
   private __shaderProgram?: WebGLProgram;
+  /**
+   * The environment whose IBL cube maps are bound to the texture units of the current program, with the binding
+   * version of the environment table at that time (see __bindEnvironmentTextures).
+   */
+  private __boundEnvironmentKey = '';
 
   constructor(engine: Engine, uploader: WebGLStrategyDataUploader, resources: WebGLMeshDrawerResources) {
     this.__engine = engine;
@@ -65,6 +71,27 @@ export class WebGLStrategyMeshDrawer {
   /** Drops the cached shader program so that the next draw binds it and the data texture again. */
   invalidateShaderCache(): void {
     this.__lastShader = CGAPIResourceRepository.InvalidCGAPIResourceUid;
+    this.__boundEnvironmentKey = '';
+  }
+
+  /**
+   * Binds the IBL cube maps of the render pass's environment to the program's environment texture units, unless
+   * they are already bound. Texture units are context state, so they are bound again after a program change (the
+   * units may hold the textures of another program), and when the environment or its cube maps changed.
+   */
+  private __bindEnvironmentTextures(
+    material: Material,
+    shaderProgram: WebGLProgram,
+    renderPass: RenderPass,
+    isProgramChanged: boolean
+  ) {
+    const environment = renderPass._getEffectiveEnvironment();
+    const key = `${environment.environmentSID}:${this.__engine.environmentRepository.bindingVersion}`;
+    if (!isProgramChanged && key === this.__boundEnvironmentKey) {
+      return;
+    }
+    bindEnvironmentTexturesWebGL(this.__engine, material, shaderProgram, environment);
+    this.__boundEnvironmentKey = key;
   }
 
   /**
@@ -107,6 +134,7 @@ export class WebGLStrategyMeshDrawer {
     WebGLStrategyCommonMethod.setWebGLParameters(this.__engine, material, gl);
 
     _setMaterialParametersToGpuWebGLWithoutInternalSetting(this.__engine, material, shaderProgram, true);
+    this.__bindEnvironmentTextures(material, shaderProgram, renderPass, true);
 
     if (renderPass.depthWriteMask) {
       gl.depthMask(true);
@@ -240,8 +268,6 @@ export class WebGLStrategyMeshDrawer {
     const material: Material = renderPass.getAppropriateMaterial(primitive);
     this.__resources.setupShaderProgram(material, primitive);
 
-    const meshRendererComponent = entity.getMeshRenderer()!;
-
     // Per-instance culling: draw only the instances that were not culled in this render pass.
     // Without this, every instance sharing the mesh is skinned and rasterized even when it is
     // outside the view frustum, which dominates the GPU time of crowd scenes.
@@ -305,9 +331,6 @@ export class WebGLStrategyMeshDrawer {
       lightComponents: this.__resources.getLightComponents()!,
       renderPass: renderPass,
       primitive: primitive,
-      diffuseCube: meshRendererComponent.diffuseCubeMap,
-      specularCube: meshRendererComponent.specularCubeMap!,
-      sheenCube: meshRendererComponent.sheenCubeMap,
       isVr: isVRMainPass,
       displayIdx: -1,
     };
@@ -321,6 +344,7 @@ export class WebGLStrategyMeshDrawer {
         args: renderingArg,
       });
     }
+    this.__bindEnvironmentTextures(material, this.__shaderProgram!, renderPass, firstTimeForShaderProgram);
 
     if (firstTimeForMaterial) {
       this.__uploader.setCurrentComponentSIDsForEachPrimitive(gl, material, this.__shaderProgram!);

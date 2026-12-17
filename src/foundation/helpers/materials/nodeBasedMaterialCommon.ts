@@ -6,8 +6,6 @@ import { ShaderType, type ShaderTypeEnum } from '../../definitions/ShaderType';
 import { CustomMaterialContent } from '../../materials/contents/CustomMaterialContent';
 import type { Material } from '../../materials/core/Material';
 import { Scalar } from '../../math/Scalar';
-import { Vector2 } from '../../math/Vector2';
-import { Vector4 } from '../../math/Vector4';
 import { VectorN } from '../../math/VectorN';
 import { DataUtil } from '../../misc/DataUtil';
 import type { Engine } from '../../system/Engine';
@@ -378,41 +376,6 @@ export function addPbrIblSemanticInfo(engine: Engine, additionalShaderSemanticIn
     valueStep: 1,
   });
 
-  additionalShaderSemanticInfo.push({
-    semantic: 'iblParameter',
-    componentType: ComponentType.Float,
-    compositionType: CompositionType.Vec4,
-    stage: shaderStage,
-    initialValue: Vector4.fromCopy4(1, 1, 1, 1),
-    min: 0,
-    max: 10,
-    valueStep: 0.001,
-    isHiddenInEditor: true,
-  });
-
-  additionalShaderSemanticInfo.push({
-    semantic: 'iblMipLevelSkip',
-    componentType: ComponentType.Float,
-    compositionType: CompositionType.Scalar,
-    stage: shaderStage,
-    initialValue: Scalar.fromCopyNumber(0),
-    min: 0,
-    max: 10,
-    valueStep: 0.1,
-    isHiddenInEditor: true,
-  });
-
-  additionalShaderSemanticInfo.push({
-    semantic: 'hdriFormat',
-    componentType: ComponentType.Int,
-    compositionType: CompositionType.Vec2,
-    stage: shaderStage,
-    initialValue: Vector2.fromCopy2(0, 0),
-    min: 0,
-    max: 5,
-    valueStep: 1,
-    isHiddenInEditor: true,
-  });
   addBackBufferTextureSemanticInfo(engine, additionalShaderSemanticInfo, shaderStage);
 }
 
@@ -458,11 +421,7 @@ export function addBackBufferTextureSemanticInfo(
  * @param engine - The engine instance
  * @param additionalShaderSemanticInfo - Array to add semantic info to
  */
-export function addPbrSheenSemanticInfo(
-  engine: Engine,
-  additionalShaderSemanticInfo: ShaderSemanticsInfo[],
-  { sheenEnvIsInternalSetting = true }: { sheenEnvIsInternalSetting?: boolean } = {}
-) {
+export function addPbrSheenSemanticInfo(engine: Engine, additionalShaderSemanticInfo: ShaderSemanticsInfo[]) {
   // The LUT image is loaded on demand so applications without sheen never download it.
   engine.dummyTextures.requestSheenLutTexture();
 
@@ -499,7 +458,8 @@ export function addPbrSheenSemanticInfo(
     componentType: ComponentType.Int,
     compositionType: CompositionType.TextureCube,
     stage: ShaderType.VertexAndPixelShader,
-    isInternalSetting: sheenEnvIsInternalSetting,
+    // Bound from the environment of the render pass (see Environment)
+    isInternalSetting: true,
     initialValue: [-1, engine.dummyTextures.dummyBlackCubeTexture, cubeSampler],
     min: 0,
     max: Number.MAX_VALUE,

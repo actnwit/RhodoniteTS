@@ -50,17 +50,17 @@ describe('WebGpuDrawParameters', () => {
     expect(drawParameters.getBindGroupLayout()).toBe(device.createBindGroupLayout.mock.results[0].value);
   });
 
-  test('setDrawParameters writes the five values and creates one bind group', () => {
+  test('setDrawParameters writes the six values and creates one bind group', () => {
     const { drawParameters, device, writes } = setup();
     drawParameters.createBindGroupLayoutForDrawParameters();
 
-    drawParameters.setDrawParameters(3, 4, 5, 6, 7);
+    drawParameters.setDrawParameters(3, 4, 8, 5, 6, 7);
 
     expect(device.createBuffer).toHaveBeenCalledWith({
       size: ALIGNMENT * ENTRIES_PER_BUFFER,
       usage: 1 | 2,
     });
-    expect(writes).toEqual([{ buffer: expect.anything(), offset: 0, data: [3, 4, 5, 6, 7, 0, 0, 0] }]);
+    expect(writes).toEqual([{ buffer: expect.anything(), offset: 0, data: [3, 4, 5, 6, 7, 8, 0, 0] }]);
     expect(device.createBindGroup).toHaveBeenCalledWith({
       layout: drawParameters.getBindGroupLayout(),
       entries: [
@@ -77,9 +77,9 @@ describe('WebGpuDrawParameters', () => {
     const { drawParameters, device } = setup();
     drawParameters.createBindGroupLayoutForDrawParameters();
 
-    drawParameters.setDrawParameters(1, 2, 3, 4);
+    drawParameters.setDrawParameters(1, 2, 0, 3, 4);
     const first = drawParameters.getCurrentDrawParametersBindGroup();
-    drawParameters.setDrawParameters(1, 2, 3, 4);
+    drawParameters.setDrawParameters(1, 2, 0, 3, 4);
 
     expect(device.createBindGroup).toHaveBeenCalledTimes(1);
     expect(device.queue.writeBuffer).toHaveBeenCalledTimes(1);
@@ -90,8 +90,8 @@ describe('WebGpuDrawParameters', () => {
     const { drawParameters, device } = setup();
     drawParameters.createBindGroupLayoutForDrawParameters();
 
-    drawParameters.setDrawParameters(1, 2, 3, 4);
-    drawParameters.setDrawParameters(1, 2, 3, 4, 9);
+    drawParameters.setDrawParameters(1, 2, 0, 3, 4);
+    drawParameters.setDrawParameters(1, 2, 0, 3, 4, 9);
 
     expect(device.createBindGroup).toHaveBeenCalledTimes(2);
     const second = device.createBindGroup.mock.calls[1][0] as any;
@@ -99,11 +99,22 @@ describe('WebGpuDrawParameters', () => {
     expect(device.queue.writeBuffer.mock.calls[1][2]).toEqual(new Uint32Array([1, 2, 3, 4, 9, 0, 0, 0]));
   });
 
+  test('includes the environment SID in the key and writes it after the deformed vertex offset', () => {
+    const { drawParameters, device } = setup();
+    drawParameters.createBindGroupLayoutForDrawParameters();
+
+    drawParameters.setDrawParameters(1, 2, 0, 3, 4);
+    drawParameters.setDrawParameters(1, 2, 5, 3, 4);
+
+    expect(device.createBindGroup).toHaveBeenCalledTimes(2);
+    expect(device.queue.writeBuffer.mock.calls[1][2]).toEqual(new Uint32Array([1, 2, 3, 4, 0, 5, 0, 0]));
+  });
+
   test('selectDeformedVertexOffset reuses the last parameters with the new offset', () => {
     const { drawParameters, writes } = setup();
     drawParameters.createBindGroupLayoutForDrawParameters();
 
-    drawParameters.setDrawParameters(1, 2, 3, 4);
+    drawParameters.setDrawParameters(1, 2, 0, 3, 4);
     drawParameters.selectDeformedVertexOffset(11);
 
     expect(writes.at(-1)!.data).toEqual([1, 2, 3, 4, 11, 0, 0, 0]);
@@ -114,7 +125,7 @@ describe('WebGpuDrawParameters', () => {
     drawParameters.createBindGroupLayoutForDrawParameters();
 
     for (let i = 0; i < ENTRIES_PER_BUFFER + 1; i++) {
-      drawParameters.setDrawParameters(i, 0, 0, 0);
+      drawParameters.setDrawParameters(i, 0, 0, 0, 0);
     }
 
     expect(device.createBuffer).toHaveBeenCalledTimes(2);

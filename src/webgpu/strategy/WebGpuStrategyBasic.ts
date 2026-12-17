@@ -368,7 +368,13 @@ export class WebGpuStrategyBasic implements CGAPIStrategy {
     // the raymarching SDF) of the left eye into the right eye as well.
     const isVRMainPass = (webxrSystem?.isWebXRMode ?? false) && renderPass.isVrRendering;
     const cameraSID = this.__getAppropriateCameraComponentSID(renderPass, displayIdx as 0 | 1, isVRMainPass);
-    webGpuResourceRepository.setDrawParameters(material.materialSID, cameraSID, 0, 0);
+    webGpuResourceRepository.setDrawParameters(
+      material.materialSID,
+      cameraSID,
+      renderPass._getEffectiveEnvironment().environmentSID,
+      0,
+      0
+    );
     const isZWrite = renderPass.isDepthTest && renderPass.depthWriteMask;
     webGpuResourceRepository.draw(this.__engine, primitive, material, renderPass, cameraSID, isZWrite, displayIdx);
   }
@@ -440,6 +446,7 @@ export class WebGpuStrategyBasic implements CGAPIStrategy {
     webGpuResourceRepository.setDrawParameters(
       material.materialSID,
       cameraSID,
+      renderPass._getEffectiveEnvironment().environmentSID,
       primitiveIdxHasMorph,
       primitive.targets.length
     );

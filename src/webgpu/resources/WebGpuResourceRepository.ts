@@ -206,6 +206,8 @@ export class WebGpuResourceRepository extends CGAPIResourceRepository implements
   private __lastEntityRepositoryUpdateCount = -1;
   private __lastPrimitivesMaterialVariantUpdateCount = -1;
   private __lastMeshRendererComponentsUpdateCount = -1;
+  /** The environment cube maps and render pass environments are recorded in the render bundles. */
+  private __lastEnvironmentBindingVersion = -1;
 
   private constructor() {
     super();
@@ -839,7 +841,8 @@ export class WebGpuResourceRepository extends CGAPIResourceRepository implements
       CameraComponent.getCurrent(engine) !== this.__lastCurrentCameraComponentSid ||
       EntityRepository.updateCount !== this.__lastEntityRepositoryUpdateCount ||
       Primitive.variantUpdateCount !== this.__lastPrimitivesMaterialVariantUpdateCount ||
-      MeshRendererComponent.updateCount !== this.__lastMeshRendererComponentsUpdateCount
+      MeshRendererComponent.updateCount !== this.__lastMeshRendererComponentsUpdateCount ||
+      engine.environmentRepository.bindingVersion !== this.__lastEnvironmentBindingVersion
     ) {
       this.__clearRenderBundleCache();
       engine.engineState.webgpuRenderBundleMode = false;
@@ -848,6 +851,7 @@ export class WebGpuResourceRepository extends CGAPIResourceRepository implements
       this.__lastEntityRepositoryUpdateCount = EntityRepository.updateCount;
       this.__lastPrimitivesMaterialVariantUpdateCount = Primitive.variantUpdateCount;
       this.__lastMeshRendererComponentsUpdateCount = MeshRendererComponent.updateCount;
+      this.__lastEnvironmentBindingVersion = engine.environmentRepository.bindingVersion;
     }
   }
 
@@ -1070,6 +1074,7 @@ export class WebGpuResourceRepository extends CGAPIResourceRepository implements
    *
    * @param materialSid - The material SID
    * @param cameraSID - The camera component SID
+   * @param environmentSID - The slot of the environment table of the render pass (see `Environment`)
    * @param currentPrimitiveIdx - The index of the primitive among the primitives with morph targets
    * @param morphTargetNumber - The number of morph targets of the primitive
    * @param deformedVertexOffset - The offset of the primitive in the deformed vertices of its mesh instance (see
@@ -1078,6 +1083,7 @@ export class WebGpuResourceRepository extends CGAPIResourceRepository implements
   setDrawParameters(
     materialSid: Index,
     cameraSID: Index,
+    environmentSID: Index,
     currentPrimitiveIdx: Index,
     morphTargetNumber: Count,
     deformedVertexOffset: Index = 0
@@ -1085,6 +1091,7 @@ export class WebGpuResourceRepository extends CGAPIResourceRepository implements
     this.__drawParameters.setDrawParameters(
       materialSid,
       cameraSID,
+      environmentSID,
       currentPrimitiveIdx,
       morphTargetNumber,
       deformedVertexOffset

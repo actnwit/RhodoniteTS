@@ -1,6 +1,7 @@
 import { CameraComponent } from '../../foundation/components/Camera/CameraComponent';
 import { MeshRendererComponent } from '../../foundation/components/MeshRenderer/MeshRendererComponent';
 import { WellKnownComponentTIDs } from '../../foundation/components/WellKnownComponentTIDs';
+import { CURRENT_ENVIRONMENT_SID_INDEX } from '../../foundation/core/GlobalDataRepository';
 import { BufferUse } from '../../foundation/definitions/BufferUse';
 import type { Mesh } from '../../foundation/geometry/Mesh';
 import { Primitive } from '../../foundation/geometry/Primitive';
@@ -135,7 +136,7 @@ export class WebGLStrategyDataUploader {
   /**
    * Sets the current component SIDs for each display index in VR/non-VR rendering.
    * This method configures camera component SIDs based on the rendering mode
-   * and display configuration.
+   * and display configuration, and the environment SID of the render pass.
    *
    * @param renderPass - The current render pass being processed
    * @param displayIdx - The display index (0 or 1 for stereo rendering)
@@ -150,6 +151,8 @@ export class WebGLStrategyDataUploader {
    * - Sets camera component SID to -1 if no camera is available
    */
   setCurrentComponentSIDsForEachDisplayIdx(renderPass: RenderPass, displayIdx: 0 | 1, isVRMainPass: boolean) {
+    this.__currentComponentSIDs!._v[CURRENT_ENVIRONMENT_SID_INDEX] =
+      renderPass._getEffectiveEnvironment().environmentSID;
     if (isVRMainPass) {
       let cameraComponentSid = -1;
       const webxrSystem = this.__engine._webXRSystemIfEnabled;

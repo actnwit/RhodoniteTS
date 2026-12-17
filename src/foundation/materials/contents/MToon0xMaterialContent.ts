@@ -20,21 +20,19 @@ import mToonSingleShaderFragmentWebGpu_ from '../../../webgpu/shaderity_shaders/
 import mToonSingleShaderVertexWebGpu_ from '../../../webgpu/shaderity_shaders/MToon0xSingleShader/MToon0xSingleShader.vert.wgsl';
 import { CameraComponent } from '../../components/Camera/CameraComponent';
 import { WellKnownComponentTIDs } from '../../components/WellKnownComponentTIDs';
-import { HdriFormat, RenderBackend, TextureParameter } from '../../definitions';
+import { RenderBackend } from '../../definitions';
 import { AlphaMode } from '../../definitions/AlphaMode';
 import { Blend } from '../../definitions/Blend';
 import { ComponentType } from '../../definitions/ComponentType';
 import { CompositionType } from '../../definitions/CompositionType';
-import { ShaderSemantics, ShaderSemanticsClass } from '../../definitions/ShaderSemantics';
+import { ShaderSemanticsClass } from '../../definitions/ShaderSemantics';
 import type { ShaderSemanticsInfo } from '../../definitions/ShaderSemanticsInfo';
 import { ShaderType } from '../../definitions/ShaderType';
-import { MutableVector2 } from '../../math/MutableVector2';
-import { MutableVector4 } from '../../math/MutableVector4';
 import { Scalar } from '../../math/Scalar';
 import { Vector3 } from '../../math/Vector3';
 import { Vector4 } from '../../math/Vector4';
 import type { Engine } from '../../system/Engine';
-import { Sampler } from '../../textures/Sampler';
+import type { Sampler } from '../../textures/Sampler';
 import type { Texture } from '../../textures/Texture';
 import { AbstractMaterialContent } from '../core/AbstractMaterialContent';
 import type { Material } from '../core/Material';
@@ -55,8 +53,6 @@ const mToonSingleShaderVertexWebGpu =
  * which are commonly used for toon-style rendering in VRM models.
  */
 export class MToon0xMaterialContent extends AbstractMaterialContent {
-  private __diffuseIblCubeMapSampler: Sampler;
-  private __specularIblCubeMapSampler: Sampler;
   static readonly _Cutoff = new ShaderSemanticsClass({ str: 'cutoff' });
   static readonly _Color = new ShaderSemanticsClass({ str: 'litColor' });
   static readonly _ShadeColor = new ShaderSemanticsClass({ str: 'shadeColor' });
@@ -180,28 +176,6 @@ export class MToon0xMaterialContent extends AbstractMaterialContent {
       mToonSingleShaderFragmentWebGpu,
       definitions
     );
-
-    this.__diffuseIblCubeMapSampler = new Sampler(engine, {
-      minFilter: TextureParameter.Linear,
-      magFilter: TextureParameter.Linear,
-      wrapS: TextureParameter.ClampToEdge,
-      wrapT: TextureParameter.ClampToEdge,
-      wrapR: TextureParameter.ClampToEdge,
-    });
-    this.__specularIblCubeMapSampler = new Sampler(engine, {
-      minFilter: TextureParameter.LinearMipmapLinear,
-      magFilter: TextureParameter.Linear,
-      wrapS: TextureParameter.ClampToEdge,
-      wrapT: TextureParameter.ClampToEdge,
-      wrapR: TextureParameter.ClampToEdge,
-    });
-    if (!this.__diffuseIblCubeMapSampler.created) {
-      this.__diffuseIblCubeMapSampler.create();
-    }
-
-    if (!this.__specularIblCubeMapSampler.created) {
-      this.__specularIblCubeMapSampler.create();
-    }
 
     if (materialProperties != null) {
       this.__floatProperties = materialProperties.floatProperties;
@@ -852,8 +826,8 @@ export class MToon0xMaterialContent extends AbstractMaterialContent {
 
   /**
    * Sets internal shader parameters for WebGPU rendering.
-   * This method configures camera-related and IBL (Image-Based Lighting) parameters
-   * that are managed internally by the material system.
+   * This method configures the camera-related parameters that are managed internally by the material system.
+   * The image-based lighting comes from the environment of the render pass.
    *
    * @param params - Object containing material and rendering arguments
    * @param params.material - The material instance to configure
@@ -877,101 +851,6 @@ export class MToon0xMaterialContent extends AbstractMaterialContent {
     if (this.__OutlineWidthModeIsScreen) {
       material.setParameter('aspect', cameraComponent.aspect);
     }
-
-    const {
-      mipmapLevelNumber,
-      iblMipLevelSkip,
-      meshRenderComponent,
-      diffuseHdriType,
-      specularHdriType,
-      diffuseContribution,
-      specularContribution,
-    } = MToon0xMaterialContent.__setupHdriParameters(args);
-    const tmp_vector4 = AbstractMaterialContent.__tmp_vector4;
-    tmp_vector4.x = mipmapLevelNumber;
-    tmp_vector4.y = diffuseContribution;
-    tmp_vector4.z = specularContribution;
-    tmp_vector4.w = meshRenderComponent!.rotationOfCubeMap;
-    material.setParameter('iblParameter', tmp_vector4);
-    material.setParameter('iblMipLevelSkip', iblMipLevelSkip);
-    const tmp_vector2 = AbstractMaterialContent.__tmp_vector2;
-    tmp_vector2.x = diffuseHdriType;
-    tmp_vector2.y = specularHdriType;
-    material.setParameter('hdriFormat', tmp_vector2);
-
-    const meshRendererComponent = args.entity.tryToGetMeshRenderer();
-    if (
-      meshRendererComponent != null &&
-      meshRendererComponent.diffuseCubeMap != null &&
-      meshRendererComponent.specularCubeMap != null
-    ) {
-      const iblParameterVec4 = MutableVector4.zero();
-      const hdriFormatVec2 = MutableVector2.zero();
-
-      iblParameterVec4.x = meshRendererComponent.specularCubeMap.mipmapLevelNumber;
-      iblParameterVec4.y = meshRendererComponent.diffuseCubeMapContribution;
-      iblParameterVec4.z = meshRendererComponent.specularCubeMapContribution;
-      iblParameterVec4.w = meshRendererComponent.rotationOfCubeMap;
-      material.setParameter('iblParameter', iblParameterVec4);
-      material.setParameter('iblMipLevelSkip', meshRendererComponent.specularCubeMap.iblMipLevelSkip);
-
-      hdriFormatVec2.x = meshRendererComponent.diffuseCubeMap.hdriFormat.index;
-      hdriFormatVec2.y = meshRendererComponent.specularCubeMap.hdriFormat.index;
-      material.setParameter('hdriFormat', hdriFormatVec2);
-    }
-  }
-
-  /**
-   * Sets shader-specific internal parameters for WebGL rendering.
-   * This method is called once per shader program and sets up
-   * IBL environment textures and other program-level uniforms.
-   *
-   * @param params - Object containing rendering parameters
-   * @param params.shaderProgram - The WebGL shader program
-   * @param params.args - WebGL rendering arguments
-   */
-  _setInternalSettingParametersToGpuWebGLPerShaderProgram({
-    engine,
-    material,
-    shaderProgram,
-    args,
-  }: {
-    engine: Engine;
-    material: Material;
-    shaderProgram: WebGLProgram;
-    args: RenderingArgWebGL;
-  }) {
-    const webglResourceRepository = engine.webglResourceRepository;
-    // IBL Env map
-    const diffuseEnv = material.getTextureParameter(ShaderSemantics.DiffuseEnvTexture.str);
-    if (diffuseEnv != null) {
-      const diffuseEnvSlot = diffuseEnv[0];
-      if (args.diffuseCube?.isTextureReady) {
-        webglResourceRepository.setUniform1iForTexture(shaderProgram, ShaderSemantics.DiffuseEnvTexture.str, [
-          diffuseEnvSlot,
-          args.diffuseCube,
-          this.__diffuseIblCubeMapSampler,
-        ]);
-      } else {
-        webglResourceRepository.setUniform1iForTexture(shaderProgram, ShaderSemantics.DiffuseEnvTexture.str, [
-          diffuseEnvSlot,
-          engine.dummyTextures.dummyBlackCubeTexture,
-        ]);
-      }
-    }
-    // if (args.specularCube && args.specularCube.isTextureReady) {
-    //   webglResourceRepository.setUniform1iForTexture(
-    //     shaderProgram,
-    //     ShaderSemantics.SpecularEnvTexture.str,
-    //     [7, args.specularCube, MToon0xMaterialContent.__specularIblCubeMapSampler]
-    //   );
-    // } else {
-    //   webglResourceRepository.setUniform1iForTexture(
-    //     shaderProgram,
-    //     ShaderSemantics.SpecularEnvTexture.str,
-    //     [7, dummyBlackCubeTexture]
-    //   );
-    // }
   }
 
   /**
@@ -990,7 +869,6 @@ export class MToon0xMaterialContent extends AbstractMaterialContent {
     engine,
     material,
     shaderProgram,
-    firstTime,
     args,
   }: {
     engine: Engine;
@@ -1012,28 +890,6 @@ export class MToon0xMaterialContent extends AbstractMaterialContent {
     if (this.__OutlineWidthModeIsScreen) {
       material.setParameter('aspect', cameraComponent.aspect);
     }
-
-    // IBL Parameters
-    const {
-      mipmapLevelNumber,
-      iblMipLevelSkip,
-      meshRenderComponent,
-      diffuseHdriType,
-      specularHdriType,
-      diffuseContribution,
-      specularContribution,
-    } = MToon0xMaterialContent.__setupHdriParameters(args);
-    const tmp_vector4 = AbstractMaterialContent.__tmp_vector4;
-    tmp_vector4.x = mipmapLevelNumber;
-    tmp_vector4.y = diffuseContribution;
-    tmp_vector4.z = specularContribution;
-    tmp_vector4.w = meshRenderComponent!.rotationOfCubeMap;
-    material.setParameter('iblParameter', tmp_vector4);
-    material.setParameter('iblMipLevelSkip', iblMipLevelSkip);
-    const tmp_vector2 = AbstractMaterialContent.__tmp_vector2;
-    tmp_vector2.x = diffuseHdriType;
-    tmp_vector2.y = specularHdriType;
-    material.setParameter('hdriFormat', tmp_vector2);
 
     // Morph
     this.setMorphInfo(engine, shaderProgram, args.primitive);
@@ -1085,47 +941,5 @@ export class MToon0xMaterialContent extends AbstractMaterialContent {
         break;
     }
     return result;
-  }
-
-  /**
-   * Sets up HDRI (High Dynamic Range Imaging) parameters for IBL.
-   * This method extracts and prepares HDRI-related parameters from the
-   * rendering arguments for use in image-based lighting calculations.
-   *
-   * @param args - WebGL or WebGPU rendering arguments
-   * @returns Object containing HDRI parameters
-   * @private
-   */
-  private static __setupHdriParameters(args: RenderingArgWebGL | RenderingArgWebGpu) {
-    let mipmapLevelNumber = 1;
-    let iblMipLevelSkip = 0;
-    if (args.specularCube) {
-      mipmapLevelNumber = args.specularCube.mipmapLevelNumber;
-      iblMipLevelSkip = args.specularCube.iblMipLevelSkip;
-    }
-    const meshRenderComponent = args.entity.getMeshRenderer();
-    let diffuseHdriType = HdriFormat.LDR_SRGB.index;
-    let specularHdriType = HdriFormat.LDR_SRGB.index;
-    if (meshRenderComponent.diffuseCubeMap) {
-      diffuseHdriType = meshRenderComponent.diffuseCubeMap!.hdriFormat.index;
-    }
-    if (meshRenderComponent.specularCubeMap) {
-      specularHdriType = meshRenderComponent.specularCubeMap!.hdriFormat.index;
-    }
-    // An unset cube map binds the black fallback texture, so its contribution is effectively 0. Passing 0 to the
-    // shader also lets it skip the IBL work when the contribution is 0.
-    const diffuseContribution =
-      meshRenderComponent.diffuseCubeMap != null ? meshRenderComponent.diffuseCubeMapContribution : 0;
-    const specularContribution =
-      meshRenderComponent.specularCubeMap != null ? meshRenderComponent.specularCubeMapContribution : 0;
-    return {
-      mipmapLevelNumber,
-      iblMipLevelSkip,
-      meshRenderComponent,
-      diffuseHdriType,
-      specularHdriType,
-      diffuseContribution,
-      specularContribution,
-    };
   }
 }

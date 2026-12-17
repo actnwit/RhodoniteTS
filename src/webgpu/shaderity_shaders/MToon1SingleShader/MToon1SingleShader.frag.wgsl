@@ -75,9 +75,6 @@ const EPS_COL: f32 = 0.00001;
 // #param uvAnimationRotationSpeedFactor: f32; // initialValue=0.0, min=-10, max=10, valueStep=0.001
 
 // #param inverseEnvironment: bool; // initialValue=false, min=0, max=1, valueStep=1
-// #param iblParameter: vec4<f32>; // initialValue=(1,1,1,1), isInternalSetting=true, min=0, max=10, valueStep=0.001
-// #param iblMipLevelSkip: f32; // initialValue=0, isInternalSetting=true, min=0, max=10, valueStep=0.1
-// #param hdriFormat: vec2<i32>; // initialValue=(0,0), isInternalSetting=true, min=0, max=5, valueStep=1
 // #param alphaCutoff: f32; // initialValue=0.5, min=0, max=1, valueStep=0.001
 // #param makeOutputSrgb: bool; // initialValue=false, min=0, max=1, valueStep=1
 
@@ -207,12 +204,12 @@ fn main (
   let giEqualizationFactor = get_giEqualizationFactor(materialSID, 0);
   let worldUpVector = vec3f(0.0, 1.0, 0.0);
   let worldDownVector = vec3f(0.0, -1.0, 0.0);
-  let iblParameter = get_iblParameter(materialSID, 0);
+  let iblParameter = get_iblParameter(getEnvironmentSID(), 0);
   let rot = iblParameter.w;
   let IBLDiffuseContribution = iblParameter.y;
   let rotEnvMatrix = mat3x3f(cos(rot), 0.0, -sin(rot), 0.0, 1.0, 0.0, sin(rot), 0.0, cos(rot));
   let normal_forEnv = getNormalForEnv(rotEnvMatrix, normal_inWorld, materialSID);
-  let hdriFormat = get_hdriFormat(materialSID, 0);
+  let hdriFormat = get_hdriFormat(getEnvironmentSID(), 0);
   let rawGiUp = getIBLIrradiance(worldUpVector, iblParameter, hdriFormat) * IBLDiffuseContribution;
   let rawGiDown = getIBLIrradiance(worldDownVector, iblParameter, hdriFormat) * IBLDiffuseContribution;
   let rawGiNormal = getIBLIrradiance(normal_forEnv, iblParameter, hdriFormat) * IBLDiffuseContribution;

@@ -14,6 +14,7 @@ import type { IVector4 } from '../math/IVector';
 import { MutableVector4 } from '../math/MutableVector4';
 import { Vector4 } from '../math/Vector4';
 import type { Engine } from '../system/Engine';
+import type { Environment } from './Environment';
 import type { FrameBuffer } from './FrameBuffer';
 
 type PrimitiveRnObjectUID = number;
@@ -58,6 +59,7 @@ export class RenderPass extends RnObject {
   private __viewport?: MutableVector4;
   private __scissorRect?: RenderPassScissorRect;
   private __material?: Material;
+  private __environment?: Environment;
   private __primitiveMaterial: Map<PrimitiveRnObjectUID, WeakRef<Material>> = new Map();
 
   // Public RenderPass Settings
@@ -84,6 +86,39 @@ export class RenderPass extends RnObject {
   public clearStencil = 0;
   /** The camera component used for rendering this pass */
   public cameraComponent?: CameraComponent;
+
+  /**
+   * The image-based lighting environment of the draws of this pass.
+   *
+   * @remarks
+   * Every material drawn by this pass reads the IBL cube maps and settings of this environment. Undefined (the
+   * default) or a destroyed environment draws without image-based lighting (the engine's empty environment).
+   */
+  get environment(): Environment | undefined {
+    return this.__environment;
+  }
+
+  set environment(environment: Environment | undefined) {
+    if (this.__environment === environment) {
+      return;
+    }
+    this.__environment = environment;
+    this.__engine.environmentRepository._markBindingChanged();
+  }
+
+  /**
+   * The environment that the draws of this pass read: {@link environment}, or the engine's empty environment when
+   * it is undefined or destroyed.
+   *
+   * @internal
+   */
+  _getEffectiveEnvironment(): Environment {
+    const environment = this.__environment;
+    if (environment == null || environment.isDestroyed) {
+      return this.__engine.environmentRepository.empty;
+    }
+    return environment;
+  }
 
   /**
    * If this value is greater than 1, buffer-less rendering is performed with the specified number of vertices.
@@ -281,6 +316,7 @@ export class RenderPass extends RnObject {
     renderPass.clearDepth = this.clearDepth;
     renderPass.clearStencil = this.clearStencil;
     renderPass.cameraComponent = this.cameraComponent;
+    renderPass.__environment = this.__environment;
     renderPass.__material = this.__material;
     renderPass.__primitiveMaterial = new Map(this.__primitiveMaterial);
     renderPass.isVrRendering = this.isVrRendering;

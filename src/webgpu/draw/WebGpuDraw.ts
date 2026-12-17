@@ -1,12 +1,9 @@
 import { MeshRendererComponent } from '../../foundation/components/MeshRenderer/MeshRendererComponent';
-import { ShaderSemantics } from '../../foundation/definitions/ShaderSemantics';
 import type { Mesh } from '../../foundation/geometry/Mesh';
 import type { Primitive } from '../../foundation/geometry/Primitive';
 import type { Material } from '../../foundation/materials/core/Material';
 import type { RenderPass } from '../../foundation/renderer/RenderPass';
 import type { Engine } from '../../foundation/system/Engine';
-import type { CubeTexture } from '../../foundation/textures/CubeTexture';
-import type { RenderTargetTextureCube } from '../../foundation/textures/RenderTargetTextureCube';
 import type { WebGPUResourceHandle } from '../../types/CommonTypes';
 import type { WebGpuVertexBuffers } from '../buffers/WebGpuVertexBuffers';
 import type { GpuCulledDraw, WebGpuGpuCulling } from '../gpuDriven/WebGpuGpuCulling';
@@ -75,52 +72,36 @@ export class WebGpuDraw {
       return;
     }
 
-    let meshRendererComponentFingerPrint = '';
-    let diffuseCubeMap: CubeTexture | RenderTargetTextureCube | undefined;
-    let specularCubeMap: CubeTexture | RenderTargetTextureCube | undefined;
-    let sheenCubeMap: CubeTexture | RenderTargetTextureCube | undefined;
     if (!isBufferLessRendering) {
       const mesh = primitive.mesh as Mesh;
       const entity = mesh.meshEntitiesInner[0]; // get base mesh for instancing draw
-      const meshRendererComponent = entity.getMeshRenderer()!;
-
       material._materialContent._setInternalSettingParametersToGpuWebGpu({
         engine,
         material: material,
         args: {
           cameraComponentSid: cameraId,
           entity,
-          specularCube: meshRendererComponent.specularCubeMap,
         },
       });
-      diffuseCubeMap = meshRendererComponent.diffuseCubeMap;
-      specularCubeMap = meshRendererComponent.specularCubeMap;
-      sheenCubeMap = meshRendererComponent.sheenCubeMap;
-      meshRendererComponentFingerPrint = meshRendererComponent.getFingerPrint();
-    } else {
-      // A buffer-less draw (e.g. the raymarching full-screen pass) has no mesh
-      // renderer component, so take the IBL environment from the material.
-      const diffuseEnvValue = material.getTextureParameter(ShaderSemantics.DiffuseEnvTexture.str);
-      if (diffuseEnvValue != null) {
-        diffuseCubeMap = diffuseEnvValue[1] as CubeTexture | RenderTargetTextureCube;
-      }
-      const specularEnvValue = material.getTextureParameter(ShaderSemantics.SpecularEnvTexture.str);
-      if (specularEnvValue != null) {
-        specularCubeMap = specularEnvValue[1] as CubeTexture | RenderTargetTextureCube;
-      }
-      const sheenEnvValue = material.getTextureParameter(ShaderSemantics.SheenEnvTexture.str);
-      if (sheenEnvValue != null) {
-        sheenCubeMap = sheenEnvValue[1] as CubeTexture | RenderTargetTextureCube;
-      }
     }
+
+    // The IBL cube maps come from the environment of the render pass, so every material of the pass reads the
+    // same environment and the draws of a shared material keep one bind group.
+    const environment = renderPass._getEffectiveEnvironment();
 
     const renderPipelineId = `${primitive._getFingerPrint()} ${material._getFingerPrint()} ${material.__materialTypeName} ${
       renderPass.renderPassUID
-    } ${meshRendererComponentFingerPrint} ${zWrite} `;
+    } ${zWrite}`;
 
     const bindGroups = this.__resources
       .getBindGroups()
-      .getDrawBindGroups(engine, material, diffuseCubeMap, specularCubeMap, sheenCubeMap);
+      .getDrawBindGroups(
+        engine,
+        material,
+        environment.diffuseCubeMap,
+        environment.specularCubeMap,
+        environment.sheenCubeMap
+      );
 
     const [pipeline, _recreated] = this.__resources
       .getRenderPipelines()

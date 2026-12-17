@@ -12,6 +12,7 @@ type ConfigInitDescription = {
   cameraComponentCountPerBufferView?: number;
   lightComponentCountPerBufferView?: number;
   maxLightNumber?: number;
+  maxEnvironmentNumber?: number;
   materialCountPerBufferView?: number;
   boneDataType?: BoneDataTypeEnum;
   isUboEnabled?: boolean;
@@ -96,6 +97,12 @@ export class Config {
   get maxLightNumberOrOne(): number {
     return this.__maxLightNumber > 0 ? this.__maxLightNumber : 1;
   }
+  /**
+   * The number of slots of the environment table (see {@link Environment}), including the built-in empty
+   * environment in slot 0. A render pass reads the image-based lighting of one slot, so this is the maximum number
+   * of environments that can exist at the same time, plus one. Read once in `Engine.init`.
+   */
+  maxEnvironmentNumber = 32;
   /**
    * Whether Clustered Forward rendering is enabled.
    * When enabled, each fragment evaluates only the lights whose range reaches the cluster (froxel) of the fragment.
@@ -356,6 +363,9 @@ export class Config {
     }
     if (initDescription.maxLightNumber !== undefined) {
       this.maxLightNumber = initDescription.maxLightNumber;
+    }
+    if (initDescription.maxEnvironmentNumber !== undefined) {
+      this.maxEnvironmentNumber = Math.max(1, Math.floor(initDescription.maxEnvironmentNumber));
     }
     if (initDescription.materialCountPerBufferView !== undefined) {
       this.materialCountPerBufferView = initDescription.materialCountPerBufferView;

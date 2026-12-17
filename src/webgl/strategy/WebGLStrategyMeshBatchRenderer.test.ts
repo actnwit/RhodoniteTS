@@ -48,7 +48,7 @@ function primitive({ groupUid = 10, group = null as any, material, entry = null 
   const primitive = {
     material: mat,
     mesh: {
-      meshEntitiesInner: [{ getMeshRenderer: () => ({ getFingerPrintId: () => 0 }) }],
+      meshEntitiesInner: [{}],
       _webglResources: { packVisibleInstancesToVariationVBO: () => 2 },
     },
     _multiDrawGroup: multiDrawGroup,

@@ -22,9 +22,6 @@ in vec3 v_normal_inView;
 /* shaderity: @{iblDefinition} */
 
 uniform bool u_inverseEnvironment; // initialValue=false, min=0, max=1, valueStep=1
-uniform vec4 u_iblParameter; // initialValue=(1,1,1,1), isInternalSetting=true, min=0, max=10, valueStep=0.001
-uniform float u_iblMipLevelSkip; // initialValue=0, isInternalSetting=true, min=0, max=10, valueStep=0.1
-uniform ivec2 u_hdriFormat; // initialValue=(0,0), isInternalSetting=true, min=0, max=5, valueStep=1
 
 uniform samplerCube u_diffuseEnvTexture; // initialValue=(6,black), isInternalSetting=true
 uniform samplerCube u_specularEnvTexture; // initialValue=(7,black), isInternalSetting=true
@@ -204,12 +201,12 @@ void main (){
   float indirectLightIntensity = get_indirectLightIntensity(materialSID, 0u);
   vec3 worldUpVector = vec3(0.0, 1.0, 0.0);
   vec3 worldDownVector = vec3(0.0, -1.0, 0.0);
-  vec4 iblParameter = get_iblParameter(materialSID, 0u);
+  vec4 iblParameter = get_iblParameter(getEnvironmentSID(), 0u);
   float rot = iblParameter.w;
   float IBLDiffuseContribution = iblParameter.y;
   mat3 rotEnvMatrix = mat3(cos(rot), 0.0, -sin(rot), 0.0, 1.0, 0.0, sin(rot), 0.0, cos(rot));
   vec3 normal_forEnv = getNormalForEnv(rotEnvMatrix, normal_inWorld, materialSID);
-  ivec2 hdriFormat = get_hdriFormat(materialSID, 0u);
+  ivec2 hdriFormat = get_hdriFormat(getEnvironmentSID(), 0u);
   vec3 rawGiUp = getIBLIrradiance(worldUpVector, iblParameter, hdriFormat) * IBLDiffuseContribution;
   vec3 rawGiDown = getIBLIrradiance(worldDownVector, iblParameter, hdriFormat) * IBLDiffuseContribution;
   vec3 rawGiNormal = getIBLIrradiance(normal_forEnv, iblParameter, hdriFormat) * IBLDiffuseContribution;

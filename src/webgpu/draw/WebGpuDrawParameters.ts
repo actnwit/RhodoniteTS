@@ -31,7 +31,7 @@ export class WebGpuDrawParameters {
   private static readonly __drawParametersByteSize = 32;
   private static __drawParametersValues = new Uint32Array(WebGpuDrawParameters.__drawParametersByteSize / 4);
   /** The arguments of the last setDrawParameters() call (without the deformed vertex offset). */
-  private __lastDrawParameters = [0, 0, 0, 0];
+  private __lastDrawParameters = [0, 0, 0, 0, 0];
   private __bindGroupLayoutUniformDrawParameters?: GPUBindGroupLayout;
   /** The group 3 bind group selected by setDrawParameters() for the next draw(). */
   private __currentDrawParametersBindGroup?: GPUBindGroup;
@@ -81,6 +81,7 @@ export class WebGpuDrawParameters {
    *
    * @param materialSid - The material SID
    * @param cameraSID - The camera component SID
+   * @param environmentSID - The slot of the environment table of the render pass (see `Environment`)
    * @param currentPrimitiveIdx - The index of the primitive among the primitives with morph targets
    * @param morphTargetNumber - The number of morph targets of the primitive
    * @param deformedVertexOffset - The offset of the primitive in the deformed vertices of its mesh instance (see
@@ -89,6 +90,7 @@ export class WebGpuDrawParameters {
   setDrawParameters(
     materialSid: Index,
     cameraSID: Index,
+    environmentSID: Index,
     currentPrimitiveIdx: Index,
     morphTargetNumber: Count,
     deformedVertexOffset: Index = 0
@@ -96,9 +98,10 @@ export class WebGpuDrawParameters {
     const lastDrawParameters = this.__lastDrawParameters;
     lastDrawParameters[0] = materialSid;
     lastDrawParameters[1] = cameraSID;
-    lastDrawParameters[2] = currentPrimitiveIdx;
-    lastDrawParameters[3] = morphTargetNumber;
-    const key = `${materialSid},${cameraSID},${currentPrimitiveIdx},${morphTargetNumber},${deformedVertexOffset}`;
+    lastDrawParameters[2] = environmentSID;
+    lastDrawParameters[3] = currentPrimitiveIdx;
+    lastDrawParameters[4] = morphTargetNumber;
+    const key = `${materialSid},${cameraSID},${environmentSID},${currentPrimitiveIdx},${morphTargetNumber},${deformedVertexOffset}`;
     let bindGroup = this.__drawParametersBindGroupCache.get(key);
     if (bindGroup == null) {
       const gpuDevice = this.__webGpuDeviceWrapper!.gpuDevice;
@@ -123,6 +126,7 @@ export class WebGpuDrawParameters {
       values[2] = currentPrimitiveIdx;
       values[3] = morphTargetNumber;
       values[4] = deformedVertexOffset;
+      values[5] = environmentSID;
       gpuDevice.queue.writeBuffer(uniformBuffer, offset, values);
 
       bindGroup = gpuDevice.createBindGroup({
@@ -148,6 +152,6 @@ export class WebGpuDrawParameters {
    */
   selectDeformedVertexOffset(deformedVertexOffset: Index) {
     const p = this.__lastDrawParameters;
-    this.setDrawParameters(p[0], p[1], p[2], p[3], deformedVertexOffset);
+    this.setDrawParameters(p[0], p[1], p[2], p[3], p[4], deformedVertexOffset);
   }
 }
