@@ -80,8 +80,12 @@ export type GltfValueEncoding = 'angleToDirection';
  *   does not (e.g. a `KHR_materials_*` factor). Without it the importer writes present values only.
  * - `encoding`: how the glTF value is converted (see {@link GltfValueEncoding}). Encoded parameters are not animated
  *   through `KHR_animation_pointer`.
- * - `import`: `false` when the importer sets the parameter itself (e.g. `alphaCutoff`, which applies to alpha mode
- *   MASK only); the binding still serves `KHR_animation_pointer`.
+ * - `import` / `export`: `false` when the importer / exporter handles the parameter itself (e.g. `alphaCutoff`, which
+ *   applies to alpha mode MASK only); the binding still serves `KHR_animation_pointer`.
+ * - `minimum` / `exclusiveMinimum`: the range glTF allows (as in the glTF JSON schemas). The exporter clamps a value
+ *   below `minimum` and omits a value not above `exclusiveMinimum`.
+ *
+ * The exporter omits a value equal to `default`, so give `default` wherever glTF defines one for an omitted property.
  */
 export type GltfParamBinding =
   | string
@@ -90,6 +94,9 @@ export type GltfParamBinding =
       readonly default?: number | readonly number[];
       readonly encoding?: GltfValueEncoding;
       readonly import?: boolean;
+      readonly export?: boolean;
+      readonly minimum?: number;
+      readonly exclusiveMinimum?: number;
     };
 
 /** Options shared by every parameter definition. */

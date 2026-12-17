@@ -23,6 +23,17 @@ export type GltfMaterialBinding = {
   readonly encoding: GltfValueEncoding | undefined;
   /** Whether the importer sets the parameter from the material JSON. */
   readonly import: boolean;
+  /** Whether the exporter writes the parameter to the material JSON. */
+  readonly export: boolean;
+  /** The smallest value glTF allows; the exporter clamps smaller values. */
+  readonly minimum: number | undefined;
+  /** The exporter omits values not above it. */
+  readonly exclusiveMinimum: number | undefined;
+  /**
+   * The pointer of the textureInfo holding the property (a texture coordinate set, a `KHR_texture_transform` value,
+   * a normal scale, ...), or undefined. Such a property exists in glTF only with its texture.
+   */
+  readonly textureInfoPointer: string | undefined;
   /**
    * Whether `KHR_animation_pointer` can target the parameter: float values that are stored as they are in glTF
    * (not textures, integer texture coordinate indices or encoded values).
@@ -40,6 +51,8 @@ export type GltfMaterialBindings = {
 };
 
 const cache = new WeakMap<MaterialTypeSchema, GltfMaterialBindings>();
+
+type Mutable<T> = { -readonly [K in keyof T]: T[K] };
 
 const ANIMATABLE_KINDS: ReadonlySet<ParamKind> = new Set(['f32', 'vec2', 'vec3', 'vec4']);
 
@@ -99,9 +112,15 @@ function createBindings(schema: MaterialTypeSchema): GltfMaterialBindings {
       );
     }
     const isTexture = isTextureParamKind(def.kind);
-    if (isTexture && (options.default != null || options.encoding != null)) {
+    if (
+      isTexture &&
+      (options.default != null ||
+        options.encoding != null ||
+        options.minimum != null ||
+        options.exclusiveMinimum != null)
+    ) {
       throw new Error(
-        `Material type '${schema.name}': texture parameter '${name}' cannot have a glTF default or encoding.`
+        `Material type '${schema.name}': texture parameter '${name}' cannot have a glTF default, encoding or range.`
       );
     }
     if (!isTexture && !BINDABLE_VALUE_KINDS.has(def.kind)) {
@@ -121,7 +140,7 @@ function createBindings(schema: MaterialTypeSchema): GltfMaterialBindings {
       );
     }
     const separator = pointer.lastIndexOf('/');
-    const binding: GltfMaterialBinding = Object.freeze({
+    const binding: Mutable<GltfMaterialBinding> = {
       param: name,
       kind: def.kind,
       pointer,
@@ -130,11 +149,20 @@ function createBindings(schema: MaterialTypeSchema): GltfMaterialBindings {
       default: options.default,
       encoding: options.encoding,
       import: options.import ?? true,
+      export: options.export ?? true,
+      minimum: options.minimum,
+      exclusiveMinimum: options.exclusiveMinimum,
+      textureInfoPointer: undefined,
       animatable: options.encoding == null && ANIMATABLE_KINDS.has(def.kind),
-    });
+    };
     list.push(binding);
     byParam.set(name, binding);
     byPointer.set(pointer, binding);
+  }
+  const texturePointers = list.filter(binding => isTextureParamKind(binding.kind)).map(binding => binding.pointer);
+  for (const binding of list as Mutable<GltfMaterialBinding>[]) {
+    binding.textureInfoPointer = texturePointers.find(texture => binding.pointer.startsWith(`${texture}/`));
+    Object.freeze(binding);
   }
   return Object.freeze({
     list: Object.freeze(list),
@@ -169,4 +197,48 @@ export function decodeGltfValue(binding: GltfMaterialBinding, value: number | re
     return [Math.cos(angle), Math.sin(angle)] as const;
   }
   return value;
+}
+
+/**
+ * Converts a parameter value to its glTF value: the inverse of {@link decodeGltfValue}.
+ * @param binding - The binding of the parameter
+ * @param value - The parameter value
+ * @returns The glTF value
+ */
+export function encodeGltfValue(binding: GltfMaterialBinding, value: number | readonly number[]) {
+  if (binding.encoding === 'angleToDirection') {
+    const direction = value as readonly number[];
+    return Math.atan2(direction[1], direction[0]);
+  }
+  return value;
+}
+
+/**
+ * The textureInfo objects that `KHR_materials_unlit` leaves unused: the importer skips them, the exporter does not
+ * write them.
+ */
+export const GLTF_UNLIT_UNUSED_TEXTURES: readonly string[] = [
+  '/pbrMetallicRoughness/metallicRoughnessTexture',
+  '/normalTexture',
+  '/occlusionTexture',
+  '/emissiveTexture',
+];
+
+/** The values of a `KHR_materials_unlit` material, used instead of the material's own. */
+export const GLTF_UNLIT_VALUES: ReadonlyMap<string, number | readonly number[]> = new Map<
+  string,
+  number | readonly number[]
+>([
+  ['/pbrMetallicRoughness/metallicFactor', 0],
+  ['/pbrMetallicRoughness/roughnessFactor', 1],
+  ['/emissiveFactor', [0, 0, 0]],
+]);
+
+/**
+ * Whether a binding is in a textureInfo that `KHR_materials_unlit` leaves unused.
+ * @param binding - The binding
+ * @returns Whether `KHR_materials_unlit` leaves it unused
+ */
+export function isUnusedWhenUnlit(binding: GltfMaterialBinding): boolean {
+  return GLTF_UNLIT_UNUSED_TEXTURES.some(path => binding.pointer === path || binding.pointer.startsWith(`${path}/`));
 }

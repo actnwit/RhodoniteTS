@@ -49,10 +49,19 @@ const gltfTexture = (path: string) =>
 /** The path of a KHR_materials_* extension object. */
 const extension = (name: string) => `/extensions/KHR_materials_${name}`;
 
-/** The binding of a KHR_materials_* property, with the glTF default the importer writes when it is omitted. */
-const extensionFactor = (name: string, property: string, gltfDefault: number | readonly number[]) => ({
+/**
+ * The binding of a KHR_materials_* property, with the glTF default (written by the importer when the property is
+ * omitted, omitted by the exporter) and the range glTF allows.
+ */
+const extensionFactor = (
+  name: string,
+  property: string,
+  gltfDefault: number | readonly number[],
+  range: { readonly minimum?: number; readonly exclusiveMinimum?: number } = {}
+) => ({
   pointer: `${extension(name)}/${property}`,
   default: gltfDefault,
+  ...range,
 });
 
 /** The infinite attenuation distance of KHR_materials_volume, as a large finite value. */
@@ -194,7 +203,7 @@ export const PbrUber = /* @__PURE__ */ defineMaterialType({
       webgpu: { slot: 18, sampler: 'repeat' },
     }),
     inverseEnvironment: param.bool(false, { min: 0, max: 1, step: 1 }),
-    ior: param.f32(1.5, { min: 1, max: 2.5, step: 0.001, gltf: extensionFactor('ior', 'ior', 1.5) }),
+    ior: param.f32(1.5, { min: 1, max: 2.5, step: 0.001, gltf: extensionFactor('ior', 'ior', 1.5, { minimum: 1 }) }),
 
     // Normal
     normalTexture: param.texture2d('black', { ...coreTexture(3), when: 'normalTexture', gltf: normalTex.texture }),
@@ -260,7 +269,7 @@ export const PbrUber = /* @__PURE__ */ defineMaterialType({
       min: 0,
       max: 100,
       step: 0.01,
-      gltf: extensionFactor('emissive_strength', 'emissiveStrength', 1),
+      gltf: extensionFactor('emissive_strength', 'emissiveStrength', 1, { minimum: 0 }),
     }),
 
     // KHR_materials_clearcoat
@@ -397,7 +406,7 @@ export const PbrUber = /* @__PURE__ */ defineMaterialType({
       min: 0,
       max: 100,
       step: 0.000001,
-      gltf: extensionFactor('volume', 'attenuationDistance', GLTF_INFINITE_DISTANCE),
+      gltf: extensionFactor('volume', 'attenuationDistance', GLTF_INFINITE_DISTANCE, { exclusiveMinimum: 0 }),
     }),
     attenuationColor: param.vec3([1, 1, 1], {
       ...unit,
@@ -558,7 +567,7 @@ export const PbrUber = /* @__PURE__ */ defineMaterialType({
       min: 1,
       max: 2.5,
       step: 0.001,
-      gltf: extensionFactor('iridescence', 'iridescenceIor', 1.3),
+      gltf: extensionFactor('iridescence', 'iridescenceIor', 1.3, { minimum: 1 }),
     }),
     iridescenceThicknessMinimum: param.f32(100, {
       when: 'iridescence',
@@ -737,11 +746,15 @@ export const PbrUber = /* @__PURE__ */ defineMaterialType({
       min: 0,
       max: 10,
       step: 0.01,
-      gltf: extensionFactor('dispersion', 'dispersion', 0),
+      gltf: extensionFactor('dispersion', 'dispersion', 0, { minimum: 0 }),
     }),
 
     // Alpha
-    alphaCutoff: param.f32(0.01, { ...unit, gltf: { pointer: '/alphaCutoff', default: 0.5, import: false } }),
+    // Applies to alpha mode MASK only, so the importer and the exporter handle it with the alpha mode.
+    alphaCutoff: param.f32(0.01, {
+      ...unit,
+      gltf: { pointer: '/alphaCutoff', default: 0.5, minimum: 0, import: false, export: false },
+    }),
 
     // Shadow maps (written by the shadow system)
     depthTexture: param.texture2dArray('depthMomentArray', { ...extensionTexture, when: 'shadow', owner: 'engine' }),

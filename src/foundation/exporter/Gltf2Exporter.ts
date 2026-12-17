@@ -41,25 +41,12 @@ import { Logger } from '../misc/Logger';
 import type { Engine } from '../system/Engine';
 import type { AbstractTexture } from '../textures/AbstractTexture';
 import type { Sampler } from '../textures/Sampler';
-import type { Texture } from '../textures/Texture';
 import { createEffekseer } from './Gltf2ExporterEffekseer';
 import {
   __createBufferViewsAndAccessorsOfAnimation,
   __createBufferViewsAndAccessorsOfMesh,
   __createBufferViewsAndAccessorsOfSkin,
   __deleteEmptyArrays,
-  __outputBaseMaterialInfo,
-  __outputKhrMaterialsAnisotropyInfo,
-  __outputKhrMaterialsClearcoatInfo,
-  __outputKhrMaterialsDiffuseTransmissionInfo,
-  __outputKhrMaterialsDispersionInfo,
-  __outputKhrMaterialsEmissiveStrengthInfo,
-  __outputKhrMaterialsIorInfo,
-  __outputKhrMaterialsIridescenceInfo,
-  __outputKhrMaterialsSheenInfo,
-  __outputKhrMaterialsSpecularInfo,
-  __outputKhrMaterialsTransmissionInfo,
-  __outputKhrMaterialsVolumeInfo,
   __pruneUnusedVertexAttributes,
   __removeUnusedAccessorsAndBufferViews,
   type AnimationChannelTargetOverride,
@@ -67,9 +54,9 @@ import {
   type AnimationExportOptions,
   generateGlbArrayBuffer,
   handleTextureImage,
-  isNumericArrayBufferView,
   isRuntimeOnlyAnimationPath,
 } from './Gltf2ExporterOps';
+import { exportGltfMaterialAlpha, exportGltfMaterialParams } from './GltfMaterialParamsExporter';
 
 export const GLTF2_EXPORT_GLTF = 'glTF';
 export const GLTF2_EXPORT_GLB = 'glTF-Binary';
@@ -1235,10 +1222,7 @@ export class Gltf2Exporter {
     option: Gltf2ExporterArguments
   ): Promise<Gltf2MaterialEx> {
     const material: Gltf2MaterialEx = {
-      pbrMetallicRoughness: {
-        metallicFactor: 1.0,
-        roughnessFactor: 1.0,
-      },
+      pbrMetallicRoughness: {},
     };
 
     if (Is.exist(rnMaterial)) {
@@ -1721,248 +1705,10 @@ export class Gltf2Exporter {
     rnMaterial: Material,
     processTexture: (rnTexture: AbstractTexture, rnSampler?: Sampler) => number | undefined
   ) {
-    const ensureExtensionUsed = (extensionName: string) => {
-      if (json.extensionsUsed.indexOf(extensionName) === -1) {
-        json.extensionsUsed.push(extensionName);
-      }
-    };
-
-    const coerceNumber = (value: any): number | undefined => {
-      if (Is.not.exist(value)) {
-        return undefined;
-      }
-      if (typeof value === 'number') {
-        return value;
-      }
-      if (Array.isArray(value)) {
-        return value.length > 0 ? value[0] : undefined;
-      }
-      if (typeof value === 'object') {
-        if (typeof value.x === 'number' && typeof value.y === 'undefined') {
-          return value.x;
-        }
-        if (ArrayBuffer.isView(value)) {
-          const view = value as ArrayBufferView;
-          if (isNumericArrayBufferView(view) && view.length > 0) {
-            return view[0];
-          }
-        }
-        const internal = (value as { _v?: ArrayLike<number> })._v;
-        if (ArrayBuffer.isView(internal)) {
-          const view = internal as ArrayBufferView;
-          if (isNumericArrayBufferView(view) && view.length > 0) {
-            return view[0];
-          }
-        }
-        if (Array.isArray(internal)) {
-          return internal.length > 0 ? internal[0] : undefined;
-        }
-      }
-      return undefined;
-    };
-
-    const coerceVec2 = (value: any): [number, number] | undefined => {
-      if (Is.not.exist(value)) {
-        return undefined;
-      }
-      if (Array.isArray(value)) {
-        if (value.length >= 2) {
-          return [value[0], value[1]];
-        }
-        if (value.length === 1) {
-          return [value[0], value[0]];
-        }
-      }
-      if (typeof value === 'object') {
-        if (typeof value.x === 'number' && typeof value.y === 'number') {
-          return [value.x, value.y];
-        }
-        const internal = (value as { _v?: ArrayLike<number> })._v;
-        if (ArrayBuffer.isView(internal)) {
-          const view = internal as ArrayBufferView;
-          if (isNumericArrayBufferView(view) && view.length >= 2) {
-            return [view[0], view[1]];
-          }
-        }
-        if (Array.isArray(internal) && internal.length >= 2) {
-          return [internal[0], internal[1]];
-        }
-        if (ArrayBuffer.isView(value)) {
-          const view = value as ArrayBufferView;
-          if (isNumericArrayBufferView(view) && view.length >= 2) {
-            return [view[0], view[1]];
-          }
-        }
-      }
-      return undefined;
-    };
-
-    const coerceVec3 = (value: any): [number, number, number] | undefined => {
-      if (Is.not.exist(value)) {
-        return undefined;
-      }
-      if (Array.isArray(value)) {
-        if (value.length >= 3) {
-          return [value[0], value[1], value[2]];
-        }
-        if (value.length === 2) {
-          return [value[0], value[1], value[1]];
-        }
-        if (value.length === 1) {
-          return [value[0], value[0], value[0]];
-        }
-      }
-      if (typeof value === 'object') {
-        if (typeof value.x === 'number' && typeof value.y === 'number' && typeof value.z === 'number') {
-          return [value.x, value.y, value.z];
-        }
-        const internal = (value as { _v?: ArrayLike<number> })._v;
-        if (ArrayBuffer.isView(internal)) {
-          const view = internal as ArrayBufferView;
-          if (isNumericArrayBufferView(view) && view.length >= 3) {
-            return [view[0], view[1], view[2]];
-          }
-        }
-        if (Array.isArray(internal) && internal.length >= 3) {
-          return [internal[0], internal[1], internal[2]];
-        }
-        if (ArrayBuffer.isView(value)) {
-          const view = value as ArrayBufferView;
-          if (isNumericArrayBufferView(view) && view.length >= 3) {
-            return [view[0], view[1], view[2]];
-          }
-        }
-      }
-      return undefined;
-    };
-
-    type TextureOptions = {
-      texCoordParam?: string;
-      transform?: {
-        scale?: string;
-        offset?: string;
-        rotation?: string;
-      };
-      scaleParam?: string;
-      strengthParam?: string;
-      onAssign: (info: any) => void;
-    };
-
-    const applyTexture = (paramName: string, options: TextureOptions) => {
-      const textureParam = rnMaterial.getTextureParameter(paramName) as any;
-      if (Is.not.exist(textureParam)) {
-        return;
-      }
-      const rnTexture = textureParam[1] as Texture;
-      const rnSampler = textureParam[2] as Sampler | undefined;
-      const textureIndex = processTexture(rnTexture, rnSampler);
-      if (textureIndex == null) {
-        return;
-      }
-
-      const info: any = {
-        index: textureIndex,
-      };
-
-      if (Is.exist(options.texCoordParam)) {
-        const texCoordValue = coerceNumber(rnMaterial.getParameter(options.texCoordParam!));
-        if (Is.exist(texCoordValue)) {
-          info.texCoord = texCoordValue;
-        }
-      }
-
-      if (Is.exist(options.scaleParam)) {
-        const scaleValue = coerceNumber(rnMaterial.getParameter(options.scaleParam!));
-        if (Is.exist(scaleValue)) {
-          info.scale = scaleValue;
-        }
-      }
-
-      if (Is.exist(options.strengthParam)) {
-        const strengthValue = coerceNumber(rnMaterial.getParameter(options.strengthParam!));
-        if (Is.exist(strengthValue)) {
-          info.strength = strengthValue;
-        }
-      }
-
-      if (Is.exist(options.transform)) {
-        const scale = Is.exist(options.transform!.scale)
-          ? coerceVec2(rnMaterial.getParameter(options.transform!.scale!))
-          : undefined;
-        const offset = Is.exist(options.transform!.offset)
-          ? coerceVec2(rnMaterial.getParameter(options.transform!.offset!))
-          : undefined;
-        const rotation = Is.exist(options.transform!.rotation)
-          ? coerceNumber(rnMaterial.getParameter(options.transform!.rotation!))
-          : undefined;
-
-        if (Is.exist(scale) || Is.exist(offset) || Is.exist(rotation)) {
-          const transform: Record<string, unknown> = {};
-          if (Is.exist(scale)) {
-            transform.scale = scale;
-          }
-          if (Is.exist(offset)) {
-            transform.offset = offset;
-          }
-          if (Is.exist(rotation)) {
-            transform.rotation = rotation;
-          }
-          if (Object.keys(transform).length > 0) {
-            info.extensions = info.extensions ?? {};
-            info.extensions.KHR_texture_transform = transform;
-            ensureExtensionUsed('KHR_texture_transform');
-          }
-        }
-      }
-
-      options.onAssign(info);
-    };
-
-    const isUnlitMaterial = Is.false(rnMaterial.isLighting);
-
-    __outputBaseMaterialInfo(rnMaterial, applyTexture, material, json, {
-      skipAdditionalTextures: isUnlitMaterial,
-    });
-
-    if (isUnlitMaterial) {
-      return;
-    }
-
-    __outputKhrMaterialsEmissiveStrengthInfo(ensureExtensionUsed, coerceNumber, rnMaterial, material);
-
-    __outputKhrMaterialsDiffuseTransmissionInfo(
-      ensureExtensionUsed,
-      coerceNumber,
-      coerceVec3,
-      rnMaterial,
-      applyTexture,
-      material
+    exportGltfMaterialParams(rnMaterial, material, processTexture, extensionName =>
+      this.__ensureExtensionUsed(json, extensionName)
     );
-
-    __outputKhrMaterialsTransmissionInfo(ensureExtensionUsed, coerceNumber, rnMaterial, applyTexture, material);
-
-    __outputKhrMaterialsVolumeInfo(ensureExtensionUsed, coerceNumber, coerceVec3, rnMaterial, applyTexture, material);
-
-    __outputKhrMaterialsDispersionInfo(ensureExtensionUsed, coerceNumber, rnMaterial, material);
-
-    __outputKhrMaterialsIorInfo(ensureExtensionUsed, coerceNumber, rnMaterial, material);
-
-    __outputKhrMaterialsIridescenceInfo(ensureExtensionUsed, coerceNumber, rnMaterial, applyTexture, material);
-
-    __outputKhrMaterialsClearcoatInfo(ensureExtensionUsed, coerceNumber, rnMaterial, applyTexture, material);
-
-    __outputKhrMaterialsSheenInfo(ensureExtensionUsed, coerceNumber, coerceVec3, rnMaterial, applyTexture, material);
-
-    __outputKhrMaterialsSpecularInfo(ensureExtensionUsed, coerceNumber, coerceVec3, rnMaterial, applyTexture, material);
-
-    __outputKhrMaterialsAnisotropyInfo(
-      ensureExtensionUsed,
-      coerceNumber,
-      coerceVec2,
-      rnMaterial,
-      applyTexture,
-      material
-    );
+    exportGltfMaterialAlpha(rnMaterial, material);
   }
 
   /**
