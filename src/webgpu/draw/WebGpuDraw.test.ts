@@ -56,11 +56,19 @@ function setup({ gpuCulling = undefined as any } = {}) {
   return { draw, engine, order, bindGroups, renderPipelines, renderBundles, drawParameters, vertexBuffers };
 }
 
+/** The environment of the render passes: the draws bind its cube maps. */
+const environment = {
+  diffuseCubeMap: { id: 'diffuse' },
+  specularCubeMap: { id: 'specular' },
+  sheenCubeMap: { id: 'sheen' },
+};
+
 const bufferlessPass = () =>
   ({
     renderPassUID: 1,
     isBufferLessRenderingMode: () => true,
     _drawVertexNumberForBufferLessRendering: 3,
+    _getEffectiveEnvironment: () => environment,
   }) as unknown as RenderPass;
 
 const bufferlessPrimitive = () =>
@@ -89,14 +97,8 @@ type MockVertexHandles = { vboHandles: number[]; iboHandle: number } | null;
 
 /** A mesh-backed primitive with two vertex buffers and an index buffer. */
 function setupMeshPrimitive({ hasIndices = true, gpuCullable = false } = {} as any) {
-  const meshRenderer = {
-    diffuseCubeMap: { id: 'diffuse' },
-    specularCubeMap: { id: 'specular' },
-    sheenCubeMap: { id: 'sheen' },
-    getFingerPrint: () => 'meshRenderer',
-  };
   const mesh = {
-    meshEntitiesInner: [{ getMeshRenderer: () => meshRenderer }],
+    meshEntitiesInner: [{ id: 'entity' }],
     _variationVBOUid: 4,
     _variationInstanceCount: 5,
     _isGpuCullable: gpuCullable,
@@ -117,8 +119,12 @@ function setupMeshPrimitive({ hasIndices = true, gpuCullable = false } = {} as a
     __materialTypeName: 'TestMaterial',
     getTextureParameter: () => undefined,
   };
-  const renderPass = { renderPassUID: 1, isBufferLessRenderingMode: () => false } as unknown as RenderPass;
-  return { mesh, meshRenderer, primitive, material, renderPass };
+  const renderPass = {
+    renderPassUID: 1,
+    isBufferLessRenderingMode: () => false,
+    _getEffectiveEnvironment: () => environment,
+  } as unknown as RenderPass;
+  return { mesh, primitive, material, renderPass };
 }
 
 afterEach(() => {
@@ -137,12 +143,12 @@ describe('WebGpuDraw.draw', () => {
     expect(context.bindGroups.getDrawBindGroups).toHaveBeenCalledWith(
       context.engine,
       material,
-      undefined,
-      undefined,
-      undefined
+      environment.diffuseCubeMap,
+      environment.specularCubeMap,
+      environment.sheenCubeMap
     );
     expect(context.renderPipelines.getOrCreateRenderPipeline).toHaveBeenCalledWith(
-      expect.stringContaining('primitive material TestMaterial 1  true'),
+      'primitive material TestMaterial 1 true',
       'layoutKey',
       { id: 'layout' },
       primitive,
@@ -163,7 +169,7 @@ describe('WebGpuDraw.draw', () => {
 
   test('records an indexed draw with the instance, vertex and index buffers', () => {
     const context = setup();
-    const { primitive, material, renderPass, meshRenderer } = setupMeshPrimitive();
+    const { primitive, material, renderPass } = setupMeshPrimitive();
 
     context.draw.draw(context.engine, asPrimitive(primitive), asMaterial(material), renderPass, 7, false, 0);
 
@@ -173,17 +179,19 @@ describe('WebGpuDraw.draw', () => {
       args: {
         cameraComponentSid: 7,
         entity: primitive.mesh.meshEntitiesInner[0],
-        specularCube: meshRenderer.specularCubeMap,
       },
     });
+    // The IBL cube maps come from the environment of the render pass, not from the mesh renderer.
     expect(context.bindGroups.getDrawBindGroups).toHaveBeenCalledWith(
       context.engine,
       material,
-      meshRenderer.diffuseCubeMap,
-      meshRenderer.specularCubeMap,
-      meshRenderer.sheenCubeMap
+      environment.diffuseCubeMap,
+      environment.specularCubeMap,
+      environment.sheenCubeMap
     );
-    expect(context.renderPipelines.getOrCreateRenderPipeline.mock.calls[0][0]).toContain('meshRenderer');
+    expect(context.renderPipelines.getOrCreateRenderPipeline.mock.calls[0][0]).toBe(
+      'primitive material TestMaterial 1 false'
+    );
 
     expect(context.renderBundles.setVertexBuffer.mock.calls).toEqual([
       [0, context.vertexBuffers._getVertexBufferRange(4)],

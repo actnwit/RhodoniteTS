@@ -226,15 +226,16 @@ controller.setTarget(mainRenderPass.sceneTopLevelGraphComponents[0].entity);
 
 renderIBL();
 
-const meshRendererComponents = engine.componentRepository.getComponentsWithType(
-  Rn.MeshRendererComponent
-) as Rn.MeshRendererComponent[];
-for (const meshRendererComponent of meshRendererComponents) {
-  await meshRendererComponent.setIBLCubeMap(
-    diffuseIblRenderTargetCube as any,
-    specularIblRenderTargetCube as any,
-    sheenIblRenderTargetCube as any
-  );
+// The render passes draw with this image-based lighting environment.
+const environment = new Rn.Environment(engine, {
+  diffuse: diffuseIblRenderTargetCube as any,
+  specular: specularIblRenderTargetCube as any,
+  sheen: sheenIblRenderTargetCube as any,
+});
+for (const expression of expressions) {
+  for (const renderPass of expression.renderPasses) {
+    renderPass.environment = environment;
+  }
 }
 
 engine.startRenderLoop(() => {

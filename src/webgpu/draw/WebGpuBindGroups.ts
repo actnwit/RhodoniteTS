@@ -299,7 +299,7 @@ export class WebGpuBindGroups {
 
   /**
    * Collects the textures and samplers bound by a material into `__textureSamplerBindings`.
-   * The IBL cube maps come from the mesh renderer component, not from the material.
+   * The IBL cube maps come from the environment of the render pass, not from the material.
    */
   private __collectTextureSamplerBindings(
     engine: Engine,

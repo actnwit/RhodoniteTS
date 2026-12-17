@@ -21,6 +21,7 @@ import type { CubeTexture } from '../../textures/CubeTexture';
 import type { RenderTargetTexture } from '../../textures/RenderTargetTexture';
 import type { RenderTargetTexture2DArray } from '../../textures/RenderTargetTexture2DArray';
 import { Sampler } from '../../textures/Sampler';
+import { Environment } from '../Environment';
 import { Expression } from '../Expression';
 import { Frame } from '../Frame';
 import type { FrameBuffer } from '../FrameBuffer';
@@ -116,12 +117,11 @@ export class ForwardRenderPipeline extends RnObject {
   private __toneMappingMaterial?: Material;
   private __transparentOnlyExpressions: Expression[] = [];
   private __drawFunc?: DrawFunc;
-  private __diffuseCubeTexture?: CubeTexture;
-  private __specularCubeTexture?: CubeTexture;
-  private __sheenCubeTexture?: CubeTexture;
-  private __iblRotation = 0;
-  private __diffuseIblContribution = 1.0;
-  private __specularIblContribution = 1.0;
+  /**
+   * The image-based lighting environment of the pipeline. It is assigned to the render passes of the expressions
+   * that have no environment, and to the raymarching passes.
+   */
+  private __environment: Environment;
   private __samplerForBackBuffer?: Sampler;
   private __toneMappingType = ToneMappingType.GT_ToneMap;
   private __bloomHelper: Bloom;
@@ -135,19 +135,13 @@ export class ForwardRenderPipeline extends RnObject {
   constructor(engine: Engine) {
     super();
     this.__engine = engine;
+    this.__environment = new Environment(engine);
     this.__bloomHelper = new Bloom(engine);
     this.__raymarching = new RaymarchingRenderer(engine, {
       getRenderTargetSize: () => ({ width: this.__width, height: this.__height }),
       getShadowSystem: () => this.__shadowSystem,
       configurePassTargets: renderPass => this.__configureMainFrameBufferPassTargets(renderPass),
-      getIblEnvironment: () => ({
-        diffuse: this.__diffuseCubeTexture,
-        specular: this.__specularCubeTexture,
-        sheen: this.__sheenCubeTexture,
-        rotation: this.__iblRotation,
-        diffuseContribution: this.__diffuseIblContribution,
-        specularContribution: this.__specularIblContribution,
-      }),
+      getEnvironment: () => this.__environment,
       getBackBuffer: () => {
         if (this.__isSimple) {
           // Simple mode has no offscreen render targets, so no back buffer exists.
@@ -775,12 +769,7 @@ export class ForwardRenderPipeline extends RnObject {
    * ```
    */
   setIBLTextures(diffuse: CubeTexture, specular: CubeTexture, sheen?: CubeTexture) {
-    this.__diffuseCubeTexture = diffuse;
-    this.__specularCubeTexture = specular;
-    this.__sheenCubeTexture = sheen;
-    this.__setIblInner();
-    this.__setIblInnerForTransparentOnly();
-    this.__raymarching.applyIbl();
+    this.__environment.setCubeMaps(diffuse, specular, sheen);
 
     this.__setUpExpressionsForRendering();
   }
@@ -885,28 +874,7 @@ export class ForwardRenderPipeline extends RnObject {
    * ```
    */
   setDiffuseIBLContribution(value: number) {
-    this.__diffuseIblContribution = value;
-    this.__raymarching.applyIbl();
-    for (const expression of this.__expressions) {
-      for (const renderPass of expression.renderPasses) {
-        for (const entity of renderPass.entities) {
-          const meshRendererComponent = entity.tryToGetMeshRenderer();
-          if (Is.exist(meshRendererComponent)) {
-            meshRendererComponent.diffuseCubeMapContribution = value;
-          }
-        }
-      }
-    }
-    for (const expression of this.__transparentOnlyExpressions) {
-      for (const renderPass of expression.renderPasses) {
-        for (const entity of renderPass.entities) {
-          const meshRendererComponent = entity.tryToGetMeshRenderer();
-          if (Is.exist(meshRendererComponent)) {
-            meshRendererComponent.diffuseCubeMapContribution = value;
-          }
-        }
-      }
-    }
+    this.__environment.diffuseContribution = value;
   }
 
   /**
@@ -932,28 +900,7 @@ export class ForwardRenderPipeline extends RnObject {
    * ```
    */
   setSpecularIBLContribution(value: number) {
-    this.__specularIblContribution = value;
-    this.__raymarching.applyIbl();
-    for (const expression of this.__expressions) {
-      for (const renderPass of expression.renderPasses) {
-        for (const entity of renderPass.entities) {
-          const meshRendererComponent = entity.tryToGetMeshRenderer();
-          if (Is.exist(meshRendererComponent)) {
-            meshRendererComponent.specularCubeMapContribution = value;
-          }
-        }
-      }
-    }
-    for (const expression of this.__transparentOnlyExpressions) {
-      for (const renderPass of expression.renderPasses) {
-        for (const entity of renderPass.entities) {
-          const meshRendererComponent = entity.tryToGetMeshRenderer();
-          if (Is.exist(meshRendererComponent)) {
-            meshRendererComponent.specularCubeMapContribution = value;
-          }
-        }
-      }
-    }
+    this.__environment.specularContribution = value;
   }
 
   /**
@@ -983,18 +930,7 @@ export class ForwardRenderPipeline extends RnObject {
    * ```
    */
   setIBLRotation(radian: number) {
-    this.__iblRotation = radian;
-    this.__raymarching.applyIbl();
-    for (const expression of this.__expressions) {
-      for (const renderPass of expression.renderPasses) {
-        for (const entity of renderPass.entities) {
-          const meshRendererComponent = entity.tryToGetMeshRenderer();
-          if (Is.exist(meshRendererComponent)) {
-            meshRendererComponent.rotationOfCubeMap = radian;
-          }
-        }
-      }
-    }
+    this.__environment.rotation = radian;
   }
 
   /**
@@ -1049,7 +985,7 @@ export class ForwardRenderPipeline extends RnObject {
       }
     }
     this.__expressions = expressions;
-    this.__setIblInner();
+    this.__assignEnvironment(expressions);
   }
 
   /**
@@ -1106,7 +1042,7 @@ export class ForwardRenderPipeline extends RnObject {
       }
     }
     this.__transparentOnlyExpressions = expressions;
-    this.__setIblInnerForTransparentOnly();
+    this.__assignEnvironment(expressions);
   }
 
   /**
@@ -1443,47 +1379,28 @@ export class ForwardRenderPipeline extends RnObject {
   }
 
   /**
-   * Internal method to apply IBL textures to all expressions.
+   * Assigns the pipeline's environment to the render passes of the expressions that have no environment.
+   * A render pass with its own environment keeps it.
    *
    * @internal
    */
-  private __setIblInner() {
-    for (const expression of this.__expressions) {
+  private __assignEnvironment(expressions: Expression[]) {
+    for (const expression of expressions) {
       for (const renderPass of expression.renderPasses) {
-        for (const entity of renderPass.entities) {
-          const meshRendererComponent = entity.tryToGetMeshRenderer();
-          if (Is.exist(meshRendererComponent)) {
-            meshRendererComponent.setIBLCubeMap(
-              this.__diffuseCubeTexture!,
-              this.__specularCubeTexture!,
-              this.__sheenCubeTexture
-            );
-          }
+        if (renderPass.environment == null) {
+          renderPass.environment = this.__environment;
         }
       }
     }
   }
 
   /**
-   * Internal method to apply IBL textures to transparent-only expressions.
-   *
-   * @internal
+   * The image-based lighting environment of the pipeline: the IBL cube maps and settings set by
+   * {@link setIBLTextures}, {@link setDiffuseIBLContribution}, {@link setSpecularIBLContribution} and
+   * {@link setIBLRotation}. The render passes of the expressions without an environment of their own use it.
    */
-  private __setIblInnerForTransparentOnly() {
-    for (const expression of this.__transparentOnlyExpressions) {
-      for (const renderPass of expression.renderPasses) {
-        for (const entity of renderPass.entities) {
-          const meshRendererComponent = entity.tryToGetMeshRenderer();
-          if (Is.exist(meshRendererComponent)) {
-            meshRendererComponent.setIBLCubeMap(
-              this.__diffuseCubeTexture!,
-              this.__specularCubeTexture!,
-              this.__sheenCubeTexture
-            );
-          }
-        }
-      }
-    }
+  getEnvironment(): Environment {
+    return this.__environment;
   }
 
   /**

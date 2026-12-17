@@ -17,9 +17,6 @@ uniform float u_roughnessFactor; // initialValue=1, min=0, max=1, valueStep=0.00
 uniform sampler2D u_metallicRoughnessTexture; // initialValue=(2,white)
 uniform bool u_isOutputHDR; // initialValue=0, min=0, max=1, valueStep=1
 uniform bool u_makeOutputSrgb; // initialValue=1, min=0, max=1, valueStep=1
-uniform vec4 u_iblParameter; // initialValue=(1,1,1,1), isInternalSetting=true, min=0, max=10, valueStep=0.001
-uniform float u_iblMipLevelSkip; // initialValue=0, isInternalSetting=true, min=0, max=10, valueStep=0.1
-uniform ivec2 u_hdriFormat; // initialValue=(0,0), isInternalSetting=true, min=0, max=5, valueStep=1
 uniform samplerCube u_diffuseEnvTexture; // initialValue=(6,black), isInternalSetting=true
 uniform samplerCube u_specularEnvTexture; // initialValue=(7,black), isInternalSetting=true
 uniform vec2 u_baseColorTextureTransformScale; // initialValue=(1,1), min=0, max=10, valueStep=0.001

@@ -24,7 +24,8 @@ struct UniformDrawParameters {
   morphTargetNumber: u32,
   // The index of the first deformed vertex of the drawn primitive in the deformed vertices of its mesh instance
   deformedVertexOffset: u32,
-  padding0: u32,
+  // The slot of the environment table (see Environment) of the render pass
+  environmentSID: u32,
   padding1: u32,
   padding2: u32,
 }

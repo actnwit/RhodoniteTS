@@ -5,6 +5,8 @@ import { RenderBackend } from '../definitions/RenderBackend';
 import { VertexAttribute } from '../definitions/VertexAttribute';
 import { Primitive } from '../geometry/Primitive';
 import { Engine } from '../system/Engine';
+import { Config } from './Config';
+import { ENVIRONMENT_SEMANTICS } from './GlobalDataRepository';
 
 // Creating a material parses shader sources, which are only inlined in the dist bundle. The memory
 // bookkeeping under test does not depend on the material, so replace the factory with a minimal stub.
@@ -17,11 +19,12 @@ vi.mock('../helpers/materials/createClassicUberMaterial', () => ({
   }),
 }));
 
-async function createEngine() {
+async function createEngine(config?: Config) {
   return await Engine.init({
     backend: RenderBackend.None,
     canvas: document.createElement('canvas'),
     notToDisplayRnInfoAtInit: true,
+    config,
   });
 }
 
@@ -72,4 +75,33 @@ describe('MemoryManager', () => {
     expect(position.z).toBe(0);
     expect(primitive.indicesAccessor!.getScalar(5, {})).toBe(3);
   });
+
+  test('createOrGetBuffer creates no GPUInstanceData layer past the configured ratios', async () => {
+    const engine = await createEngine();
+    const memoryManager = engine.memoryManager;
+    const configuredLayerCount = memoryManager.getConfiguredLayerCount(BufferUse.GPUInstanceData)!;
+    expect(configuredLayerCount).toBe(engine.config.bufferSizeDivisionRatiosForGPUInstanceDataUsage.length);
+
+    for (let layer = 0; layer < configuredLayerCount; layer++) {
+      expect(memoryManager.createOrGetBuffer(BufferUse.GPUInstanceData, layer).byteLength).toBeGreaterThan(0);
+    }
+    expect(() => memoryManager.createOrGetBuffer(BufferUse.GPUInstanceData, configuredLayerCount)).toThrow();
+    expect(memoryManager.getLayerCountOfTheBufferUsage(BufferUse.GPUInstanceData)).toBe(configuredLayerCount);
+  });
+
+  test('an environment table larger than the first layer is placed in a later layer', async () => {
+    // The None backend has 16 MiB of GPU data; the first layer (1/32) has 512 KiB and one environment column with
+    // 65536 slots needs 1 MiB, so it has to skip the first layer.
+    const engine = await createEngine(new Config({ maxEnvironmentNumber: 65536 }));
+    const firstLayerByteLength = engine.memoryManager.getBuffer(BufferUse.GPUInstanceData, 0)!.byteLength;
+
+    const vec4Index = engine.globalDataRepository.getLocationOffsetOfProperty(ENVIRONMENT_SEMANTICS.iblParameter);
+    expect(vec4Index * 16).toBeGreaterThanOrEqual(firstLayerByteLength);
+    expect(engine.globalDataRepository.getValue(ENVIRONMENT_SEMANTICS.iblParameter, 65535)).toBeDefined();
+  });
+
+  test('Engine.init rejects an environment table that fits in no layer instead of retrying forever', async () => {
+    // One environment column with 524289 slots needs 8 MiB + 16 bytes; the largest layer (12/32 of 16 MiB) has 6 MiB.
+    await expect(createEngine(new Config({ maxEnvironmentNumber: 524289 }))).rejects.toThrow(/maxEnvironmentNumber/);
+  }, 10000);
 });

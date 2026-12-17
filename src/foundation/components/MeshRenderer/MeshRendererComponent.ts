@@ -8,7 +8,7 @@ import type {
   ObjectUID,
   PrimitiveUID,
 } from '../../../types/CommonTypes';
-import { getMultiDrawStateKeyId, getPrimitiveMeshRendererFingerPrintId } from '../../../webgl/draw/MultiDraw';
+import { getMultiDrawStateKeyId } from '../../../webgl/draw/MultiDraw';
 import type { RnWebGL, WebGLStrategy } from '../../../webgl/main';
 import type { RnWebGpu } from '../../../webgpu/main';
 import type { WebGpuStrategyBasic } from '../../../webgpu/strategy/WebGpuStrategyBasic';
@@ -23,8 +23,6 @@ import type { CGAPIStrategy } from '../../renderer/CGAPIStrategy';
 import type { RenderPass } from '../../renderer/RenderPass';
 import type { Engine } from '../../system/Engine';
 import { ModuleManager } from '../../system/ModuleManager';
-import type { CubeTexture } from '../../textures/CubeTexture';
-import type { RenderTargetTextureCube } from '../../textures/RenderTargetTextureCube';
 import { CameraComponent } from '../Camera/CameraComponent';
 import { _getCameraControllerUpdateCount } from '../CameraController/CameraControllerUpdateCount';
 import type { ComponentToComponentMethods } from '../ComponentTypes';
@@ -89,17 +87,10 @@ export type InstanceCullingState = {
 
 /**
  * MeshRendererComponent is a component that manages the rendering of a mesh entity.
- * It handles mesh rendering pipeline, IBL (Image-Based Lighting) cube maps, frustum culling,
- * and rendering optimization through various strategies.
+ * It handles the mesh rendering pipeline, frustum culling, and rendering optimization through various
+ * strategies. The image-based lighting comes from the environment of the render pass (see `Environment`).
  */
 export class MeshRendererComponent extends Component {
-  private __diffuseCubeMap?: CubeTexture | RenderTargetTextureCube;
-  private __specularCubeMap?: CubeTexture | RenderTargetTextureCube;
-  private __sheenCubeMap?: CubeTexture | RenderTargetTextureCube;
-  private __diffuseCubeMapContribution = 1.0;
-  private __specularCubeMapContribution = 1.0;
-  private __rotationOfCubeMap = 0;
-
   private static __cgApiRenderingStrategyMap: Map<ObjectUID, CGAPIStrategy> = new Map();
   static __shaderProgramHandleOfPrimitiveObjectUids: Map<ObjectUID, CGAPIResourceHandle> = new Map();
   private __updateCount = 0;
@@ -107,16 +98,6 @@ export class MeshRendererComponent extends Component {
   public static _isFrustumCullingEnabled = true;
   /** Monotonic id of the latest culling pass, used as a per-mesh visit stamp. */
   private static __cullingIdCounter = 0;
-
-  private __fingerPrint = '';
-  private __fingerPrintId = 0;
-  /**
-   * Interned ids of mesh renderer fingerprints. The fingerprint changes only when the IBL cube
-   * maps change, and two mesh renderers with the same cube maps must share a multi-draw batch,
-   * so the id is interned by value instead of being unique per component.
-   */
-  private static __fingerPrintIds = new Map<string, number>();
-  private static __nextFingerPrintId = 0;
 
   /**
    * Renderers whose mesh was assigned, replaced or whose vertex data changed and that still
@@ -148,7 +129,6 @@ export class MeshRendererComponent extends Component {
     isReUse: boolean
   ) {
     super(engine, entityUid, componentSid, entityRepository, isReUse);
-    this.calcFingerPrint();
   }
 
   /**
@@ -165,30 +145,6 @@ export class MeshRendererComponent extends Component {
    */
   get componentTID(): ComponentTID {
     return WellKnownComponentTIDs.MeshRendererComponentTID;
-  }
-
-  /**
-   * Gets the diffuse cube map used for IBL lighting.
-   * @returns The diffuse cube map texture or undefined if not set
-   */
-  get diffuseCubeMap() {
-    return this.__diffuseCubeMap;
-  }
-
-  /**
-   * Gets the specular cube map used for IBL lighting.
-   * @returns The specular cube map texture or undefined if not set
-   */
-  get specularCubeMap() {
-    return this.__specularCubeMap;
-  }
-
-  /**
-   * Gets the sheen cube map used for IBL lighting.
-   * @returns The sheen cube map texture or undefined if not set
-   */
-  get sheenCubeMap() {
-    return this.__sheenCubeMap;
   }
 
   /**
@@ -241,120 +197,6 @@ export class MeshRendererComponent extends Component {
    */
   private __clearPendingLoad(): void {
     MeshRendererComponent.__pendingLoadSet.delete(this);
-  }
-
-  /**
-   * Gets the contribution factor for the diffuse cube map in IBL calculations.
-   * @returns The diffuse cube map contribution factor (0.0 to 1.0)
-   */
-  get diffuseCubeMapContribution() {
-    return this.__diffuseCubeMapContribution;
-  }
-
-  /**
-   * Sets the contribution factor for the diffuse cube map in IBL calculations.
-   * @param contribution - The contribution factor (0.0 to 1.0)
-   */
-  set diffuseCubeMapContribution(contribution: number) {
-    this.__diffuseCubeMapContribution = contribution;
-    this.__updateCount++;
-    MeshRendererComponent.__updateCount++;
-  }
-
-  /**
-   * Gets the contribution factor for the specular cube map in IBL calculations.
-   * @returns The specular cube map contribution factor (0.0 to 1.0)
-   */
-  get specularCubeMapContribution() {
-    return this.__specularCubeMapContribution;
-  }
-
-  /**
-   * Sets the contribution factor for the specular cube map in IBL calculations.
-   * @param contribution - The contribution factor (0.0 to 1.0)
-   */
-  set specularCubeMapContribution(contribution: number) {
-    this.__specularCubeMapContribution = contribution;
-    this.__updateCount++;
-    MeshRendererComponent.__updateCount++;
-  }
-
-  /**
-   * Gets the rotation angle of the cube map in radians.
-   * @returns The rotation angle in radians
-   */
-  get rotationOfCubeMap() {
-    return this.__rotationOfCubeMap;
-  }
-
-  /**
-   * Sets the rotation angle of the cube map in radians.
-   * @param rotation - The rotation angle in radians
-   */
-  set rotationOfCubeMap(rotation: number) {
-    this.__rotationOfCubeMap = rotation;
-    this.__updateCount++;
-    MeshRendererComponent.__updateCount++;
-  }
-
-  /**
-   * Calculates and updates the fingerprint for this component based on current cube map settings.
-   * The fingerprint is used for caching and optimization purposes.
-   */
-  calcFingerPrint() {
-    this.__fingerPrint = `${this.__diffuseCubeMap != null ? this.__diffuseCubeMap.textureUID : -1} ${this.__specularCubeMap != null ? this.__specularCubeMap.textureUID : -1} ${this.__sheenCubeMap != null ? this.__sheenCubeMap.textureUID : -1}`;
-    this.__fingerPrintId = MeshRendererComponent.__internFingerPrintId(this.__fingerPrint);
-  }
-
-  private static __internFingerPrintId(fingerPrint: string): number {
-    let id = MeshRendererComponent.__fingerPrintIds.get(fingerPrint);
-    if (id == null) {
-      id = ++MeshRendererComponent.__nextFingerPrintId;
-      MeshRendererComponent.__fingerPrintIds.set(fingerPrint, id);
-    }
-    return id;
-  }
-
-  /**
-   * Gets the current fingerprint of this component.
-   * @returns The fingerprint string
-   */
-  getFingerPrint() {
-    return this.__fingerPrint;
-  }
-
-  /**
-   * Gets the interned numeric id of the fingerprint. Numeric ids keep the per-frame
-   * multi-draw state keys cheap to compare.
-   * @returns The fingerprint id
-   */
-  getFingerPrintId() {
-    return this.__fingerPrintId;
-  }
-
-  /**
-   * Sets the IBL (Image-Based Lighting) cube maps for this mesh renderer.
-   * @param diffuseCubeTexture - The diffuse cube map texture for IBL
-   * @param specularCubeTexture - The specular cube map texture for IBL
-   * @param sheenCubeTexture - Optional sheen cube map texture for IBL
-   */
-  setIBLCubeMap(
-    diffuseCubeTexture: CubeTexture | RenderTargetTextureCube,
-    specularCubeTexture: CubeTexture | RenderTargetTextureCube,
-    sheenCubeTexture?: CubeTexture | RenderTargetTextureCube
-  ) {
-    if (diffuseCubeTexture == null || specularCubeTexture == null) {
-      return;
-    }
-
-    this.__diffuseCubeMap = diffuseCubeTexture;
-    this.__specularCubeMap = specularCubeTexture;
-    this.__sheenCubeMap = sheenCubeTexture;
-
-    this.calcFingerPrint();
-
-    this.__updateCount++;
-    MeshRendererComponent.__updateCount++;
   }
 
   /**
@@ -554,9 +396,7 @@ export class MeshRendererComponent extends Component {
         const entry = keyed[i];
         entry.primitive = primitive;
         entry.index = i;
-        entry.keyId =
-          getMultiDrawStateKeyId(primitive, material, getPrimitiveMeshRendererFingerPrintId(primitive)) ??
-          -(material.materialUID + 1);
+        entry.keyId = getMultiDrawStateKeyId(primitive, material) ?? -(material.materialUID + 1);
       }
       keyed.sort((a, b) => a.keyId - b.keyId || a.index - b.index);
       for (let i = 0; i < opaqueCount; i++) {
@@ -1097,14 +937,8 @@ export class MeshRendererComponent extends Component {
    * Copies cube map settings and contributions without deep cloning the textures.
    * @param component_ - The source component to copy from
    */
-  _shallowCopyFrom(component_: Component): void {
-    const component = component_ as MeshRendererComponent;
-
-    this.__diffuseCubeMap = component.__diffuseCubeMap;
-    this.__specularCubeMap = component.__specularCubeMap;
-    this.diffuseCubeMapContribution = component.diffuseCubeMapContribution;
-    this.specularCubeMapContribution = component.specularCubeMapContribution;
-    this.rotationOfCubeMap = component.rotationOfCubeMap;
+  _shallowCopyFrom(_component: Component): void {
+    // The mesh renderer has no settings of its own to copy: the image-based lighting belongs to the render pass.
   }
 
   /**
@@ -1114,8 +948,6 @@ export class MeshRendererComponent extends Component {
   _destroy(): void {
     super._destroy();
     this.__clearPendingLoad();
-    this.__diffuseCubeMap = undefined;
-    this.__specularCubeMap = undefined;
   }
 
   /**

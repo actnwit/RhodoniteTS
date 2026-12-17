@@ -3,8 +3,7 @@ import type { Primitive } from '../../foundation/geometry/Primitive';
 import type { IMeshEntity } from '../../foundation/helpers/EntityHelper';
 import type { IMatrix33 } from '../../foundation/math/IMatrix';
 import type { RenderPass } from '../../foundation/renderer/RenderPass';
-import type { CubeTexture } from '../../foundation/textures/CubeTexture';
-import type { Matrix44, RenderTargetTextureCube } from '../../import';
+import type { Matrix44 } from '../../import';
 import type { Index } from '../../types/CommonTypes';
 import type { WebGLContextWrapper } from '../context/WebGLContextWrapper';
 
@@ -18,9 +17,6 @@ export type RenderingArgWebGL = {
   isVisible: boolean;
   lightComponents: LightComponent[];
   renderPass: RenderPass;
-  diffuseCube?: CubeTexture | RenderTargetTextureCube;
-  specularCube?: CubeTexture | RenderTargetTextureCube;
-  sheenCube?: CubeTexture | RenderTargetTextureCube;
   isVr: boolean;
   displayIdx: Index;
 };
@@ -28,6 +24,5 @@ export type RenderingArgWebGL = {
 export type RenderingArgWebGpu = {
   cameraComponentSid: Index;
   entity: IMeshEntity;
-  specularCube?: CubeTexture | RenderTargetTextureCube;
 };
 export type AttributeNames = Array<string>;

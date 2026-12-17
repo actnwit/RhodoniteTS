@@ -44,6 +44,7 @@ import { Logger } from '../misc/Logger';
 import { Time } from '../misc/Time';
 import { _getPhysicsBackend } from '../physics/PhysicsBackend';
 import { CGAPIResourceRepository, type ICGAPIResourceRepository } from '../renderer/CGAPIResourceRepository';
+import { EnvironmentRepository } from '../renderer/EnvironmentRepository';
 import { Expression } from '../renderer/Expression';
 import { Frame } from '../renderer/Frame';
 import type { FrameRenderer } from '../renderer/FrameRenderer';
@@ -117,6 +118,7 @@ export class Engine extends RnObject {
   private __memoryManager?: MemoryManager;
   private __materialRepository: MaterialRepository;
   private __globalDataRepository: GlobalDataRepository;
+  private __environmentRepository: EnvironmentRepository;
   private __lightClusterSystem: ILightClusterSystem = new LightClusterSystemStub();
   private __lightClusterSystemPromise?: Promise<void>;
   private __isLightClusterSystemLoaded = false;
@@ -164,6 +166,7 @@ export class Engine extends RnObject {
       this.__initXRSystems(rnXRModule);
     }
     this.__globalDataRepository = GlobalDataRepository.init(this);
+    this.__environmentRepository = new EnvironmentRepository(this);
     Engine.__engineCount++;
   }
 
@@ -459,6 +462,10 @@ export class Engine extends RnObject {
 
     const time = this.__globalDataRepository.getValue('time', 0) as Scalar;
     time._v[0] = Time.timeFromSystemStart;
+
+    // Writes the IBL values of the environments (which also depend on their cube textures, which may finish
+    // loading at any time) into the environment table before the render stage uploads the GPU data.
+    this.__environmentRepository._update();
 
     this.__processStages(expressions);
 
@@ -816,6 +823,7 @@ export class Engine extends RnObject {
 
     const globalDataRepository = engine.__globalDataRepository;
     globalDataRepository.initialize(desc.backend);
+    engine.__environmentRepository._initialize();
 
     if (desc.canvas != null && desc.backend === RenderBackend.WebGL2) {
       // Deal with WebGL context lost and restore
@@ -958,6 +966,13 @@ export class Engine extends RnObject {
 
   public get globalDataRepository() {
     return this.__globalDataRepository;
+  }
+
+  /**
+   * The environment table: the image-based lighting environments of the render passes (see {@link Environment}).
+   */
+  public get environmentRepository(): EnvironmentRepository {
+    return this.__environmentRepository;
   }
 
   /**

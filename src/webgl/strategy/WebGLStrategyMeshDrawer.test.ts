@@ -3,6 +3,7 @@ import { MeshRendererComponent } from '../../foundation/components/MeshRenderer/
 import { VertexAttribute } from '../../foundation/definitions/VertexAttribute';
 import { Primitive } from '../../foundation/geometry/Primitive';
 import type { Engine } from '../../foundation/system/Engine';
+import { bindEnvironmentTexturesWebGL } from '../draw/WebGLEnvironmentTextures';
 import { _setMaterialParametersToGpuWebGL } from '../programs/WebGLMaterialParameters';
 import { WebGLStrategyMeshDrawer } from './WebGLStrategyMeshDrawer';
 
@@ -13,6 +14,7 @@ const commonMethodMocks = vi.hoisted(() => ({
 }));
 
 vi.mock('./WebGLStrategyCommonMethod', () => ({ default: commonMethodMocks }));
+vi.mock('../draw/WebGLEnvironmentTextures', () => ({ bindEnvironmentTexturesWebGL: vi.fn() }));
 vi.mock('../programs/WebGLMaterialParameters', () => ({
   _setMaterialParametersToGpuWebGL: vi.fn(),
   _setMaterialParametersToGpuWebGLWithoutInternalSetting: vi.fn(),
@@ -47,6 +49,7 @@ function setup({ multiDraw = false, sidCapable = true } = {}) {
       setViewport: vi.fn(),
     },
     globalDataRepository: { getValue: vi.fn(() => ({ _v: [0, 0] })) },
+    environmentRepository: { bindingVersion: 0 },
     _webXRSystemIfEnabled: undefined,
   };
   const uploader: any = {
@@ -95,11 +98,6 @@ function primitive({
   const mesh: any = {
     meshEntitiesInner: [
       {
-        getMeshRenderer: () => ({
-          diffuseCubeMap: { id: 'diffuse' },
-          specularCubeMap: { id: 'specular' },
-          sheenCubeMap: { id: 'sheen' },
-        }),
         getSceneGraph: () => ({
           matrixInner: { id: 'world' },
           normalMatrixInner: { id: 'normal' },
@@ -128,8 +126,12 @@ function primitive({
 }
 
 /** A render pass that applies the given material to every primitive. */
-function renderPassFor(primitive: any, material = primitive.material) {
+/** The environment of the render passes (its SID keys the environment texture binding). */
+const passEnvironment = { environmentSID: 1 };
+
+function renderPassFor(primitive: any, material = primitive.material, environment: object = passEnvironment) {
   return {
+    _getEffectiveEnvironment: () => environment,
     getAppropriateMaterial: () => material,
     getViewport: () => undefined,
     depthWriteMask: true,
@@ -276,6 +278,42 @@ describe('WebGLStrategyMeshDrawer.renderInner', () => {
 
     expect(context.gl.useProgram).toHaveBeenCalledTimes(2);
     expect(context.uploader.bindDataTexture).toHaveBeenCalledTimes(2);
+  });
+
+  test('binds the environment textures on a program change, an environment change or a binding change', () => {
+    const context = setup();
+    const meshPrimitive = primitive();
+    const renderPass = renderPassFor(meshPrimitive);
+
+    context.drawer.renderInner(1, context.glw, renderPass, false, 1, undefined, meshPrimitive);
+    expect(bindEnvironmentTexturesWebGL).toHaveBeenCalledTimes(1);
+    expect(bindEnvironmentTexturesWebGL).toHaveBeenCalledWith(
+      context.engine,
+      meshPrimitive.material,
+      context.program,
+      passEnvironment
+    );
+
+    // Same program, same environment: the texture units still hold its cube maps.
+    context.drawer.renderInner(1, context.glw, renderPass, false, 1, undefined, meshPrimitive);
+    expect(bindEnvironmentTexturesWebGL).toHaveBeenCalledTimes(1);
+
+    // Another pass with another environment, still the same program.
+    const otherEnvironment = { environmentSID: 2 };
+    const otherPass = renderPassFor(meshPrimitive, meshPrimitive.material, otherEnvironment);
+    context.drawer.renderInner(1, context.glw, otherPass, false, 1, undefined, meshPrimitive);
+    expect(bindEnvironmentTexturesWebGL).toHaveBeenCalledTimes(2);
+    expect(vi.mocked(bindEnvironmentTexturesWebGL).mock.calls[1][3]).toBe(otherEnvironment);
+
+    // The cube maps of an environment changed (or became ready).
+    context.engine.environmentRepository.bindingVersion++;
+    context.drawer.renderInner(1, context.glw, otherPass, false, 1, undefined, meshPrimitive);
+    expect(bindEnvironmentTexturesWebGL).toHaveBeenCalledTimes(3);
+
+    // Another program may have used the texture units.
+    context.drawer.invalidateShaderCache();
+    context.drawer.renderInner(1, context.glw, otherPass, false, 1, undefined, meshPrimitive);
+    expect(bindEnvironmentTexturesWebGL).toHaveBeenCalledTimes(4);
   });
 
   test('binds the multi-draw group VAO and the generic materialSID for a material override', () => {

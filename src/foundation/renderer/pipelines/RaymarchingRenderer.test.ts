@@ -32,7 +32,7 @@ function createHost(width = 100, height = 100) {
     getRenderTargetSize: () => ({ width, height }),
     getShadowSystem: () => undefined,
     configurePassTargets: vi.fn(),
-    getIblEnvironment: () => ({ rotation: 0, diffuseContribution: 1, specularContribution: 1 }),
+    getEnvironment: () => engine.environmentRepository.empty,
     getBackBuffer: () => undefined,
     requestExpressionRebuild: vi.fn(),
   } satisfies RaymarchingRendererHost;

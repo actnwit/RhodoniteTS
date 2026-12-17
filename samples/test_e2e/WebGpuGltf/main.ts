@@ -142,10 +142,11 @@ function createBackgroundMaterial() {
 }
 
 async function setIBL() {
-  const meshRendererComponents = engine.componentRepository.getComponentsWithType(
-    Rn.MeshRendererComponent
-  ) as Rn.MeshRendererComponent[];
-  for (const meshRendererComponent of meshRendererComponents) {
-    await meshRendererComponent.setIBLCubeMap(assets.diffuse, assets.specular);
+  // The render passes draw with this image-based lighting environment.
+  const environment = new Rn.Environment(engine, { diffuse: assets.diffuse, specular: assets.specular });
+  for (const expression of expressions) {
+    for (const renderPass of expression.renderPasses) {
+      renderPass.environment = environment;
+    }
   }
 }

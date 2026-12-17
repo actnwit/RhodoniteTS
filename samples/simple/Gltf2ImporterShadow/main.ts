@@ -52,7 +52,7 @@ controller.setTarget(entityRootGroup);
 const expression = createExpression([backgroundRenderPass, renderPassesDepth, renderPassMain]);
 
 // set ibl textures
-await setIBLTexture(basePathIBL);
+await setIBLTexture(basePathIBL, [expression]);
 
 // draw
 draw([expression]);
@@ -171,7 +171,7 @@ function createExpression(renderPasses: Rn.RenderPass[]) {
   return expression;
 }
 
-async function setIBLTexture(basePathIBL: string) {
+async function setIBLTexture(basePathIBL: string, expressions: Rn.Expression[]) {
   const cubeTextureSpecular = new Rn.CubeTexture(engine);
   await cubeTextureSpecular.loadTextureImages({
     baseUrl: `${basePathIBL}/specular/specular`,
@@ -189,12 +189,12 @@ async function setIBLTexture(basePathIBL: string) {
     hdriFormat: Rn.HdriFormat.RGB9_E5_PNG,
   });
 
-  const meshRendererComponents = engine.componentRepository.getComponentsWithType(
-    Rn.MeshRendererComponent
-  ) as Rn.MeshRendererComponent[];
-
-  for (const meshRendererComponent of meshRendererComponents) {
-    await meshRendererComponent.setIBLCubeMap(cubeTextureDiffuse, cubeTextureSpecular);
+  // The render passes draw with this image-based lighting environment.
+  const environment = new Rn.Environment(engine, { diffuse: cubeTextureDiffuse, specular: cubeTextureSpecular });
+  for (const expression of expressions) {
+    for (const renderPass of expression.renderPasses) {
+      renderPass.environment = environment;
+    }
   }
 }
 

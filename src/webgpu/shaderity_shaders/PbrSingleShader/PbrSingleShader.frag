@@ -175,9 +175,6 @@
 @group(2) @binding(18) var specularEnvSampler: sampler;
 
 
-// #param iblParameter: vec4<f32>; // initialValue=(1,1,1,1), isInternalSetting=true, min=0, max=10, valueStep=0.001
-// #param iblMipLevelSkip: f32; // initialValue=0, isInternalSetting=true, min=0, max=10, valueStep=0.1
-// #param hdriFormat: vec2<i32>; // initialValue=(0,0), isInternalSetting=true, min=0, max=5, valueStep=1
 // #param inverseEnvironment: bool; // initialValue=false, min=0, max=1, valueStep=1
 
 /* shaderity: @{shadowDefinition} */

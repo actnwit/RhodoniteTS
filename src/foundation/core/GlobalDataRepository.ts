@@ -1,5 +1,5 @@
 import type { RenderBackendEnum } from '../../foundation/definitions/RenderBackend';
-import type { Byte, CGAPIResourceHandle, Count, Index, IndexOf16Bytes } from '../../types/CommonTypes';
+import type { CGAPIResourceHandle, Count, Index, IndexOf16Bytes } from '../../types/CommonTypes';
 import { WellKnownComponentTIDs } from '../components/WellKnownComponentTIDs';
 import { BufferUse } from '../definitions/BufferUse';
 import { ComponentType } from '../definitions/ComponentType';
@@ -11,12 +11,30 @@ import { MathClassUtil } from '../math/MathClassUtil';
 import { Scalar } from '../math/Scalar';
 import { Vector2 } from '../math/Vector2';
 import { Vector3 } from '../math/Vector3';
+import { Vector4 } from '../math/Vector4';
 import { VectorN } from '../math/VectorN';
 import type { Accessor } from '../memory/Accessor';
 import type { BufferView } from '../memory/BufferView';
-import type { Result } from '../misc/Result';
 import { getLightClusterGlobalPropertyLength } from '../renderer/lightCluster/LightClusterLayout';
 import type { Engine } from '../system/Engine';
+
+/**
+ * The index of the `currentComponentSIDs` element (WebGL2) that holds the SID of the environment of the current
+ * render pass (see {@link Environment}). Index 0 holds the material SID and the indices 1 to
+ * `maxWellKnownTidNumber` the component SIDs by component TID, so the environment comes after them.
+ * The GLSL shaders read it as `u_currentComponentSIDs[WellKnownComponentTIDs.maxWellKnownTidNumber+1]`.
+ */
+export const CURRENT_ENVIRONMENT_SID_INDEX = WellKnownComponentTIDs.maxWellKnownTidNumber + 1;
+
+/** The image-based lighting values of an environment, one value per slot of the environment table. */
+export const ENVIRONMENT_SEMANTICS = {
+  /** (mip level count of the specular cube map, diffuse contribution, specular contribution, rotation) */
+  iblParameter: 'iblParameter',
+  /** (HdriFormat index of the diffuse cube map, HdriFormat index of the specular cube map) */
+  hdriFormat: 'hdriFormat',
+  /** Lowest specular mip levels that are not sampled (CubeTexture.iblMipLevelSkip) */
+  iblMipLevelSkip: 'iblMipLevelSkip',
+} as const;
 
 type GlobalPropertyStruct = {
   shaderSemanticsInfo: ShaderSemanticsInfo;
@@ -48,21 +66,28 @@ export class GlobalDataRepository {
    *                   how data is organized and accessed in shaders
    */
   initialize(_backend: RenderBackendEnum) {
-    // CurrentComponentSIDs
+    // CurrentComponentSIDs: [material SID, component SIDs by TID (1 to maxWellKnownTidNumber), environment SID]
+    const currentComponentSIDsLength = CURRENT_ENVIRONMENT_SID_INDEX + 1;
     const currentComponentSIDsInfo = {
       semantic: 'currentComponentSIDs',
       compositionType: CompositionType.ScalarArray,
       componentType: ComponentType.Float,
-      arrayLength: WellKnownComponentTIDs.maxWellKnownTidNumber,
+      arrayLength: currentComponentSIDsLength,
       stage: ShaderType.VertexAndPixelShader,
       min: -Number.MAX_VALUE,
       max: Number.MAX_VALUE,
       isInternalSetting: true,
       needUniformInDataTextureMode: true,
-      initialValue: new VectorN(new Float32Array(WellKnownComponentTIDs.maxWellKnownTidNumber)),
+      initialValue: new VectorN(new Float32Array(currentComponentSIDsLength)),
     };
     this.__registerProperty(currentComponentSIDsInfo, 1);
     this.takeOne('currentComponentSIDs');
+
+    // The environment table (see Environment and EnvironmentRepository): the image-based lighting values of each
+    // environment, read by the shaders with the environment SID of the render pass. They used to be material
+    // parameters written for every draw from the mesh renderer component, so materials shared by entities with
+    // different IBL settings rendered all of them with the values of one entity.
+    this.__registerEnvironmentProperties(Math.max(1, this.__engine.config.maxEnvironmentNumber));
 
     // Skinning
     // Note: bone data and its per-skeleton info (bone data type, dequantization factors)
@@ -185,6 +210,49 @@ export class GlobalDataRepository {
     return new GlobalDataRepository(engine);
   }
 
+  private __registerEnvironmentProperties(environmentCount: Count) {
+    // Both stages: the node-based shaders include the IBL functions in the vertex shaders as well.
+    const infos: ShaderSemanticsInfo[] = [
+      {
+        semantic: ENVIRONMENT_SEMANTICS.iblParameter,
+        compositionType: CompositionType.Vec4,
+        componentType: ComponentType.Float,
+        stage: ShaderType.VertexAndPixelShader,
+        min: 0,
+        max: Number.MAX_VALUE,
+        isInternalSetting: true,
+        // The empty environment: no mip levels and no contribution, so the shaders skip the IBL
+        initialValue: Vector4.fromCopy4(1, 0, 0, 0),
+      },
+      {
+        semantic: ENVIRONMENT_SEMANTICS.hdriFormat,
+        compositionType: CompositionType.Vec2,
+        componentType: ComponentType.Int,
+        stage: ShaderType.VertexAndPixelShader,
+        min: 0,
+        max: Number.MAX_SAFE_INTEGER,
+        isInternalSetting: true,
+        initialValue: Vector2.fromCopy2(0, 0),
+      },
+      {
+        semantic: ENVIRONMENT_SEMANTICS.iblMipLevelSkip,
+        compositionType: CompositionType.Scalar,
+        componentType: ComponentType.Float,
+        stage: ShaderType.VertexAndPixelShader,
+        min: 0,
+        max: Number.MAX_VALUE,
+        isInternalSetting: true,
+        initialValue: Scalar.fromCopyNumber(0),
+      },
+    ];
+    for (const info of infos) {
+      this.__registerProperty(info, environmentCount);
+      for (let i = 0; i < environmentCount; i++) {
+        this.takeOne(info.semantic);
+      }
+    }
+  }
+
   /**
    * Registers a new global property with its semantic information and maximum count.
    * Creates the necessary buffer memory allocation and accessor for the property.
@@ -195,27 +263,36 @@ export class GlobalDataRepository {
    */
   private __registerProperty(semanticInfo: ShaderSemanticsInfo, maxCount: Count): void {
     const alignedByteLength = calcAlignedByteLength(semanticInfo);
+    const byteLengthToNeed = alignedByteLength * maxCount;
 
-    let bufferViewResult: Result<BufferView, { 'Buffer.byteLength': Byte; 'Buffer.takenSizeInByte': Byte }>;
-    let requireBufferLayerIndex = 0;
-    do {
-      const buffer = this.__engine.memoryManager.createOrGetBuffer(BufferUse.GPUInstanceData, requireBufferLayerIndex);
-      bufferViewResult = buffer.takeBufferView({
-        byteLengthToNeed: alignedByteLength * maxCount,
-        byteStride: 0,
-      });
-      if (bufferViewResult.isErr()) {
-        requireBufferLayerIndex++;
+    // The first configured layer with room wins; a full layer does not stop the search. The search ends at the last
+    // configured layer: there is no layer past it, so a property that fits none of them is an error (for example a
+    // large Config.maxEnvironmentNumber) instead of a retry that never ends.
+    const memoryManager = this.__engine.memoryManager;
+    const layerCount = memoryManager.getConfiguredLayerCount(BufferUse.GPUInstanceData) ?? 0;
+    let bufferView: BufferView | undefined;
+    for (let layer = 0; layer < layerCount && bufferView === undefined; layer++) {
+      const bufferViewResult = memoryManager
+        .createOrGetBuffer(BufferUse.GPUInstanceData, layer)
+        .takeBufferView({ byteLengthToNeed, byteStride: 0 });
+      if (bufferViewResult.isOk()) {
+        bufferView = bufferViewResult.get();
       }
-    } while (bufferViewResult.isErr());
+    }
+    if (bufferView === undefined) {
+      throw new Error(
+        `GlobalDataRepository: the global property '${semanticInfo.semantic}' (${maxCount} x ${alignedByteLength} bytes) ` +
+          `fits in no GPU instance data buffer layer. Reduce its count (e.g. Config.maxEnvironmentNumber) or ` +
+          'enlarge the layers (Config.bufferSizeDivisionRatiosForGPUInstanceDataUsage).'
+      );
+    }
 
     let maxArrayLength = semanticInfo.arrayLength;
     if (CompositionType.isArray(semanticInfo.compositionType) && maxArrayLength == null) {
       maxArrayLength = 100;
     }
 
-    const accessor = bufferViewResult
-      .get()
+    const accessor = bufferView
       .takeAccessor({
         compositionType: semanticInfo.compositionType,
         componentType: ComponentType.Float,

@@ -10,7 +10,6 @@ import type { WebGLContextWrapper } from '../context/WebGLContextWrapper';
 import {
   type DeferredMultiDraw,
   getMultiDrawStateKeyId,
-  getPrimitiveMeshRendererFingerPrintId,
   type MultiDrawRunPlan,
   planMultiDrawRunsInto,
 } from '../draw/MultiDraw';
@@ -107,7 +106,7 @@ export class WebGLStrategyMeshBatchRenderer {
       if (!material._materialContent.isMultiDrawCompatible) {
         return null;
       }
-      return getMultiDrawStateKeyId(primitive, material, getPrimitiveMeshRendererFingerPrintId(primitive));
+      return getMultiDrawStateKeyId(primitive, material);
     };
 
     const plan = planMultiDrawRunsInto(start, end, step, getRunKey, this.__runPlan);

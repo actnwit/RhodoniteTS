@@ -295,29 +295,15 @@ export function buildMultiDrawGroups(primitives: Primitive[]): MergedMultiDrawGr
 }
 
 /**
- * Numeric version of the mesh renderer fingerprint. Fingerprints are interned to ids by
- * `MeshRendererComponent`, so comparing ids is equivalent to comparing the strings and
- * avoids building/compare work in the per-frame planning loops.
- */
-export function getPrimitiveMeshRendererFingerPrintId(primitive: Primitive): number {
-  const mesh = primitive.mesh as Mesh | undefined;
-  const entity = mesh?.meshEntitiesInner[0];
-  return entity?.getMeshRenderer()?.getFingerPrintId() ?? 0;
-}
-
-/**
  * Key used to decide whether two consecutive primitives can be drawn with one
  * multi-draw call. Material parameters are read through the per-vertex materialSID,
  * so different materials can share a run as long as their render state (program,
- * pipeline state, texture bindings, IBL cube maps) is identical.
+ * pipeline state, texture bindings) is identical. The IBL cube maps belong to the render pass, so every
+ * primitive of a pass shares them.
  *
  * `null` means the primitive must use the legacy draw path.
  */
-export function makeMultiDrawRenderStateKey(
-  primitive: Primitive,
-  material: Material,
-  meshRendererFingerPrintId: number
-): string | null {
+export function makeMultiDrawRenderStateKey(primitive: Primitive, material: Material): string | null {
   const group = primitive._multiDrawGroup;
   if (group == null) {
     return null;
@@ -328,7 +314,7 @@ export function makeMultiDrawRenderStateKey(
     : // A material override uses the group VAO with a generic materialSID, so the whole
       // run must use the same override material.
       `${material.materialUID}|${material._getMultiDrawStateKey()}`;
-  return `${group.uid}|${isPerVertexMaterial ? 1 : 0}|${materialPart}|${meshRendererFingerPrintId}|${
+  return `${group.uid}|${isPerVertexMaterial ? 1 : 0}|${materialPart}|${
     primitive.primitiveMode.index
   }|${primitive.getRenderIndexBitSize()}|${primitive.hasIndices() ? 1 : 0}`;
 }
@@ -337,7 +323,6 @@ type MultiDrawKeyCacheEntry = {
   groupUid: number;
   materialUid: number;
   materialStateVersion: number;
-  meshRendererFingerPrintId: number;
   mode: number;
   indexBitSize: 'uint16' | 'uint32';
   indexed: boolean;
@@ -364,11 +349,7 @@ const MAX_MULTI_DRAW_KEY_IDS = 65536;
  * groups without rebuilding strings. The material's state key is cached by
  * `Material.stateVersion`, so a cache hit costs a WeakMap lookup plus field compares.
  */
-export function getMultiDrawStateKeyId(
-  primitive: Primitive,
-  material: Material,
-  meshRendererFingerPrintId: number
-): number | null {
+export function getMultiDrawStateKeyId(primitive: Primitive, material: Material): number | null {
   const group = primitive._multiDrawGroup;
   if (group == null) {
     return null;
@@ -385,7 +366,6 @@ export function getMultiDrawStateKeyId(
     cached.groupUid === group.uid &&
     cached.materialUid === material.materialUID &&
     cached.materialStateVersion === material.stateVersion &&
-    cached.meshRendererFingerPrintId === meshRendererFingerPrintId &&
     cached.mode === mode &&
     cached.indexBitSize === indexBitSize &&
     cached.indexed === indexed &&
@@ -394,7 +374,7 @@ export function getMultiDrawStateKeyId(
     return cached.keyId;
   }
 
-  const key = makeMultiDrawRenderStateKey(primitive, material, meshRendererFingerPrintId);
+  const key = makeMultiDrawRenderStateKey(primitive, material);
   if (key == null) {
     __multiDrawKeyCache.delete(primitive);
     return null;
@@ -412,7 +392,6 @@ export function getMultiDrawStateKeyId(
     groupUid: group.uid,
     materialUid: material.materialUID,
     materialStateVersion: material.stateVersion,
-    meshRendererFingerPrintId,
     mode,
     indexBitSize,
     indexed,

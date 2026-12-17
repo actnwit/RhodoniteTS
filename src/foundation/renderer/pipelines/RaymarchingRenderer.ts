@@ -17,13 +17,12 @@ import type {
 } from '../../helpers/Shadow/ShadowSystem';
 import type { Material } from '../../materials/core/Material';
 import { Scalar } from '../../math/Scalar';
-import { Vector2 } from '../../math/Vector2';
 import { Vector3 } from '../../math/Vector3';
 import { Vector4 } from '../../math/Vector4';
 import type { Engine } from '../../system/Engine';
 import type { AbstractTexture } from '../../textures/AbstractTexture';
-import type { CubeTexture } from '../../textures/CubeTexture';
 import type { Sampler } from '../../textures/Sampler';
+import type { Environment } from '../Environment';
 import { Expression } from '../Expression';
 import { RenderPass } from '../RenderPass';
 
@@ -37,16 +36,6 @@ export type RaymarchingAabb = {
   max: Vector3;
 };
 
-/** The IBL environment of the pipeline, applied to the raymarching PBR materials. */
-export type RaymarchingIblEnvironment = {
-  diffuse?: CubeTexture;
-  specular?: CubeTexture;
-  sheen?: CubeTexture;
-  rotation: number;
-  diffuseContribution: number;
-  specularContribution: number;
-};
-
 /**
  * The pipeline state that the raymarching renderer reads. {@link ForwardRenderPipeline} implements it.
  */
@@ -57,8 +46,8 @@ export interface RaymarchingRendererHost {
   getShadowSystem(): ShadowSystem | undefined;
   /** Points a buffer-less full-screen pass at the pipeline's main render targets. */
   configurePassTargets(renderPass: RenderPass): void;
-  /** The current IBL environment. */
-  getIblEnvironment(): RaymarchingIblEnvironment;
+  /** The image-based lighting environment of the raymarching passes. */
+  getEnvironment(): Environment;
   /** The resolved scene color that transmission samples, or undefined if there is none. */
   getBackBuffer(): { texture: AbstractTexture; sampler: Sampler } | undefined;
   /** Rebuilds the frame's expression order, if the pipeline is set up. */
@@ -71,14 +60,13 @@ export interface RaymarchingRendererHost {
  * It owns the raymarching materials (one per component, or the legacy merged material),
  * their buffer-less full-screen passes, the SDF shadow caster materials and passes that
  * the ShadowSystem renders, and the per-frame updates of all of them (world matrices,
- * AABB clipping, scissor rectangles, IBL and back buffer bindings, shadow parameters).
+ * AABB clipping, scissor rectangles, back buffer bindings, shadow parameters). The IBL comes from the
+ * environment of the passes.
  * The pipeline decides where its expression runs in the frame.
  */
 export class RaymarchingRenderer {
   private __engine: Engine;
   private __host: RaymarchingRendererHost;
-  /** IBL state already applied to each material (by material object UID). */
-  private __iblStates = new Map<number, string>();
   /** Per-component raymarching materials and their buffer-less full-screen passes. */
   private __componentMaterials = new Map<number, Material>();
   private __componentPasses = new Map<number, RenderPass>();
@@ -122,7 +110,6 @@ export class RaymarchingRenderer {
     // The passes reference the destroyed frame buffers; they are recreated on setup.
     this.__componentPasses.clear();
     this.__aabbCache.clear();
-    this.__iblStates.clear();
   }
 
   /**
@@ -136,6 +123,7 @@ export class RaymarchingRenderer {
     const renderPass = new RenderPass(this.__engine);
     renderPass.toClearDepthBuffer = false;
     renderPass.isDepthTest = true;
+    renderPass.environment = this.__host.getEnvironment();
     this.__host.configurePassTargets(renderPass);
     renderPass.setPreRenderFunction(() => this.__prepareLegacyPass(renderPass));
 
@@ -156,7 +144,6 @@ export class RaymarchingRenderer {
    * @param renderPass - The legacy raymarching pass
    */
   private __prepareLegacyPass(renderPass: RenderPass) {
-    this.applyIbl();
     this.__applyBackBufferTexture();
     const material = renderPass.material;
     if (material == null) {
@@ -207,7 +194,6 @@ export class RaymarchingRenderer {
   /** Implements {@link ForwardRenderPipeline.setRaymarchingMaterial}. */
   setLegacyMaterial(material: Material) {
     this.__legacyRenderPass?.setBufferLessFullScreenRendering(material);
-    this.applyIbl();
     this.__applyBackBufferTexture();
     // The raymarching material is not part of any mesh primitive, so the shadow
     // parameters of the last shadow pass setup have to be applied explicitly.
@@ -227,7 +213,6 @@ export class RaymarchingRenderer {
   /** Implements {@link ForwardRenderPipeline.setRaymarchingComponentMaterial}. */
   setComponentMaterial(component: RaymarchingComponent, material: Material) {
     this.__componentMaterials.set(component.componentSID, material);
-    this.applyIbl();
     this.__applyBackBufferTexture();
     // The raymarching material is not part of any mesh primitive, so the shadow
     // parameters of the last shadow pass setup have to be applied explicitly.
@@ -319,6 +304,7 @@ export class RaymarchingRenderer {
           renderPass = new RenderPass(this.__engine);
           renderPass.toClearDepthBuffer = false;
           renderPass.isDepthTest = true;
+          renderPass.environment = this.__host.getEnvironment();
           renderPass.setPreRenderFunction(() => this.__prepareComponentPass(componentSID));
           renderPass.tryToSetUniqueName(`Raymarching_${componentSID}`, true);
           this.__componentPasses.set(componentSID, renderPass);
@@ -361,9 +347,8 @@ export class RaymarchingRenderer {
    */
   private __prepareComponentPass(componentSID: number) {
     if (componentSID === this.__firstComponentPassSID) {
-      // The shared material setup (IBL/back buffer bindings) only has to run once per
-      // frame, before the first raymarching pass.
-      this.applyIbl();
+      // The shared material setup (back buffer binding) only has to run once per
+      // frame, before the first raymarching pass. The IBL comes from the environment of the pass.
       this.__applyBackBufferTexture();
     }
     const material = this.__componentMaterials.get(componentSID);
@@ -510,71 +495,6 @@ export class RaymarchingRenderer {
     ).slice();
     components.sort((a, b) => a.componentSID - b.componentSID);
     return components;
-  }
-
-  /**
-   * Applies the pipeline's IBL environment to every raymarching PBR material.
-   *
-   * The raymarching draw is buffer-less and has no mesh renderer component, so
-   * the IBL parameters that material contents normally read from the mesh
-   * renderer are set on the material here instead.
-   */
-  applyIbl() {
-    for (const material of this.getAllMaterials()) {
-      this.__applyIblToMaterial(material);
-    }
-  }
-
-  /**
-   * Applies the pipeline's IBL environment to one raymarching material.
-   * @param material - The raymarching material
-   */
-  private __applyIblToMaterial(material: Material) {
-    const diffuseEnvValue = material.getTextureParameter(ShaderSemantics.DiffuseEnvTexture.str);
-    const specularEnvValue = material.getTextureParameter(ShaderSemantics.SpecularEnvTexture.str);
-    if (diffuseEnvValue == null || specularEnvValue == null) {
-      // The raymarching material is not using PBR shading.
-      return;
-    }
-    // Present only when the shading graph uses sheen.
-    const sheenEnvValue = material.getTextureParameter(ShaderSemantics.SheenEnvTexture.str);
-    const ibl = this.__host.getIblEnvironment();
-    const diffuse = ibl.diffuse;
-    const specular = ibl.specular;
-    if (diffuse == null || specular == null) {
-      return;
-    }
-
-    // The textures may become ready after this is called, so re-apply when anything changed.
-    const state = `${diffuse.objectUID}:${diffuse.isTextureReady}:${specular.objectUID}:${
-      specular.isTextureReady
-    }:${ibl.sheen?.objectUID ?? -1}:${ibl.sheen?.isTextureReady ?? false}:${
-      ibl.rotation
-    }:${ibl.diffuseContribution}:${ibl.specularContribution}:${specular.iblMipLevelSkip}`;
-    if (state === this.__iblStates.get(material.objectUID)) {
-      return;
-    }
-    this.__iblStates.set(material.objectUID, state);
-
-    // Reuse the shared cube sampler created for the material's env texture semantics.
-    const sampler = diffuseEnvValue[2] as Sampler;
-    if (diffuse.isTextureReady) {
-      material.setTextureParameter(ShaderSemantics.DiffuseEnvTexture.str, diffuse, sampler);
-    }
-    if (specular.isTextureReady) {
-      material.setTextureParameter(ShaderSemantics.SpecularEnvTexture.str, specular, sampler);
-      if (sheenEnvValue != null) {
-        const sheen = ibl.sheen?.isTextureReady ? ibl.sheen : specular;
-        const sheenSampler = (sheenEnvValue[2] as Sampler | undefined) ?? sampler;
-        material.setTextureParameter(ShaderSemantics.SheenEnvTexture.str, sheen, sheenSampler);
-      }
-    }
-    material.setParameter(
-      'iblParameter',
-      Vector4.fromCopy4(specular.mipmapLevelNumber, ibl.diffuseContribution, ibl.specularContribution, ibl.rotation)
-    );
-    material.setParameter('iblMipLevelSkip', specular.iblMipLevelSkip);
-    material.setParameter('hdriFormat', Vector2.fromCopy2(diffuse.hdriFormat.index, specular.hdriFormat.index));
   }
 
   /**

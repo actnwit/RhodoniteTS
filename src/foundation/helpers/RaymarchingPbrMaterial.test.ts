@@ -68,15 +68,13 @@ test('raymarching material enables PBR shading and its material parameters', asy
     expect(material._allFieldsInfo.has(semantic)).toBe(true);
   }
 
-  // IBL parameters and environment textures (set by ForwardRenderPipeline).
-  for (const semantic of [
-    'diffuseEnvTexture',
-    'specularEnvTexture',
-    'inverseEnvironment',
-    'iblParameter',
-    'hdriFormat',
-  ]) {
+  // Environment textures: bound from the environment of the render pass, not set on the material.
+  for (const semantic of ['diffuseEnvTexture', 'specularEnvTexture', 'inverseEnvironment']) {
     expect(material._allFieldsInfo.has(semantic)).toBe(true);
+  }
+  // The IBL parameters live in the environment table of the global data, not in material slots.
+  for (const semantic of ['iblParameter', 'hdriFormat', 'iblMipLevelSkip']) {
+    expect(material._allFieldsInfo.has(semantic)).toBe(false);
   }
   // The transmission back buffer texture is not used without RN_USE_TRANSMISSION.
   expect(material._allFieldsInfo.has('backBufferTexture')).toBe(false);
