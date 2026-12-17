@@ -38,6 +38,19 @@ import type { MaterialTypeName, ShaderVariable } from './MaterialTypes';
 type PrimitiveFingerPrint = string;
 
 /**
+ * What a material keeps of the material type schema that created it (see `defineMaterialType`).
+ * @internal
+ */
+export interface MaterialTypeRuntime {
+  /** The name of the material type. */
+  readonly name: string;
+  /** Creates the typed parameter object (`material.params`) of a material of this type. */
+  _createParams(material: Material): object;
+  /** Returns the handle of an application-set parameter of this type by its name. */
+  _getHandle(name: string): { readonly name: string; readonly kind: string; readonly index: number } | undefined;
+}
+
+/**
  * The Material class represents a material definition for 3D rendering in the Rhodonite engine.
  *
  * A material defines how a 3D object's surface appears when rendered, including:
@@ -130,6 +143,14 @@ export class Material extends RnObject {
   private __fingerPrint = '';
 
   private __shaderDefines: Set<string> = new Set();
+
+  /**
+   * The material type that created this material, when it was created from a material type schema
+   * (see `defineMaterialType`). Undefined for the other materials.
+   * @internal
+   */
+  _materialType: MaterialTypeRuntime | undefined = undefined;
+  private __params: object | undefined = undefined;
 
   // Node-based shader material properties (for RHODONITE_materials_node extension)
   private __shaderNodeJson?: unknown;
@@ -365,41 +386,93 @@ export class Material extends RnObject {
       });
       sampler = defaultSampler;
     }
-    if (!sampler.created) {
-      sampler.create();
-    }
-
-    if (this._allFieldsInfo.has(shaderSemantic)) {
-      const array = this._allFieldVariables.get(shaderSemantic)!;
-      // Renderers call this every frame with the same texture/sampler (for
-      // example IBL environment maps). Reassigning identical bindings must not
-      // invalidate pipelines or bind groups, otherwise WebGPU recreates them
-      // every frame and render bundles can never be reused.
-      if (array.value[1] === texture && array.value[2] === sampler) {
-        return;
-      }
-      const shaderVariable = {
-        value: [array.value[0], texture, sampler],
-        info: array.info,
-      };
-      this._allFieldVariables.set(shaderSemantic, shaderVariable);
-      if (!array.info.isInternalSetting) {
-        this._autoFieldVariablesOnly.set(shaderSemantic, shaderVariable);
-        if (CompositionType.isTexture(array.info.compositionType)) {
-          this._autoTextureFieldVariablesOnly.set(shaderSemantic, shaderVariable);
-        }
-      }
+    if (this._setTextureBinding(shaderSemantic, texture, sampler)) {
       if (shaderSemantic === 'diffuseColorTexture' || shaderSemantic === 'baseColorTexture') {
         if (texture.isTransparent) {
           this.alphaMode = AlphaMode.Blend;
         }
       }
-      this.__stateVersion++;
-      this.__textureStateVersion++;
-      this.__engine.materialRepository._incrementStateVersion();
-      this.__engine.materialRepository._incrementBindingStateVersion();
       this.calcFingerPrint();
     }
+  }
+
+  /**
+   * Binds a texture and a sampler to a texture parameter, without the side effects of `setTextureParameter`
+   * (it does not change the alpha mode).
+   * @internal Called from setTextureParameter and the typed parameter API (`setParam`)
+   * @param shaderSemantic - The texture parameter
+   * @param texture - The texture to bind
+   * @param sampler - The sampler to bind
+   * @returns Whether the binding changed (false when the parameter does not exist or the binding is the same)
+   */
+  _setTextureBinding(shaderSemantic: ShaderSemanticsName, texture: AbstractTexture, sampler: Sampler): boolean {
+    if (!sampler.created) {
+      sampler.create();
+    }
+    const array = this._allFieldVariables.get(shaderSemantic);
+    if (array == null) {
+      return false;
+    }
+    // Renderers call this every frame with the same texture/sampler (for
+    // example IBL environment maps). Reassigning identical bindings must not
+    // invalidate pipelines or bind groups, otherwise WebGPU recreates them
+    // every frame and render bundles can never be reused.
+    if (array.value[1] === texture && array.value[2] === sampler) {
+      return false;
+    }
+    const shaderVariable = {
+      value: [array.value[0], texture, sampler],
+      info: array.info,
+    };
+    this._allFieldVariables.set(shaderSemantic, shaderVariable);
+    if (!array.info.isInternalSetting) {
+      this._autoFieldVariablesOnly.set(shaderSemantic, shaderVariable);
+      if (CompositionType.isTexture(array.info.compositionType)) {
+        this._autoTextureFieldVariablesOnly.set(shaderSemantic, shaderVariable);
+      }
+    }
+    this.__stateVersion++;
+    this.__textureStateVersion++;
+    this.__engine.materialRepository._incrementStateVersion();
+    this.__engine.materialRepository._incrementBindingStateVersion();
+    return true;
+  }
+
+  /**
+   * Records that the value of a non-texture parameter was written in place (into the memory of its value object).
+   * Unlike `setParameter`, it does not recompute the fingerprint: values are not part of the pipeline state.
+   * @internal Called from the typed parameter API (`setParam`)
+   */
+  _notifyParameterValueChanged(): void {
+    this.__stateVersion++;
+    this.__engine.materialRepository._incrementStateVersion();
+  }
+
+  /**
+   * Returns the shared variable of a solo datum parameter (one value for every material of the type).
+   * @internal
+   */
+  _getSoloDatumVariable(shaderSemantic: ShaderSemanticsName): ShaderVariable | undefined {
+    return this.__engine.materialRepository._soloDatumFields.get(this.__materialTypeName)?.get(shaderSemantic);
+  }
+
+  /**
+   * Returns the engine the material belongs to.
+   * @internal
+   */
+  _getEngine(): Engine {
+    return this.__engine;
+  }
+
+  /**
+   * The typed parameters of a material created from a material type schema (see `defineMaterialType`), or
+   * undefined for the other materials. The material type's `create` returns the material with this property typed.
+   */
+  get params(): unknown {
+    if (this.__params === undefined && this._materialType !== undefined) {
+      this.__params = this._materialType._createParams(this);
+    }
+    return this.__params;
   }
 
   /**
