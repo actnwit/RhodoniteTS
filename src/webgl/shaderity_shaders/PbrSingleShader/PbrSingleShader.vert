@@ -10,12 +10,7 @@
 
 /* shaderity: @{vertexInOut} */
 
-uniform float u_pointSize; // initialValue=30, soloDatum=true, min=0, max=100, valueStep=0.1
-uniform vec3 u_pointDistanceAttenuation; // initialValue=(0.0, 0.1, 0.01), soloDatum=true, min=0, max=1, valueStep=0.001
-
-#ifdef RN_USE_SHADOW_MAPPING
-  uniform int u_lightIndex; // initialValue=0, min=0, max=1023, valueStep=1, isHiddenInEditor=true
-#endif
+// The material parameters are declared by the PbrUber material type (helpers/materials/PbrUberMaterialType.ts).
 
 #pragma shaderity: require(../common/morphVariables.glsl)
 

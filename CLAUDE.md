@@ -200,6 +200,11 @@ src/xr/                 # WebXR support
 - Extend `AbstractMaterialContent` for new material types
 - Use shader nodes for composable material features
 - Register materials with `MaterialRepository`
+- The PBR uber material is declared with a TypeScript schema (`defineMaterialType` in `foundation/materials/schema/`,
+  `foundation/helpers/materials/PbrUberMaterialType.ts`). Its parameters are declared there, not in the
+  `PbrSingleShader` sources: add or change a parameter in the schema (with `when` for the feature that declares it).
+  `PbrUber.create(engine, { features })` returns a material with typed `params`; `createPbrUberMaterial` is an
+  untyped wrapper. See `docs/design-notes/typed-material-schema.md`
 - Node-based materials (`createNodeBasedCustomMaterial`, the raymarching factories) and MToon
   (`createMToon0xMaterial`, `createMToon1Material`) live in
   `foundation/helpers/materials/optionalMaterials.ts` and are exported from the

@@ -1,0 +1,259 @@
+import type { Engine } from '../../system/Engine';
+import type { AbstractTexture } from '../../textures/AbstractTexture';
+import type { Sampler } from '../../textures/Sampler';
+
+/**
+ * The parameter definitions of a material type schema (see {@link defineMaterialType}).
+ *
+ * A parameter definition is the single source of a material parameter: the shader declarations, the memory layout,
+ * the TypeScript type of its value and the editor metadata are all derived from it.
+ */
+
+/** Scalar parameter kinds. `bool` is stored as 0 / 1. */
+export type ScalarParamKind = 'f32' | 'i32' | 'u32' | 'bool';
+/** Float vector parameter kinds. */
+export type VectorParamKind = 'vec2' | 'vec3' | 'vec4';
+/** Array parameter kinds; their length is given by `arrayLength`. */
+export type ArrayParamKind = 'f32[]' | 'i32[]' | 'mat4[]';
+/** Kinds of the parameters that are stored in the material data (everything but textures). */
+export type ValueParamKind = ScalarParamKind | VectorParamKind | 'mat4' | ArrayParamKind;
+/** Texture parameter kinds. */
+export type TextureParamKind = 'texture2d' | 'textureCube' | 'texture2dArray';
+/** Every parameter kind. */
+export type ParamKind = ValueParamKind | TextureParamKind;
+
+/** The rendering backends a parameter can be declared for. */
+export type ParamBackend = 'webgl' | 'webgpu';
+
+/** The shader stages that read a parameter. */
+export type ParamStage = 'vertex' | 'pixel' | 'both';
+
+/**
+ * Who writes a parameter. `material` parameters are set by the application and appear in the typed `params` of a
+ * material; `engine` parameters (shadow maps, environment cube maps, the back buffer, ...) are written by the engine
+ * and stay out of the typed API.
+ */
+export type ParamOwner = 'material' | 'engine';
+
+/** The dummy textures a texture parameter can start with (see `DummyTextures`). */
+export type FallbackTextureName =
+  | 'white'
+  | 'black'
+  | 'blue'
+  | 'anisotropy'
+  | 'blackCube'
+  | 'depthMomentArray'
+  | 'sheenLut';
+
+/**
+ * The sampler a texture parameter starts with: `none` (the renderer's default), a new `repeat` sampler (linear,
+ * repeat) or the engine's `clamp` shared sampler (linear, clamp to edge).
+ */
+export type InitialSamplerName = 'none' | 'repeat' | 'clamp';
+
+/** Settings of a value parameter that may differ per backend. */
+export type ValueParamBackendOverride = {
+  /** The kind declared for the backend; the value type of the typed API stays the one of the definition. */
+  readonly kind?: ScalarParamKind;
+};
+
+/** Settings of a texture parameter that may differ per backend. */
+export type TextureParamBackendOverride = {
+  readonly slot?: number;
+  readonly internal?: boolean;
+  readonly sampler?: InitialSamplerName;
+};
+
+/** Options shared by every parameter definition. */
+export type CommonParamOptions = {
+  /**
+   * The feature(s) of the material type whose shader code declares the parameter; the parameter exists when any of
+   * them is enabled. Parameters without `when` always exist.
+   */
+  readonly when?: string | readonly string[];
+  /** The shader stages that read the parameter. Defaults to `pixel`. */
+  readonly stage?: ParamStage;
+  /** Who writes the parameter. Defaults to `material`. */
+  readonly owner?: ParamOwner;
+  /** The backends whose shaders declare the parameter. Defaults to every backend. */
+  readonly backends?: readonly ParamBackend[];
+  /** Whether the renderer sets the parameter itself instead of binding it automatically (`isInternalSetting`). */
+  readonly internal?: boolean;
+  /** Whether the material inspector hides the parameter. */
+  readonly hidden?: boolean;
+  /** The minimum value shown by the material inspector. */
+  readonly min?: number;
+  /** The maximum value shown by the material inspector. */
+  readonly max?: number;
+};
+
+/** Options of a value parameter definition. */
+export type ValueParamOptions = CommonParamOptions & {
+  /** The step of the material inspector's value editor. */
+  readonly step?: number;
+  /** Whether one value is shared by every material of the type (`soloDatum`). */
+  readonly solo?: boolean;
+  /** Whether WebGL2 reads the parameter from a uniform instead of the data texture. */
+  readonly uniform?: boolean;
+  readonly webgl?: ValueParamBackendOverride;
+  readonly webgpu?: ValueParamBackendOverride;
+};
+
+/** Options of a texture parameter definition. */
+export type TextureParamOptions = CommonParamOptions & {
+  /** The texture slot (WebGL2) / binding (WebGPU). Defaults to a free slot assigned per material type variant. */
+  readonly slot?: number;
+  /**
+   * The sampler the parameter starts with. Defaults to `none` on WebGL2 and to `repeat` on WebGPU, whose bind groups
+   * need a sampler for every texture.
+   */
+  readonly sampler?: InitialSamplerName;
+  readonly webgl?: TextureParamBackendOverride;
+  readonly webgpu?: TextureParamBackendOverride;
+};
+
+/** The initial value of a value parameter, or a function that computes it from the engine (e.g. its config). */
+export type InitialParamValue = number | readonly number[] | ((engine: Engine) => number | readonly number[]);
+
+/** A value parameter definition. */
+export type ValueParamDef<K extends ValueParamKind = ValueParamKind> = ValueParamOptions & {
+  readonly kind: K;
+  readonly initial: InitialParamValue;
+  /** The array length of an array parameter, or a function that computes it from the engine. */
+  readonly arrayLength?: number | ((engine: Engine) => number);
+};
+
+/** A texture parameter definition. */
+export type TextureParamDef<K extends TextureParamKind = TextureParamKind> = TextureParamOptions & {
+  readonly kind: K;
+  readonly fallback: FallbackTextureName;
+};
+
+/** Any parameter definition. */
+export type ParamDef = ValueParamDef | TextureParamDef;
+
+/** A set of parameter definitions keyed by the parameter name (the shader semantic). */
+export type ParamDefs = { readonly [name: string]: ParamDef };
+
+// The builders return the literal options only (not intersected with the option types), so that the types of the
+// material type schema keep e.g. `when: 'clearcoat'` instead of `string`.
+function value<K extends ValueParamKind, const O extends ValueParamOptions>(
+  kind: K,
+  initial: InitialParamValue,
+  options?: O
+): O & { readonly kind: K; readonly initial: InitialParamValue } {
+  return { ...(options as O), kind, initial };
+}
+
+function texture<K extends TextureParamKind, const O extends TextureParamOptions>(
+  kind: K,
+  fallback: FallbackTextureName,
+  options?: O
+): O & { readonly kind: K; readonly fallback: FallbackTextureName } {
+  return { ...(options as O), kind, fallback };
+}
+
+/**
+ * Builders of parameter definitions.
+ *
+ * ```ts
+ * const params = {
+ *   baseColorFactor: param.vec4([1, 1, 1, 1], { min: 0, max: 1, step: 0.001 }),
+ *   baseColorTexture: param.texture2d('white', { slot: 1 }),
+ * };
+ * ```
+ */
+export const param = {
+  f32: <const O extends ValueParamOptions = {}>(initial: InitialParamValue, options?: O) =>
+    value('f32', initial, options),
+  /**
+   * An integer parameter. Single integers are stored as 32-bit floats (the material data layout), so `setParam`
+   * accepts only integers whose magnitude is at most 2^24, where floats are exact. The PBR texture coordinate indices
+   * (0..7) are far inside this range. `i32Array` elements are stored as 32-bit integers.
+   */
+  i32: <const O extends ValueParamOptions = {}>(initial: InitialParamValue, options?: O) =>
+    value('i32', initial, options),
+  /** A non-negative integer parameter, stored like `i32` (integers up to 2^24). */
+  u32: <const O extends ValueParamOptions = {}>(initial: InitialParamValue, options?: O) =>
+    value('u32', initial, options),
+  bool: <const O extends ValueParamOptions = {}>(initial: boolean, options?: O) =>
+    value('bool', initial ? 1 : 0, options),
+  vec2: <const O extends ValueParamOptions = {}>(initial: readonly [number, number], options?: O) =>
+    value('vec2', initial, options),
+  vec3: <const O extends ValueParamOptions = {}>(initial: readonly [number, number, number], options?: O) =>
+    value('vec3', initial, options),
+  vec4: <const O extends ValueParamOptions = {}>(initial: readonly [number, number, number, number], options?: O) =>
+    value('vec4', initial, options),
+  /** An array parameter of floats; `initial` gives every element (a number) or the whole array. */
+  f32Array: <const O extends ValueParamOptions = {}>(
+    arrayLength: number | ((engine: Engine) => number),
+    initial: InitialParamValue,
+    options?: O
+  ) => ({ ...value('f32[]', initial, options), arrayLength }),
+  /** An array parameter of integers; `initial` gives every element (a number) or the whole array. */
+  i32Array: <const O extends ValueParamOptions = {}>(
+    arrayLength: number | ((engine: Engine) => number),
+    initial: InitialParamValue,
+    options?: O
+  ) => ({ ...value('i32[]', initial, options), arrayLength }),
+  /** An array parameter of 4x4 matrices (column major); `initial` gives every element (a number) or the whole array. */
+  mat4Array: <const O extends ValueParamOptions = {}>(
+    arrayLength: number | ((engine: Engine) => number),
+    initial: InitialParamValue,
+    options?: O
+  ) => ({ ...value('mat4[]', initial, options), arrayLength }),
+  texture2d: <const O extends TextureParamOptions = {}>(fallback: FallbackTextureName, options?: O) =>
+    texture('texture2d', fallback, options),
+  textureCube: <const O extends TextureParamOptions = {}>(fallback: FallbackTextureName, options?: O) =>
+    texture('textureCube', fallback, options),
+  texture2dArray: <const O extends TextureParamOptions = {}>(fallback: FallbackTextureName, options?: O) =>
+    texture('texture2dArray', fallback, options),
+};
+
+/** Returns whether a parameter kind is a texture kind. */
+export function isTextureParamKind(kind: ParamKind): kind is TextureParamKind {
+  return kind === 'texture2d' || kind === 'textureCube' || kind === 'texture2dArray';
+}
+
+/** A float vector given as a tuple, a typed array or a Rhodonite vector (anything with `_v`). */
+export type Vec2Like = readonly [number, number] | Float32Array | { readonly _v: Float32Array };
+export type Vec3Like = readonly [number, number, number] | Float32Array | { readonly _v: Float32Array };
+export type Vec4Like = readonly [number, number, number, number] | Float32Array | { readonly _v: Float32Array };
+/** A 4x4 matrix in column-major order, as an array, a typed array or a Rhodonite matrix. */
+export type Mat4Like = ArrayLike<number> | { readonly _v: Float32Array };
+/** The elements of an array parameter. */
+export type ArrayParamLike = ArrayLike<number> | { readonly _v: ArrayLike<number> };
+
+/** A texture with an optional sampler. A bare texture uses a linear, repeating sampler. */
+export type TextureBinding = AbstractTexture | { readonly texture: AbstractTexture; readonly sampler?: Sampler };
+
+/** The value type of a parameter kind in the typed API. */
+export type ParamValueOf<K extends ParamKind> = K extends 'f32' | 'i32' | 'u32'
+  ? number
+  : K extends 'bool'
+    ? boolean
+    : K extends 'vec2'
+      ? Vec2Like
+      : K extends 'vec3'
+        ? Vec3Like
+        : K extends 'vec4'
+          ? Vec4Like
+          : K extends 'mat4'
+            ? Mat4Like
+            : K extends ArrayParamKind
+              ? ArrayParamLike
+              : K extends TextureParamKind
+                ? TextureBinding
+                : never;
+
+/**
+ * A typed handle of a parameter of a material type. Handles are the fast path of the typed API: writing through a
+ * handle goes straight to the material's memory without a lookup by name.
+ */
+export type ParamHandle<K extends ParamKind = ParamKind> = {
+  /** The parameter name (the shader semantic). */
+  readonly name: string;
+  readonly kind: K;
+  /** The index of the parameter in its material type (stable across the variants of the type). */
+  readonly index: number;
+};
