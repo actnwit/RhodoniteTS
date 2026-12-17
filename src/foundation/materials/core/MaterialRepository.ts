@@ -429,9 +429,19 @@ export class MaterialRepository {
           this._soloDatumFields.set(materialTypeName, map);
         }
 
+        // A solo datum is one value for the whole material type. A new buffer view must keep the value set so far
+        // (through any earlier view), not reset it to the initial value.
+        const previous = map.get(semanticInfo.semantic)?.value?._v as ArrayLike<number> | undefined;
+        const value = MathClassUtil.initWithFloat32Array(semanticInfo.initialValue, typedArray);
+        if (previous != null) {
+          const length = Math.min(previous.length, typedArray.length);
+          for (let j = 0; j < length; j++) {
+            typedArray[j] = previous[j];
+          }
+        }
         map.set(semanticInfo.semantic, {
           info: semanticInfo,
-          value: MathClassUtil.initWithFloat32Array(semanticInfo.initialValue, typedArray),
+          value,
         });
       } else {
         // Set an accessor to this.__accessors

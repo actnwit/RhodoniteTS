@@ -65,6 +65,12 @@ Step 1 must be invisible: `createPbrUberMaterial` became a wrapper over `PbrUber
   textures last, so the slots match the old auto-assignment (WebGL2 8..26, WebGPU 6..16 then 19..26, skipping the
   environment cube maps at 17/18).
 
+- `shaders` is a factory called by `create`: the backend-gated shader imports must not be read at module top level.
+- Single `i32` / `u32` values live in the float32 material data, so `setParam` accepts integers up to 2^24 only.
+- WebGPU bind groups bind a sampler for every texture, so a WebGPU texture without `sampler` starts with `repeat`.
+- Solo parameters (`solo: true`) are one value per material type; `MaterialRepository` carries that value into each
+  new buffer view instead of resetting it to the initial value.
+
 ## Next steps
 
 Drive the glTF importer, exporter and `KHR_animation_pointer` mapping from the schema. Then move the other materials

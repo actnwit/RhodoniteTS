@@ -44,10 +44,11 @@ const maxLightNumber = (engine: Engine) => engine.config.maxLightNumber;
  */
 export const PbrUber = /* @__PURE__ */ defineMaterialType({
   name: 'PbrUber',
-  shaders: {
+  // A factory, so the gated shaders are read when a material is created and never at module top level.
+  shaders: () => ({
     webgl: { vertex: pbrSingleShaderVertex, pixel: pbrSingleShaderFragment },
     webgpu: { vertex: pbrSingleShaderVertexWebGpu, pixel: pbrSingleShaderFragmentWebGpu },
-  },
+  }),
   defines: ['RN_USE_PBR'],
   features: {
     lighting: { define: 'RN_IS_LIGHTING', default: true },

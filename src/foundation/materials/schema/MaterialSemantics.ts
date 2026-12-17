@@ -201,7 +201,9 @@ function createTextureParamInfo(
   const override = def[backend];
   const [compositionType, componentType] = COMPOSITION_AND_COMPONENT[def.kind];
   const initialValue: unknown[] = [override?.slot ?? def.slot ?? -1, getFallbackTexture(engine, def.fallback)];
-  const sampler = createInitialSampler(engine, override?.sampler ?? def.sampler ?? 'none');
+  // WebGPU bind groups bind a sampler for every texture, so a WebGPU texture never starts without one.
+  const defaultSampler: InitialSamplerName = backend === 'webgpu' ? 'repeat' : 'none';
+  const sampler = createInitialSampler(engine, override?.sampler ?? def.sampler ?? defaultSampler);
   if (sampler != null) {
     initialValue.push(sampler);
   }

@@ -1,14 +1,16 @@
 import type { ShaderityObject } from 'shaderity';
 import type { Count } from '../../../types/CommonTypes';
+import { CompositionType } from '../../definitions/CompositionType';
 import { RenderBackend } from '../../definitions/RenderBackend';
+import type { ShaderSemanticsInfo } from '../../definitions/ShaderSemanticsInfo';
 import { TextureParameter } from '../../definitions/TextureParameter';
 import { createMaterial } from '../../helpers/materials/createMaterial';
 import type { IMatrix44 } from '../../math/IMatrix';
 import type { IVector2, IVector3, IVector4 } from '../../math/IVector';
 import { Err, Ok, type Result } from '../../misc/Result';
 import type { Engine } from '../../system/Engine';
-import type { AbstractTexture } from '../../textures/AbstractTexture';
-import { getSharedSampler, type Sampler } from '../../textures/Sampler';
+import { AbstractTexture } from '../../textures/AbstractTexture';
+import { getSharedSampler, Sampler } from '../../textures/Sampler';
 import { CustomMaterialContent } from '../contents/CustomMaterialContent';
 import type { Material, MaterialTypeRuntime } from '../core/Material';
 import type { ShaderVariable } from '../core/MaterialTypes';
@@ -31,7 +33,7 @@ import { createShaderSemanticsInfo, isParamDeclaredFor } from './MaterialSemanti
  * ```ts
  * const Unlit = defineMaterialType({
  *   name: 'Unlit',
- *   shaders: { webgl: { vertex, pixel }, webgpu: { vertex, pixel } },
+ *   shaders: () => ({ webgl: { vertex, pixel }, webgpu: { vertex, pixel } }),
  *   features: { vertexColor: { define: 'RN_USE_VERTEX_COLOR', default: false } },
  *   params: {
  *     baseColorFactor: param.vec4([1, 1, 1, 1]),
@@ -80,7 +82,11 @@ export type MaterialTypeShaders = {
 export type MaterialTypeSchema = {
   /** The name of the material type; materials are registered as `<name>_<additionalName>_<variant>`. */
   readonly name: string;
-  readonly shaders: MaterialTypeShaders;
+  /**
+   * Returns the shaders. A factory, because backend-gated shader imports must not be read at module top level
+   * (see the tree-shaking rules); it is called when a material is created.
+   */
+  readonly shaders: () => MaterialTypeShaders;
   /** The shader defines of every variant. */
   readonly defines?: readonly string[];
   readonly features: { readonly [name: string]: MaterialFeatureDef };
@@ -231,7 +237,14 @@ function getWhenList(def: SchemaParamDef): readonly string[] | undefined {
 
 function validateSchema(schema: MaterialTypeSchema) {
   for (const [name, def] of Object.entries(schema.params)) {
-    for (const feature of getWhenList(def) ?? []) {
+    const when = getWhenList(def);
+    if (when != null && when.length === 0) {
+      // An empty list would make the parameter absent at run time but required in the types.
+      throw new Error(
+        `Material type '${schema.name}': parameter '${name}' has an empty 'when' list; omit 'when' for a parameter that always exists.`
+      );
+    }
+    for (const feature of when ?? []) {
       if (schema.features[feature] == null) {
         throw new Error(
           `Material type '${schema.name}': parameter '${name}' refers to an unknown feature '${feature}'.`
@@ -271,50 +284,75 @@ function missingParamError(material: Material, name: string): Error {
   );
 }
 
-function getSourceArray(value: unknown): ArrayLike<number> {
-  if (Array.isArray(value) || ArrayBuffer.isView(value)) {
-    return value as unknown as ArrayLike<number>;
+/** The largest integer magnitude a 32-bit float stores exactly. */
+const MAX_EXACT_FLOAT32_INTEGER = 2 ** 24;
+
+function isArrayLikeOfLength(value: unknown): value is ArrayLike<unknown> {
+  if (value == null || typeof value !== 'object' || value instanceof DataView) {
+    return false;
   }
-  const v = (value as { _v?: ArrayLike<number> } | null)?._v;
-  if (v == null) {
+  const length = (value as { length?: unknown }).length;
+  return typeof length === 'number' && Number.isInteger(length) && length >= 0;
+}
+
+function getSourceArray(value: unknown): ArrayLike<unknown> {
+  // Arrays, typed arrays (not DataView) and other indexed array-likes, or a Rhodonite math object (its `_v`).
+  const source = isArrayLikeOfLength(value) ? value : (value as { _v?: unknown } | null | undefined)?._v;
+  if (!isArrayLikeOfLength(source)) {
     throw new TypeError(
       'A vector, matrix or array parameter needs an array, a typed array or a Rhodonite math object.'
     );
   }
-  return v;
+  return source;
 }
 
-function writeValue(target: Float32Array, kind: ParamKind, value: unknown): boolean {
-  if (kind === 'f32' || kind === 'i32' || kind === 'u32' || kind === 'bool') {
-    let scalar: number;
-    if (kind === 'bool') {
-      if (typeof value !== 'boolean') {
-        throw new TypeError('A bool parameter needs a boolean.');
-      }
-      scalar = value ? 1 : 0;
-    } else {
-      if (typeof value !== 'number') {
-        throw new TypeError(`A ${kind} parameter needs a number.`);
-      }
-      scalar = value;
-    }
-    if (target[0] === scalar) {
-      return false;
-    }
-    target[0] = scalar;
-    return true;
+function checkNumber(kind: ParamKind, element: unknown): number {
+  if (typeof element !== 'number') {
+    throw new TypeError(`A ${kind} parameter needs numbers.`);
   }
-  const source = getSourceArray(value);
-  const isArrayKind = kind === 'f32[]' || kind === 'i32[]' || kind === 'mat4[]';
-  if (!isArrayKind && source.length < target.length) {
-    throw new TypeError(`A ${kind} parameter needs ${target.length} numbers, but ${source.length} were given.`);
+  if (kind === 'i32' || kind === 'u32') {
+    const min = kind === 'u32' ? 0 : -MAX_EXACT_FLOAT32_INTEGER;
+    if (!Number.isInteger(element) || element < min || element > MAX_EXACT_FLOAT32_INTEGER) {
+      throw new TypeError(
+        `A ${kind} parameter needs an integer in [${min}, ${MAX_EXACT_FLOAT32_INTEGER}] (it is stored as a float), but ${element} was given.`
+      );
+    }
   }
-  const length = Math.min(source.length, target.length);
+  return element;
+}
+
+/**
+ * Writes a value into the memory of a parameter. The whole value is validated before anything is written, so a
+ * failure leaves the parameter unchanged. A change is detected by reading the stored element back, so a value that
+ * rounds to the stored one (e.g. a float64 written into a float32) does not count as a change.
+ */
+function writeValue(target: Float32Array | Int32Array, kind: ParamKind, value: unknown): boolean {
+  let elements: ArrayLike<number>;
+  if (kind === 'bool') {
+    if (typeof value !== 'boolean') {
+      throw new TypeError('A bool parameter needs a boolean.');
+    }
+    elements = [value ? 1 : 0];
+  } else if (kind === 'f32' || kind === 'i32' || kind === 'u32') {
+    elements = [checkNumber(kind, value)];
+  } else {
+    const source = getSourceArray(value);
+    const isArrayKind = kind === 'f32[]' || kind === 'i32[]' || kind === 'mat4[]';
+    if (!isArrayKind && source.length < target.length) {
+      throw new TypeError(`A ${kind} parameter needs ${target.length} numbers, but ${source.length} were given.`);
+    }
+    const length = Math.min(source.length, target.length);
+    const checked = new Array<number>(length);
+    for (let i = 0; i < length; i++) {
+      checked[i] = checkNumber(kind, source[i]);
+    }
+    elements = checked;
+  }
   let changed = false;
-  for (let i = 0; i < length; i++) {
-    const element = source[i];
-    if (target[i] !== element) {
-      target[i] = element;
+  for (let i = 0; i < elements.length; i++) {
+    const before = target[i];
+    target[i] = elements[i];
+    if (!Object.is(target[i], before)) {
       changed = true;
     }
   }
@@ -347,7 +385,7 @@ export function setParam<K extends ParamKind>(
   if (variable == null) {
     throw missingParamError(material, handle.name);
   }
-  if (writeValue(variable.value._v as Float32Array, handle.kind, value)) {
+  if (writeValue(variable.value._v as Float32Array | Int32Array, handle.kind, value)) {
     material._notifyParameterValueChanged();
   }
 }
@@ -356,13 +394,20 @@ function setTextureParam(material: Material, name: string, binding: TextureBindi
   if (!material._allFieldVariables.has(name)) {
     throw missingParamError(material, name);
   }
-  let texture: AbstractTexture;
-  let sampler: Sampler | undefined;
-  if ('textureUID' in binding) {
+  // Validated before anything is bound: an invalid binding must leave the previous one in place.
+  let texture: unknown;
+  let sampler: unknown;
+  if (binding instanceof AbstractTexture) {
     texture = binding;
-  } else {
+  } else if (binding != null && typeof binding === 'object') {
     texture = binding.texture;
     sampler = binding.sampler;
+  }
+  if (!(texture instanceof AbstractTexture)) {
+    throw new TypeError(`The texture parameter '${name}' needs a texture or { texture, sampler? }.`);
+  }
+  if (sampler != null && !(sampler instanceof Sampler)) {
+    throw new TypeError(`The sampler of the texture parameter '${name}' must be a Sampler.`);
   }
   if (sampler == null) {
     sampler = getSharedSampler(material._getEngine(), {
@@ -372,7 +417,7 @@ function setTextureParam(material: Material, name: string, binding: TextureBindi
       wrapT: TextureParameter.Repeat,
     });
   }
-  if (material._setTextureBinding(name, texture, sampler)) {
+  if (material._setTextureBinding(name, texture, sampler as Sampler)) {
     material.calcFingerPrint();
   }
 }
@@ -488,6 +533,30 @@ function createParamsClass(handles: readonly HandleInternal[]) {
 }
 
 /**
+ * Rejects two textures of one variant with the same fixed slot (after the backend overrides). Textures that are never
+ * enabled together may share a slot.
+ */
+function checkFixedTextureSlots(typeName: string, infos: readonly ShaderSemanticsInfo[]) {
+  const slots = new Map<number, string>();
+  for (const info of infos) {
+    if (!CompositionType.isTexture(info.compositionType)) {
+      continue;
+    }
+    const slot = info.initialValue[0] as number;
+    if (slot < 0) {
+      continue;
+    }
+    const other = slots.get(slot);
+    if (other != null) {
+      throw new Error(
+        `Material type '${typeName}': textures '${other}' and '${info.semantic}' use the same slot ${slot}.`
+      );
+    }
+    slots.set(slot, info.semantic);
+  }
+}
+
+/**
  * Declares a material type. See the module documentation for an example.
  *
  * @param schema - The declaration of the material type
@@ -498,7 +567,8 @@ export function defineMaterialType<const S extends MaterialTypeSchema>(schema: S
 
   const paramEntries = Object.entries(schema.params);
   const handles: HandleInternal[] = [];
-  const p: Record<string, HandleInternal> = {};
+  // A null-prototype record, so that names such as 'toString' are not found as handles.
+  const p: Record<string, HandleInternal> = Object.create(null);
   let ParamsClass: ReturnType<typeof createParamsClass> | undefined;
 
   const runtime: MaterialTypeRuntime = {
@@ -559,18 +629,20 @@ export function defineMaterialType<const S extends MaterialTypeSchema>(schema: S
       }
       infos.push(createShaderSemanticsInfo(engine, name, def, backend));
     }
+    checkFixedTextureSlots(schema.name, infos);
 
     const flags = schema.flags ?? {};
     const isFeatureFlagOn = (feature: string | undefined) => (feature != null ? enabled[feature] : false);
+    const shaders = schema.shaders();
     const materialContent = new CustomMaterialContent(engine, {
       name: `${schema.name}_${options.additionalName ?? ''}_`,
       isLighting: isFeatureFlagOn(flags.lighting),
       isSkinning: isFeatureFlagOn(flags.skinning),
       isMorphing: isFeatureFlagOn(flags.morphing),
-      vertexShader: schema.shaders.webgl.vertex,
-      pixelShader: schema.shaders.webgl.pixel,
-      vertexShaderWebGpu: schema.shaders.webgpu.vertex,
-      pixelShaderWebGpu: schema.shaders.webgpu.pixel,
+      vertexShader: shaders.webgl.vertex,
+      pixelShader: shaders.webgl.pixel,
+      vertexShaderWebGpu: shaders.webgpu.vertex,
+      pixelShaderWebGpu: shaders.webgpu.pixel,
       additionalShaderSemanticInfo: infos,
       definitions,
     });

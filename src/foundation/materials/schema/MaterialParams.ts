@@ -103,7 +103,10 @@ export type ValueParamOptions = CommonParamOptions & {
 export type TextureParamOptions = CommonParamOptions & {
   /** The texture slot (WebGL2) / binding (WebGPU). Defaults to a free slot assigned per material type variant. */
   readonly slot?: number;
-  /** The sampler the parameter starts with. Defaults to `none`. */
+  /**
+   * The sampler the parameter starts with. Defaults to `none` on WebGL2 and to `repeat` on WebGPU, whose bind groups
+   * need a sampler for every texture.
+   */
   readonly sampler?: InitialSamplerName;
   readonly webgl?: TextureParamBackendOverride;
   readonly webgpu?: TextureParamBackendOverride;
@@ -163,8 +166,14 @@ function texture<K extends TextureParamKind, const O extends TextureParamOptions
 export const param = {
   f32: <const O extends ValueParamOptions = {}>(initial: InitialParamValue, options?: O) =>
     value('f32', initial, options),
+  /**
+   * An integer parameter. Single integers are stored as 32-bit floats (the material data layout), so `setParam`
+   * accepts only integers whose magnitude is at most 2^24, where floats are exact. The PBR texture coordinate indices
+   * (0..7) are far inside this range. `i32Array` elements are stored as 32-bit integers.
+   */
   i32: <const O extends ValueParamOptions = {}>(initial: InitialParamValue, options?: O) =>
     value('i32', initial, options),
+  /** A non-negative integer parameter, stored like `i32` (integers up to 2^24). */
   u32: <const O extends ValueParamOptions = {}>(initial: InitialParamValue, options?: O) =>
     value('u32', initial, options),
   bool: <const O extends ValueParamOptions = {}>(initial: boolean, options?: O) =>

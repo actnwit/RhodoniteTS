@@ -5,6 +5,7 @@ import { RenderBackend } from '../../definitions/RenderBackend';
 import type { ShaderSemanticsInfo } from '../../definitions/ShaderSemanticsInfo';
 import { PbrUber } from '../../helpers/materials/PbrUberMaterialType';
 import { Engine } from '../../system/Engine';
+import { Sampler } from '../../textures/Sampler';
 import { Texture } from '../../textures/Texture';
 import { defineMaterialType, getParam, type MaterialParamsOf, setParam, setParamByName } from './defineMaterialType';
 import { param, type Vec2Like, type Vec4Like } from './MaterialParams';
@@ -20,10 +21,10 @@ const emptyShader = (isFragmentShader: boolean) => ({
   shaderStage: isFragmentShader ? ('fragment' as const) : ('vertex' as const),
   isFragmentShader,
 });
-const shaders = {
+const shaders = () => ({
   webgl: { vertex: emptyShader(false), pixel: emptyShader(true) },
   webgpu: { vertex: emptyShader(false), pixel: emptyShader(true) },
-} as const;
+});
 
 let typeCounter = 0;
 /** Declares a fresh material type, so every test registers its own memory. */
@@ -51,6 +52,7 @@ function defineTestType() {
       engineValue: param.f32(0, { owner: 'engine' }),
       sharedValue: param.f32(2, { solo: true }),
       texcoordIndex: param.i32(0, { webgpu: { kind: 'u32' } }),
+      unsignedValue: param.u32(0),
     },
   });
 }
@@ -111,6 +113,51 @@ describe('defineMaterialType', () => {
     }
   });
 
+  test('rejects an empty when list and fixed texture slots that collide', () => {
+    expect(() =>
+      defineMaterialType({
+        name: `SchemaTest${typeCounter++}`,
+        shaders,
+        features: {},
+        params: { value: param.f32(0, { when: [] }) },
+      })
+    ).toThrow(/empty 'when'/);
+
+    const Colliding = defineMaterialType({
+      name: `SchemaTest${typeCounter++}`,
+      shaders,
+      features: { a: { default: true }, b: { default: false } },
+      params: {
+        textureA: param.texture2d('white', { slot: 1, when: 'a' }),
+        textureB: param.texture2d('white', { slot: 1, when: 'b' }),
+      },
+    });
+    // The two textures may share the slot as long as they are not enabled together.
+    expect(() => Colliding.create(engine)).not.toThrow();
+    expect(() => Colliding.create(engine, { features: { b: true } })).toThrow(/same slot 1/);
+  });
+
+  test('gives every WebGPU texture a sampler', () => {
+    const Type = defineTestType();
+    expect(infoOf(Type.create(engine), 'baseColorTexture')!.initialValue[2]).toBeUndefined();
+    Object.defineProperty(engine, 'renderBackend', { get: () => RenderBackend.WebGPU, configurable: true });
+    try {
+      const webgpuMaterial = Type.create(engine, { additionalName: 'webgpuSampler' });
+      expect(infoOf(webgpuMaterial, 'baseColorTexture')!.initialValue[2]).toBeInstanceOf(Sampler);
+    } finally {
+      Reflect.deleteProperty(engine, 'renderBackend');
+    }
+  });
+
+  test('keeps a solo value when the material type allocates another buffer view', () => {
+    const Type = defineTestType();
+    const first = Type.create(engine, { maxInstancesNumber: 1 });
+    setParam(first, Type.p.sharedValue, 7);
+    const second = Type.create(engine, { maxInstancesNumber: 1 });
+    expect(getParam(second, Type.p.sharedValue)).toBe(7);
+    expect(getParam(first, Type.p.sharedValue)).toBe(7);
+  });
+
   test('handles exclude the engine-owned parameters', () => {
     const Type = defineTestType();
     expect(Object.keys(Type.p)).not.toContain('engineValue');
@@ -130,6 +177,12 @@ describe('setParam / getParam', () => {
 
     setParam(material, Type.p.baseColorFactor, new Float32Array([0.25, 0.5, 0.75, 1]));
     expect(material.stateVersion).toBe(version + 1);
+
+    // A value that rounds to the stored float32 is not a change.
+    setParam(material, Type.p.roughness, 0.1);
+    const roundedVersion = material.stateVersion;
+    setParam(material, Type.p.roughness, 0.1);
+    expect(material.stateVersion).toBe(roundedVersion);
 
     setParam(material, Type.p.useFog, true);
     expect(getParam(material, Type.p.useFog)).toBe(true);
@@ -156,6 +209,35 @@ describe('setParam / getParam', () => {
     expect(() => setParam(material, Other.p.roughness, 1)).toThrow(/another type/);
     expect(() => setParam(material, Type.p.roughness, 'rough' as never)).toThrow(TypeError);
     expect(() => setParam(material, Type.p.baseColorFactor, [1, 2] as never)).toThrow(TypeError);
+    expect(() => setParam(material, Type.p.texcoordIndex, 1.5)).toThrow(TypeError);
+    expect(() => setParam(material, Type.p.texcoordIndex, 2 ** 24 + 2)).toThrow(TypeError);
+    expect(() => setParam(material, Type.p.unsignedValue, -1)).toThrow(TypeError);
+  });
+
+  test('validates the whole value before writing any of it', () => {
+    const Type = defineTestType();
+    const material = Type.create(engine);
+    const version = material.stateVersion;
+    expect(() => setParam(material, Type.p.baseColorFactor, [0, 'x', 0, 0] as never)).toThrow(TypeError);
+    expect(Array.from(getParam(material, Type.p.baseColorFactor)!._v)).toEqual([1, 1, 1, 1]);
+    expect(material.stateVersion).toBe(version);
+    expect(() => setParam(material, Type.p.baseColorFactor, new DataView(new ArrayBuffer(16)) as never)).toThrow(
+      TypeError
+    );
+    // Indexed array-likes are accepted.
+    setParam(material, Type.p.baseColorFactor, { 0: 0, 1: 0.5, 2: 1, 3: 1, length: 4 } as never);
+    expect(Array.from(getParam(material, Type.p.baseColorFactor)!._v)).toEqual([0, 0.5, 1, 1]);
+  });
+
+  test('rejects an invalid texture binding and keeps the previous one', () => {
+    const Type = defineTestType();
+    const material = Type.create(engine);
+    const before = getParam(material, Type.p.baseColorTexture)!.texture;
+    expect(() => setParam(material, Type.p.baseColorTexture, {} as never)).toThrow(TypeError);
+    expect(() =>
+      setParam(material, Type.p.baseColorTexture, { texture: new Texture(engine), sampler: {} } as never)
+    ).toThrow(TypeError);
+    expect(getParam(material, Type.p.baseColorTexture)!.texture).toBe(before);
   });
 
   test('binds textures without changing the alpha mode', () => {
@@ -264,6 +346,9 @@ describe('setParamByName', () => {
     expect(kindOf('engineValue', 1)).toBe('UnknownParam');
     expect(kindOf('detailTexture', engine.dummyTextures.dummyWhiteTexture)).toBe('Absent');
     expect(kindOf('roughness', [1, 2])).toBe('TypeMismatch');
+    expect(kindOf('toString', 1)).toBe('UnknownParam');
+    expect(kindOf('__proto__', 1)).toBe('UnknownParam');
+    expect(kindOf('baseColorTexture', {})).toBe('TypeMismatch');
 
     material._materialType = undefined;
     expect(kindOf('roughness', 1)).toBe('NotTyped');
