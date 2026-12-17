@@ -17,7 +17,10 @@ function dataUri(arrays: Float32Array[]) {
   return { uri: `data:application/octet-stream;base64,${btoa(binary)}`, byteLength: total };
 }
 
-/** A triangle with one material and an animation whose channels are KHR_animation_pointer material targets. */
+/**
+ * A triangle with one material and an animation whose channels are KHR_animation_pointer material targets. The base
+ * color texture has a KHR_texture_transform, the target of the offset animation.
+ */
 function createGltf(pointers: { pointer: string; type: 'SCALAR' | 'VEC2' | 'VEC4'; values: number[] }[]) {
   const positions = new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0]);
   const times = new Float32Array([0, 1]);
@@ -42,17 +45,23 @@ function createGltf(pointers: { pointer: string; type: 'SCALAR' | 'VEC2' | 'VEC4
   return {
     // The loader options GltfImporter fills in before the conversion.
     asset: { version: '2.0', extras: { rnLoaderOptions: { defaultMaterialHelperArgumentArray: [{}] } } },
-    extensionsUsed: ['KHR_animation_pointer', 'KHR_materials_anisotropy'],
+    extensionsUsed: ['KHR_animation_pointer', 'KHR_materials_anisotropy', 'KHR_texture_transform'],
     scene: 0,
     scenes: [{ nodes: [0] }],
     nodes: [{ mesh: 0 }],
     meshes: [{ primitives: [{ attributes: { POSITION: 0 }, material: 0 }] }],
     materials: [
       {
-        pbrMetallicRoughness: { baseColorFactor: [1, 1, 1, 1] },
+        pbrMetallicRoughness: {
+          baseColorFactor: [1, 1, 1, 1],
+          baseColorTexture: { index: 0, extensions: { KHR_texture_transform: { offset: [0, 0] } } },
+        },
         extensions: { KHR_materials_anisotropy: { anisotropyStrength: 0.5 } },
       },
     ],
+    // A KTX2 image given through the files option is read without being decoded.
+    images: [{ uri: 'baseColor.ktx2' }],
+    textures: [{ source: 0 }],
     buffers: [buffer],
     bufferViews,
     accessors,
@@ -92,11 +101,24 @@ test('material KHR_animation_pointer targets survive an import and an export thr
     { pointer: rotationPointer, type: 'SCALAR', values: [0, 1] },
   ]);
 
-  await Rn.Gltf2Importer._loadInner(gltf as never, {}, {});
+  await Rn.Gltf2Importer._loadInner(gltf as never, { 'baseColor.ktx2': new ArrayBuffer(0) }, {});
   Rn.ModelConverter.convertToRhodoniteObjectSimple(engine, gltf as never);
   const rnEntities = (gltf.asset.extras as unknown as { rnEntities: Rn.ISceneGraphEntity[] }).rnEntities;
   const meshEntity = rnEntities.find(entity => entity.tryToGetMesh?.() != null) as Rn.IMeshEntity;
   const material = meshEntity.getMesh().mesh!.getPrimitiveAt(0).material;
+
+  // The simple conversion does not load images. Bind an exportable texture in place of the loaded one (images cannot
+  // be decoded here): ready, 1x1, without pixels to encode.
+  const texture = new Rn.Texture(engine);
+  for (const [property, value] of [
+    ['isTextureReady', true],
+    ['width', 1],
+    ['height', 1],
+    ['htmlCanvasElement', undefined],
+  ] as const) {
+    Object.defineProperty(texture, property, { value });
+  }
+  material.setTextureParameter('baseColorTexture', texture);
 
   expect(material.getParameter('baseColorFactor')).toBeInstanceOf(Rn.AnimatedVector4);
   expect(material.getParameter('baseColorTextureTransformOffset')).toBeInstanceOf(Rn.AnimatedVector2);
@@ -116,5 +138,43 @@ test('material KHR_animation_pointer targets survive an import and an export thr
     .sort();
   expect(pointers).toEqual([baseColorPointer, offsetPointer].sort());
   expect(json.extensionsUsed).toContain('KHR_animation_pointer');
+
+  // The targets exist in the exported material: the offset's textureInfo refers to an exported texture.
+  const exported = json.materials[0].pbrMetallicRoughness;
+  expect(exported.baseColorFactor).toHaveLength(4);
+  const baseColorTexture = exported.baseColorTexture;
+  expect(json.textures[baseColorTexture.index]).toBeDefined();
+  expect(baseColorTexture.extensions.KHR_texture_transform.offset).toHaveLength(2);
+  expect(json.extensionsUsed).toContain('KHR_texture_transform');
+  warn.mockRestore();
+});
+
+test('a material animation whose textureInfo is not exported is skipped with a warning', async () => {
+  const warn = vi.spyOn(Rn.Logger.default, 'warn').mockImplementation(() => {});
+  const engine = await Rn.Engine.init({
+    backend: Rn.RenderBackend.None,
+    canvas: document.createElement('canvas'),
+    notToDisplayRnInfoAtInit: true,
+  });
+  const offsetPointer = '/materials/0/pbrMetallicRoughness/baseColorTexture/extensions/KHR_texture_transform/offset';
+  const gltf = createGltf([{ pointer: offsetPointer, type: 'VEC2', values: [0, 0, 0.5, 0.25] }]);
+
+  // The image is not loaded, so the material keeps its fallback texture, which is not exported.
+  await Rn.Gltf2Importer._loadInner(gltf as never, { 'baseColor.ktx2': new ArrayBuffer(0) }, {});
+  Rn.ModelConverter.convertToRhodoniteObjectSimple(engine, gltf as never);
+  const rnEntities = (gltf.asset.extras as unknown as { rnEntities: Rn.ISceneGraphEntity[] }).rnEntities;
+
+  const glb = await Rn.Gltf2Exporter.export(engine, 'MaterialAnimation', {
+    entities: rnEntities,
+    type: Rn.GLTF2_EXPORT_NO_DOWNLOAD,
+  });
+  const json = parseGlbJson(glb);
+  const pointers = (json.animations ?? []).flatMap(
+    (animation: { channels: { target: { extensions?: Record<string, { pointer: string }> } }[] }) =>
+      animation.channels.map(channel => channel.target.extensions?.KHR_animation_pointer?.pointer)
+  );
+  expect(pointers).not.toContain(offsetPointer);
+  expect(json.materials[0].pbrMetallicRoughness?.baseColorTexture).toBeUndefined();
+  expect(warn.mock.calls.some(([message]) => String(message).includes('baseColorTextureTransformOffset'))).toBe(true);
   warn.mockRestore();
 });

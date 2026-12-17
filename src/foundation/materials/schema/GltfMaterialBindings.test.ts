@@ -102,6 +102,18 @@ describe('getGltfMaterialBindings', () => {
     expect(() =>
       getGltfMaterialBindings(schemaWith({ t: param.texture2d('white', { gltf: { pointer: '/t', default: 1 } }) }))
     ).toThrow(/texture parameter 't' cannot have a glTF default/);
+    expect(() => getGltfMaterialBindings(schemaWith({ a: param.f32Array(4, 0, { gltf: '/a' }) }))).toThrow(
+      /kind 'f32\[\]' cannot have a glTF binding/
+    );
+    expect(() =>
+      getGltfMaterialBindings(
+        schemaWith({ a: param.f32(0, { gltf: { pointer: '/a', encoding: 'angleToDirection' } }) })
+      )
+    ).toThrow(/must be a vec2/);
+    expect(() => getGltfMaterialBindings(schemaWith({ a: param.f32(0, { solo: true, gltf: '/a' }) }))).toThrow(
+      /solo parameter 'a' cannot have a glTF binding/
+    );
+    expect(() => getGltfMaterialBindings(schemaWith({ a: param.bool(false, { gltf: '/a' }) }))).not.toThrow();
   });
 });
 

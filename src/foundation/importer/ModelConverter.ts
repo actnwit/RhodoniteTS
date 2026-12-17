@@ -24,6 +24,7 @@ import type {
   RnM2Node,
   RnM2Primitive,
   RnM2SparseIndices,
+  RnM2TextureInfo,
   RnM2TextureSampler,
 } from '../../types/RnM2';
 import type { Vrm0xMaterialProperty } from '../../types/VRM0x';
@@ -49,6 +50,7 @@ import { CompositionType } from '../definitions/CompositionType';
 import { LightType } from '../definitions/LightType';
 import { PrimitiveMode } from '../definitions/PrimitiveMode';
 import { SdfShapeType } from '../definitions/SdfShapeType';
+import type { ShaderSemanticsName } from '../definitions/ShaderSemantics';
 import { ShadingModel } from '../definitions/ShadingModel';
 import { TextureParameter } from '../definitions/TextureParameter';
 import { VertexAttribute, type VertexAttributeSemanticsJoinedString } from '../definitions/VertexAttribute';
@@ -78,6 +80,7 @@ import { MathUtil } from '../math/MathUtil';
 import { Matrix44 } from '../math/Matrix44';
 import { Quaternion } from '../math/Quaternion';
 import { Scalar } from '../math/Scalar';
+import { Vector2 } from '../math/Vector2';
 import { Vector3 } from '../math/Vector3';
 import type { Accessor } from '../memory/Accessor';
 import { Buffer } from '../memory/Buffer';
@@ -1101,7 +1104,8 @@ export class ModelConverter {
    * @returns The parameter name, or undefined when the pointer targets a property that cannot be animated
    */
   private static __getAnimatedMaterialParamName(material: Material, pointer: string): string | undefined {
-    const binding = getGltfMaterialBindingsOf(material).byPointer(pointer);
+    const bindings = getGltfMaterialBindingsOf(material);
+    const binding = bindings.byPointer(pointer);
     if (binding != null) {
       if (!binding.animatable) {
         Logger.default.warn(`KHR_animation_pointer: the material property '${pointer}' cannot be animated.`);
@@ -1109,8 +1113,23 @@ export class ModelConverter {
       }
       return binding.param;
     }
-    // A property without a binding (e.g. of a vendor extension): the parameter of the same name, if the material has it.
-    return pointer.split('/').pop()!;
+    // A property without a binding (a material of another type, a vendor extension): the parameter named after it,
+    // `<texture>Transform<Offset|Scale|Rotation>` for a KHR_texture_transform property, else its last segment.
+    const transform = pointer.match(/\/([^/]+)\/extensions\/KHR_texture_transform\/(offset|scale|rotation)$/);
+    const name =
+      transform != null
+        ? `${transform[1]}Transform${transform[2].charAt(0).toUpperCase()}${transform[2].slice(1)}`
+        : pointer.split('/').pop()!;
+    // A parameter bound to another glTF property is not an alias of this one: e.g. a vendor extension's
+    // '/extensions/EXT_x/roughnessFactor' must not animate the core roughness factor.
+    const other = bindings.byParam(name);
+    if (other != null) {
+      Logger.default.warn(
+        `KHR_animation_pointer: the material property '${pointer}' is not supported ('${name}' is bound to '${other.pointer}').`
+      );
+      return undefined;
+    }
+    return name;
   }
 
   /**
@@ -2483,12 +2502,11 @@ export class ModelConverter {
     isOutline: boolean
   ) {
     const options = gltfModel.asset.extras!.rnLoaderOptions;
-    const pbrMetallicRoughness = materialJson.pbrMetallicRoughness;
-    if (pbrMetallicRoughness != null) {
-      if (!options!.transmission) {
-        options!.transmission = Is.exist(materialJson.extensions?.KHR_materials_transmission);
-      }
-    } else {
+    // Any material with KHR_materials_transmission enables the transmission rendering of the model.
+    if (!options!.transmission) {
+      options!.transmission = Is.exist(materialJson.extensions?.KHR_materials_transmission);
+    }
+    if (materialJson.pbrMetallicRoughness == null) {
       let param: Index = ShadingModel.Phong.index;
       if (materialJson?.extras?.technique) {
         switch (materialJson.extras.technique) {
@@ -2511,7 +2529,7 @@ export class ModelConverter {
 
     // Factors, textures, texture coordinate sets, KHR_texture_transform and the KHR_materials_* properties,
     // driven by the glTF bindings of the material type's schema.
-    importGltfMaterialParams(material, materialJson, rnTextures, rnSamplers);
+    importGltfMaterialParams(material, materialJson, rnTextures, rnSamplers, gltfModel.textures);
 
     let alphaMode = materialJson.alphaMode;
     if (options?.alphaMode) {
@@ -3403,6 +3421,35 @@ export class ModelConverter {
     draco.destroy(decoder);
 
     return indicesRnAccessor;
+  }
+
+  /**
+   * Sets the KHR_texture_transform of a texture info to three material parameters.
+   * @deprecated The glTF importer sets texture transforms from the glTF bindings of the material type's schema
+   * (`gltf` options, see `importGltfMaterialParams`). Kept for compatibility; it will be removed with the untyped
+   * material API.
+   * @param textureJson - The texture info
+   * @param rnMaterial - The material
+   * @param textureTransformScaleShaderSemantic - The parameter of the scale
+   * @param textureTransformOffsetShaderSemantic - The parameter of the offset
+   * @param textureTransformRotationShaderSemantic - The parameter of the rotation
+   */
+  static _setupTextureTransform(
+    textureJson: RnM2TextureInfo,
+    rnMaterial: Material,
+    textureTransformScaleShaderSemantic: ShaderSemanticsName,
+    textureTransformOffsetShaderSemantic: ShaderSemanticsName,
+    textureTransformRotationShaderSemantic: ShaderSemanticsName
+  ) {
+    const transformJson = textureJson?.extensions?.KHR_texture_transform;
+    if (transformJson == null) {
+      return;
+    }
+    const scale = transformJson.scale ?? [1, 1];
+    const offset = transformJson.offset ?? [0, 0];
+    rnMaterial.setParameter(textureTransformScaleShaderSemantic, Vector2.fromCopy2(scale[0], scale[1]));
+    rnMaterial.setParameter(textureTransformOffsetShaderSemantic, Vector2.fromCopy2(offset[0], offset[1]));
+    rnMaterial.setParameter(textureTransformRotationShaderSemantic, transformJson.rotation ?? 0);
   }
 
   private static __createBufferForDecompressedData(primitive: RnM2Primitive, numPoints: number): Buffer {

@@ -43,6 +43,12 @@ const cache = new WeakMap<MaterialTypeSchema, GltfMaterialBindings>();
 
 const ANIMATABLE_KINDS: ReadonlySet<ParamKind> = new Set(['f32', 'vec2', 'vec3', 'vec4']);
 
+/**
+ * The value kinds a glTF binding can have: glTF material properties are numbers, booleans and fixed-size number
+ * arrays. Arrays and matrices have no glTF material counterpart.
+ */
+const BINDABLE_VALUE_KINDS: ReadonlySet<ParamKind> = new Set(['f32', 'i32', 'u32', 'bool', 'vec2', 'vec3', 'vec4']);
+
 function decodePointerToken(token: string): string {
   return token.replace(/~1/g, '/').replace(/~0/g, '~');
 }
@@ -96,6 +102,22 @@ function createBindings(schema: MaterialTypeSchema): GltfMaterialBindings {
     if (isTexture && (options.default != null || options.encoding != null)) {
       throw new Error(
         `Material type '${schema.name}': texture parameter '${name}' cannot have a glTF default or encoding.`
+      );
+    }
+    if (!isTexture && !BINDABLE_VALUE_KINDS.has(def.kind)) {
+      throw new Error(
+        `Material type '${schema.name}': parameter '${name}' of kind '${def.kind}' cannot have a glTF binding.`
+      );
+    }
+    if (options.encoding === 'angleToDirection' && def.kind !== 'vec2') {
+      throw new Error(
+        `Material type '${schema.name}': parameter '${name}' with the 'angleToDirection' glTF encoding must be a vec2.`
+      );
+    }
+    if (!isTexture && (def as { solo?: boolean }).solo === true) {
+      // A solo value is shared by every material of the type, so importing an asset would change other assets.
+      throw new Error(
+        `Material type '${schema.name}': solo parameter '${name}' cannot have a glTF binding (it is shared by every material of the type).`
       );
     }
     const separator = pointer.lastIndexOf('/');

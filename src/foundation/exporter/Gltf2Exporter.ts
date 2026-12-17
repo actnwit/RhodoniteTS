@@ -27,6 +27,8 @@ import type { Primitive } from '../geometry/Primitive';
 import type { IAnimationEntity, IMeshEntity, ISceneGraphEntity, ISkeletalEntity } from '../helpers/EntityHelper';
 import { getGltfMaterialBindingsOf } from '../helpers/materials/PbrUberMaterialType';
 import type { Material } from '../materials/core/Material';
+import type { GltfMaterialBinding } from '../materials/schema/GltfMaterialBindings';
+import { isTextureParamKind } from '../materials/schema/MaterialParams';
 import type { IAnimatedValue } from '../math/IAnimatedValue';
 import { MathUtil } from '../math/MathUtil';
 import { Quaternion } from '../math/Quaternion';
@@ -849,6 +851,12 @@ export class Gltf2Exporter {
         }
         emitted.add(materialIndex);
         const pointer = `/materials/${materialIndex}${binding.pointer}`;
+        if (!this.__ensureMaterialAnimationTarget(json, materialIndex, rnMaterial, binding)) {
+          Logger.default.warn(
+            `KHR_animation_pointer: the animation of '${semantic}' is not exported, because the exported material has no '${binding.parentPointer}' to hold it.`
+          );
+          continue;
+        }
         if (!this.__shouldEmitPointerTarget(trackName, pointer)) {
           continue;
         }
@@ -864,6 +872,68 @@ export class Gltf2Exporter {
     }
 
     return targets.length > 0 ? targets : null;
+  }
+
+  /**
+   * Makes sure that the exported material contains the property an animation channel targets. The material body
+   * omits glTF defaults (e.g. an extension whose factors are all default), so the property or the objects holding it
+   * may be missing: they are created, with the property set to the parameter's current value. A missing textureInfo
+   * cannot be created (it needs a texture), so the target is then unusable.
+   * @returns Whether the target exists in the exported material
+   */
+  private static __ensureMaterialAnimationTarget(
+    json: Gltf2Ex,
+    materialIndex: number,
+    rnMaterial: Material,
+    binding: GltfMaterialBinding
+  ): boolean {
+    const gltfMaterial = json.materials[materialIndex] as unknown as Record<string, unknown> | undefined;
+    if (gltfMaterial == null) {
+      return false;
+    }
+    const bindings = getGltfMaterialBindingsOf(rnMaterial);
+    const keys = binding.parentPointer === '' ? [] : binding.parentPointer.slice(1).split('/');
+    const decode = (token: string) => token.replace(/~1/g, '/').replace(/~0/g, '~');
+
+    // Check first, so that a refused target leaves the exported material unchanged.
+    let node: unknown = gltfMaterial;
+    let path = '';
+    for (const token of keys) {
+      path = `${path}/${token}`;
+      const child = node != null ? (node as Record<string, unknown>)[decode(token)] : undefined;
+      if (child == null) {
+        const owner = bindings.byPointer(path);
+        if (owner != null && isTextureParamKind(owner.kind)) {
+          return false;
+        }
+      } else if (typeof child !== 'object' || Array.isArray(child)) {
+        return false;
+      }
+      node = child;
+    }
+
+    let parent = gltfMaterial;
+    let parentKey = '';
+    for (const token of keys) {
+      const key = decode(token);
+      if (parent[key] == null) {
+        parent[key] = {};
+        if (parentKey === 'extensions') {
+          this.__ensureExtensionUsed(json, key);
+        }
+      }
+      parent = parent[key] as Record<string, unknown>;
+      parentKey = key;
+    }
+    if (parent[binding.property] == null) {
+      const current = rnMaterial.getParameter(binding.param) as { _v?: ArrayLike<number> } | number | undefined;
+      const values = typeof current === 'number' ? [current] : current?._v != null ? Array.from(current._v) : undefined;
+      if (values == null || values.length === 0) {
+        return false;
+      }
+      parent[binding.property] = values.length === 1 ? values[0] : values;
+    }
+    return true;
   }
 
   private static __findMaterialsForAnimatedValue(semantic: string, animatedValue: IAnimatedValue) {

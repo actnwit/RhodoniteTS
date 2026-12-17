@@ -70,8 +70,21 @@ parameters the importer sets itself (`alphaCutoff`, which applies to alpha mode 
   metallic-roughness, normal, occlusion and emissive textures. Textures still go through `setTextureParameter`, so a
   transparent base color texture still switches the alpha mode to Blend.
 - The importer's pointer animation and the exporter's pointer targets look the binding up by pointer / by parameter.
-  A pointer without a binding still falls back to the parameter named by its last segment, for vendor extensions of
-  other material types.
+- Only the importer has a fallback for pointers without a binding: the parameter named after the property
+  (`<texture>Transform<Offset|Scale|Rotation>` for a `KHR_texture_transform` property, else the last segment), for
+  materials of other types and vendor extensions. The fallback is refused when that name is bound to another glTF
+  property, so `/extensions/EXT_x/roughnessFactor` does not animate the core roughness factor.
+- The exporter emits a material animation only for a parameter with an animatable binding; others are skipped with a
+  warning. A vendor property must therefore declare a binding to round-trip.
+- Before emitting a channel, the exporter makes sure the exported material contains the target: the material body
+  omits glTF defaults, so it creates the missing extension objects (and adds them to `extensionsUsed`) and writes the
+  property with the parameter's current value. A missing textureInfo cannot be created, so such a channel is skipped
+  with a warning instead of pointing at nothing.
+- Bindings accept only kinds with a glTF counterpart (numbers, booleans, `vec2`-`vec4`, textures) and no `solo`
+  parameters, whose single value is shared by every material of the type. The importer checks each asset value against
+  the binding's kind and skips invalid ones with a warning. It resolves a texture info that the loader did not link
+  through its `index`, and leaves the fallback texture bound when the image is not loaded
+  (`convertToRhodoniteObjectSimple`).
 
 ## Verification
 
@@ -83,6 +96,8 @@ identical. Two cases differ on purpose:
 - An unlit material no longer gets the `KHR_texture_transform` of its (unused, unset) normal texture.
 - A material without `pbrMetallicRoughness` now gets its occlusion texture and `KHR_materials_*` properties. The old
   importer read them only inside the `pbrMetallicRoughness` branch, so it enabled the features but dropped the values.
+  Such a material with `KHR_materials_transmission` now also enables the transmission rendering
+  (`rnLoaderOptions.transmission`).
 
 `MaterialAnimationPointerRoundTrip.test.ts` imports a glTF with material pointer animations through the built
 package and exports it again.
