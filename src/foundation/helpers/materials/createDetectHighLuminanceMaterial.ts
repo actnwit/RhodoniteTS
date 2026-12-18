@@ -9,8 +9,10 @@ import { DetectHighLuminance } from './DetectHighLuminanceMaterialType';
  * Creates a material for detecting high luminance areas in textures.
  * This material is typically used in HDR rendering pipelines for bloom effects.
  *
- * This is the untyped entry point of the {@link DetectHighLuminance} material type: `DetectHighLuminance.create`
- * creates the same material with typed parameters (`material.params`).
+ * This is the option-based entry point of the {@link DetectHighLuminance} material type. It returns a typed material
+ * (`material.params`); the parameters of the features it enables from run-time options are optional.
+ * `DetectHighLuminance.create` creates the same material, and literal feature options there make those parameters
+ * required or absent.
  *
  * @param options - Configuration object for the high luminance detection material
  * @param options.additionalName - Additional name suffix for the material

@@ -13,9 +13,10 @@ import { VarianceShadowMapDecodeClassic } from './VarianceShadowMapDecodeClassic
  * Creates a material for decoding variance shadow maps with classic single-pass rendering.
  * This material implements variance shadow mapping for soft shadow effects.
  *
- * This is the untyped entry point of the {@link VarianceShadowMapDecodeClassic} material type. Besides creating the
- * material, it binds the depth textures and the depth camera, and shrinks the viewports of the depth encoding render
- * passes by one pixel on each side.
+ * This is the option-based entry point of the {@link VarianceShadowMapDecodeClassic} material type. It returns a typed
+ * material (`material.params`); the parameters of the features it enables from run-time options are optional. Besides
+ * creating the material, it binds the depth textures and the depth camera, and shrinks the viewports of the depth
+ * encoding render passes by one pixel on each side.
  *
  * @param options - Configuration object for the variance shadow map material
  * @param options.additionalName - Additional name suffix for the material

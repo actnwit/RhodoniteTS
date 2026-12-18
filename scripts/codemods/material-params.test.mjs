@@ -1,8 +1,10 @@
 // @vitest-environment node
+import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, test } from 'vitest';
-import { parseArgs, run } from './material-params.mjs';
+import { parseArgs, run, writeChange } from './material-params.mjs';
 
 const fixtures = path.join(path.dirname(fileURLToPath(import.meta.url)), '__fixtures__', 'material-params');
 
@@ -45,7 +47,7 @@ describe('material-params codemod', () => {
     expect(count).toBe(9);
     expect(manual).toEqual([
       '27: setTextureParameter also sets the alpha mode to Blend for a transparent texture: set material.alphaMode too',
-      '31: optional chain on a receiver that is evaluated twice: store it in a variable first',
+      '31: optional call on a receiver that is not a variable: store it in a variable first',
       '32: animated value: keep setParameter',
       '33: animated value: keep setParameter',
       '34: reads a parameter: use material.params.<name> or getParam (they return plain values)',
@@ -59,15 +61,51 @@ describe('material-params codemod', () => {
   });
 
   test('calls setParamByName through the Rn namespace when the file imports it', () => {
-    const { text } = rewrite('namespace.ts');
+    const { text, manual } = rewrite('namespace.ts');
     expect(text).toContain("Rn.setParamByName(material, 'roughness', 0.5);");
     expect(text).not.toContain('import { setParamByName }');
+    // A parameter named Rn shadows the namespace.
+    expect(text).toContain("material.setParameter('roughness', Rn);");
+    expect(manual).toEqual(["7: 'Rn' is shadowed here: call setParamByName by hand"]);
+  });
+
+  test('leaves the calls where the imported helper would be shadowed', () => {
+    const { text, manual } = rewrite('shadow.ts');
+    expect(text).toContain("material.setParameter('roughness', setParamByName);");
+    expect(text).toContain("setParamByName(material, 'roughness', 1);");
+    expect(manual).toEqual(["6: 'setParamByName' is shadowed here: call setParamByName by hand"]);
+  });
+
+  test('guards optional calls only where the structure and the receiver stay the same', () => {
+    const { text, count, manual } = rewrite('guards.ts');
+    expect(text).toContain("if (ready) maybe?.setParameter('roughness', 0.5);\nelse maybe?.setParameter('roughness', 1);");
+    expect(text).toContain(
+      "if (ready) {\n  if (maybe) {\n    setParamByName(maybe, 'roughness', 0.25);\n  }\n}"
+    );
+    expect(text).toContain("holder.material?.setParameter('roughness', 0.75);");
+    expect(count).toBe(1);
+    expect(manual).toEqual([
+      '7: optional call that is not on its own line in a block: add braces first',
+      '8: optional call that is not on its own line in a block: add braces first',
+      '12: optional call on a receiver that is not a variable: store it in a variable first',
+    ]);
+  });
+
+  test('writes a file only when it did not change since it was read', () => {
+    const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'material-params-')), 'a.ts');
+    fs.writeFileSync(file, 'old');
+    expect(writeChange({ file, original: 'other', text: 'new' })).toBe(false);
+    expect(fs.readFileSync(file, 'utf8')).toBe('old');
+    expect(writeChange({ file, original: 'old', text: 'new' })).toBe(true);
+    expect(fs.readFileSync(file, 'utf8')).toBe('new');
+    expect(fs.readdirSync(path.dirname(file))).toEqual(['a.ts']);
   });
 
   test('parses the options', () => {
-    expect(parseArgs(['--write', '--project', 'a.json', '--exclude', 'test', 'b.ts'])).toMatchObject({
+    expect(parseArgs(['--write', '--project', 'a.json', '--exclude', '.test.', '--exclude', '(', 'b.ts'])).toMatchObject({
       write: true,
       project: 'a.json',
+      excludes: ['.test.', '('],
       files: ['b.ts'],
     });
     expect(() => parseArgs(['--unknown'])).toThrow('Unknown option');

@@ -10,15 +10,19 @@
 // It uses the TypeScript 7 API (`typescript/unstable/sync`) to read the types, so it needs `typescript` 7 in the
 // project. It only rewrites calls whose meaning stays the same, and lists the others for a manual change:
 // reads (`getParameter`, `getTextureParameter`), animated values, the base color textures (whose
-// `setTextureParameter` also sets the alpha mode), and calls used as values.
+// `setTextureParameter` also sets the alpha mode), calls used as values, and calls where the helper's name is
+// shadowed.
+//
+// Run it on a clean working tree, so that `git diff` shows the changes and `git checkout` undoes them. Each file is
+// replaced atomically, and a file that changed since the codemod read it is skipped.
 //
 // Usage: node material-params.mjs [--project tsconfig.json] [--write] [--import-from rhodonite]
-//                                 [--exclude <regexp>] [files...]
+//                                 [--exclude <text>]... [files...]
 //   --project      The tsconfig.json of the files (default: ./tsconfig.json)
 //   --write        Writes the changes (default: prints them)
 //   --import-from  The module that `setParamByName` is imported from when the file does not import the `Rn`
 //                  namespace (default: rhodonite). A path to a file is imported relatively from each file.
-//   --exclude      Skips the files whose path matches the regular expression
+//   --exclude      Skips the files whose path contains the text (repeatable)
 //   files          The files to rewrite (default: every source file of the project outside node_modules)
 
 import fs from 'node:fs';
@@ -37,13 +41,15 @@ const MANUAL = new Map([
 const ALPHA_TEXTURES = new Set(['baseColorTexture', 'diffuseColorTexture']);
 const MATERIAL_DECLARATION = /[/\\]materials[/\\]core[/\\]Material\.(d\.)?ts$/i; // Paths can be lower-cased.
 const IDENTIFIER = /^[A-Za-z_$][\w$]*$/;
+/** The nodes whose statements are a list, where a statement can be replaced by an if statement. */
+const STATEMENT_LISTS = new Set([SyntaxKind.Block, SyntaxKind.SourceFile, SyntaxKind.CaseClause, SyntaxKind.DefaultClause]);
 
 /**
  * Parses the command line.
  * @param {readonly string[]} args - The arguments
  */
 export function parseArgs(args) {
-  const options = { project: 'tsconfig.json', write: false, importFrom: 'rhodonite', exclude: undefined, files: [] };
+  const options = { project: 'tsconfig.json', write: false, importFrom: 'rhodonite', excludes: [], files: [] };
   for (let i = 0; i < args.length; i++) {
     const arg = args[i];
     if (arg === '--write') {
@@ -58,7 +64,7 @@ export function parseArgs(args) {
       } else if (arg === '--import-from') {
         options.importFrom = value;
       } else {
-        options.exclude = new RegExp(value);
+        options.excludes.push(value);
       }
     } else if (arg.startsWith('--')) {
       throw new Error(`Unknown option ${arg}.`);
@@ -73,7 +79,7 @@ export function parseArgs(args) {
  * Rewrites the files of a project.
  * @param {ReturnType<typeof parseArgs>} options - The options
  * @param {string} cwd - The directory the paths are relative to
- * @returns {{ changes: { file: string, text: string, count: number }[], manual: { file: string, line: number, column: number, call: string, reason: string }[] }}
+ * @returns {{ changes: { file: string, original: string, text: string, count: number }[], manual: { file: string, line: number, column: number, call: string, reason: string }[] }}
  */
 export function run(options, cwd = process.cwd()) {
   const api = new API({ cwd });
@@ -88,7 +94,7 @@ export function run(options, cwd = process.cwd()) {
       options.files.length > 0
         ? options.files.map(file => path.resolve(cwd, file))
         : project.program.getSourceFileNames().filter(file => !/[/\\]node_modules[/\\]/.test(file))
-    ).filter(file => !file.endsWith('.d.ts') && (options.exclude == null || !options.exclude.test(file)));
+    ).filter(file => !file.endsWith('.d.ts') && !options.excludes.some(text => file.includes(text)));
     const changes = [];
     const manual = [];
     for (const file of files) {
@@ -101,7 +107,7 @@ export function run(options, cwd = process.cwd()) {
         manual.push({ file, ...entry });
       }
       if (result.count > 0) {
-        changes.push({ file, text: result.text, count: result.count });
+        changes.push({ file, original: sourceFile.text, text: result.text, count: result.count });
       }
     }
     return { changes, manual };
@@ -115,8 +121,12 @@ function rewriteFile(checker, sourceFile, file, importFrom, cwd) {
   const edits = [];
   const manual = [];
   let needsImport = false;
-  const namespaceName = findRnNamespace(checker, sourceFile);
-  const setParamByName = namespaceName != null ? `${namespaceName}.setParamByName` : 'setParamByName';
+  const namespace = findRnNamespace(checker, sourceFile);
+  const helperName = namespace?.name ?? 'setParamByName';
+  const setParamByName = namespace != null ? `${namespace.name}.setParamByName` : 'setParamByName';
+  // The symbol the helper's name must resolve to at a call: the namespace import, the existing import of
+  // setParamByName, or nothing (the import the codemod adds).
+  const helperSymbol = namespace?.symbol ?? findSetParamByNameImport(checker, sourceFile);
 
   const report = (node, reason) => {
     const { line, column } = lineAndColumn(text, node.getStart(sourceFile));
@@ -160,9 +170,21 @@ function rewriteFile(checker, sourceFile, file, importFrom, cwd) {
     }
     const isOptional = callee.questionDotToken != null || node.questionDotToken != null;
     const receiverText = receiver.getText(sourceFile);
-    if (receiverText.includes('?.') || (isOptional && !isSimpleReference(receiver))) {
-      report(node, 'optional chain on a receiver that is evaluated twice: store it in a variable first');
+    if (receiverText.includes('?.') || (isOptional && receiver.kind !== SyntaxKind.Identifier)) {
+      // A guard would evaluate the receiver twice (a getter can return another material the second time).
+      report(node, 'optional call on a receiver that is not a variable: store it in a variable first');
       return;
+    }
+    let guardIndent;
+    if (isOptional) {
+      const start = statement.getStart(sourceFile);
+      guardIndent = text.slice(text.lastIndexOf('\n', start - 1) + 1, start);
+      if (!STATEMENT_LISTS.has(statement.parent?.kind) || !/^[ \t]*$/.test(guardIndent)) {
+        // The body of an unbraced if / loop, or a statement after other code on its line: the guard could take an
+        // enclosing else, or the closing brace would land after that code.
+        report(node, 'optional call that is not on its own line in a block: add braces first');
+        return;
+      }
     }
     const nameArg = args[0];
     const name = nameArg.kind === SyntaxKind.StringLiteral ? nameArg.text : undefined;
@@ -187,6 +209,10 @@ function rewriteFile(checker, sourceFile, file, importFrom, cwd) {
         : valueArg.getText(sourceFile);
 
     let replacement;
+    const usesHelper = () => {
+      const resolved = checker.resolveName(helperName, SymbolFlags.Value, node);
+      return (resolved?.id ?? undefined) === (helperSymbol?.id ?? undefined);
+    };
     const paramType = name != null ? getRequiredParamType(checker, materialType, name) : undefined;
     if (
       paramType != null &&
@@ -195,16 +221,18 @@ function rewriteFile(checker, sourceFile, file, importFrom, cwd) {
       const access = IDENTIFIER.test(name) ? `.params.${name}` : `.params[${nameArg.getText(sourceFile)}]`;
       replacement = `${receiverText}${access} = ${valueText}`;
     } else {
+      if (!usesHelper()) {
+        report(node, `'${helperName}' is shadowed here: call setParamByName by hand`);
+        return;
+      }
       replacement = `${setParamByName}(${receiverText}, ${nameArg.getText(sourceFile)}, ${valueText})`;
-      needsImport ||= namespaceName == null;
+      needsImport ||= namespace == null;
     }
     if (isOptional) {
-      const start = statement.getStart(sourceFile);
-      const indent = text.slice(text.lastIndexOf('\n', start - 1) + 1, start);
       edits.push({
-        start,
+        start: statement.getStart(sourceFile),
         end: statement.end,
-        text: `if (${receiverText}) {\n${indent}  ${replacement};\n${indent}}`,
+        text: `if (${receiverText}) {\n${guardIndent}  ${replacement};\n${guardIndent}}`,
       });
     } else {
       edits.push({ start: node.getStart(sourceFile), end: node.end, text: replacement });
@@ -219,7 +247,7 @@ function rewriteFile(checker, sourceFile, file, importFrom, cwd) {
   for (const edit of edits.sort((a, b) => b.start - a.start)) {
     result = result.slice(0, edit.start) + edit.text + result.slice(edit.end);
   }
-  if (needsImport && !importsSetParamByName(sourceFile)) {
+  if (needsImport && helperSymbol == null) {
     const specifier = moduleSpecifier(importFrom, file, cwd);
     if (specifier != null) {
       result = addImport(result, sourceFile, `import { setParamByName } from '${specifier}';`);
@@ -250,15 +278,7 @@ function isAnimatedValue(checker, type) {
   return /Animated/.test(checker.typeToString(type)) || checker.getPropertyOfType(type, 'setFloat32Array') != null;
 }
 
-/** An expression that can be evaluated twice: an identifier, `this` or a property chain of them. */
-function isSimpleReference(node) {
-  if (node.kind === SyntaxKind.Identifier || node.kind === SyntaxKind.ThisKeyword) {
-    return true;
-  }
-  return node.kind === SyntaxKind.PropertyAccessExpression && isSimpleReference(node.expression);
-}
-
-/** The name of a default or namespace import that exports `setParamByName` (the `Rn` namespace), if any. */
+/** The default or namespace import that exports `setParamByName` (the `Rn` namespace), if any. */
 function findRnNamespace(checker, sourceFile) {
   for (const statement of sourceFile.statements) {
     if (statement.kind !== SyntaxKind.ImportDeclaration || statement.importClause == null) {
@@ -272,20 +292,26 @@ function findRnNamespace(checker, sourceFile) {
       }
       const type = checker.getTypeAtLocation(identifier);
       if (type != null && checker.getPropertyOfType(type, 'setParamByName') != null) {
-        return identifier.text;
+        return { name: identifier.text, symbol: checker.getSymbolAtLocation(identifier) };
       }
     }
   }
   return undefined;
 }
 
-function importsSetParamByName(sourceFile) {
-  return sourceFile.statements.some(
-    statement =>
-      statement.kind === SyntaxKind.ImportDeclaration &&
-      statement.importClause?.namedBindings?.kind === SyntaxKind.NamedImports &&
-      statement.importClause.namedBindings.elements.some(element => element.name.text === 'setParamByName')
-  );
+/** The symbol of an existing `import { setParamByName }`, if any. */
+function findSetParamByNameImport(checker, sourceFile) {
+  for (const statement of sourceFile.statements) {
+    const bindings = statement.kind === SyntaxKind.ImportDeclaration ? statement.importClause?.namedBindings : undefined;
+    if (bindings?.kind !== SyntaxKind.NamedImports) {
+      continue;
+    }
+    const element = bindings.elements.find(element => element.name.text === 'setParamByName');
+    if (element != null) {
+      return checker.getSymbolAtLocation(element.name);
+    }
+  }
+  return undefined;
 }
 
 /** The module specifier for a file: a bare specifier as it is, a path relative to the file (without `.ts`). */
@@ -325,11 +351,15 @@ function main() {
   const options = parseArgs(process.argv.slice(2));
   const { changes, manual } = run(options);
   const cwd = process.cwd();
+  let skipped = 0;
   for (const change of changes) {
-    if (options.write) {
-      fs.writeFileSync(change.file, change.text);
+    const relative = path.relative(cwd, change.file);
+    if (options.write && !writeChange(change)) {
+      skipped++;
+      console.log(`skipped ${relative}: it changed since the codemod read it; run the codemod again`);
+      continue;
     }
-    console.log(`${options.write ? 'rewrote' : 'would rewrite'} ${change.count} call(s) in ${path.relative(cwd, change.file)}`);
+    console.log(`${options.write ? 'rewrote' : 'would rewrite'} ${change.count} call(s) in ${relative}`);
   }
   if (manual.length > 0) {
     console.log(`\n${manual.length} call(s) to change by hand:`);
@@ -339,6 +369,24 @@ function main() {
   }
   const total = changes.reduce((sum, change) => sum + change.count, 0);
   console.log(`\n${total} call(s) ${options.write ? 'rewritten' : 'to rewrite (run with --write)'}, ${manual.length} left.`);
+  if (skipped > 0) {
+    process.exitCode = 1;
+  }
+}
+
+/**
+ * Replaces a file with its rewritten text, unless it changed since the codemod read it. The text is written to a
+ * temporary file next to it and renamed over it, so an interrupted run leaves either version, never a partial one.
+ * @returns Whether the file was written
+ */
+export function writeChange(change) {
+  if (fs.readFileSync(change.file, 'utf8') !== change.original) {
+    return false;
+  }
+  const temporary = `${change.file}.${process.pid}.codemod-tmp`;
+  fs.writeFileSync(temporary, change.text, { mode: fs.statSync(change.file).mode });
+  fs.renameSync(temporary, change.file);
+  return true;
 }
 
 if (process.argv[1] != null && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {

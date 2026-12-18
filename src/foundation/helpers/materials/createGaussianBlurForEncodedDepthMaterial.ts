@@ -7,8 +7,10 @@ import { GaussianBlurForEncodedDepth } from './GaussianBlurForEncodedDepthMateri
  * Creates a material for Gaussian blur applied to encoded depth textures.
  * This material is used for creating soft shadows by blurring depth maps.
  *
- * This is the untyped entry point of the {@link GaussianBlurForEncodedDepth} material type: `GaussianBlurForEncodedDepth.create` creates the same material with
- * typed parameters (`material.params`).
+ * This is the option-based entry point of the {@link GaussianBlurForEncodedDepth} material type. It returns a typed
+ * material (`material.params`); the parameters of the features it enables from run-time options are optional.
+ * `GaussianBlurForEncodedDepth.create` creates the same material, and literal feature options there make those
+ * parameters required or absent.
  *
  * @param options - Configuration object for the Gaussian blur material
  * @param options.additionalName - Additional name suffix for the material

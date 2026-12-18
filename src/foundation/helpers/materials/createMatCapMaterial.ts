@@ -12,8 +12,10 @@ import { MatCap } from './MatCapMaterialType';
  * Creates a Material Capture (MatCap) material for stylized lighting effects.
  * This material uses a material capture texture to simulate lighting without actual light sources.
  *
- * This is the untyped entry point of the {@link MatCap} material type: `MatCap.create` creates the same material with
- * typed parameters (`material.params`), without binding the texture.
+ * This is the option-based entry point of the {@link MatCap} material type. It returns a typed material
+ * (`material.params`); the parameters of the features it enables from run-time options are optional. `MatCap.create`
+ * creates the same material, without binding the texture, and literal feature options there make those parameters
+ * required or absent.
  *
  * @param options - Configuration object for the MatCap material
  * @param options.additionalName - Additional name suffix for the material

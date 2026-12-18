@@ -6,8 +6,10 @@ import { MotionVector } from './MotionVectorMaterialType';
 /**
  * Creates the material that renders the motion vectors (and the depth) of temporal anti-aliasing.
  *
- * This is the untyped entry point of the {@link MotionVector} material type: `MotionVector.create` creates the same material with
- * typed parameters (`material.params`).
+ * This is the option-based entry point of the {@link MotionVector} material type. It returns a typed material
+ * (`material.params`); the parameters of the features it enables from run-time options are optional.
+ * `MotionVector.create` creates the same material, and literal feature options there make those parameters required or
+ * absent.
  *
  * @remarks
  * The material is used as the override material of a render pass. For each pixel, it outputs

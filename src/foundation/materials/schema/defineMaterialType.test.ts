@@ -682,4 +682,13 @@ describe('setParamByName', () => {
     const result = setParamByName(material, 'nonexistent', 1);
     expect(result.isErr() && result.getRnError().error.kind).toBe('UnknownParam');
   });
+
+  test('sets a parameter the material has but its schema does not declare by name', () => {
+    const Type = defineTestType();
+    const material = Type.create(engine);
+    // As for a uniform reflected from a shader chunk (e.g. currentPrimitiveIdx).
+    material._materialType = { ...material._materialType!, schema: { ...Type.schema, params: {} } };
+    expect(setParamByName(material, 'roughness', 0.75).isOk()).toBe(true);
+    expect(material.getParameter('roughness')._v[0]).toBe(0.75);
+  });
 });

@@ -7,8 +7,9 @@ import { Flat } from './FlatMaterialType';
  * Creates a flat shading material with uniform color rendering.
  * This material renders objects with flat, unlit colors without lighting calculations.
  *
- * This is the untyped entry point of the {@link Flat} material type: `Flat.create` creates the same material with
- * typed parameters (`material.params`).
+ * This is the option-based entry point of the {@link Flat} material type. It returns a typed material
+ * (`material.params`); the parameters of the features it enables from run-time options are optional. `Flat.create`
+ * creates the same material, and literal feature options there make those parameters required or absent.
  *
  * @param options - Configuration object for the flat material
  * @param options.additionalName - Additional name suffix for the material

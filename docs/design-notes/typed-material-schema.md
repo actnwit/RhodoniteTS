@@ -121,16 +121,23 @@ node node_modules/rhodonite/scripts/codemods/material-params.mjs --project tscon
 - Any other call becomes `setParamByName(material, name, value)`: an untyped receiver (a `Material` field, any
   material of a primitive), a parameter only some materials have, a value of another type. Ignoring its result skips
   materials without the parameter, as `setParameter` did. So that it can replace `setParameter` everywhere, it also
-  sets engine-owned parameters, takes a number for a `bool` and a `Scalar` for a number, and writes the parameters of
-  a material without a schema (node-based materials) by name as before.
+  sets engine-owned parameters, takes a number for a `bool` and a `Scalar` for a number, and writes by name, as
+  before, the parameters of a material without a schema (node-based materials) and the parameters a material has but
+  its schema does not declare (the uniforms reflected from shader chunks, such as `currentPrimitiveIdx`).
 - `setTextureParameter` becomes `params.name = { texture, sampler }` or `setParamByName` the same way, except for the
   base color textures: `setTextureParameter` sets the alpha mode to Blend for a transparent texture, which the new API
   leaves to the caller.
 - It uses `Rn.setParamByName` when the file imports the `Rn` namespace, and adds `import { setParamByName } from
   'rhodonite'` otherwise (`--import-from` changes the module; a path is imported relatively).
+- An optional call (`material?.setParameter(...)`) becomes `if (material) { ... }` only when the receiver is a
+  variable (a property or a getter could return another material the second time) and the call is a statement of its
+  own in a block (as the unbraced body of an `if`, the guard could take the `else`).
 - It lists, without changing them, the reads (`getParameter`, `getTextureParameter`), animated values
-  (`setParameter` keeps the animated value object), `setTextureParameterAsPromise`, optional chains on receivers
-  that would be evaluated twice, and calls used as values.
+  (`setParameter` keeps the animated value object), `setTextureParameterAsPromise`, the optional calls above, calls
+  used as values, and calls where the helper's name (`setParamByName`, or the `Rn` namespace) is shadowed.
+- Run it on a clean working tree. Each file is replaced atomically (written to a temporary file and renamed), and a
+  file that changed after the codemod read it is skipped with a non-zero exit code. `--exclude` skips paths that
+  contain a text.
 
 In this repository it rewrote 123 calls in `src` (6 to `params`: most receivers are `Material` fields) and 125 in
 `samples` (46 to `params`). The texture calls with computed names (glTF import, node-based materials) and the base
@@ -139,7 +146,8 @@ color textures still use `setTextureParameter`, and the reads still use `getPara
 ## Other material types
 
 `ClassicUber`, `Flat`, `EnvConstant` and `EnvConstantScreenSpace` (`helpers/materials/<Name>MaterialType.ts`) follow
-`PbrUber`; their `create*Material` factories are untyped wrappers with the same options. Definitions used by several
+`PbrUber`; their `create*Material` factories are wrappers with the same options that return typed materials
+(`MaterialOfType<typeof ClassicUber>`; the parameters of features chosen by run-time options are optional). Definitions used by several
 types live in `commonMaterialParams.ts`: the shadow map parameters (spread into a schema with a `shadow` feature), the
 background parameters of the two environment materials, the inspector ranges and `gltfTextureInfo`.
 

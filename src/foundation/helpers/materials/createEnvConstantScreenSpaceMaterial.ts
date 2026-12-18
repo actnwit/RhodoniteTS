@@ -12,8 +12,10 @@ import { EnvConstantScreenSpace } from './EnvConstantScreenSpaceMaterialType';
  * direction per pixel and has no geometry, so the background is independent of the
  * camera's near / far planes, frustum culling and any mesh scale.
  *
- * This is the untyped entry point of the {@link EnvConstantScreenSpace} material type: `EnvConstantScreenSpace.create` creates the same
- * material with typed parameters (`material.params`).
+ * This is the option-based entry point of the {@link EnvConstantScreenSpace} material type. It returns a typed
+ * material (`material.params`); the parameters of the features it enables from run-time options are optional.
+ * `EnvConstantScreenSpace.create` creates the same material, and literal feature options there make those parameters
+ * required or absent.
  *
  * @param options - Configuration object for the background material
  * @param options.additionalName - Additional name suffix for the material

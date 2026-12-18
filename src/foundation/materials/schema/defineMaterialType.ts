@@ -481,7 +481,7 @@ function readParam(material: Material, name: string, kind: ParamKind): unknown {
 /** Why {@link setParamByName} could not set a parameter. */
 export type SetParamError = {
   /**
-   * - `UnknownParam`: the material has no parameter of this name, and its material type does not declare one
+   * - `UnknownParam`: neither the material nor its material type has a parameter of this name
    * - `Absent`: the material type declares the parameter, but for a disabled feature or for another backend
    * - `TypeMismatch`: the value does not fit the parameter
    */
@@ -498,7 +498,8 @@ export type SetParamError = {
  * Differences from the typed API, for code that used `setParameter`:
  * - It also sets the parameters the engine owns (which the engine overwrites when it draws).
  * - A `bool` parameter also takes a number (non-zero is true), and a number parameter a `Scalar`.
- * - A material without a schema (node-based materials) is written as `setParameter` did, without the type checks.
+ * - A material without a schema (node-based materials), and a parameter the material has but its schema does not
+ *   declare (a uniform of a shader chunk), are written as `setParameter` did, without the type checks.
  * - A texture parameter takes a texture or `{ texture, sampler }`; it does not change the alpha mode
  *   (`setTextureParameter` set `Blend` for a transparent base color texture).
  *
@@ -512,14 +513,17 @@ export function setParamByName(material: Material, name: string, value: unknown)
     new Err<void, SetParamError>({ message, error: { kind, name } });
   const type = material._materialType;
   const def = type != null && Object.hasOwn(type.schema.params, name) ? type.schema.params[name] : undefined;
-  if (type != null && def == null) {
-    return fail('UnknownParam', `The material type '${type.name}' has no parameter '${name}'.`);
-  }
   const info = material._allFieldsInfo.get(name);
   if (info == null) {
-    return def != null
-      ? fail('Absent', missingParamError(material, name).message)
-      : fail('UnknownParam', `The material '${material.materialTypeName}' has no parameter '${name}'.`);
+    if (def != null) {
+      return fail('Absent', missingParamError(material, name).message);
+    }
+    return fail(
+      'UnknownParam',
+      type != null
+        ? `The material type '${type.name}' has no parameter '${name}'.`
+        : `The material '${material.materialTypeName}' has no parameter '${name}'.`
+    );
   }
   try {
     if (CompositionType.isTexture(info.compositionType)) {
