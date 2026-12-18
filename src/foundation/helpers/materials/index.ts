@@ -1,3 +1,4 @@
+export { ClassicUber, type ClassicUberMaterialType } from './ClassicUberMaterialType';
 export { createClassicUberMaterial } from './createClassicUberMaterial';
 export { createColorGradingUsingLUTsMaterial } from './createColorGradingUsingLUTsMaterial';
 export { createDepthEncodeMaterial } from './createDepthEncodeMaterial';
@@ -25,5 +26,8 @@ export { createSummedAreaTableMaterial } from './createSummedAreaTableMaterial';
 export { createSynthesizeHDRMaterial } from './createSynthesizeHDRMaterial';
 export { createToneMappingMaterial } from './createToneMappingMaterial';
 export { createVarianceShadowMapDecodeClassicSingleMaterial } from './createVarianceShadowMapDecodeClassicSingleMaterial';
+export { EnvConstant, type EnvConstantMaterialType } from './EnvConstantMaterialType';
+export { EnvConstantScreenSpace, type EnvConstantScreenSpaceMaterialType } from './EnvConstantScreenSpaceMaterialType';
+export { Flat, type FlatMaterialType } from './FlatMaterialType';
 export { reuseOrRecreateCustomMaterial } from './nodeBasedMaterialCommon';
 export { getGltfMaterialBindingsOf, PbrUber, type PbrUberMaterialType } from './PbrUberMaterialType';

@@ -1,4 +1,8 @@
 import { describe, expect, test } from 'vitest';
+import { ClassicUber } from '../../helpers/materials/ClassicUberMaterialType';
+import { EnvConstant } from '../../helpers/materials/EnvConstantMaterialType';
+import { EnvConstantScreenSpace } from '../../helpers/materials/EnvConstantScreenSpaceMaterialType';
+import { Flat } from '../../helpers/materials/FlatMaterialType';
 import { PbrUber } from '../../helpers/materials/PbrUberMaterialType';
 import { defineMaterialType, type MaterialTypeSchema } from './defineMaterialType';
 import { decodeGltfValue, getGltfMaterialBindings, resolveJsonPointer } from './GltfMaterialBindings';
@@ -200,5 +204,38 @@ describe('PbrUber glTF bindings', () => {
     expect(rotation.encoding).toBe('angleToDirection');
     expect(rotation.animatable).toBe(false);
     expect(bindings.byParam('alphaCutoff')!.import).toBe(false);
+  });
+});
+
+describe('the glTF bindings of the diffuse color materials', () => {
+  test('store the diffuse color as the base color', () => {
+    for (const type of [ClassicUber, Flat, EnvConstant, EnvConstantScreenSpace]) {
+      const bindings = getGltfMaterialBindings(type.schema);
+      expect(bindings.byPointer('/pbrMetallicRoughness/baseColorFactor')?.param, type.name).toBe('diffuseColorFactor');
+    }
+    for (const type of [ClassicUber, Flat]) {
+      const bindings = getGltfMaterialBindings(type.schema);
+      expect(bindings.byPointer('/pbrMetallicRoughness/baseColorTexture')?.param, type.name).toBe(
+        'diffuseColorTexture'
+      );
+    }
+    // The alpha cutoff is bound where the material type stores one: the exporter's alpha writer and animation
+    // pointers find it through the binding.
+    for (const type of [ClassicUber, Flat]) {
+      expect(getGltfMaterialBindings(type.schema).byParam('alphaCutoff'), type.name).toMatchObject({
+        pointer: '/alphaCutoff',
+        default: 0.5,
+        animatable: true,
+      });
+    }
+    expect(getGltfMaterialBindings(ClassicUber.schema).byPointer('/normalTexture')?.param).toBe('normalTexture');
+    // The classic transform packs scale and offset into one vec4, which has no glTF counterpart.
+    expect(getGltfMaterialBindings(ClassicUber.schema).byParam('diffuseColorTextureTransform')).toBeUndefined();
+    const flat = getGltfMaterialBindings(Flat.schema);
+    expect(flat.byParam('diffuseColorTextureTransformScale')).toMatchObject({
+      pointer: '/pbrMetallicRoughness/baseColorTexture/extensions/KHR_texture_transform/scale',
+      default: [1, 1],
+      animatable: true,
+    });
   });
 });

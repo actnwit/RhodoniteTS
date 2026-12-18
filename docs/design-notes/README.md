@@ -26,7 +26,7 @@ Chrome; ANGLE-Metal for WebGL2, Dawn-Metal for WebGPU). Re-measure before relyin
 | Tree-shakeable ESM build | `package.json` `exports` / `sideEffects`, `__RN_WEBGL__` / `__RN_WEBGPU__` | `config/esbuild/unbundled.mjs`, `build.mjs` | `TreeShaking` | [tree-shaking.md](./tree-shaking.md) |
 | WebGPU CPU/GPU cost findings | — | `src/webgpu/resources/WebGpuBufferArena.ts`, generated shader code | — | [webgpu-performance-findings.md](./webgpu-performance-findings.md) |
 | CPU geometry memory ownership | — | `src/foundation/core/MemoryManager.ts`, `src/foundation/memory/Buffer.ts` | — | [memory-ownership.md](./memory-ownership.md) |
-| Typed material schema | `defineMaterialType`, `PbrUber.create`, glTF bindings (`gltf`) | `src/foundation/materials/schema/`, `src/foundation/helpers/materials/PbrUberMaterialType.ts`, `src/foundation/importer/GltfMaterialParamsImporter.ts`, `src/foundation/exporter/GltfMaterialParamsExporter.ts` | all PBR samples, `GltfImporter-AnimationPointerUVs` | [typed-material-schema.md](./typed-material-schema.md) |
+| Typed material schema | `defineMaterialType`, `PbrUber.create`, glTF bindings (`gltf`) | `src/foundation/materials/schema/`, `src/foundation/helpers/materials/*MaterialType.ts`, `src/foundation/importer/GltfMaterialParamsImporter.ts`, `src/foundation/exporter/GltfMaterialParamsExporter.ts` | all PBR samples, `GltfImporter-AnimationPointerUVs` | [typed-material-schema.md](./typed-material-schema.md) |
 
 ## Where a frame goes
 

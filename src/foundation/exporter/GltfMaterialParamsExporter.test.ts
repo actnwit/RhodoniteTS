@@ -1,6 +1,8 @@
 import { describe, expect, test } from 'vitest';
 import type { Gltf2MaterialEx } from '../../types/glTF2ForOutput';
 import { AlphaMode } from '../definitions/AlphaMode';
+import { ClassicUber } from '../helpers/materials/ClassicUberMaterialType';
+import { Flat } from '../helpers/materials/FlatMaterialType';
 import { PbrUber } from '../helpers/materials/PbrUberMaterialType';
 import type { Material } from '../materials/core/Material';
 import { defineMaterialType } from '../materials/schema/defineMaterialType';
@@ -206,6 +208,48 @@ describe('exportGltfMaterialParams', () => {
       alphaMode: 'OPAQUE',
     });
     expect(extensionsUsed).toEqual(['KHR_materials_unlit']);
+  });
+
+  test('writes the diffuse color of the classic and flat materials as the base color', () => {
+    const classic = exportMaterial(
+      material(
+        { diffuseColorFactor: vec(1, 0, 0, 1), shininess: 30 },
+        { schema: ClassicUber.schema, textures: { diffuseColorTexture: 'diffuse' } }
+      )
+    );
+    expect(classic.gltfMaterial.pbrMetallicRoughness).toEqual({
+      baseColorFactor: [1, 0, 0, 1],
+      baseColorTexture: { index: 0 },
+    });
+
+    const flat = exportMaterial(
+      material(
+        { diffuseColorFactor: vec(0, 1, 0, 1), diffuseColorTextureTransformScale: vec(2, 2) },
+        { schema: Flat.schema, textures: { diffuseColorTexture: 'diffuse' } }
+      )
+    );
+    expect(flat.gltfMaterial.pbrMetallicRoughness).toEqual({
+      baseColorFactor: [0, 1, 0, 1],
+      baseColorTexture: { index: 0, extensions: { KHR_texture_transform: { scale: [2, 2] } } },
+    });
+  });
+
+  test('writes the normal texture of a lit classic material, the alpha cutoff, and the unlit fallback', () => {
+    const textures = { diffuseColorTexture: 'diffuse', normalTexture: 'normal' };
+    const lit = exportMaterial(
+      material({ alphaCutoff: 0.25 }, { schema: ClassicUber.schema, textures, alphaMode: AlphaMode.Mask })
+    ).gltfMaterial;
+    expect(lit.normalTexture).toEqual({ index: 1 });
+    expect(lit.alphaCutoff).toBe(0.25);
+    expect(lit.pbrMetallicRoughness.metallicFactor).toBeUndefined();
+
+    // An unlit material type without a metallic parameter still gets the nonmetallic fallback of the core material.
+    const unlit = exportMaterial(
+      material({}, { schema: ClassicUber.schema, textures, isLighting: false })
+    ).gltfMaterial;
+    expect(unlit.normalTexture).toBeUndefined();
+    expect(unlit.pbrMetallicRoughness).toEqual({ baseColorTexture: { index: 0 }, metallicFactor: 0 });
+    expect(unlit.extensions).toEqual({ KHR_materials_unlit: {} });
   });
 
   test('reads the diffuse color of materials without a schema as the base color', () => {

@@ -3,6 +3,9 @@ import { AlphaMode } from '../../definitions/AlphaMode';
 import { CompositionType } from '../../definitions/CompositionType';
 import { RenderBackend } from '../../definitions/RenderBackend';
 import type { ShaderSemanticsInfo } from '../../definitions/ShaderSemanticsInfo';
+import { ClassicUber } from '../../helpers/materials/ClassicUberMaterialType';
+import { EnvConstant } from '../../helpers/materials/EnvConstantMaterialType';
+import { Flat } from '../../helpers/materials/FlatMaterialType';
 import { PbrUber } from '../../helpers/materials/PbrUberMaterialType';
 import { Engine } from '../../system/Engine';
 import { Sampler } from '../../textures/Sampler';
@@ -328,6 +331,31 @@ describe('PbrUber', () => {
     expect(PbrUber.p.clearcoatFactor).toMatchObject({ name: 'clearcoatFactor', kind: 'f32' });
     expect(Object.keys(PbrUber.p)).not.toContain('specularEnvTexture');
     expect(Object.keys(PbrUber.p)).not.toContain('backBufferTexture');
+  });
+});
+
+describe('ClassicUber, Flat and EnvConstant', () => {
+  test('type their parameters, with the shadow maps and WebGL2-only parameters as for PbrUber', () => {
+    type Classic = MaterialParamsOf<(typeof ClassicUber)['schema'], {}>;
+    expectTypeOf<Classic['diffuseColorFactor']>().toEqualTypeOf<Vec4Like>();
+    expectTypeOf<Classic['shininess']>().toEqualTypeOf<number>();
+    expectTypeOf<Classic['pointSize']>().toEqualTypeOf<number | undefined>();
+    expectTypeOf<Classic>().not.toHaveProperty('depthBiasPV');
+
+    type FlatParams = MaterialParamsOf<(typeof Flat)['schema'], {}>;
+    expectTypeOf<FlatParams['diffuseColorTextureTransformScale']>().toEqualTypeOf<Vec2Like>();
+    // Declared by the WebGL2 shaders only.
+    expectTypeOf<FlatParams['shadingModel']>().toEqualTypeOf<number | undefined>();
+
+    type Env = MaterialParamsOf<(typeof EnvConstant)['schema'], {}>;
+    expectTypeOf<Env['makeOutputSrgb']>().toEqualTypeOf<boolean>();
+  });
+
+  test('declare a handle for every application parameter', () => {
+    expect(ClassicUber.p.diffuseColorFactor).toMatchObject({ name: 'diffuseColorFactor', kind: 'vec4' });
+    expect(Object.keys(ClassicUber.p)).not.toContain('depthTexture');
+    expect(Flat.p.diffuseColorTexture).toMatchObject({ name: 'diffuseColorTexture', kind: 'texture2d' });
+    expect(EnvConstant.p.colorEnvTexture).toMatchObject({ name: 'colorEnvTexture', kind: 'textureCube' });
   });
 });
 

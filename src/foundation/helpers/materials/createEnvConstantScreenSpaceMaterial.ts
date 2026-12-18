@@ -1,20 +1,7 @@
-import EnvConstantScreenSpaceShaderFragment_ from '../../../webgl/shaderity_shaders/EnvConstantScreenSpaceShader/EnvConstantScreenSpaceShader.frag';
-import EnvConstantScreenSpaceShaderVertex_ from '../../../webgl/shaderity_shaders/EnvConstantScreenSpaceShader/EnvConstantScreenSpaceShader.vert';
-import EnvConstantScreenSpaceShaderFragmentWebGpu_ from '../../../webgpu/shaderity_shaders/EnvConstantScreenSpaceShader/EnvConstantScreenSpaceShader.frag.wgsl';
-import EnvConstantScreenSpaceShaderVertexWebGpu_ from '../../../webgpu/shaderity_shaders/EnvConstantScreenSpaceShader/EnvConstantScreenSpaceShader.vert.wgsl';
-import { CustomMaterialContent } from '../../materials/contents/CustomMaterialContent';
+import type { Count } from '../../../types/CommonTypes';
+import type { Material } from '../../materials/core/Material';
 import type { Engine } from '../../system/Engine';
-import { createMaterial } from './createMaterial';
-
-// Shaders of a backend excluded at build time (see src/backendFlags.d.ts) are dropped by the bundler.
-const EnvConstantScreenSpaceShaderFragment =
-  typeof __RN_WEBGL__ === 'undefined' || __RN_WEBGL__ ? EnvConstantScreenSpaceShaderFragment_ : undefined;
-const EnvConstantScreenSpaceShaderVertex =
-  typeof __RN_WEBGL__ === 'undefined' || __RN_WEBGL__ ? EnvConstantScreenSpaceShaderVertex_ : undefined;
-const EnvConstantScreenSpaceShaderFragmentWebGpu =
-  typeof __RN_WEBGPU__ === 'undefined' || __RN_WEBGPU__ ? EnvConstantScreenSpaceShaderFragmentWebGpu_ : undefined;
-const EnvConstantScreenSpaceShaderVertexWebGpu =
-  typeof __RN_WEBGPU__ === 'undefined' || __RN_WEBGPU__ ? EnvConstantScreenSpaceShaderVertexWebGpu_ : undefined;
+import { EnvConstantScreenSpace } from './EnvConstantScreenSpaceMaterialType';
 
 /**
  * Creates a material that draws the environment cube map as a screen-space background.
@@ -25,6 +12,9 @@ const EnvConstantScreenSpaceShaderVertexWebGpu =
  * direction per pixel and has no geometry, so the background is independent of the
  * camera's near / far planes, frustum culling and any mesh scale.
  *
+ * This is the untyped entry point of the {@link EnvConstantScreenSpace} material type: `EnvConstantScreenSpace.create` creates the same
+ * material with typed parameters (`material.params`).
+ *
  * @param options - Configuration object for the background material
  * @param options.additionalName - Additional name suffix for the material
  * @param options.maxInstancesNumber - Maximum number of material instances
@@ -33,22 +23,13 @@ const EnvConstantScreenSpaceShaderVertexWebGpu =
  */
 export function createEnvConstantScreenSpaceMaterial(
   engine: Engine,
-  { additionalName = '', maxInstancesNumber = 5, makeOutputSrgb = true } = {}
-) {
-  const materialName = `EnvConstantScreenSpace_${additionalName}`;
-
-  const materialContent = new CustomMaterialContent(engine, {
-    name: materialName,
-    isSkinning: false,
-    isLighting: false,
-    isMorphing: false,
-    vertexShader: EnvConstantScreenSpaceShaderVertex,
-    pixelShader: EnvConstantScreenSpaceShaderFragment,
-    vertexShaderWebGpu: EnvConstantScreenSpaceShaderVertexWebGpu,
-    pixelShaderWebGpu: EnvConstantScreenSpaceShaderFragmentWebGpu,
-    additionalShaderSemanticInfo: [],
-  });
-  const material = createMaterial(engine, materialContent, maxInstancesNumber);
-  material.setParameter('makeOutputSrgb', makeOutputSrgb ? 1 : 0);
+  {
+    additionalName = '',
+    maxInstancesNumber = 5,
+    makeOutputSrgb = true,
+  }: { additionalName?: string; maxInstancesNumber?: Count; makeOutputSrgb?: boolean } = {}
+): Material {
+  const material = EnvConstantScreenSpace.create(engine, { additionalName, maxInstancesNumber });
+  material.params.makeOutputSrgb = makeOutputSrgb;
   return material;
 }

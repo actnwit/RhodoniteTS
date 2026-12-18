@@ -6,7 +6,7 @@ import type { Material } from '../../materials/core/Material';
 import { defineMaterialType } from '../../materials/schema/defineMaterialType';
 import { type GltfMaterialBindings, getGltfMaterialBindings } from '../../materials/schema/GltfMaterialBindings';
 import { param } from '../../materials/schema/MaterialParams';
-import type { Engine } from '../../system/Engine';
+import { gltfAlphaCutoff, gltfTextureInfo, shadowMapParams } from './commonMaterialParams';
 
 // Shaders of a backend excluded at build time (see src/backendFlags.d.ts) are dropped by the bundler.
 const pbrSingleShaderFragment =
@@ -29,22 +29,11 @@ const extensionTexture = { min: 0, sampler: 'clamp' } as const;
 /** The core textures have fixed slots, and WebGPU starts them with a repeating sampler. */
 const coreTexture = (slot: number) => ({ slot, webgpu: { sampler: 'repeat' } }) as const;
 
-const maxLightNumber = (engine: Engine) => engine.config.maxLightNumber;
-
 // glTF bindings: where each parameter is stored in a glTF material (see GltfParamBinding). The importer, the exporter
 // and KHR_animation_pointer read them from here.
 
-const KHR_TEXTURE_TRANSFORM = '/extensions/KHR_texture_transform';
-
 /** The bindings of a textureInfo object: the texture, its texture coordinate set and its KHR_texture_transform. */
-const gltfTexture = (path: string) =>
-  ({
-    texture: path,
-    texCoord: `${path}/texCoord`,
-    scale: { pointer: `${path}${KHR_TEXTURE_TRANSFORM}/scale`, default: [1, 1] },
-    offset: { pointer: `${path}${KHR_TEXTURE_TRANSFORM}/offset`, default: [0, 0] },
-    rotation: { pointer: `${path}${KHR_TEXTURE_TRANSFORM}/rotation`, default: 0 },
-  }) as const;
+const gltfTexture = gltfTextureInfo;
 
 /** The path of a KHR_materials_* extension object. */
 const extension = (name: string) => `/extensions/KHR_materials_${name}`;
@@ -751,44 +740,10 @@ export const PbrUber = /* @__PURE__ */ defineMaterialType({
 
     // Alpha
     // Applies to alpha mode MASK only, so the importer and the exporter handle it with the alpha mode.
-    alphaCutoff: param.f32(0.01, {
-      ...unit,
-      gltf: { pointer: '/alphaCutoff', default: 0.5, minimum: 0, import: false, export: false },
-    }),
+    alphaCutoff: param.f32(0.01, { ...unit, gltf: gltfAlphaCutoff }),
 
     // Shadow maps (written by the shadow system)
-    depthTexture: param.texture2dArray('depthMomentArray', { ...extensionTexture, when: 'shadow', owner: 'engine' }),
-    paraboloidDepthTexture: param.texture2dArray('depthMomentArray', {
-      ...extensionTexture,
-      when: 'shadow',
-      owner: 'engine',
-    }),
-    depthTextureIndexList: param.i32Array(maxLightNumber, 0, {
-      when: 'shadow',
-      owner: 'engine',
-      hidden: true,
-      min: 0,
-      step: 1,
-    }),
-    // BiasMatrix * LightProjectionMatrix * LightViewMatrix, See: http://www.opengl-tutorial.org/intermediate-tutorials/tutorial-16-shadow-mapping/#basic-shader
-    depthBiasPV: param.mat4Array(maxLightNumber, 0, {
-      when: 'shadow',
-      owner: 'engine',
-      hidden: true,
-      min: 0,
-      step: 0.001,
-    }),
-    // The paraboloid shadow map stores depth divided by a far plane. It is an array because
-    // each point light with a shadow slot can use a different far plane (its effective range).
-    pointLightFarPlane: param.f32Array(maxLightNumber, 1000, {
-      when: 'shadow',
-      owner: 'engine',
-      hidden: true,
-      min: 0,
-      max: 10000,
-      step: 1,
-    }),
-    pointLightShadowMapUvScale: param.f32(0.93, { when: 'shadow', owner: 'engine', hidden: true, ...unit }),
+    ...shadowMapParams,
   },
 });
 

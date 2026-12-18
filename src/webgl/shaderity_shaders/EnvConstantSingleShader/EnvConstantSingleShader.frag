@@ -8,13 +8,6 @@
 
 /* shaderity: @{vertexIn} */
 
-uniform int u_envHdriFormat; // initialValue=0, min=0, max=5, valueStep=1
-uniform float u_envRotation; // initialValue=0, min=-6.2832, max=6.2832, valueStep=0.001
-uniform vec4 u_diffuseColorFactor; // initialValue=(1,1,1,1), min=0, max=1, valueStep=0.001
-uniform samplerCube u_colorEnvTexture; // initialValue=(1,black)
-uniform bool u_makeOutputSrgb; // initialValue=true, min=0, max=1, valueStep=1
-uniform bool u_inverseEnvironment; // initialValue=false, min=0, max=1, valueStep=1
-
 /* shaderity: @{renderTargetBegin} */
 
 /* shaderity: @{getters} */
@@ -62,6 +55,5 @@ void main() {
   rt0 = vec4(diffuseColor.rgb, diffuseColor.a);
 
   /* shaderity: @{outputSrgb} */
-
 
 }
