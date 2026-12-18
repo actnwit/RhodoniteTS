@@ -17,6 +17,15 @@ function dataUri(arrays: Float32Array[]) {
   return { uri: `data:application/octet-stream;base64,${btoa(binary)}`, byteLength: total };
 }
 
+// The tracked dist that CI type-checks against predates the by-name parameter API (CI runs the tests against a fresh
+// build), so these functions are typed here.
+const { setParamByName } = Rn as unknown as {
+  setParamByName(material: Rn.Material, name: string, value: unknown): { isOk(): boolean };
+};
+/** The value object of a parameter: the math object, or the animated value bound to it. */
+const valueObject = (material: Rn.Material, name: string): unknown =>
+  (material as unknown as { _getParameterValue(name: string): unknown })._getParameterValue(name);
+
 /**
  * A triangle with one material and an animation whose channels are KHR_animation_pointer material targets. The base
  * color texture has a KHR_texture_transform, the target of the offset animation.
@@ -118,11 +127,11 @@ test('material KHR_animation_pointer targets survive an import and an export thr
   ] as const) {
     Object.defineProperty(texture, property, { value });
   }
-  material.setTextureParameter('baseColorTexture', texture);
+  expect(setParamByName(material, 'baseColorTexture', texture).isOk()).toBe(true);
 
-  expect(material.getParameter('baseColorFactor')).toBeInstanceOf(Rn.AnimatedVector4);
-  expect(material.getParameter('baseColorTextureTransformOffset')).toBeInstanceOf(Rn.AnimatedVector2);
-  expect(material.getParameter('anisotropyRotation')).not.toBeInstanceOf(Rn.AnimatedScalar);
+  expect(valueObject(material, 'baseColorFactor')).toBeInstanceOf(Rn.AnimatedVector4);
+  expect(valueObject(material, 'baseColorTextureTransformOffset')).toBeInstanceOf(Rn.AnimatedVector2);
+  expect(valueObject(material, 'anisotropyRotation')).not.toBeInstanceOf(Rn.AnimatedScalar);
   expect(warn.mock.calls.some(([message]) => String(message).includes('anisotropyRotation'))).toBe(true);
 
   const glb = await Rn.Gltf2Exporter.export(engine, 'MaterialAnimation', {

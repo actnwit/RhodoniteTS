@@ -252,7 +252,7 @@ describe('setParam / getParam', () => {
     const version = material.stateVersion;
 
     setParam(material, Type.p.baseColorFactor, [0.25, 0.5, 0.75, 1]);
-    expect(Array.from(material.getParameter('baseColorFactor')._v)).toEqual([0.25, 0.5, 0.75, 1]);
+    expect(Array.from(material._getParameterValue('baseColorFactor')._v)).toEqual([0.25, 0.5, 0.75, 1]);
     expect(material.stateVersion).toBe(version + 1);
 
     setParam(material, Type.p.baseColorFactor, new Float32Array([0.25, 0.5, 0.75, 1]));
@@ -497,16 +497,16 @@ describe('materials with their own material contents', () => {
 
     // Without the depth render pass the material keeps its values.
     draw();
-    expect(material.getParameter('zFarInner')._v[0]).toBe(10000);
+    expect(material._getParameterValue('zFarInner')._v[0]).toBe(10000);
 
     const viewProjectionMatrix = Matrix44.fromCopy16RowMajor(1, 0, 0, 2, 0, 1, 0, 3, 0, 0, 1, 4, 0, 0, 0, 1);
     content.encodedDepthRenderPass = {
       cameraComponent: { zNearInner: 0.5, zFarInner: 50, viewProjectionMatrix },
     } as unknown as ShadowMapDecodeClassicMaterialContent['encodedDepthRenderPass'];
     draw();
-    expect(material.getParameter('zNearInner')._v[0]).toBe(0.5);
-    expect(material.getParameter('zFarInner')._v[0]).toBe(50);
-    expect(Array.from(material.getParameter('lightViewProjectionMatrix')._v)).toEqual(
+    expect(material._getParameterValue('zNearInner')._v[0]).toBe(0.5);
+    expect(material._getParameterValue('zFarInner')._v[0]).toBe(50);
+    expect(Array.from(material._getParameterValue('lightViewProjectionMatrix')._v)).toEqual(
       Array.from(viewProjectionMatrix._v)
     );
   });
@@ -522,16 +522,16 @@ describe('materials with their own material contents', () => {
       },
     });
     const material: Material = Type.create(engine);
-    expect(material.getTextureParameter('plainTexture')![1]).toBe(engine.dummyTextures.dummyZeroTexture);
-    const clampSampler = material.getTextureParameter('clampedTexture')![2];
+    expect(material._getTextureBinding('plainTexture')![1]).toBe(engine.dummyTextures.dummyZeroTexture);
+    const clampSampler = material._getTextureBinding('clampedTexture')![2];
     expect(clampSampler).toBeInstanceOf(Sampler);
 
     const texture = new Texture(engine);
     bindInitialTexture(material, 'plainTexture', texture);
     bindInitialTexture(material, 'clampedTexture', texture);
     // No sampler is added (WebGL2 then samples with the texture's own settings), and the alpha mode stays.
-    expect(material.getTextureParameter('plainTexture')!.slice(1)).toEqual([texture, undefined]);
-    expect(material.getTextureParameter('clampedTexture')!.slice(1)).toEqual([texture, clampSampler]);
+    expect(material._getTextureBinding('plainTexture')!.slice(1)).toEqual([texture, undefined]);
+    expect(material._getTextureBinding('clampedTexture')!.slice(1)).toEqual([texture, clampSampler]);
 
     const sampler = new Sampler(engine, {
       minFilter: TextureParameter.Nearest,
@@ -540,7 +540,7 @@ describe('materials with their own material contents', () => {
       wrapT: TextureParameter.ClampToEdge,
     });
     bindInitialTexture(material, 'plainTexture', texture, sampler);
-    expect(material.getTextureParameter('plainTexture')![2]).toBe(sampler);
+    expect(material._getTextureBinding('plainTexture')![2]).toBe(sampler);
   });
 
   test('type their parameters', () => {
@@ -596,12 +596,12 @@ describe('MToon materials', () => {
 
     const world = Type.create(engine);
     draw(world);
-    expect(Array.from(world.getParameter('cameraUp')._v)).toEqual([0, 0, 1]);
-    expect(world.getParameter('aspect')._v[0]).toBe(1);
+    expect(Array.from(world._getParameterValue('cameraUp')._v)).toEqual([0, 0, 1]);
+    expect(world._getParameterValue('aspect')._v[0]).toBe(1);
 
     const screen = Type.create(engine, { features: { screen: true } });
     draw(screen);
-    expect(screen.getParameter('aspect')._v[0]).toBe(2);
+    expect(screen._getParameterValue('aspect')._v[0]).toBe(2);
   });
 
   test('type their parameters', () => {
@@ -652,12 +652,12 @@ describe('setParamByName', () => {
     expect(kindOf('texcoordIndex', 0.5)).toBe('TypeMismatch');
   });
 
-  test('takes the values setParameter took', () => {
+  test('takes plain values, Scalars and math objects for the parameters', () => {
     const Type = defineTestType();
     const material = Type.create(engine);
     // Parameters the engine owns, which the typed API leaves out.
     expect(setParamByName(material, 'engineValue', 3).isOk()).toBe(true);
-    expect(material.getParameter('engineValue')._v[0]).toBe(3);
+    expect(material._getParameterValue('engineValue')._v[0]).toBe(3);
     // A number for a bool, a Scalar for a number, a math object for a vector.
     expect(setParamByName(material, 'useFog', 1).isOk()).toBe(true);
     expect(getParam(material, Type.p.useFog)).toBe(true);
@@ -681,7 +681,7 @@ describe('setParamByName', () => {
     const texture = new Texture(engine);
     Object.defineProperty(texture, 'isTransparent', { get: () => true });
     expect(setParamByName(material, 'baseColorTexture', texture).isOk()).toBe(true);
-    expect(material.getTextureParameter('baseColorTexture')![1]).toBe(texture);
+    expect(material._getTextureBinding('baseColorTexture')![1]).toBe(texture);
     expect(material.alphaMode).toBe(AlphaMode.Opaque);
     const sampler = new Sampler(engine, {
       magFilter: TextureParameter.Nearest,
@@ -690,7 +690,7 @@ describe('setParamByName', () => {
       wrapT: TextureParameter.ClampToEdge,
     });
     expect(setParamByName(material, 'baseColorTexture', { texture, sampler }).isOk()).toBe(true);
-    expect(material.getTextureParameter('baseColorTexture')![2]).toBe(sampler);
+    expect(material._getTextureBinding('baseColorTexture')![2]).toBe(sampler);
   });
 
   test('sets the parameters of a material without a schema by name', () => {
@@ -698,7 +698,7 @@ describe('setParamByName', () => {
     const material = Type.create(engine);
     material._materialType = undefined;
     expect(setParamByName(material, 'roughness', 0.75).isOk()).toBe(true);
-    expect(material.getParameter('roughness')._v[0]).toBe(0.75);
+    expect(material._getParameterValue('roughness')._v[0]).toBe(0.75);
     const result = setParamByName(material, 'nonexistent', 1);
     expect(result.isErr() && result.getRnError().error.kind).toBe('UnknownParam');
   });
@@ -709,7 +709,7 @@ describe('setParamByName', () => {
     // As for a uniform reflected from a shader chunk (e.g. currentPrimitiveIdx).
     material._materialType = { ...material._materialType!, schema: { ...Type.schema, params: {} } };
     expect(setParamByName(material, 'roughness', 0.75).isOk()).toBe(true);
-    expect(material.getParameter('roughness')._v[0]).toBe(0.75);
+    expect(material._getParameterValue('roughness')._v[0]).toBe(0.75);
   });
 });
 

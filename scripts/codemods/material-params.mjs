@@ -8,7 +8,8 @@
 //     -> material.params.normalTexture = { texture, sampler } / setParamByName(material, 'normalTexture', { ... })
 //
 // It uses the TypeScript 7 API (`typescript/unstable/sync`) to read the types, so it needs `typescript` 7 in the
-// project. It only rewrites calls whose meaning stays the same, and lists the others for a manual change:
+// project. Rhodonite has removed these methods, and the codemod recognizes a call by the declaration of `Material`, so
+// run it while the project still uses a Rhodonite release that has them, then upgrade. It only rewrites calls whose meaning stays the same, and lists the others for a manual change:
 // reads (`getParameter`, `getTextureParameter`), animated values, the base color textures (whose
 // `setTextureParameter` also sets the alpha mode), calls used as values, spread arguments, calls nested in the
 // arguments of another rewritten call, and calls where the helper's name is shadowed or names another function.

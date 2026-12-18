@@ -164,7 +164,7 @@ async function bake() {
 
   // 2. Panorama to a linear float cube with a full mip chain (the prefilter source).
   const panoMaterial = Rn.MaterialHelper.createPanoramaToCubeMaterial(engine);
-  panoMaterial.setParameter('cubeMapFaceId', 0);
+  panoMaterial.params.cubeMapFaceId = 0;
   const panoExpression = new Rn.Expression();
   const [panoFramebuffer, environmentCube] = Rn.RenderableHelper.createFrameBufferCubeMap(engine, {
     width: CUBE_SIZE,
@@ -182,7 +182,7 @@ async function bake() {
   panoPass.setFramebuffer(panoFramebuffer);
   panoExpression.addRenderPasses([panoPass]);
   for (let face = 0; face < 6; face++) {
-    panoMaterial.setParameter('cubeMapFaceId', face);
+    panoMaterial.params.cubeMapFaceId = face;
     panoFramebuffer.setColorAttachmentCubeAt(0, face, 0, environmentCube);
     engine.process([panoExpression]);
   }
@@ -210,9 +210,9 @@ async function bake() {
 
   // 3. Specular: map roughness 0..1 to the top (FULL_MIP_LEVELS - SKIP_MIPS) levels, plus one level above 1.0.
   const specularMaterial = Rn.MaterialHelper.createPrefilterIBLMaterial(engine);
-  specularMaterial.setParameter('cubeMapFaceId', 0);
-  specularMaterial.setParameter('distributionType', 1);
-  specularMaterial.setParameter('sampleCount', SAMPLE_COUNT);
+  specularMaterial.params.cubeMapFaceId = 0;
+  specularMaterial.params.distributionType = 1;
+  specularMaterial.params.sampleCount = SAMPLE_COUNT;
   const specularExpression = new Rn.Expression();
   const [specularFramebuffer, specularCube] = Rn.RenderableHelper.createFrameBufferCubeMap(engine, {
     width: CUBE_SIZE,
@@ -233,10 +233,10 @@ async function bake() {
   for (let level = 0; level < BAKED_MIP_LEVELS; level++) {
     const roughness =
       MAPPED_MIP_LEVELS > 1 ? level / (MAPPED_MIP_LEVELS - 1) : level === 0 ? 0 : 1;
-    specularMaterial.setParameter('roughness', roughness);
+    specularMaterial.params.roughness = roughness;
     const s = Math.max(1, CUBE_SIZE >> level);
     for (let face = 0; face < 6; face++) {
-      specularMaterial.setParameter('cubeMapFaceId', face);
+      specularMaterial.params.cubeMapFaceId = face;
       specularFramebuffer.setColorAttachmentCubeAt(0, face, level, specularCube);
       specularPass.setViewport(Rn.Vector4.fromCopy4(0, 0, s, s));
       engine.process([specularExpression]);
@@ -280,9 +280,9 @@ async function bake() {
   let sheen = null;
   if (BAKE_SHEEN) {
     const sheenMaterial = Rn.MaterialHelper.createPrefilterIBLMaterial(engine);
-    sheenMaterial.setParameter('cubeMapFaceId', 0);
-    sheenMaterial.setParameter('distributionType', 2);
-    sheenMaterial.setParameter('sampleCount', SAMPLE_COUNT);
+    sheenMaterial.params.cubeMapFaceId = 0;
+    sheenMaterial.params.distributionType = 2;
+    sheenMaterial.params.sampleCount = SAMPLE_COUNT;
     const sheenExpression = new Rn.Expression();
     const [sheenFramebuffer, sheenCube] = Rn.RenderableHelper.createFrameBufferCubeMap(engine, {
       width: CUBE_SIZE,
@@ -302,10 +302,10 @@ async function bake() {
     sheenExpression.addRenderPasses([sheenPass]);
     for (let level = 0; level < SHEEN_MIP_LEVELS; level++) {
       const roughness = SHEEN_MIP_LEVELS > 1 ? level / (SHEEN_MIP_LEVELS - 1) : 0;
-      sheenMaterial.setParameter('roughness', roughness);
+      sheenMaterial.params.roughness = roughness;
       const s = Math.max(1, CUBE_SIZE >> level);
       for (let face = 0; face < 6; face++) {
-        sheenMaterial.setParameter('cubeMapFaceId', face);
+        sheenMaterial.params.cubeMapFaceId = face;
         sheenFramebuffer.setColorAttachmentCubeAt(0, face, level, sheenCube);
         sheenPass.setViewport(Rn.Vector4.fromCopy4(0, 0, s, s));
         engine.process([sheenExpression]);
@@ -327,9 +327,9 @@ async function bake() {
 
   // 5. Diffuse irradiance (Lambertian).
   const diffuseMaterial = Rn.MaterialHelper.createPrefilterIBLMaterial(engine);
-  diffuseMaterial.setParameter('cubeMapFaceId', 0);
-  diffuseMaterial.setParameter('distributionType', 0);
-  diffuseMaterial.setParameter('sampleCount', Math.max(1024, SAMPLE_COUNT));
+  diffuseMaterial.params.cubeMapFaceId = 0;
+  diffuseMaterial.params.distributionType = 0;
+  diffuseMaterial.params.sampleCount = Math.max(1024, SAMPLE_COUNT);
   const diffuseExpression = new Rn.Expression();
   const [diffuseFramebuffer, diffuseCube] = Rn.RenderableHelper.createFrameBufferCubeMap(engine, {
     width: DIFFUSE_SIZE,
@@ -350,7 +350,7 @@ async function bake() {
   diffusePass.setViewport(Rn.Vector4.fromCopy4(0, 0, DIFFUSE_SIZE, DIFFUSE_SIZE));
   diffuseExpression.addRenderPasses([diffusePass]);
   for (let face = 0; face < 6; face++) {
-    diffuseMaterial.setParameter('cubeMapFaceId', face);
+    diffuseMaterial.params.cubeMapFaceId = face;
     diffuseFramebuffer.setColorAttachmentCubeAt(0, face, 0, diffuseCube);
     engine.process([diffuseExpression]);
   }
