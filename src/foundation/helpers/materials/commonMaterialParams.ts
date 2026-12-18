@@ -89,3 +89,12 @@ export const environmentBackgroundParams = {
   makeOutputSrgb: param.bool(true, { min: 0, max: 1, step: 1 }),
   inverseEnvironment: param.bool(false, { min: 0, max: 1, step: 1 }),
 } as const;
+
+/** The parameters of the materials that blur a texture in one direction. */
+export const gaussianBlurParams = {
+  isHorizontal: param.bool(true, { hidden: true, min: 0, max: 1, step: 1 }),
+  gaussianRatio: param.f32Array(30, 0, { hidden: true, ...unitRange }),
+  gaussianKernelSize: param.i32(1, { hidden: true, min: 1, max: 30, step: 1 }),
+  framebufferSize: param.vec2([1, 1], { hidden: true, min: 0, max: Number.MAX_SAFE_INTEGER, step: 0.001 }),
+  baseColorTexture: param.texture2d('black'),
+} as const;

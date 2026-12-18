@@ -12,7 +12,6 @@
 
 /* shaderity: @{getters} */
 
-uniform bool u_frontHemisphere; // initialValue=true, min=0, max=1, valueStep=1, isHiddenInEditor=true
 
 void main (){
 

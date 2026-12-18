@@ -1,19 +1,14 @@
-import FXAA3QualityShaderFragment_ from '../../../webgl/shaderity_shaders/FXAA3QualityShader/FXAA3QualitySingleShader.frag';
-import FXAA3QualityShaderVertex_ from '../../../webgl/shaderity_shaders/FXAA3QualityShader/FXAA3QualitySingleShader.vert';
-import { CustomMaterialContent } from '../../materials/contents/CustomMaterialContent';
+import type { Count } from '../../../types/CommonTypes';
 import type { Material } from '../../materials/core/Material';
 import type { Engine } from '../../system/Engine';
-import { createMaterial } from './createMaterial';
-
-// Shaders of a backend excluded at build time (see src/backendFlags.d.ts) are dropped by the bundler.
-const FXAA3QualityShaderFragment =
-  typeof __RN_WEBGL__ === 'undefined' || __RN_WEBGL__ ? FXAA3QualityShaderFragment_ : undefined;
-const FXAA3QualityShaderVertex =
-  typeof __RN_WEBGL__ === 'undefined' || __RN_WEBGL__ ? FXAA3QualityShaderVertex_ : undefined;
+import { FXAA3Quality } from './FXAA3QualityMaterialType';
 
 /**
  * Creates a FXAA (Fast Approximate Anti-Aliasing) post-processing material.
  * This material applies FXAA3 quality anti-aliasing to reduce edge aliasing.
+ *
+ * This is the untyped entry point of the {@link FXAA3Quality} material type: `FXAA3Quality.create` creates the same material with
+ * typed parameters (`material.params`).
  *
  * @param options - Configuration object for the FXAA material
  * @param options.additionalName - Additional name suffix for the material
@@ -22,20 +17,7 @@ const FXAA3QualityShaderVertex =
  */
 export function createFXAA3QualityMaterial(
   engine: Engine,
-  { additionalName = '', maxInstancesNumber = 1 } = {}
+  { additionalName = '', maxInstancesNumber = 1 }: { additionalName?: string; maxInstancesNumber?: Count } = {}
 ): Material {
-  const materialName = `FXAA3Quality_${additionalName}`;
-
-  const materialContent = new CustomMaterialContent(engine, {
-    name: materialName,
-    isSkinning: false,
-    isLighting: false,
-    isMorphing: false,
-    vertexShader: FXAA3QualityShaderVertex,
-    pixelShader: FXAA3QualityShaderFragment,
-    additionalShaderSemanticInfo: [],
-  });
-  const material = createMaterial(engine, materialContent, maxInstancesNumber);
-
-  return material;
+  return FXAA3Quality.create(engine, { additionalName, maxInstancesNumber });
 }

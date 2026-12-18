@@ -6,12 +6,19 @@ import type { ShaderSemanticsInfo } from '../../definitions/ShaderSemanticsInfo'
 import { ClassicUber } from '../../helpers/materials/ClassicUberMaterialType';
 import { EnvConstant } from '../../helpers/materials/EnvConstantMaterialType';
 import { Flat } from '../../helpers/materials/FlatMaterialType';
+import { GaussianBlurForEncodedDepth } from '../../helpers/materials/GaussianBlurForEncodedDepthMaterialType';
+import { GaussianBlurMaterial } from '../../helpers/materials/GaussianBlurMaterialType';
+import { MotionVector } from '../../helpers/materials/MotionVectorMaterialType';
+import { ParaboloidDepthMomentEncode } from '../../helpers/materials/ParaboloidDepthMomentEncodeMaterialType';
 import { PbrUber } from '../../helpers/materials/PbrUberMaterialType';
+import { PrefilterIBL } from '../../helpers/materials/PrefilterIBLMaterialType';
+import { TemporalAAResolve } from '../../helpers/materials/TemporalAAResolveMaterialType';
+import { ToneMapping } from '../../helpers/materials/ToneMappingMaterialType';
 import { Engine } from '../../system/Engine';
 import { Sampler } from '../../textures/Sampler';
 import { Texture } from '../../textures/Texture';
 import { defineMaterialType, getParam, type MaterialParamsOf, setParam, setParamByName } from './defineMaterialType';
-import { param, type Vec2Like, type Vec4Like } from './MaterialParams';
+import { type ArrayParamLike, type Mat4Like, param, type Vec2Like, type Vec4Like } from './MaterialParams';
 
 const engine = await Engine.init({
   backend: RenderBackend.None,
@@ -159,6 +166,36 @@ describe('defineMaterialType', () => {
     const second = Type.create(engine, { maxInstancesNumber: 1 });
     expect(getParam(second, Type.p.sharedValue)).toBe(7);
     expect(getParam(first, Type.p.sharedValue)).toBe(7);
+  });
+
+  test('sets the content flags that are true for every material', () => {
+    const Type = defineMaterialType({
+      name: `SchemaTest${typeCounter++}`,
+      shaders,
+      features: { morphing: { default: false } },
+      flags: { lighting: true, skinning: true, morphing: 'morphing' },
+      params: { value: param.f32(0) },
+    });
+    const material = Type.create(engine);
+    expect([material.isLighting, material.isSkinning, material.isMorphing]).toEqual([true, true, false]);
+    expect(Type.create(engine, { features: { morphing: true } }).isMorphing).toBe(true);
+  });
+
+  test('stores a mat4 parameter in column-major order', () => {
+    const Type = defineMaterialType({
+      name: `SchemaTest${typeCounter++}`,
+      shaders,
+      features: {},
+      params: { matrix: param.mat4([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]) },
+    });
+    const material = Type.create(engine);
+    expect(infoOf(material, 'matrix')!.compositionType).toBe(CompositionType.Mat4);
+    const translation = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 5, 6, 7, 1];
+    material.params.matrix = translation;
+    expect(Array.from(getParam(material, Type.p.matrix)!._v)).toEqual(translation);
+    expect(() => {
+      material.params.matrix = [1, 0, 0];
+    }).toThrow(/16 numbers/);
   });
 
   test('handles exclude the engine-owned parameters', () => {
@@ -356,6 +393,34 @@ describe('ClassicUber, Flat and EnvConstant', () => {
     expect(Object.keys(ClassicUber.p)).not.toContain('depthTexture');
     expect(Flat.p.diffuseColorTexture).toMatchObject({ name: 'diffuseColorTexture', kind: 'texture2d' });
     expect(EnvConstant.p.colorEnvTexture).toMatchObject({ name: 'colorEnvTexture', kind: 'textureCube' });
+  });
+});
+
+describe('post-process, shadow and temporal anti-aliasing materials', () => {
+  test('type their parameters', () => {
+    type Paraboloid = MaterialParamsOf<(typeof ParaboloidDepthMomentEncode)['schema'], {}>;
+    expectTypeOf<Paraboloid['farPlane']>().toEqualTypeOf<number>();
+    expectTypeOf<Paraboloid['frontHemisphere']>().toEqualTypeOf<boolean>();
+
+    type Blur = MaterialParamsOf<(typeof GaussianBlurMaterial)['schema'], {}>;
+    expectTypeOf<Blur['gaussianRatio']>().toEqualTypeOf<ArrayParamLike>();
+    expectTypeOf<Blur['framebufferSize']>().toEqualTypeOf<Vec2Like>();
+
+    type Motion = MaterialParamsOf<(typeof MotionVector)['schema'], {}>;
+    expectTypeOf<Motion['previousViewProjectionMatrix']>().toEqualTypeOf<Mat4Like>();
+    // Declared by the WebGL2 shaders only.
+    expectTypeOf<Motion['pointSize']>().toEqualTypeOf<number | undefined>();
+  });
+
+  test('declare their handles, defines and flags', () => {
+    expect(PrefilterIBL.p.baseColorTexture).toMatchObject({ name: 'baseColorTexture', kind: 'textureCube' });
+    expect(TemporalAAResolve.p.historyTexture).toMatchObject({ name: 'historyTexture', kind: 'texture2d' });
+    expect(Object.keys(GaussianBlurForEncodedDepth.p)).toEqual(Object.keys(GaussianBlurMaterial.p));
+    // The WebGL2 shader reads u_gaussianRatio directly, so it needs the uniform.
+    expect(GaussianBlurForEncodedDepth.schema.params.gaussianRatio.uniform).toBe(true);
+    expect(ToneMapping.schema.defines).toEqual(['RN_USE_GT_TONEMAP']);
+    expect(ParaboloidDepthMomentEncode.schema.flags).toMatchObject({ lighting: true });
+    expect(MotionVector.schema.flags).toEqual({ skinning: true, morphing: true });
   });
 });
 

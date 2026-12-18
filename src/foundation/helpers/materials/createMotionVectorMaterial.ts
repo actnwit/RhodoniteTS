@@ -1,30 +1,13 @@
-import MotionVectorShaderFragment_ from '../../../webgl/shaderity_shaders/MotionVectorShader/MotionVectorShader.frag';
-import MotionVectorShaderVertex_ from '../../../webgl/shaderity_shaders/MotionVectorShader/MotionVectorShader.vert';
-import MotionVectorShaderFragmentWebGpu_ from '../../../webgpu/shaderity_shaders/MotionVectorShader/MotionVectorShader.frag.wgsl';
-import MotionVectorShaderVertexWebGpu_ from '../../../webgpu/shaderity_shaders/MotionVectorShader/MotionVectorShader.vert.wgsl';
-import { ComponentType } from '../../definitions/ComponentType';
-import { CompositionType } from '../../definitions/CompositionType';
-import type { ShaderSemanticsInfo } from '../../definitions/ShaderSemanticsInfo';
-import { ShaderType } from '../../definitions/ShaderType';
-import { CustomMaterialContent } from '../../materials/contents/CustomMaterialContent';
+import type { Count } from '../../../types/CommonTypes';
 import type { Material } from '../../materials/core/Material';
-import { Matrix44 } from '../../math/Matrix44';
-import { Vector2 } from '../../math/Vector2';
 import type { Engine } from '../../system/Engine';
-import { createMaterial } from './createMaterial';
-
-// Shaders of a backend excluded at build time (see src/backendFlags.d.ts) are dropped by the bundler.
-const MotionVectorShaderFragment =
-  typeof __RN_WEBGL__ === 'undefined' || __RN_WEBGL__ ? MotionVectorShaderFragment_ : undefined;
-const MotionVectorShaderVertex =
-  typeof __RN_WEBGL__ === 'undefined' || __RN_WEBGL__ ? MotionVectorShaderVertex_ : undefined;
-const MotionVectorShaderFragmentWebGpu =
-  typeof __RN_WEBGPU__ === 'undefined' || __RN_WEBGPU__ ? MotionVectorShaderFragmentWebGpu_ : undefined;
-const MotionVectorShaderVertexWebGpu =
-  typeof __RN_WEBGPU__ === 'undefined' || __RN_WEBGPU__ ? MotionVectorShaderVertexWebGpu_ : undefined;
+import { MotionVector } from './MotionVectorMaterialType';
 
 /**
  * Creates the material that renders the motion vectors (and the depth) of temporal anti-aliasing.
+ *
+ * This is the untyped entry point of the {@link MotionVector} material type: `MotionVector.create` creates the same material with
+ * typed parameters (`material.params`).
  *
  * @remarks
  * The material is used as the override material of a render pass. For each pixel, it outputs
@@ -44,52 +27,7 @@ const MotionVectorShaderVertexWebGpu =
  */
 export function createMotionVectorMaterial(
   engine: Engine,
-  { additionalName = '', maxInstancesNumber = 4 } = {}
+  { additionalName = '', maxInstancesNumber = 4 }: { additionalName?: string; maxInstancesNumber?: Count } = {}
 ): Material {
-  const materialName = `MotionVector_${additionalName}_`;
-
-  const additionalShaderSemanticInfo: ShaderSemanticsInfo[] = [
-    {
-      semantic: 'previousViewProjectionMatrix',
-      componentType: ComponentType.Float,
-      compositionType: CompositionType.Mat4,
-      stage: ShaderType.VertexShader,
-      isHiddenInEditor: true,
-      initialValue: Matrix44.fromCopy16RowMajor(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1),
-      min: -Number.MAX_VALUE,
-      max: Number.MAX_VALUE,
-      valueStep: 0.001,
-    },
-    {
-      semantic: 'currentJitter',
-      componentType: ComponentType.Float,
-      compositionType: CompositionType.Vec2,
-      stage: ShaderType.VertexShader,
-      isHiddenInEditor: true,
-      initialValue: Vector2.fromCopy2(0, 0),
-      min: -1,
-      max: 1,
-      valueStep: 0.001,
-    },
-  ];
-
-  const materialContent = new CustomMaterialContent(engine, {
-    name: materialName,
-    isSkinning: true,
-    isLighting: false,
-    // Sets the morph uniforms (u_currentPrimitiveIdx in WebGL2) for primitives with morph targets.
-    isMorphing: true,
-    vertexShader: MotionVectorShaderVertex,
-    pixelShader: MotionVectorShaderFragment,
-    vertexShaderWebGpu: MotionVectorShaderVertexWebGpu,
-    pixelShaderWebGpu: MotionVectorShaderFragmentWebGpu,
-    additionalShaderSemanticInfo,
-    // Reflects the uniforms declared for skinning and morphing (as createPbrUberMaterial does).
-    definitions: ['RN_IS_SKINNING', 'RN_IS_MORPHING'],
-  });
-  const material = createMaterial(engine, materialContent, maxInstancesNumber);
-  material.addShaderDefine('RN_IS_SKINNING');
-  material.addShaderDefine('RN_IS_MORPHING');
-
-  return material;
+  return MotionVector.create(engine, { additionalName, maxInstancesNumber });
 }

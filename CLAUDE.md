@@ -204,9 +204,10 @@ src/xr/                 # WebXR support
   `foundation/helpers/materials/PbrUberMaterialType.ts`). Its parameters are declared there, not in the
   `PbrSingleShader` sources: add or change a parameter in the schema (with `when` for the feature that declares it).
   `PbrUber.create(engine, { features })` returns a material with typed `params`; `createPbrUberMaterial` is an
-  untyped wrapper. `ClassicUber`, `Flat`, `EnvConstant` and `EnvConstantScreenSpace` (`<Name>MaterialType.ts` next to
-  it, shared definitions in `commonMaterialParams.ts`) are declared the same way, with the `create*Material`
-  factories as wrappers; the other materials still declare their parameters in shader comments. A parameter stored in glTF declares its JSON pointer with `gltf` (with the glTF `default`, which
+  untyped wrapper. `ClassicUber`, `Flat`, `EnvConstant`, `EnvConstantScreenSpace` and the post-processing, shadow
+  map encoding, IBL baking and TAA materials (`<Name>MaterialType.ts` next to it, shared definitions in
+  `commonMaterialParams.ts`) are declared the same way, with the `create*Material` factories as wrappers; the
+  materials with their own `MaterialContent` classes and MToon still declare their parameters in shader comments. A parameter stored in glTF declares its JSON pointer with `gltf` (with the glTF `default`, which
   the exporter omits, and the glTF range); the glTF importer (`importer/GltfMaterialParamsImporter.ts`), the exporter
   (`exporter/GltfMaterialParamsExporter.ts`) and `KHR_animation_pointer` read these bindings, so a new glTF material
   property needs only the schema entry. A new `KHR_materials_*` extension usually also comes with a default-off

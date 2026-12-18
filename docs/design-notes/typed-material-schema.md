@@ -1,9 +1,11 @@
 # Typed material schema
 
 Status: steps 1 and 3 (glTF import, export and `KHR_animation_pointer`) of a staged redesign (2026-12), and the first
-part of step 4: `PbrUber`, `ClassicUber`, `Flat`, `EnvConstant` and `EnvConstantScreenSpace` are declared with a
-schema. The other materials (MToon, MatCap, the post-processing and shadow materials) still declare their parameters
-in shader comments, and node-based materials build theirs at run time.
+two parts of step 4: `PbrUber`, `ClassicUber`, `Flat`, `EnvConstant`, `EnvConstantScreenSpace` and the materials that
+were built on `CustomMaterialContent` (post-processing, shadow map encoding, IBL baking and temporal anti-aliasing) are
+declared with a schema. The materials with their own `MaterialContent` classes (MatCap, the shadow map decoders,
+DepthEncode, ...) and MToon still declare their parameters in shader comments or in code, and node-based materials
+build theirs at run time.
 
 ## Why
 
@@ -119,6 +121,21 @@ background parameters of the two environment materials, the inspector ranges and
 - Features without a define drive only the content flags (`skinning`, `morphing`): the classic and flat shaders always
   get `RN_IS_SKINNING`, as before.
 
+The second part of step 4 moved the materials that were built on `CustomMaterialContent`: `DepthMomentEncode`,
+`ParaboloidDepthMomentEncode`, `FXAA3Quality`, `GammaCorrection`, `PanoramaToCube`, `PrefilterIBL`, `ToneMapping`,
+`GaussianBlurForEncodedDepth`, `GaussianBlurMaterial` (the `GaussianBlur` type; the name `GaussianBlur` is taken by
+the blur helper class) and the internal `MotionVector` and `TemporalAAResolve`.
+
+- A flag can be `true` instead of a feature name, for a material type whose materials are always lit, skinned or
+  morphed: `ParaboloidDepthMomentEncode` is lit (it reads the light position) and `MotionVector` is skinned and morphed.
+- `param.mat4` declares a single matrix (`previousViewProjectionMatrix`).
+- `ToneMapping` declares the default operator `RN_USE_GT_TONEMAP` in `defines`;
+  `ForwardRenderPipeline.setToneMappingType` replaces it on the material.
+- `FXAA3Quality` and `GaussianBlurForEncodedDepth` have WebGL2 shaders only (`webgpu` shaders undefined), as before.
+- `SummedAreaTable` keeps its shader-comment declaration: its shader samples a `sampler2DRect`, which GLSL ES 3.00
+  does not have, so it cannot compile on WebGL2, and no sample uses it. It should be fixed or removed rather than given
+  a schema.
+
 ## Verification
 
 Step 3 compared the material parameters, alpha mode, culling and translucency that the old and the new importer set
@@ -159,6 +176,17 @@ factories on both backends, including the current parameter values. They are ide
   GLSL one) and is now white, so an untextured flat material is no longer tinted blue on WebGPU;
 - the type names of the environment materials, which now end with `_` like the others (`EnvConstant__...`);
 - the parameter order of the WebGPU flat material (memory offsets), and `pointLightShadowMapUvScale` as for PbrUber.
+
+The second part was compared the same way (both backends, the skinning and morphing combinations of the shadow map
+encoders). The differences are:
+
+- `PrefilterIBL`'s cube map had no fallback texture (the comment parser looked for a white cube texture, which does not
+  exist); it now starts with the black cube texture;
+- the type names of the full screen materials now end with `_` like the others;
+- WebGPU textures declared in code (`GaussianBlur`, `TemporalAAResolve`) now start with the default sampler, like every
+  schema texture; the passes set their own samplers;
+- the inspector range of the textures declared in code (meaningless for textures), immutable initial values that are
+  now mutable, and the order of `currentPrimitiveIdx` in the WebGL2 `MotionVector` material (memory offsets).
 
 Step 1 must be invisible: `createPbrUberMaterial` became a wrapper over `PbrUber.create`.
 
@@ -201,5 +229,5 @@ Step 1 must be invisible: `createPbrUberMaterial` became a wrapper over `PbrUber
 
 ## Next steps
 
-Move the remaining materials over (MToon, MatCap, the post-processing and shadow materials), add a codemod for the
-name-based calls, and remove the untyped API in a major release.
+Move the remaining materials over (the materials with their own `MaterialContent` classes, then MToon), add a codemod
+for the name-based calls, and remove the untyped API in a major release.
