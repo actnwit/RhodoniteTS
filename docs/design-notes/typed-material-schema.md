@@ -13,7 +13,8 @@ Before the schema, a material's parameters existed only as comments in the shade
 in WGSL). They were written twice, once per backend, and parsed at run time (`AbstractMaterialContent.doShaderReflection`).
 As a result:
 
-- `Material.setParameter(name: string, value: any)` cannot be typed, and it silently ignores unknown names.
+- `Material.setParameter(name: string, value: any)` (removed since) could not be typed, and it silently ignored
+  unknown names.
 - The two backends drifted apart: different texture coordinate index types, different environment cube map slots, and
   WebGL2-only parameters. Nobody noticed, because nothing compared them.
 - Which parameters exist for which shader variant depended on `#ifdef RN_USE_*` blocks around the comments, and the
@@ -42,15 +43,17 @@ is the single source:
 - Engine-owned parameters (`owner: 'engine'`: IBL cube maps, shadow maps, the back buffer, the sheen LUT) have no
   handles and do not appear in the types.
 - `setParamByName` returns a `Result` with `UnknownParam | Absent | TypeMismatch`, for callers that get the name at
-  run time (the editor, animation pointers) or do not know the material's type. It replaces `setParameter` (see
+  run time (the editor, animation pointers) or do not know the material's type. It replaced `setParameter` (see
   "Migrating from the name-based API").
 - `getParamByName(material, name)` reads a parameter by name and returns what `material.params.<name>` returns (a
   number, a boolean, a read-only math object view, `{ texture, sampler }`); a material without a schema is read the same
   way from its value objects. `bindAnimatedValue(material, name, animatedValue)` makes an animated value write into a
-  parameter's memory, which `setParameter` did when it was given an animated value.
+  parameter's memory, which `setParameter` did when it was given an animated value. It accepts the built-in
+  animated values only (`AnimatedScalar`, `AnimatedVector2`, ...), whose values live in the math object the renderers
+  read.
 - Binding a texture never changes the alpha mode; the caller sets it (the glTF importer from the glTF `alphaMode`, which
-  is OPAQUE when omitted). Only the deprecated `setTextureParameter` still switches a material to `Blend` for a
-  transparent base color texture. The engine code that kept that behavior in the first migration (the importer,
+  is OPAQUE when omitted). The removed `setTextureParameter` switched a material to `Blend` for a transparent base
+  color texture. The engine code that kept that behavior in the first migration (the importer,
   `RHODONITE_materials_node` uniforms, `RenderPassHelper`, `BloomHelper`, the raymarching material copies) no longer
   does: the importer creates its textures without `autoDetectTransparency`, so the switch never fired there, and a
   full-screen pass should not become transparent because of its input.
@@ -81,8 +84,8 @@ parameters the importer / exporter handles itself (`alphaCutoff`, which applies 
   writes present properties, and the glTF default of an omitted property whose holding object exists (the factors of
   a present `KHR_materials_*` extension, the three `KHR_texture_transform` values, metallic/roughness). It writes by
   name, so a material without the parameter ignores it, as before. It applies `KHR_materials_unlit`, which skips the
-  metallic-roughness, normal, occlusion and emissive textures. Textures still go through `setTextureParameter`, so a
-  transparent base color texture still switches the alpha mode to Blend.
+  metallic-roughness, normal, occlusion and emissive textures. Binding a texture does not change the alpha mode; the
+  importer sets it from the glTF `alphaMode`.
 - `exportGltfMaterialParams` (`exporter/GltfMaterialParamsExporter.ts`) replaces the per-extension exporter code. It
   writes the textures (through the exporter's texture writer), then the values: encoded, rounded for integer kinds,
   clamped to `minimum`, dropped when not above `exclusiveMinimum` or not finite (for a vector, every component). A
@@ -112,9 +115,11 @@ parameters the importer / exporter handles itself (`alphaCutoff`, which applies 
 
 ## Migrating from the name-based API
 
-`Material.setParameter` is deprecated. `scripts/codemods/material-params.mjs` (also in the npm package) rewrites the
-calls of a project with the types from the TypeScript 7 API (`typescript/unstable/sync`, so the project needs
-`typescript` 7):
+`Material.setParameter`, `getParameter`, `setTextureParameter`, `getTextureParameter` and
+`setTextureParameterAsPromise` have been removed. `scripts/codemods/material-params.mjs` (also in the npm package)
+rewrites the calls of a project with the types from the TypeScript 7 API (`typescript/unstable/sync`, so the project
+needs `typescript` 7). Run it with the type declarations of a release that still has the methods (it recognizes a call
+by the declaration of `Material`), then upgrade:
 
 ```sh
 node node_modules/rhodonite/scripts/codemods/material-params.mjs --project tsconfig.json          # prints
@@ -140,7 +145,9 @@ node node_modules/rhodonite/scripts/codemods/material-params.mjs --project tscon
   variable (a property or a getter could return another material the second time) and the call is a statement of its
   own in a block (as the unbraced body of an `if`, the guard could take the `else`).
 - It lists, without changing them, the reads (`getParameter`, `getTextureParameter`: `getParamByName` returns plain
-  values, not the value objects), animated values (`bindAnimatedValue`), `setTextureParameterAsPromise`, the optional calls above, calls
+  values, not the value objects), animated values (`bindAnimatedValue`), `setTextureParameterAsPromise` (await the
+  texture and pass the sampler it needs: it bound none, so WebGL2 sampled a 2D texture with linear clamp-to-edge,
+  while a texture set without a sampler now gets linear repeat), the optional calls above, calls
   used as values, spread arguments, calls nested in the arguments of another rewritten call, and calls where the
   helper's name (`setParamByName`, or the `Rn` namespace) is shadowed or the file imports another `setParamByName`.
 - Run it on a clean working tree. Each file is replaced atomically (written to a temporary file and renamed), and a
@@ -152,8 +159,10 @@ In this repository it rewrote 123 calls in `src` (6 to `params`: most receivers 
 `samples` (46 to `params`). The rest was migrated by hand: the reads to `getParamByName` or `params` (the renderers,
 which need the texture slot or the value object, use the internal `Material._getTextureBinding` and
 `_getParameterValue`), the animated values to `bindAnimatedValue` (the animation system calls
-`Material._bindAnimatedValue` every frame), and the texture calls to `setParamByName`. `src` and `samples` no longer call the deprecated methods; only tests of the built
-package (which CI type-checks against the tracked `dist`) and the tests of the old methods do.
+`Material._bindAnimatedValue` every frame), and the texture calls to `setParamByName`. RhodoniteEditor2 was migrated
+the same way (42 calls rewritten, 20 by hand), and the methods were removed after it. The tests that import the built
+package call `setParamByName` and the internal `_getParameterValue` through local declarations, because CI
+type-checks them against the tracked `dist`, which can predate them; they run against a fresh build.
 
 ## Other material types
 
@@ -346,5 +355,6 @@ Step 1 must be invisible: `createPbrUberMaterial` became a wrapper over `PbrUber
 
 ## Next steps
 
-RhodoniteEditor2 has been migrated with the codemod. Remove the untyped API (`setParameter`, `setTextureParameter`, `getParameter`,
-`getTextureParameter`, `setTextureParameterAsPromise`) in a major release.
+The untyped API is removed. What is left of the plan: texture parameters as one structured value (texture,
+sampler, texture coordinate set, transform) instead of separate `*Texture*` / `*TexcoordIndex` / `*Transform*`
+parameters, and a numeric render pipeline key instead of the string fingerprint.

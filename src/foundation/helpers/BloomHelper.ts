@@ -150,10 +150,6 @@ export class Bloom {
       setParamByName(materialDetectHighLuminance, 'baseColorTexture', texture);
     }
     setParamByName(materialDetectHighLuminance, 'luminanceCriterion', luminanceCriterion);
-    // materialDetectHighLuminance.setParameter(
-    //   'luminanceReduce',
-    //   luminanceReduce
-    // );
 
     const renderPassDetectHighLuminance = RenderPassHelper.createScreenDrawRenderPass(
       this.__engine,

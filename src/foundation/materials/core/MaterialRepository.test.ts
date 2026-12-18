@@ -75,7 +75,11 @@ test('uniform updates do not invalidate render pipelines', () => {
 
   // Uniform values live in the storage buffer. Updating one must not force a
   // new render pipeline nor invalidate cached render bundles.
-  material.setParameter('testValue' as any, 1);
+  // The tracked dist that CI type-checks against predates setParamByName (CI runs the tests against a fresh build).
+  const { setParamByName } = Rn as unknown as {
+    setParamByName(material: Rn.Material, name: string, value: unknown): { isOk(): boolean };
+  };
+  expect(setParamByName(material, 'testValue', 1).isOk()).toBe(true);
   expect(material.pipelineStateVersion).toBe(pipelineStateVersion);
   expect(engine.materialRepository.bindingStateVersion).toBe(bindingStateVersion);
 

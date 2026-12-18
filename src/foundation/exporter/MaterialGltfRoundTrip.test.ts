@@ -35,6 +35,15 @@ const VALUES: Record<string, number | number[]> = {
   alphaCutoff: 0.3,
 };
 
+// The tracked dist that CI type-checks against predates the by-name parameter API (CI runs the tests against a fresh
+// build), so these functions are typed here.
+const { setParamByName } = Rn as unknown as {
+  setParamByName(material: Rn.Material, name: string, value: unknown): { isOk(): boolean };
+};
+/** The value object of a parameter (a math object), as the material stores it. */
+const valueObject = (material: Rn.Material, name: string): unknown =>
+  (material as unknown as { _getParameterValue(name: string): unknown })._getParameterValue(name);
+
 const toParameter = (value: number | number[]) => {
   switch (typeof value === 'number' ? 1 : value.length) {
     case 1:
@@ -88,7 +97,7 @@ test('a PbrUber material survives a glTF export and import through its schema bi
     isDiffuseTransmission: true,
   });
   for (const [name, value] of Object.entries(VALUES)) {
-    material.setParameter(name, toParameter(value));
+    expect(setParamByName(material, name, toParameter(value)).isOk(), name).toBe(true);
   }
   material.alphaMode = Rn.AlphaMode.Mask;
   material.cullFace = false;
@@ -110,8 +119,8 @@ test('a PbrUber material survives a glTF export and import through its schema bi
   const bindings = getGltfMaterialBindings(PbrUber.schema);
   for (const name of Object.keys(VALUES)) {
     expect(bindings.byParam(name), name).toBeDefined();
-    const actual = toNumbers(imported.getParameter(name));
-    const expected = toNumbers(material.getParameter(name));
+    const actual = toNumbers(valueObject(imported, name));
+    const expected = toNumbers(valueObject(material, name));
     expect(actual.length, name).toBe(expected.length);
     actual.forEach((component, i) => {
       expect(component, `${name}[${i}]`).toBeCloseTo(expected[i], 5);

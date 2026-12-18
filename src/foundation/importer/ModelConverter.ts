@@ -2600,7 +2600,7 @@ export class ModelConverter {
    *
    * The extension maps a shader semantic to a glTF texture index. Applications rebuild the
    * shared raymarching material from the node graphs after import and then apply the textures
-   * with Material.setTextureParameter(semantic, texture, sampler).
+   * with setParamByName(material, semantic, { texture, sampler }).
    *
    * @param gltfModel - The imported glTF model
    * @returns One entry per valid assignment, in extension order
@@ -2696,7 +2696,7 @@ export class ModelConverter {
    * assignments saved in the RHODONITE_raymarching_materials extension.
    *
    * Apply the returned textures to the rebuilt material with
-   * Material.setTextureParameter(semantic, texture, sampler).
+   * setParamByName(material, semantic, { texture, sampler }).
    *
    * @param engine - The engine instance
    * @param gltfModel - The imported glTF model
@@ -2723,7 +2723,7 @@ export class ModelConverter {
    *
    * The returned map is keyed by glTF node index (the entity's `TagGltf2NodeIndex`), then by
    * shader semantic. Apply them to the material rebuilt for that component with
-   * Material.setTextureParameter(semantic, texture, sampler).
+   * setParamByName(material, semantic, { texture, sampler }).
    *
    * @param engine - The engine instance
    * @param gltfModel - The imported glTF model

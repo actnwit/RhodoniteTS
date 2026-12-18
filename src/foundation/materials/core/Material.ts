@@ -8,7 +8,7 @@ import type {
 } from '../../../types/CommonTypes';
 import { Component } from '../../core/Component';
 import { RnObject } from '../../core/RnObject';
-import { type ShaderSemanticsInfo, TextureParameter } from '../../definitions';
+import type { ShaderSemanticsInfo } from '../../definitions';
 import { AlphaMode, type AlphaModeEnum } from '../../definitions/AlphaMode';
 import { Blend, type BlendEnum } from '../../definitions/Blend';
 import { CompositionType } from '../../definitions/CompositionType';
@@ -27,11 +27,10 @@ import { AnimatedVector4 } from '../../math/AnimatedVector4';
 import { AnimatedVectorN } from '../../math/AnimatedVectorN';
 import type { IAnimatedValue } from '../../math/IAnimatedValue';
 import { MathClassUtil } from '../../math/MathClassUtil';
-import { Is } from '../../misc/Is';
 import { Logger } from '../../misc/Logger';
 import type { Engine } from '../../system/Engine';
 import type { AbstractTexture } from '../../textures/AbstractTexture';
-import { Sampler } from '../../textures/Sampler';
+import type { Sampler } from '../../textures/Sampler';
 import type { MaterialTypeSchema } from '../schema/defineMaterialType';
 import type { AbstractMaterialContent } from './AbstractMaterialContent';
 import type { MaterialTypeName, ShaderVariable } from './MaterialTypes';
@@ -84,9 +83,9 @@ export interface MaterialTypeRuntime {
  * // Set a parameter of a material of an unknown type, by name
  * setParamByName(material, 'baseColorFactor', [1.0, 0.5, 0.0, 1.0]);
  *
- * // Assign a texture with custom sampler
- * const sampler = new Sampler({ magFilter: TextureParameter.Linear });
- * material.setTextureParameter('baseColorTexture', texture, sampler);
+ * // Assign a texture with a custom sampler (binding a texture never changes the alpha mode)
+ * const sampler = new Sampler(engine, { magFilter: TextureParameter.Linear, minFilter: TextureParameter.Linear });
+ * setParamByName(material, 'baseColorTexture', { texture, sampler });
  *
  * // Configure blending for transparency
  * material.alphaMode = AlphaMode.Blend;
@@ -342,21 +341,9 @@ export class Material extends RnObject {
   }
 
   /**
-   * Sets a parameter value for the specified shader semantic.
-   * The parameter can be a static value or an animated value.
-   * @deprecated Set `material.params.<name>` of a typed material, or call `setParamByName` (which reports unknown
-   *   names and values that do not fit). `scripts/codemods/material-params.mjs` rewrites the calls.
-   * @param shaderSemanticName - The shader semantic name to set the parameter for
-   * @param value - The value to set (can be static or animated)
-   */
-  public setParameter(shaderSemanticName: ShaderSemanticsName, value: any) {
-    this._setParameterValue(shaderSemanticName, value);
-  }
-
-  /**
    * Writes a parameter value by name, without type checks; nothing happens when the material does not have the
    * parameter.
-   * @internal Called from setParameter and `setParamByName` (for the materials without a schema)
+   * @internal Called from `setParamByName` (for the materials without a schema)
    * @param shaderSemanticName - The parameter
    * @param value - The value (can be static or animated)
    */
@@ -388,8 +375,7 @@ export class Material extends RnObject {
    * Binds an animated value to a parameter: the animated value writes its values into the parameter's memory when it
    * is evaluated. Binding the bound value again records that it changed (the animation system calls it every frame).
    * Only the built-in animated values (`AnimatedScalar`, `AnimatedVector2`, ...) store their values in a math object's
-   * `_v`, which the renderers read; another `IAnimatedValue` implementation is written as `setParameter` wrote it
-   * (its values are copied, it is not bound).
+   * `_v`, which the renderers read; the values of another `IAnimatedValue` implementation are copied, not bound.
    * @internal Called from `bindAnimatedValue` and the animation system
    * @param shaderSemanticName - The parameter
    * @param value - The animated value
@@ -426,39 +412,8 @@ export class Material extends RnObject {
   }
 
   /**
-   * Sets a texture parameter for the specified shader semantic.
-   * If the texture has transparency, the material's alpha mode may be automatically set to Blend.
-   * @deprecated Set `material.params.<name>` of a typed material, or call `setParamByName`, with a texture or
-   *   `{ texture, sampler }`. Neither changes the alpha mode: set `material.alphaMode` for a transparent base color
-   *   texture.
-   * @param shaderSemantic - The shader semantic name for the texture
-   * @param texture - The texture to assign
-   * @param sampler - Optional sampler to use with the texture. If not provided, uses default sampler
-   */
-  public setTextureParameter(shaderSemantic: ShaderSemanticsName, texture: AbstractTexture, sampler?: Sampler): void {
-    if (Is.not.exist(sampler)) {
-      const defaultSampler = new Sampler(this.__engine, {
-        magFilter: TextureParameter.Linear,
-        minFilter: TextureParameter.Linear,
-        wrapS: TextureParameter.Repeat,
-        wrapT: TextureParameter.Repeat,
-      });
-      sampler = defaultSampler;
-    }
-    if (this._setTextureBinding(shaderSemantic, texture, sampler)) {
-      if (shaderSemantic === 'diffuseColorTexture' || shaderSemantic === 'baseColorTexture') {
-        if (texture.isTransparent) {
-          this.alphaMode = AlphaMode.Blend;
-        }
-      }
-      this.calcFingerPrint();
-    }
-  }
-
-  /**
-   * Binds a texture and a sampler to a texture parameter, without the side effects of `setTextureParameter`
-   * (it does not change the alpha mode).
-   * @internal Called from setTextureParameter and the typed parameter API (`setParam`)
+   * Binds a texture and a sampler to a texture parameter. It does not change the alpha mode.
+   * @internal Called from the typed parameter API (`setParam`, `setParamByName`)
    * @param shaderSemantic - The texture parameter
    * @param texture - The texture to bind
    * @param sampler - The sampler to bind; undefined binds none (WebGL2 then samples with the texture's own settings)
@@ -503,7 +458,7 @@ export class Material extends RnObject {
 
   /**
    * Records that the value of a non-texture parameter was written in place (into the memory of its value object).
-   * Unlike `setParameter`, it does not recompute the fingerprint: values are not part of the pipeline state.
+   * It does not recompute the fingerprint: values are not part of the pipeline state.
    * @internal Called from the typed parameter API (`setParam`)
    */
   _notifyParameterValueChanged(): void {
@@ -539,17 +494,6 @@ export class Material extends RnObject {
   }
 
   /**
-   * Gets the texture parameter for the specified shader semantic.
-   * @deprecated Read `material.params.<name>` of a typed material, or call `getParamByName`; both return
-   *   `{ texture, sampler }`.
-   * @param shaderSemantic - The shader semantic name to get the texture for
-   * @returns The texture parameter array or undefined if not found
-   */
-  public getTextureParameter(shaderSemantic: ShaderSemanticsName) {
-    return this._getTextureBinding(shaderSemantic);
-  }
-
-  /**
    * Returns the binding of a texture parameter: `[slot, texture, sampler]`, or undefined when the material does not
    * have the parameter.
    * @internal For the renderers, which need the slot
@@ -561,56 +505,6 @@ export class Material extends RnObject {
       return array.value;
     }
     return undefined;
-  }
-
-  /**
-   * Sets a texture parameter from a Promise that resolves to a texture.
-   * This is useful for asynchronous texture loading.
-   * @deprecated Await the texture, then set the parameter with `material.params.<name>` or `setParamByName`.
-   * @param shaderSemantic - The shader semantic name for the texture
-   * @param promise - A Promise that resolves to the texture
-   */
-  public setTextureParameterAsPromise(shaderSemantic: ShaderSemanticsName, promise: Promise<AbstractTexture>): void {
-    promise.then(texture => {
-      if (this._allFieldsInfo.has(shaderSemantic)) {
-        const array = this._allFieldVariables.get(shaderSemantic)!;
-        if (array.value[1] === texture) {
-          return;
-        }
-        const shaderVariable = {
-          value: [array.value[0], texture],
-          info: array.info,
-        };
-        this._allFieldVariables.set(shaderSemantic, shaderVariable);
-        if (!array.info.isInternalSetting) {
-          this._autoFieldVariablesOnly.set(shaderSemantic, shaderVariable);
-          if (CompositionType.isTexture(array.info.compositionType)) {
-            this._autoTextureFieldVariablesOnly.set(shaderSemantic, shaderVariable);
-          }
-        }
-        if (shaderSemantic === 'diffuseColorTexture' || shaderSemantic === 'baseColorTexture') {
-          if (texture.isTransparent) {
-            this.alphaMode = AlphaMode.Blend;
-          }
-        }
-      }
-      this.__stateVersion++;
-      this.__textureStateVersion++;
-      this.__engine.materialRepository._incrementStateVersion();
-      this.__engine.materialRepository._incrementBindingStateVersion();
-      this.calcFingerPrint();
-    });
-  }
-
-  /**
-   * Gets the parameter value for the specified shader semantic.
-   * @deprecated Read `material.params.<name>` of a typed material, or call `getParamByName`; both return plain
-   *   values (a number, a boolean, a vector) instead of the parameter's value object.
-   * @param shaderSemantic - The shader semantic name to get the parameter for
-   * @returns The parameter value or undefined if not found
-   */
-  public getParameter(shaderSemantic: ShaderSemanticsName): any {
-    return this._getParameterValue(shaderSemantic);
   }
 
   /**

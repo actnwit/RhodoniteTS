@@ -1,6 +1,13 @@
 import { beforeAll, describe, expect, test } from 'vitest';
 import Rn from '../../../dist/esm';
 
+// The tracked dist that CI type-checks against predates the by-name parameter API (CI runs the tests against a fresh
+// build), so these functions are typed here.
+const { setParamByName, getParamByName } = Rn as unknown as {
+  setParamByName(material: Rn.Material, name: string, value: unknown): { isOk(): boolean };
+  getParamByName(material: Rn.Material, name: string): unknown;
+};
+
 describe('Frame Test', () => {
   let engine: Rn.Engine;
 
@@ -42,17 +49,18 @@ describe('Frame Test', () => {
       isUVRepeat: false,
       flipTextureCoordinateY: false,
     });
-    planePrimitive.material.setTextureParameterAsPromise(
-      'diffuseColorTexture',
-      frame.getColorAttachmentFromInputOf(expression1)
-    );
+    void frame.getColorAttachmentFromInputOf(expression1).then(texture => {
+      setParamByName(planePrimitive.material, 'diffuseColorTexture', texture);
+    });
     frame.addExpression(expression0);
     frame.addExpression(expression1, {
       inputRenderPasses: [renderPass0_0],
       outputs: [],
     });
     frame.resolve();
-    const renderTargetTexture = planePrimitive.material.getTextureParameter('diffuseColorTexture');
+    const renderTargetTexture = (
+      getParamByName(planePrimitive.material, 'diffuseColorTexture') as { texture?: unknown } | undefined
+    )?.texture;
     expect(framebuffer_0.getColorAttachedRenderTargetTexture(0)).toBe(renderTargetTexture);
   });
 });

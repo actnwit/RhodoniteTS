@@ -211,11 +211,12 @@ src/xr/                 # WebXR support
   per-material rendering hooks. The factories return typed materials (`MaterialOfType<typeof X>`, the parameters of
   features chosen by run-time options optional); set a parameter with `material.params.<name>`, or with
   `setParamByName` when the material's type is not known statically; read one with `material.params.<name>` or
-  `getParamByName`, and bind an animated value with `bindAnimatedValue`. `setParameter`, `getParameter`,
-  `setTextureParameter`, `getTextureParameter` and `setTextureParameterAsPromise` are deprecated and no longer used in
-  the engine sources or `samples`; only tests still call them (the tests of the old methods, and the tests that import
-  `dist`, which CI type-checks against the tracked build) (`scripts/codemods/material-params.mjs` rewrites the calls; renderer code that needs a texture's
-  slot uses the internal `Material._getTextureBinding`). A parameter stored in glTF declares its JSON pointer
+  `getParamByName`, and bind an animated value with `bindAnimatedValue`. Binding a texture never changes the alpha
+  mode. `setParameter`, `getParameter`, `setTextureParameter`, `getTextureParameter` and
+  `setTextureParameterAsPromise` have been removed (`scripts/codemods/material-params.mjs` rewrites an application's
+  calls; renderer code that needs a texture's slot uses the internal `Material._getTextureBinding`). Tests that import
+  `dist` must not use API newer than the tracked `dist`, which CI type-checks them against: declare such functions
+  locally (see `MaterialGltfRoundTrip.test.ts`). A parameter stored in glTF declares its JSON pointer
   with `gltf` (with the glTF `default`, which
   the exporter omits, and the glTF range); the glTF importer (`importer/GltfMaterialParamsImporter.ts`), the exporter
   (`exporter/GltfMaterialParamsExporter.ts`) and `KHR_animation_pointer` read these bindings, so a new glTF material

@@ -91,8 +91,9 @@ added before; use `engine.entityRepository.addComponentToEntity(ComponentClass, 
 
 ```typescript
 const material = Rn.MaterialHelper.createPbrUberMaterial(engine, { isLighting: true, isShadow: true });
-material.setParameter('baseColorFactor', Rn.Vector4.fromCopy4(0.9, 0.3, 0.2, 1));
-material.setParameter('metallicRoughnessFactor', Rn.Vector2.fromCopy2(1.0, 0.15));
+material.params.baseColorFactor = [0.9, 0.3, 0.2, 1];
+material.params.metallicFactor = 1.0;
+material.params.roughnessFactor = 0.15;
 
 const plane = Rn.MeshHelper.createPlane(engine, { width: 12, height: 12, uSpan: 1, vSpan: 1, material });
 const cube = Rn.MeshHelper.createCube(engine, { widthVector: Rn.Vector3.fromCopy3(0.5, 0.5, 0.5), material });

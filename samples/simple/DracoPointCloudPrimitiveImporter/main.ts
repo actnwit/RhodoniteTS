@@ -72,10 +72,7 @@ async function createEntityPointCloud(pointCloudDrcUri: string): Promise<Rn.IMes
 
 //   const baseColorTexture = new Rn.Texture();
 //   await baseColorTexture.generateTextureFromUri(baseColorTextureUri);
-//   primitive.material.setTextureParameter(
-//     Rn.ShaderSemantics.BaseColorTexture,
-//     baseColorTexture
-//   );
+//   Rn.setParamByName(primitive.material, 'baseColorTexture', baseColorTexture);
 
 //   const mesh = new Rn.Mesh();
 //   mesh.addPrimitive(primitive);

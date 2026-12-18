@@ -805,7 +805,7 @@ export class ForwardRenderPipeline extends RnObject {
    * @example
    * ```ts
    * const backgroundMaterial = Rn.MaterialHelper.createEnvConstantScreenSpaceMaterial(engine);
-   * backgroundMaterial.setTextureParameter('colorEnvTexture', environmentCubeTexture, sampler);
+   * backgroundMaterial.params.colorEnvTexture = { texture: environmentCubeTexture, sampler };
    * pipeline.setBackgroundMaterial(backgroundMaterial);
    * ```
    */
