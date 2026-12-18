@@ -405,11 +405,15 @@ export class Material extends RnObject {
    * @internal Called from setTextureParameter and the typed parameter API (`setParam`)
    * @param shaderSemantic - The texture parameter
    * @param texture - The texture to bind
-   * @param sampler - The sampler to bind
+   * @param sampler - The sampler to bind; undefined binds none (WebGL2 then samples with the texture's own settings)
    * @returns Whether the binding changed (false when the parameter does not exist or the binding is the same)
    */
-  _setTextureBinding(shaderSemantic: ShaderSemanticsName, texture: AbstractTexture, sampler: Sampler): boolean {
-    if (!sampler.created) {
+  _setTextureBinding(
+    shaderSemantic: ShaderSemanticsName,
+    texture: AbstractTexture,
+    sampler: Sampler | undefined
+  ): boolean {
+    if (sampler != null && !sampler.created) {
       sampler.create();
     }
     const array = this._allFieldVariables.get(shaderSemantic);

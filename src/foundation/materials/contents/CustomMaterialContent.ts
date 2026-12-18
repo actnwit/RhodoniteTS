@@ -4,6 +4,20 @@ import type { ShaderSemanticsInfo } from '../../definitions/ShaderSemanticsInfo'
 import type { Engine } from '../../system/Engine';
 import { AbstractMaterialContent } from '../core/AbstractMaterialContent';
 
+/** The options of a {@link CustomMaterialContent} (and of the material content classes of material types). */
+export type CustomMaterialContentInit = {
+  name: string;
+  isMorphing: boolean;
+  isSkinning: boolean;
+  isLighting: boolean;
+  vertexShader?: ShaderityObject;
+  pixelShader?: ShaderityObject;
+  additionalShaderSemanticInfo: ShaderSemanticsInfo[];
+  vertexShaderWebGpu?: ShaderityObject;
+  pixelShaderWebGpu?: ShaderityObject;
+  definitions?: string[];
+};
+
 /**
  * Custom material content class that extends AbstractMaterialContent to provide
  * custom shader handling and rendering capabilities with support for morphing, skinning, and various shader
@@ -38,18 +52,7 @@ export class CustomMaterialContent extends AbstractMaterialContent {
       vertexShaderWebGpu,
       pixelShaderWebGpu,
       definitions = [],
-    }: {
-      name: string;
-      isMorphing: boolean;
-      isSkinning: boolean;
-      isLighting: boolean;
-      vertexShader?: ShaderityObject;
-      pixelShader?: ShaderityObject;
-      additionalShaderSemanticInfo: ShaderSemanticsInfo[];
-      vertexShaderWebGpu?: ShaderityObject;
-      pixelShaderWebGpu?: ShaderityObject;
-      definitions?: string[];
-    }
+    }: CustomMaterialContentInit
   ) {
     super(name, { isMorphing, isSkinning, isLighting }, undefined, undefined, engine);
 

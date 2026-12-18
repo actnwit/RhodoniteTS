@@ -1,5 +1,9 @@
+import type { Material } from '../../materials/core/Material';
 import { param } from '../../materials/schema/MaterialParams';
 import type { Engine } from '../../system/Engine';
+import type { AbstractTexture } from '../../textures/AbstractTexture';
+import type { IRenderable } from '../../textures/IRenderable';
+import type { Sampler } from '../../textures/Sampler';
 
 // Parameter definitions and glTF bindings shared by several material type schemas.
 
@@ -98,3 +102,55 @@ export const gaussianBlurParams = {
   framebufferSize: param.vec2([1, 1], { hidden: true, min: 0, max: Number.MAX_SAFE_INTEGER, step: 0.001 }),
   baseColorTexture: param.texture2d('black'),
 } as const;
+
+/** The point size and its distance attenuation (WebGL2 point clouds), read by the vertex shader. */
+export const pointCloudParams = {
+  pointSize: param.f32(30, { stage: 'vertex', solo: true, min: 0, max: 100, step: 0.1 }),
+  pointDistanceAttenuation: param.vec3([0.0, 0.1, 0.01], { stage: 'vertex', solo: true, ...unitRange }),
+} as const;
+
+/**
+ * The near and far planes of the camera that encodes the depth, which the material content sets before a material is
+ * drawn.
+ */
+export const depthCameraPlaneParams = {
+  zNearInner: param.f32(0.1, { owner: 'engine', internal: true, min: 0.0001, max: 10000, step: 0.001 }),
+  zFarInner: param.f32(10000, { owner: 'engine', internal: true, min: 0.0001, max: 10000, step: 0.001 }),
+} as const;
+
+/** The features of the classic shadow map decoding material types (`ShadowMapDecodeClassic`, its variance version). */
+export const classicShadowDecodeFeatures = {
+  morphing: { define: 'RN_IS_MORPHING', default: false },
+  skinning: { define: 'RN_IS_SKINNING', default: false },
+  // Without lighting the material shows its color, darkened where it is in the shadow.
+  lighting: { define: 'RN_IS_LIGHTING', default: true },
+  // Shows the area out of the depth map in the debug color.
+  debugging: { define: 'RN_IS_DEBUGGING', default: false },
+} as const;
+
+/** The light's view projection matrix of the classic shadow map decoding material types, set by their contents. */
+export const lightViewProjectionMatrixParam = param.mat4(new Array(16).fill(0), {
+  stage: 'vertex',
+  owner: 'engine',
+  hidden: true,
+  step: 0.001,
+});
+
+/**
+ * Binds a texture to a texture parameter of a material, with a sampler or with the sampler the parameter has (none, or
+ * the schema's initial sampler). Unlike `setTextureParameter`, it neither adds a sampler nor changes the alpha mode:
+ * the `create*Material` factories bind the textures their options give as the materials used to start with them.
+ * @param material - The material
+ * @param name - The texture parameter
+ * @param texture - The texture, or a color attachment of a framebuffer (a render target texture)
+ * @param sampler - The sampler; the parameter's current sampler when omitted
+ */
+export function bindInitialTexture(
+  material: Material,
+  name: string,
+  texture: AbstractTexture | IRenderable,
+  sampler?: Sampler
+) {
+  const current = material.getTextureParameter(name) as [number, AbstractTexture, Sampler | undefined] | undefined;
+  material._setTextureBinding(name, texture as AbstractTexture, sampler ?? current?.[2]);
+}

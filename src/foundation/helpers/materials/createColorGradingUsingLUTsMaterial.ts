@@ -1,22 +1,34 @@
 import type { Count } from '../../../types/CommonTypes';
-import { ColorGradingUsingLUTsMaterialContent } from '../../materials/contents/ColorGradingUsingLUTsMaterialContent';
+import { ComponentType } from '../../definitions/ComponentType';
+import { TextureParameter } from '../../definitions/TextureParameter';
+import type { Material } from '../../materials/core/Material';
+import { Logger } from '../../misc/Logger';
 import type { RenderPass } from '../../renderer/RenderPass';
 import type { Engine } from '../../system/Engine';
-import type { Texture } from '../../textures/Texture';
-import { createMaterial } from './createMaterial';
+import { getSharedSampler } from '../../textures/Sampler';
+import { Texture } from '../../textures/Texture';
+import { ColorGradingUsingLUTs } from './ColorGradingUsingLUTsMaterialType';
+import { bindInitialTexture } from './commonMaterialParams';
 
 /**
  * Creates a material for color grading using LUT (Look-Up Table) textures.
  * This material applies color correction and grading effects using 3D LUT textures.
  *
+ * This is the untyped entry point of the {@link ColorGradingUsingLUTs} material type: `ColorGradingUsingLUTs.create`
+ * creates the same material with typed parameters (`material.params`), without binding the textures.
+ *
  * @param options - Configuration object for the color grading material
  * @param options.additionalName - Additional name suffix for the material
- * @param options.colorAttachmentsNumber - Number of color attachments
+ * @param options.colorAttachmentsNumber - The color attachment of the target render pass to grade
  * @param options.uri - URI path to the LUT texture
  * @param options.texture - Pre-loaded LUT texture
  * @param options.maxInstancesNumber - Maximum number of material instances
  * @param targetRenderPass - The render pass to apply color grading to
  * @returns A configured Color Grading using LUTs Material instance
+ *
+ * @remarks
+ * Either `uri` or `texture` should be provided to specify the lookup table.
+ * If neither is provided, a dummy black texture is used and a warning is logged.
  */
 export function createColorGradingUsingLUTsMaterial(
   engine: Engine,
@@ -34,18 +46,37 @@ export function createColorGradingUsingLUTsMaterial(
     maxInstancesNumber?: Count;
   },
   targetRenderPass: RenderPass
-) {
-  const materialName = `ColorGradingUsingLUTs_${additionalName}`;
+): Material {
+  const material = ColorGradingUsingLUTs.create(engine, { additionalName, maxInstancesNumber });
 
-  const materialContent = new ColorGradingUsingLUTsMaterialContent(
-    engine,
-    materialName,
-    targetRenderPass,
-    colorAttachmentsNumber,
-    uri,
-    texture
-  );
-  const material = createMaterial(engine, materialContent, maxInstancesNumber);
+  const framebuffer = targetRenderPass.getFramebuffer();
+  const targetTexture = framebuffer?.colorAttachments[colorAttachmentsNumber];
+  if (targetTexture != null) {
+    bindInitialTexture(material, 'baseColorTexture', targetTexture);
+  } else if (framebuffer != null) {
+    Logger.default.warn(`renderPass does not have framebuffer.colorAttachments[${colorAttachmentsNumber}]`);
+  } else {
+    Logger.default.warn('renderPass does not have framebuffer');
+  }
+
+  let lookupTableTexture = engine.dummyTextures.dummyBlackTexture;
+  if (typeof uri === 'string') {
+    const loadedTexture = new Texture(engine);
+    loadedTexture.generateTextureFromUrl(uri, { type: ComponentType.UnsignedByte });
+    lookupTableTexture = loadedTexture;
+  } else if (texture != null) {
+    lookupTableTexture = texture;
+  } else {
+    Logger.default.warn('no LUT texture is specified');
+  }
+  const sampler = getSharedSampler(engine, {
+    minFilter: TextureParameter.Nearest,
+    magFilter: TextureParameter.Nearest,
+    wrapS: TextureParameter.ClampToEdge,
+    wrapT: TextureParameter.ClampToEdge,
+    anisotropy: false,
+  });
+  bindInitialTexture(material, 'lookupTableTexture', lookupTableTexture, sampler);
 
   return material;
 }

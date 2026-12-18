@@ -40,6 +40,7 @@ export type FallbackTextureName =
   | 'white'
   | 'black'
   | 'blue'
+  | 'zero'
   | 'anisotropy'
   | 'blackCube'
   | 'depthMomentArray'

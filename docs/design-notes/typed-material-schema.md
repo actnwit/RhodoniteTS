@@ -1,10 +1,10 @@
 # Typed material schema
 
 Status: steps 1 and 3 (glTF import, export and `KHR_animation_pointer`) of a staged redesign (2026-12), and the first
-two parts of step 4: `PbrUber`, `ClassicUber`, `Flat`, `EnvConstant`, `EnvConstantScreenSpace` and the materials that
-were built on `CustomMaterialContent` (post-processing, shadow map encoding, IBL baking and temporal anti-aliasing) are
-declared with a schema. The materials with their own `MaterialContent` classes (MatCap, the shadow map decoders,
-DepthEncode, ...) and MToon still declare their parameters in shader comments or in code, and node-based materials
+three parts of step 4: `PbrUber`, `ClassicUber`, `Flat`, `EnvConstant`, `EnvConstantScreenSpace`, the materials that
+were built on `CustomMaterialContent` (post-processing, shadow map encoding, IBL baking and temporal anti-aliasing) and
+the materials that had their own `MaterialContent` classes (MatCap, the classic shadow map decoders, DepthEncode, ...)
+are declared with a schema. MToon still declares its parameters in shader comments and code, and node-based materials
 build theirs at run time.
 
 ## Why
@@ -136,6 +136,26 @@ the blur helper class) and the internal `MotionVector` and `TemporalAAResolve`.
   does not have, so it cannot compile on WebGL2, and no sample uses it. It should be fixed or removed rather than given
   a schema.
 
+The third part moved the materials that had their own `MaterialContent` classes and declared their parameters in
+code: `ColorGradingUsingLUTs`, `DepthEncode`, `DetectHighLuminance`, `EntityUIDOutput`, `FurnaceTest`, `MatCap`,
+`ShadowMapDecodeClassic`, `SynthesizeHDR` and `VarianceShadowMapDecodeClassic`.
+
+- A schema can name a `content` class: a `CustomMaterialContent` subclass with rendering hooks. `DepthEncode`,
+  `ShadowMapDecodeClassic` and `VarianceShadowMapDecodeClassic` keep theirs, reduced to the per-material hook that sets
+  the light camera values (`zNearInner`, `zFarInner`, `lightViewProjectionMatrix`, declared `owner: 'engine'`). The
+  other six classes had no hooks and were removed (a breaking change of the exports).
+- The textures and render passes these classes took as constructor arguments are bound by the `create*Material`
+  factories after `create` (`bindInitialTexture`), which keeps the sampler the material used to start with: none for
+  the render targets on WebGL2 (the texture's own settings), the shared clamp sampler for `DetectHighLuminance` and
+  `SynthesizeHDR`, and the given sampler for the LUT and MatCap textures. The factories also do the other construction
+  work (loading a texture from a URI, shrinking the depth render passes' viewports). Typed `create` alone does not bind
+  the depth render pass of a shadow map decoder, whose content then keeps the values it has.
+- `ShadowMapDecodeClassic` no longer declares `normalTexture`: its shader does not read it, and it shared slot 1 with
+  `depthTexture`, which the schema rejects.
+- The `zero` fallback texture (black with zero alpha) is the start of the unused `SynthesizeHDR` inputs.
+- Shared definitions: `pointCloudParams`, `depthCameraPlaneParams`, `lightViewProjectionMatrixParam` and the
+  `classicShadowDecodeFeatures` of the two decoders.
+
 ## Verification
 
 Step 3 compared the material parameters, alpha mode, culling and translucency that the old and the new importer set
@@ -188,6 +208,19 @@ encoders). The differences are:
 - the inspector range of the textures declared in code (meaningless for textures), immutable initial values that are
   now mutable, and the order of `currentPrimitiveIdx` in the WebGL2 `MotionVector` material (memory offsets).
 
+The third part was compared the same way (every option combination of the nine factories, with stand-in render passes
+and textures; both backends for `DetectHighLuminance` and `SynthesizeHDR`). Defines, content flags and current values
+are identical. The differences are:
+
+- the type names that ended without `_` (`ColorGradingUsingLUTs`, `EntityUIDOutput`, `FurnaceTest`, `MatCap`,
+  `SynthesizeHDR`) now end with it;
+- `ShadowMapDecodeClassic` no longer declares `normalTexture` (above);
+- the morphing variants of the two shadow map decoders declare `currentPrimitiveIdx` from the morphing shader chunk,
+  as every `CustomMaterialContent` material does (the old classes did not reflect their shaders);
+- the textures start with their fallback texture and get the given texture as their value (so `DepthEncode`'s
+  `depthPow` starts at 1 and the factory sets its option), plus the texture ranges and mutable initial values as in
+  the second part.
+
 Step 1 must be invisible: `createPbrUberMaterial` became a wrapper over `PbrUber.create`.
 
 - A temporary test dumped every `ShaderSemanticsInfo` of the old reflection for 55 feature combinations per backend:
@@ -229,5 +262,4 @@ Step 1 must be invisible: `createPbrUberMaterial` became a wrapper over `PbrUber
 
 ## Next steps
 
-Move the remaining materials over (the materials with their own `MaterialContent` classes, then MToon), add a codemod
-for the name-based calls, and remove the untyped API in a major release.
+Move MToon over, add a codemod for the name-based calls, and remove the untyped API in a major release.

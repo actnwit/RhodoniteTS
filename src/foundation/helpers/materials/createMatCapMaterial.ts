@@ -1,13 +1,19 @@
 import type { Count } from '../../../types/CommonTypes';
-import { MatCapMaterialContent } from '../../materials/contents/MatCapMaterialContent';
+import { ComponentType } from '../../definitions/ComponentType';
+import type { Material } from '../../materials/core/Material';
+import { Logger } from '../../misc/Logger';
 import type { Engine } from '../../system/Engine';
 import type { Sampler } from '../../textures/Sampler';
-import type { Texture } from '../../textures/Texture';
-import { createMaterial } from './createMaterial';
+import { Texture } from '../../textures/Texture';
+import { bindInitialTexture } from './commonMaterialParams';
+import { MatCap } from './MatCapMaterialType';
 
 /**
  * Creates a Material Capture (MatCap) material for stylized lighting effects.
  * This material uses a material capture texture to simulate lighting without actual light sources.
+ *
+ * This is the untyped entry point of the {@link MatCap} material type: `MatCap.create` creates the same material with
+ * typed parameters (`material.params`), without binding the texture.
  *
  * @param options - Configuration object for the MatCap material
  * @param options.additionalName - Additional name suffix for the material
@@ -35,14 +41,20 @@ export function createMatCapMaterial(
     sampler?: Sampler;
     maxInstancesNumber?: Count;
   }
-) {
-  const materialName = `MatCap_${additionalName}`;
+): Material {
+  const material = MatCap.create(engine, { features: { skinning: isSkinning }, additionalName, maxInstancesNumber });
 
-  const materialContent = new MatCapMaterialContent(engine, materialName, isSkinning, uri, texture, sampler);
-  const material = createMaterial(engine, materialContent, maxInstancesNumber);
-  if (isSkinning) {
-    material.addShaderDefine('RN_IS_SKINNING');
+  if (typeof uri === 'string') {
+    const matCapTexture = new Texture(engine);
+    matCapTexture.generateTextureFromUrl(uri, { type: ComponentType.UnsignedByte });
+    bindInitialTexture(material, 'matCapTexture', matCapTexture, sampler);
+  } else if (texture != null) {
+    bindInitialTexture(material, 'matCapTexture', texture, sampler);
+  } else {
+    Logger.default.warn('no matcap texture');
+    if (sampler != null) {
+      bindInitialTexture(material, 'matCapTexture', engine.dummyTextures.dummyBlackTexture, sampler);
+    }
   }
-
   return material;
 }

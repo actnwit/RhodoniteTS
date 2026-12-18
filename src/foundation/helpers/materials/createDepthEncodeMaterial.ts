@@ -1,10 +1,14 @@
-import { DepthEncodeMaterialContent } from '../../materials/contents/DepthEncodeMaterialContent';
+import type { Count } from '../../../types/CommonTypes';
+import type { Material } from '../../materials/core/Material';
 import type { Engine } from '../../system/Engine';
-import { createMaterial } from './createMaterial';
+import { DepthEncode } from './DepthEncodeMaterialType';
 
 /**
  * Creates a material for encoding depth values into color channels.
  * This material is used for depth-based effects and shadow mapping.
+ *
+ * This is the untyped entry point of the {@link DepthEncode} material type: `DepthEncode.create` creates the same
+ * material with typed parameters (`material.params`).
  *
  * @param options - Configuration object for the depth encode material
  * @param options.additionalName - Additional name suffix for the material
@@ -15,17 +19,18 @@ import { createMaterial } from './createMaterial';
  */
 export function createDepthEncodeMaterial(
   engine: Engine,
-  { additionalName = '', isSkinning = false, depthPow = 1.0, maxInstancesNumber = 10 } = {}
-) {
-  const materialName = `DepthEncode_${additionalName}_`;
-
-  const materialContent = new DepthEncodeMaterialContent(engine, materialName, depthPow, {
-    isSkinning,
+  {
+    additionalName = '',
+    isSkinning = false,
+    depthPow = 1.0,
+    maxInstancesNumber = 10,
+  }: { additionalName?: string; isSkinning?: boolean; depthPow?: number; maxInstancesNumber?: Count } = {}
+): Material {
+  const material = DepthEncode.create(engine, {
+    features: { skinning: isSkinning },
+    additionalName,
+    maxInstancesNumber,
   });
-  const material = createMaterial(engine, materialContent, maxInstancesNumber);
-  if (isSkinning) {
-    material.addShaderDefine('RN_IS_SKINNING');
-  }
-
+  material.params.depthPow = depthPow;
   return material;
 }

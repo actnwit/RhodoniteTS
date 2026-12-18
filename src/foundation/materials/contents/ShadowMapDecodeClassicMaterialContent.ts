@@ -1,356 +1,46 @@
-import type { Count } from '../../../types/CommonTypes';
-import ShadowMapDecodeSingleShaderFragment_ from '../../../webgl/shaderity_shaders/ShadowMapDecodeClassicSingleShader/ShadowMapDecodeClassicSingleShader.frag';
-import ShadowMapDecodeSingleShaderVertex_ from '../../../webgl/shaderity_shaders/ShadowMapDecodeClassicSingleShader/ShadowMapDecodeClassicSingleShader.vert';
 import type { RenderingArgWebGL } from '../../../webgl/types/CommonTypes';
-import { CameraComponent } from '../../components/Camera/CameraComponent';
-import { ComponentType } from '../../definitions/ComponentType';
-import { CompositionType } from '../../definitions/CompositionType';
-import { ShaderSemanticsClass, type ShaderSemanticsEnum } from '../../definitions/ShaderSemantics';
-import type { ShaderSemanticsInfo } from '../../definitions/ShaderSemanticsInfo';
-import { ShaderType } from '../../definitions/ShaderType';
-import { ShadingModel } from '../../definitions/ShadingModel';
-import { MutableMatrix44 } from '../../math/MutableMatrix44';
-import type { MutableVector4 } from '../../math/MutableVector4';
-import { Scalar } from '../../math/Scalar';
-import { Vector3 } from '../../math/Vector3';
-import { Vector4 } from '../../math/Vector4';
-import { Logger } from '../../misc/Logger';
 import type { RenderPass } from '../../renderer/RenderPass';
 import type { Engine } from '../../system/Engine';
-import { AbstractMaterialContent } from '../core/AbstractMaterialContent';
 import type { Material } from '../core/Material';
-
-// Shaders of a backend excluded at build time (see src/backendFlags.d.ts) are dropped by the bundler.
-const ShadowMapDecodeSingleShaderFragment =
-  typeof __RN_WEBGL__ === 'undefined' || __RN_WEBGL__ ? ShadowMapDecodeSingleShaderFragment_ : undefined;
-const ShadowMapDecodeSingleShaderVertex =
-  typeof __RN_WEBGL__ === 'undefined' || __RN_WEBGL__ ? ShadowMapDecodeSingleShaderVertex_ : undefined;
+import { CustomMaterialContent } from './CustomMaterialContent';
 
 /**
- * Material content class for decoding shadow maps using the classic shadow mapping technique.
- * This class handles the rendering of shadow maps with proper depth comparison and shadow factor calculations.
- * It supports morphing, skinning, lighting, and debugging modes for comprehensive shadow rendering functionality.
+ * The material content of the `ShadowMapDecodeClassic` material type (see `ShadowMapDecodeClassicMaterialType.ts`):
+ * before a material is drawn, it sets the light's view projection matrix and the near and far planes from the camera of
+ * the render pass that encoded the depth.
  */
-export class ShadowMapDecodeClassicMaterialContent extends AbstractMaterialContent {
-  /** Shader semantic for controlling the color factor applied to shadowed areas */
-  static ShadowColorFactor: ShaderSemanticsEnum = new ShaderSemanticsClass({
-    str: 'shadowColorFactor',
-  });
-
-  /** Shader semantic for controlling the alpha value in shadowed regions */
-  static ShadowAlpha: ShaderSemanticsEnum = new ShaderSemanticsClass({
-    str: 'shadowAlpha',
-  });
-
-  /** Shader semantic for controlling the alpha value in non-shadowed regions */
-  static NonShadowAlpha: ShaderSemanticsEnum = new ShaderSemanticsClass({
-    str: 'nonShadowAlpha',
-  });
-
-  /** Shader semantic for defining the allowable depth error tolerance in shadow calculations */
-  static AllowableDepthError: ShaderSemanticsEnum = new ShaderSemanticsClass({
-    str: 'allowableDepthError',
-  });
-
-  /** Shader semantic for the near clipping plane distance of the inner camera */
-  static zNearInner = new ShaderSemanticsClass({ str: 'zNearInner' });
-
-  /** Shader semantic for the far clipping plane distance of the inner camera */
-  static zFarInner = new ShaderSemanticsClass({ str: 'zFarInner' });
-
-  /** Shader semantic for the debug color factor used in debugging mode */
-  static DebugColorFactor: ShaderSemanticsEnum = new ShaderSemanticsClass({
-    str: 'debugColorFactor',
-  });
-
-  /** Shader semantic for the depth texture containing encoded depth information */
-  static DepthTexture: ShaderSemanticsEnum = new ShaderSemanticsClass({
-    str: 'depthTexture',
-  });
-
-  /** Shader semantic indicating whether the light source is a point light */
-  static IsPointLight = new ShaderSemanticsClass({ str: 'isPointLight' });
-
-  /** Cached value of the last used near clipping plane distance for optimization */
-  private static __lastZNear = 0.0;
-
-  /** Cached value of the last used far clipping plane distance for optimization */
-  private static __lastZFar = 0.0;
-
-  /** The render pass that contains the encoded depth information for shadow mapping */
-  private __encodedDepthRenderPass: RenderPass;
-
+export class ShadowMapDecodeClassicMaterialContent extends CustomMaterialContent {
   /**
-   * Creates a new instance of ShadowMapDecodeClassicMaterialContent.
-   * This constructor initializes the shadow mapping material with comprehensive configuration options
-   * for various rendering features and sets up the necessary shader semantics for shadow decoding.
-   *
-   * @param engine - The engine instance
-   * @param materialName - The unique name identifier for this material
-   * @param options - Configuration object containing rendering feature flags and settings
-   * @param options.isMorphing - Enables morphing/blend shape animation support
-   * @param options.isSkinning - Enables skeletal animation support
-   * @param options.isLighting - Enables lighting calculations (when false, shows original colors except in shadows)
-   * @param options.isDebugging - Enables debug visualization showing areas outside depth map coverage
-   * @param options.colorAttachmentsNumber - Index of the color attachment containing encoded depth data
-   * @param encodedDepthRenderPass - The render pass containing depth information from DepthEncodeMaterialContent
+   * The render pass that encodes the depth from the light (with a `DepthEncode` material). Set by
+   * `createShadowMapDecodeClassicSingleMaterial`; without it, the material keeps the values it has.
    */
-  constructor(
-    engine: Engine,
-    materialName: string,
-    {
-      isMorphing,
-      isSkinning,
-      isLighting,
-      isDebugging,
-      colorAttachmentsNumber,
-    }: {
-      isMorphing: boolean;
-      isSkinning: boolean;
-      isLighting: boolean;
-      isDebugging: boolean;
-      colorAttachmentsNumber: Count;
-    },
-    encodedDepthRenderPass: RenderPass
-  ) {
-    super(
-      materialName,
-      { isMorphing, isSkinning, isLighting },
-      ShadowMapDecodeSingleShaderVertex,
-      ShadowMapDecodeSingleShaderFragment,
-      engine
-    );
-
-    this.__encodedDepthRenderPass = encodedDepthRenderPass;
-
-    const encodedDepthFramebuffer = encodedDepthRenderPass.getFramebuffer();
-    if (encodedDepthFramebuffer == null) {
-      Logger.default.error('encodedDepthRenderPass does not have framebuffer');
-      return;
-    }
-    const encodedDepthTexture = encodedDepthFramebuffer.colorAttachments[colorAttachmentsNumber];
-
-    const viewport = encodedDepthRenderPass.getViewport() as MutableVector4;
-    viewport.setComponents(1, 1, viewport.z - 1, viewport.w - 1);
-    encodedDepthRenderPass.setViewport(viewport);
-
-    const shaderSemanticsInfoArray: ShaderSemanticsInfo[] = [
-      {
-        semantic: 'lightViewProjectionMatrix',
-        compositionType: CompositionType.Mat4,
-        componentType: ComponentType.Float,
-        stage: ShaderType.VertexShader,
-        isHiddenInEditor: true,
-        initialValue: MutableMatrix44.zero(),
-        min: -Number.MAX_VALUE,
-        max: Number.MAX_VALUE,
-        valueStep: 0.001,
-      },
-      {
-        semantic: 'shadingModel',
-        compositionType: CompositionType.Scalar,
-        componentType: ComponentType.Int,
-        stage: ShaderType.PixelShader,
-        initialValue: Scalar.fromCopyNumber(ShadingModel.Constant.index),
-        min: 0,
-        max: 3,
-        valueStep: 1,
-      },
-      {
-        semantic: 'shininess',
-        compositionType: CompositionType.Scalar,
-        componentType: ComponentType.Float,
-        stage: ShaderType.PixelShader,
-        initialValue: Scalar.fromCopyNumber(5),
-        min: 0,
-        max: 100,
-        valueStep: 0.1,
-      },
-      {
-        semantic: 'allowableDepthError',
-        compositionType: CompositionType.Scalar,
-        componentType: ComponentType.Float,
-        stage: ShaderType.PixelShader,
-        initialValue: Scalar.fromCopyNumber(0.0001),
-        min: 0,
-        max: 1,
-        valueStep: 0.001,
-      },
-      {
-        semantic: 'shadowColorFactor',
-        compositionType: CompositionType.Vec4,
-        componentType: ComponentType.Float,
-        stage: ShaderType.PixelShader,
-        initialValue: Vector4.fromCopyArray([0.5, 0.5, 0.5, 1]),
-        min: 0,
-        max: 1,
-        valueStep: 0.001,
-      },
-      {
-        semantic: 'diffuseColorFactor',
-        compositionType: CompositionType.Vec4,
-        componentType: ComponentType.Float,
-        stage: ShaderType.PixelShader,
-        initialValue: Vector4.fromCopyArray([1, 1, 1, 1]),
-        min: 0,
-        max: 1,
-        valueStep: 0.001,
-      },
-      {
-        semantic: 'isPointLight',
-        componentType: ComponentType.Bool,
-        compositionType: CompositionType.Scalar,
-        stage: ShaderType.PixelShader,
-        initialValue: Scalar.fromCopyNumber(1),
-        min: 0,
-        max: 1,
-        valueStep: 1,
-      },
-      {
-        semantic: 'wireframe',
-        componentType: ComponentType.Float,
-        compositionType: CompositionType.Vec3,
-        stage: ShaderType.PixelShader,
-        initialValue: Vector3.fromCopyArray([0, 0, 1]),
-        min: 0,
-        max: 1,
-        valueStep: 0.001,
-      },
-      {
-        semantic: 'normalTexture',
-        compositionType: CompositionType.Texture2D,
-        componentType: ComponentType.Int,
-        stage: ShaderType.PixelShader,
-        initialValue: [1, engine.dummyTextures.dummyBlueTexture],
-        min: 0,
-        max: Number.MAX_SAFE_INTEGER,
-      },
-      {
-        semantic: 'depthTexture',
-        compositionType: CompositionType.Texture2D,
-        componentType: ComponentType.Int,
-        stage: ShaderType.PixelShader,
-        initialValue: [1, encodedDepthTexture],
-        min: 0,
-        max: Number.MAX_SAFE_INTEGER,
-      },
-      {
-        semantic: 'diffuseColorTexture',
-        compositionType: CompositionType.Texture2D,
-        componentType: ComponentType.Int,
-        stage: ShaderType.PixelShader,
-        initialValue: [2, engine.dummyTextures.dummyWhiteTexture],
-        min: 0,
-        max: Number.MAX_SAFE_INTEGER,
-      },
-      {
-        semantic: 'zNearInner',
-        componentType: ComponentType.Float,
-        compositionType: CompositionType.Scalar,
-        stage: ShaderType.PixelShader,
-        isInternalSetting: true,
-        initialValue: Scalar.fromCopyNumber(0.1),
-        min: 0.0001,
-        max: 10000,
-        valueStep: 0.001,
-      },
-      {
-        semantic: 'zFarInner',
-        componentType: ComponentType.Float,
-        compositionType: CompositionType.Scalar,
-        stage: ShaderType.PixelShader,
-        isInternalSetting: true,
-        initialValue: Scalar.fromCopyNumber(10000.0),
-        min: 0.0001,
-        max: 10000,
-        valueStep: 0.001,
-      },
-    ];
-
-    shaderSemanticsInfoArray.push(
-      {
-        semantic: 'pointSize',
-        componentType: ComponentType.Float,
-        compositionType: CompositionType.Scalar,
-        stage: ShaderType.VertexShader,
-        soloDatum: true,
-        initialValue: Scalar.fromCopyNumber(30.0),
-        min: 0,
-        max: 100,
-        valueStep: 0.1,
-      },
-      {
-        semantic: 'pointDistanceAttenuation',
-        componentType: ComponentType.Float,
-        compositionType: CompositionType.Vec3,
-        stage: ShaderType.VertexShader,
-        soloDatum: true,
-        initialValue: Vector3.fromCopyArray([0.0, 0.1, 0.01]),
-        min: 0,
-        max: 1,
-        valueStep: 0.001,
-      }
-    );
-
-    if (isDebugging) {
-      shaderSemanticsInfoArray.push({
-        semantic: 'debugColorFactor',
-        compositionType: CompositionType.Vec4,
-        componentType: ComponentType.Float,
-        stage: ShaderType.PixelShader,
-        initialValue: Vector4.fromCopyArray([1, 0, 0, 1]),
-        min: 0,
-        max: 1,
-        valueStep: 0.001,
-      });
-    }
-
-    this.setShaderSemanticsInfoArray(shaderSemanticsInfoArray);
-  }
+  encodedDepthRenderPass?: RenderPass;
 
   /**
-   * Sets internal shader parameters specific to this material on a per-material basis.
-   * This method handles the configuration of shadow mapping parameters, camera settings,
-   * and various rendering components such as skinning, lighting, and morphing.
-   * It optimizes performance by caching frequently used values and only updating them when necessary.
+   * Sets the light's view projection matrix and the near and far planes of the depth encoding camera for WebGL
+   * rendering.
    *
-   * @param params - Configuration object containing all necessary rendering parameters
+   * @param params - Parameters for setting internal WebGL settings
    * @param params.material - The material instance being configured
-   * @param params.shaderProgram - The WebGL shader program to configure
-   * @param params.firstTime - Whether this is the first time setting parameters for this material
-   * @param params.args - WebGL-specific rendering arguments containing render state and components
    *
    * @internal This method is called internally during the rendering pipeline
    */
   _setInternalSettingParametersToGpuWebGLPerMaterial({
-    engine,
     material,
-    shaderProgram,
-    args,
   }: {
     engine: Engine;
     material: Material;
     shaderProgram: WebGLProgram;
+    firstTime: boolean;
     args: RenderingArgWebGL;
   }) {
-    let cameraComponent = args.renderPass.cameraComponent;
-    if (cameraComponent == null) {
-      cameraComponent = engine.componentRepository.getComponent(
-        CameraComponent,
-        CameraComponent.getCurrent(engine)
-      ) as CameraComponent;
+    const encodedDepthCameraComponent = this.encodedDepthRenderPass?.cameraComponent;
+    if (encodedDepthCameraComponent == null) {
+      return;
     }
-
-    const encodedDepthCameraComponent = this.__encodedDepthRenderPass.cameraComponent as CameraComponent;
 
     material.setParameter('zNearInner', encodedDepthCameraComponent.zNearInner);
     material.setParameter('zFarInner', encodedDepthCameraComponent.zFarInner);
-    material.setParameter(
-      'lightViewProjectionMatrix',
-      this.__encodedDepthRenderPass.cameraComponent!.viewProjectionMatrix
-    );
-
-    // Morph
-    this.setMorphInfo(engine, shaderProgram, args.primitive);
+    material.setParameter('lightViewProjectionMatrix', encodedDepthCameraComponent.viewProjectionMatrix);
   }
 }

@@ -1,11 +1,14 @@
-import { FurnaceTestMaterialContent } from '../../materials/contents/FurnaceTestMaterialContent';
+import type { Count } from '../../../types/CommonTypes';
 import type { Material } from '../../materials/core/Material';
 import type { Engine } from '../../system/Engine';
-import { createMaterial } from './createMaterial';
+import { FurnaceTest } from './FurnaceTestMaterialType';
 
 /**
  * Creates a furnace test material for validating material energy conservation.
  * This material is used for testing purposes to ensure materials conserve energy properly.
+ *
+ * This is the untyped entry point of the {@link FurnaceTest} material type: `FurnaceTest.create` creates the same
+ * material with typed parameters (`material.params`).
  *
  * @param options - Configuration object for the furnace test material
  * @param options.additionalName - Additional name suffix for the material
@@ -14,11 +17,7 @@ import { createMaterial } from './createMaterial';
  */
 export function createFurnaceTestMaterial(
   engine: Engine,
-  { additionalName = '', maxInstancesNumber = 1 } = {}
+  { additionalName = '', maxInstancesNumber = 1 }: { additionalName?: string; maxInstancesNumber?: Count } = {}
 ): Material {
-  const materialName = `FurnaceTest_${additionalName}`;
-  const materialContent = new FurnaceTestMaterialContent(engine, materialName);
-  const material = createMaterial(engine, materialContent, maxInstancesNumber);
-
-  return material;
+  return FurnaceTest.create(engine, { additionalName, maxInstancesNumber });
 }
