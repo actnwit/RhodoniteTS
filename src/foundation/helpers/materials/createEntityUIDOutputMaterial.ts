@@ -1,11 +1,14 @@
-import { EntityUIDOutputMaterialContent } from '../../materials/contents/EntityUIDOutputMaterialContent';
+import type { Count } from '../../../types/CommonTypes';
 import type { Material } from '../../materials/core/Material';
 import type { Engine } from '../../system/Engine';
-import { createMaterial } from './createMaterial';
+import { EntityUIDOutput } from './EntityUIDOutputMaterialType';
 
 /**
  * Creates a material for outputting entity unique identifiers to render targets.
  * This material is used for object picking and selection by rendering entity IDs.
+ *
+ * This is the untyped entry point of the {@link EntityUIDOutput} material type: `EntityUIDOutput.create` creates the
+ * same material with typed parameters (`material.params`).
  *
  * @param options - Configuration object for the entity UID output material
  * @param options.additionalName - Additional name suffix for the material
@@ -14,12 +17,7 @@ import { createMaterial } from './createMaterial';
  */
 export function createEntityUIDOutputMaterial(
   engine: Engine,
-  { additionalName = '', maxInstancesNumber = 10 } = {}
+  { additionalName = '', maxInstancesNumber = 10 }: { additionalName?: string; maxInstancesNumber?: Count } = {}
 ): Material {
-  const materialName = `EntityUIDOutput_${additionalName}`;
-
-  const materialContent = new EntityUIDOutputMaterialContent(engine, materialName);
-  const material = createMaterial(engine, materialContent, maxInstancesNumber);
-  material.addShaderDefine('RN_IS_SKINNING');
-  return material;
+  return EntityUIDOutput.create(engine, { additionalName, maxInstancesNumber });
 }

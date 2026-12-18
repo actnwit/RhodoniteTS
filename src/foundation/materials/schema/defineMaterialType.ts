@@ -11,7 +11,7 @@ import { Err, Ok, type Result } from '../../misc/Result';
 import type { Engine } from '../../system/Engine';
 import { AbstractTexture } from '../../textures/AbstractTexture';
 import { getSharedSampler, Sampler } from '../../textures/Sampler';
-import { CustomMaterialContent } from '../contents/CustomMaterialContent';
+import { CustomMaterialContent, type CustomMaterialContentInit } from '../contents/CustomMaterialContent';
 import type { Material, MaterialTypeRuntime } from '../core/Material';
 import type { ShaderVariable } from '../core/MaterialTypes';
 import {
@@ -78,6 +78,12 @@ export type MaterialTypeShaders = {
   readonly webgpu: { readonly vertex: ShaderityObject | undefined; readonly pixel: ShaderityObject | undefined };
 };
 
+/**
+ * A material content class of a material type: a {@link CustomMaterialContent} subclass that adds rendering hooks
+ * (for example, parameters the material sets from a camera before it is drawn).
+ */
+export type MaterialTypeContentClass = new (engine: Engine, init: CustomMaterialContentInit) => CustomMaterialContent;
+
 /** The declaration of a material type. */
 export type MaterialTypeSchema = {
   /** The name of the material type; materials are registered as `<name>_<additionalName>_<variant>`. */
@@ -101,6 +107,8 @@ export type MaterialTypeSchema = {
     readonly skinning?: string | true;
     readonly morphing?: string | true;
   };
+  /** The material content class of the materials. Defaults to {@link CustomMaterialContent}. */
+  readonly content?: MaterialTypeContentClass;
 };
 
 /** The options of a material type's features: `true` / `false` enable / disable a feature, omitted ones use the default. */
@@ -639,7 +647,8 @@ export function defineMaterialType<const S extends MaterialTypeSchema>(schema: S
     const isFeatureFlagOn = (feature: string | true | undefined) =>
       feature === true || (feature != null && enabled[feature] === true);
     const shaders = schema.shaders();
-    const materialContent = new CustomMaterialContent(engine, {
+    const ContentClass = schema.content ?? CustomMaterialContent;
+    const materialContent = new ContentClass(engine, {
       name: `${schema.name}_${options.additionalName ?? ''}_`,
       isLighting: isFeatureFlagOn(flags.lighting),
       isSkinning: isFeatureFlagOn(flags.skinning),

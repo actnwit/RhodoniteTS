@@ -1,11 +1,16 @@
-import { DetectHighLuminanceMaterialContent } from '../../materials/contents/DetectHighLuminanceMaterialContent';
+import type { Count } from '../../../types/CommonTypes';
+import type { Material } from '../../materials/core/Material';
 import type { Engine } from '../../system/Engine';
 import type { AbstractTexture } from '../../textures/AbstractTexture';
-import { createMaterial } from './createMaterial';
+import { bindInitialTexture } from './commonMaterialParams';
+import { DetectHighLuminance } from './DetectHighLuminanceMaterialType';
 
 /**
  * Creates a material for detecting high luminance areas in textures.
  * This material is typically used in HDR rendering pipelines for bloom effects.
+ *
+ * This is the untyped entry point of the {@link DetectHighLuminance} material type: `DetectHighLuminance.create`
+ * creates the same material with typed parameters (`material.params`).
  *
  * @param options - Configuration object for the high luminance detection material
  * @param options.additionalName - Additional name suffix for the material
@@ -15,11 +20,10 @@ import { createMaterial } from './createMaterial';
  */
 export function createDetectHighLuminanceMaterial(
   engine: Engine,
-  { additionalName = '', maxInstancesNumber = 5 },
+  { additionalName = '', maxInstancesNumber = 5 }: { additionalName?: string; maxInstancesNumber?: Count },
   textureToDetectHighLuminance: AbstractTexture
-) {
-  const materialName = `DetectHighLuminance_${additionalName}_`;
-  const materialContent = new DetectHighLuminanceMaterialContent(engine, materialName, textureToDetectHighLuminance);
-  const material = createMaterial(engine, materialContent, maxInstancesNumber);
+): Material {
+  const material = DetectHighLuminance.create(engine, { additionalName, maxInstancesNumber });
+  bindInitialTexture(material, 'baseColorTexture', textureToDetectHighLuminance);
   return material;
 }

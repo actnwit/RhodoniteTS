@@ -150,7 +150,7 @@ export class Bloom {
     }
     materialDetectHighLuminance.setParameter('luminanceCriterion', luminanceCriterion);
     // materialDetectHighLuminance.setParameter(
-    //   DetectHighLuminanceMaterialContent.LuminanceReduce,
+    //   'luminanceReduce',
     //   luminanceReduce
     // );
 

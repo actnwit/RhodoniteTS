@@ -3,20 +3,37 @@ import { AlphaMode } from '../../definitions/AlphaMode';
 import { CompositionType } from '../../definitions/CompositionType';
 import { RenderBackend } from '../../definitions/RenderBackend';
 import type { ShaderSemanticsInfo } from '../../definitions/ShaderSemanticsInfo';
+import { TextureParameter } from '../../definitions/TextureParameter';
 import { ClassicUber } from '../../helpers/materials/ClassicUberMaterialType';
+import { ColorGradingUsingLUTs } from '../../helpers/materials/ColorGradingUsingLUTsMaterialType';
+import {
+  bindInitialTexture,
+  depthCameraPlaneParams,
+  lightViewProjectionMatrixParam,
+} from '../../helpers/materials/commonMaterialParams';
+import { DepthEncode } from '../../helpers/materials/DepthEncodeMaterialType';
+import { EntityUIDOutput } from '../../helpers/materials/EntityUIDOutputMaterialType';
 import { EnvConstant } from '../../helpers/materials/EnvConstantMaterialType';
 import { Flat } from '../../helpers/materials/FlatMaterialType';
 import { GaussianBlurForEncodedDepth } from '../../helpers/materials/GaussianBlurForEncodedDepthMaterialType';
 import { GaussianBlurMaterial } from '../../helpers/materials/GaussianBlurMaterialType';
+import { MatCap } from '../../helpers/materials/MatCapMaterialType';
 import { MotionVector } from '../../helpers/materials/MotionVectorMaterialType';
 import { ParaboloidDepthMomentEncode } from '../../helpers/materials/ParaboloidDepthMomentEncodeMaterialType';
 import { PbrUber } from '../../helpers/materials/PbrUberMaterialType';
 import { PrefilterIBL } from '../../helpers/materials/PrefilterIBLMaterialType';
+import { ShadowMapDecodeClassic } from '../../helpers/materials/ShadowMapDecodeClassicMaterialType';
+import { SynthesizeHDR } from '../../helpers/materials/SynthesizeHDRMaterialType';
 import { TemporalAAResolve } from '../../helpers/materials/TemporalAAResolveMaterialType';
 import { ToneMapping } from '../../helpers/materials/ToneMappingMaterialType';
+import { VarianceShadowMapDecodeClassic } from '../../helpers/materials/VarianceShadowMapDecodeClassicMaterialType';
+import { Matrix44 } from '../../math/Matrix44';
 import { Engine } from '../../system/Engine';
 import { Sampler } from '../../textures/Sampler';
 import { Texture } from '../../textures/Texture';
+import { CustomMaterialContent } from '../contents/CustomMaterialContent';
+import { ShadowMapDecodeClassicMaterialContent } from '../contents/ShadowMapDecodeClassicMaterialContent';
+import type { Material } from '../core/Material';
 import { defineMaterialType, getParam, type MaterialParamsOf, setParam, setParamByName } from './defineMaterialType';
 import { type ArrayParamLike, type Mat4Like, param, type Vec2Like, type Vec4Like } from './MaterialParams';
 
@@ -421,6 +438,117 @@ describe('post-process, shadow and temporal anti-aliasing materials', () => {
     expect(ToneMapping.schema.defines).toEqual(['RN_USE_GT_TONEMAP']);
     expect(ParaboloidDepthMomentEncode.schema.flags).toMatchObject({ lighting: true });
     expect(MotionVector.schema.flags).toEqual({ skinning: true, morphing: true });
+  });
+});
+
+describe('materials with their own material contents', () => {
+  test('are created with the content class of the schema', () => {
+    class TestContent extends CustomMaterialContent {}
+    const Type = defineMaterialType({
+      name: `SchemaContentTest${typeCounter++}`,
+      shaders,
+      features: {},
+      content: TestContent,
+      params: { roughness: param.f32(0.5) },
+    });
+    const material = Type.create(engine);
+    expect(material._materialContent).toBeInstanceOf(TestContent);
+    expect(infoOf(material, 'roughness')).toBeDefined();
+    expect(defineTestType().create(engine)._materialContent.constructor).toBe(CustomMaterialContent);
+  });
+
+  test('set the light camera values before drawing when the depth render pass is bound', () => {
+    const Type = defineMaterialType({
+      name: `SchemaShadowDecodeTest${typeCounter++}`,
+      shaders,
+      features: {},
+      content: ShadowMapDecodeClassicMaterialContent,
+      params: { lightViewProjectionMatrix: lightViewProjectionMatrixParam, ...depthCameraPlaneParams },
+    });
+    const material = Type.create(engine);
+    const content = material._materialContent as ShadowMapDecodeClassicMaterialContent;
+    const draw = () =>
+      content._setInternalSettingParametersToGpuWebGLPerMaterial({ material } as unknown as Parameters<
+        ShadowMapDecodeClassicMaterialContent['_setInternalSettingParametersToGpuWebGLPerMaterial']
+      >[0]);
+
+    // Without the depth render pass the material keeps its values.
+    draw();
+    expect(material.getParameter('zFarInner')._v[0]).toBe(10000);
+
+    const viewProjectionMatrix = Matrix44.fromCopy16RowMajor(1, 0, 0, 2, 0, 1, 0, 3, 0, 0, 1, 4, 0, 0, 0, 1);
+    content.encodedDepthRenderPass = {
+      cameraComponent: { zNearInner: 0.5, zFarInner: 50, viewProjectionMatrix },
+    } as unknown as ShadowMapDecodeClassicMaterialContent['encodedDepthRenderPass'];
+    draw();
+    expect(material.getParameter('zNearInner')._v[0]).toBe(0.5);
+    expect(material.getParameter('zFarInner')._v[0]).toBe(50);
+    expect(Array.from(material.getParameter('lightViewProjectionMatrix')._v)).toEqual(
+      Array.from(viewProjectionMatrix._v)
+    );
+  });
+
+  test('bind initial textures with the sampler of the parameter', () => {
+    const Type = defineMaterialType({
+      name: `SchemaInitialTextureTest${typeCounter++}`,
+      shaders: () => ({ webgl: shaders().webgl, webgpu: { vertex: undefined, pixel: undefined } }),
+      features: {},
+      params: {
+        plainTexture: param.texture2d('zero', { slot: 1 }),
+        clampedTexture: param.texture2d('white', { slot: 2, sampler: 'clamp' }),
+      },
+    });
+    const material: Material = Type.create(engine);
+    expect(material.getTextureParameter('plainTexture')![1]).toBe(engine.dummyTextures.dummyZeroTexture);
+    const clampSampler = material.getTextureParameter('clampedTexture')![2];
+    expect(clampSampler).toBeInstanceOf(Sampler);
+
+    const texture = new Texture(engine);
+    bindInitialTexture(material, 'plainTexture', texture);
+    bindInitialTexture(material, 'clampedTexture', texture);
+    // No sampler is added (WebGL2 then samples with the texture's own settings), and the alpha mode stays.
+    expect(material.getTextureParameter('plainTexture')!.slice(1)).toEqual([texture, undefined]);
+    expect(material.getTextureParameter('clampedTexture')!.slice(1)).toEqual([texture, clampSampler]);
+
+    const sampler = new Sampler(engine, {
+      minFilter: TextureParameter.Nearest,
+      magFilter: TextureParameter.Nearest,
+      wrapS: TextureParameter.ClampToEdge,
+      wrapT: TextureParameter.ClampToEdge,
+    });
+    bindInitialTexture(material, 'plainTexture', texture, sampler);
+    expect(material.getTextureParameter('plainTexture')![2]).toBe(sampler);
+  });
+
+  test('type their parameters', () => {
+    type Debugging = MaterialParamsOf<(typeof ShadowMapDecodeClassic)['schema'], { debugging: true }>;
+    expectTypeOf<Debugging['debugColorFactor']>().toEqualTypeOf<Vec4Like>();
+    type NotDebugging = MaterialParamsOf<(typeof VarianceShadowMapDecodeClassic)['schema'], {}>;
+    expectTypeOf<NotDebugging>().not.toHaveProperty('debugColorFactor');
+    // Set by the material content from the depth camera, so not in the typed parameters.
+    expectTypeOf<NotDebugging>().not.toHaveProperty('zNearInner');
+    expectTypeOf<NotDebugging>().not.toHaveProperty('lightViewProjectionMatrix');
+
+    type Synthesize = MaterialParamsOf<(typeof SynthesizeHDR)['schema'], {}>;
+    expectTypeOf<Synthesize['synthesizeCoefficient']>().toEqualTypeOf<ArrayParamLike>();
+    type Depth = MaterialParamsOf<(typeof DepthEncode)['schema'], {}>;
+    expectTypeOf<Depth['depthPow']>().toEqualTypeOf<number>();
+  });
+
+  test('declare their handles, defines and flags', () => {
+    expect(ColorGradingUsingLUTs.p.lookupTableTexture).toMatchObject({ kind: 'texture2d' });
+    expect(Object.keys(ShadowMapDecodeClassic.p)).not.toContain('zFarInner');
+    expect(ShadowMapDecodeClassic.schema.features.lighting).toEqual({ define: 'RN_IS_LIGHTING', default: true });
+    expect(VarianceShadowMapDecodeClassic.schema.features).toBe(ShadowMapDecodeClassic.schema.features);
+    expect(ShadowMapDecodeClassic.schema.params).not.toHaveProperty('normalTexture');
+    expect(DepthEncode.schema.content?.name).toBe('DepthEncodeMaterialContent');
+    expect(EntityUIDOutput.schema.flags).toEqual({ skinning: true });
+    expect(MatCap.schema.flags).toEqual({ skinning: 'skinning' });
+    expect(SynthesizeHDR.schema.params.synthesize5Texture).toMatchObject({
+      slot: 6,
+      fallback: 'zero',
+      sampler: 'clamp',
+    });
   });
 });
 

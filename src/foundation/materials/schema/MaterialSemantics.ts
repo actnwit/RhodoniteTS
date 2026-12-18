@@ -77,6 +77,8 @@ function getFallbackTexture(engine: Engine, name: FallbackTextureName): Abstract
       return dummyTextures.dummyBlackTexture;
     case 'blue':
       return dummyTextures.dummyBlueTexture;
+    case 'zero':
+      return dummyTextures.dummyZeroTexture;
     case 'anisotropy':
       return dummyTextures.dummyAnisotropyTexture;
     case 'blackCube':

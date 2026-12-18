@@ -1,25 +1,35 @@
 import type { Count } from '../../../types/CommonTypes';
 import type { CameraComponent } from '../../components/Camera/CameraComponent';
-import { VarianceShadowMapDecodeClassicMaterialContent } from '../../materials/contents/VarianceShadowMapDecodeClassicMaterialContent';
+import type { VarianceShadowMapDecodeClassicMaterialContent } from '../../materials/contents/VarianceShadowMapDecodeClassicMaterialContent';
+import type { Material } from '../../materials/core/Material';
+import type { MutableVector4 } from '../../math/MutableVector4';
+import { Logger } from '../../misc/Logger';
 import type { RenderPass } from '../../renderer/RenderPass';
 import type { Engine } from '../../system/Engine';
-import { createMaterial } from './createMaterial';
+import { bindInitialTexture } from './commonMaterialParams';
+import { VarianceShadowMapDecodeClassic } from './VarianceShadowMapDecodeClassicMaterialType';
 
 /**
  * Creates a material for decoding variance shadow maps with classic single-pass rendering.
  * This material implements variance shadow mapping for soft shadow effects.
  *
+ * This is the untyped entry point of the {@link VarianceShadowMapDecodeClassic} material type. Besides creating the
+ * material, it binds the depth textures and the depth camera, and shrinks the viewports of the depth encoding render
+ * passes by one pixel on each side.
+ *
  * @param options - Configuration object for the variance shadow map material
  * @param options.additionalName - Additional name suffix for the material
  * @param options.isMorphing - Enable morph target animation support
  * @param options.isSkinning - Enable skeletal animation support
- * @param options.isDebugging - Enable debugging features
- * @param options.isLighting - Enable lighting calculations
- * @param options.colorAttachmentsNumberDepth - Number of depth color attachments
- * @param options.colorAttachmentsNumberSquareDepth - Number of squared depth color attachments
- * @param options.depthCameraComponent - Camera component for depth calculations
+ * @param options.isDebugging - Enable debug visualization of the area outside the depth map
+ * @param options.isLighting - Enable lighting calculations (when false, shows the original colors except in shadows)
+ * @param options.colorAttachmentsNumberDepth - The color attachment of the first render pass that holds the depth
+ * @param options.colorAttachmentsNumberSquareDepth - The color attachment of the second render pass that holds the
+ * squared depth
+ * @param options.depthCameraComponent - The camera of the depth encoding render passes; the render pass's camera when
+ * omitted
  * @param options.maxInstancesNumber - Maximum number of material instances
- * @param encodedDepthRenderPasses - Array of render passes that encode depth information
+ * @param encodedDepthRenderPasses - The two render passes that encode the depth and the squared depth
  * @returns A configured Variance Shadow Map Decode Classic Material instance
  */
 export function createVarianceShadowMapDecodeClassicSingleMaterial(
@@ -46,34 +56,43 @@ export function createVarianceShadowMapDecodeClassicSingleMaterial(
     maxInstancesNumber?: Count;
   },
   encodedDepthRenderPasses: RenderPass[]
-) {
-  const materialName = `VarianceShadowMapDecodeClassic_${additionalName}_`;
-  const materialContent = new VarianceShadowMapDecodeClassicMaterialContent(
-    engine,
-    materialName,
-    {
-      isMorphing,
-      isSkinning,
-      isLighting,
-      isDebugging,
-      colorAttachmentsNumberDepth,
-      colorAttachmentsNumberSquareDepth,
-      depthCameraComponent,
-    },
-    encodedDepthRenderPasses
-  );
-  const material = createMaterial(engine, materialContent, maxInstancesNumber);
-  if (isSkinning) {
-    material.addShaderDefine('RN_IS_SKINNING');
+): Material {
+  const material = VarianceShadowMapDecodeClassic.create(engine, {
+    features: { morphing: isMorphing, skinning: isSkinning, lighting: isLighting, debugging: isDebugging },
+    additionalName,
+    maxInstancesNumber,
+  });
+
+  if (encodedDepthRenderPasses.length !== 2) {
+    Logger.default.error('invalid length of renderPasses');
   }
-  if (isLighting) {
-    material.addShaderDefine('RN_IS_LIGHTING');
+  if (depthCameraComponent == null) {
+    Logger.default.warn('need to set depth camera component');
+  } else {
+    (material._materialContent as VarianceShadowMapDecodeClassicMaterialContent).depthCameraComponent =
+      depthCameraComponent;
   }
-  if (isMorphing) {
-    material.addShaderDefine('RN_IS_MORPHING');
+
+  for (const encodedDepthRenderPass of encodedDepthRenderPasses) {
+    const viewport = encodedDepthRenderPass.getViewport() as MutableVector4;
+    viewport.setComponents(1, 1, viewport.z - 1, viewport.w - 1);
+    encodedDepthRenderPass.setViewport(viewport);
   }
-  if (isDebugging) {
-    material.addShaderDefine('RN_IS_DEBUGGING');
+
+  const depthTextures: [string, RenderPass | undefined, Count][] = [
+    ['depthTexture', encodedDepthRenderPasses[0], colorAttachmentsNumberDepth],
+    ['squareDepthTexture', encodedDepthRenderPasses[1], colorAttachmentsNumberSquareDepth],
+  ];
+  for (const [name, renderPass, colorAttachmentsNumber] of depthTextures) {
+    const framebuffer = renderPass?.getFramebuffer();
+    if (framebuffer != null) {
+      bindInitialTexture(material, name, framebuffer.colorAttachments[colorAttachmentsNumber]);
+    } else {
+      Logger.default.warn(
+        `renderPass of ${name === 'depthTexture' ? 'depth' : 'square depth'} does not have framebuffer`
+      );
+    }
   }
+
   return material;
 }

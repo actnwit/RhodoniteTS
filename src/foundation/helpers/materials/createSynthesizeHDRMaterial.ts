@@ -1,17 +1,21 @@
 import type { Count } from '../../../types/CommonTypes';
-import { SynthesizeHdrMaterialContent as SynthesizeHDRMaterialContent } from '../../materials/contents/SynthesizeHdrMaterialContent';
+import type { Material } from '../../materials/core/Material';
 import type { Engine } from '../../system/Engine';
 import type { AbstractTexture } from '../../textures/AbstractTexture';
-import { createMaterial } from './createMaterial';
+import { bindInitialTexture } from './commonMaterialParams';
+import { SynthesizeHDR } from './SynthesizeHDRMaterialType';
 
 /**
  * Creates a material for synthesizing HDR (High Dynamic Range) textures.
- * This material combines multiple textures to create HDR content for advanced lighting.
+ * This material adds up to six textures, each weighted by its `synthesizeCoefficient`, e.g. for glare effects.
+ *
+ * This is the untyped entry point of the {@link SynthesizeHDR} material type: `SynthesizeHDR.create` creates the same
+ * material with typed parameters (`material.params`).
  *
  * @param options - Configuration object for the HDR synthesis material
  * @param options.additionalName - Additional name suffix for the material
  * @param options.maxInstancesNumber - Maximum number of material instances
- * @param synthesizeTextures - Array of textures to synthesize into HDR
+ * @param synthesizeTextures - The textures to synthesize (up to six)
  * @returns A configured Synthesize HDR Material instance
  */
 export function createSynthesizeHDRMaterial(
@@ -24,11 +28,10 @@ export function createSynthesizeHDRMaterial(
     maxInstancesNumber?: Count;
   },
   synthesizeTextures: AbstractTexture[]
-) {
-  const materialName = `SynthesizeHDR_${additionalName}`;
-
-  const materialContent = new SynthesizeHDRMaterialContent(engine, materialName, synthesizeTextures);
-  const material = createMaterial(engine, materialContent, maxInstancesNumber);
-
+): Material {
+  const material = SynthesizeHDR.create(engine, { additionalName, maxInstancesNumber });
+  synthesizeTextures.slice(0, 6).forEach((texture, i) => {
+    bindInitialTexture(material, `synthesize${i}Texture`, texture);
+  });
   return material;
 }
