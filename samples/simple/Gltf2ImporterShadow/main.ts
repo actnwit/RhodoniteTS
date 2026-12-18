@@ -99,21 +99,21 @@ async function createBackgroundMaterial(basePathIBL: string) {
   });
 
   const backgroundMaterial = Rn.MaterialHelper.createEnvConstantScreenSpaceMaterial(engine);
-  backgroundMaterial.setParameter('envHdriFormat', Rn.HdriFormat.RGB9_E5_PNG.index);
+  backgroundMaterial.params.envHdriFormat = Rn.HdriFormat.RGB9_E5_PNG.index;
   const sampler = new Rn.Sampler(engine, {
     magFilter: Rn.TextureParameter.Linear,
     minFilter: Rn.TextureParameter.LinearMipmapLinear,
     wrapS: Rn.TextureParameter.ClampToEdge,
     wrapT: Rn.TextureParameter.ClampToEdge,
   });
-  backgroundMaterial.setTextureParameter('colorEnvTexture', cubeTextureEnvironment, sampler);
+  backgroundMaterial.params.colorEnvTexture = { texture: cubeTextureEnvironment, sampler: sampler };
   return backgroundMaterial;
 }
 
 function createEntityBoard(renderPassDepth: Rn.RenderPass) {
   const material = Rn.MaterialHelper.createShadowMapDecodeClassicSingleMaterial(engine, {}, renderPassDepth);
-  material.setParameter('diffuseColorFactor', Rn.Vector4.fromCopyArray([0.0, 0.0, 0.0, 0.0]));
-  material.setParameter('shadowColorFactor', Rn.Vector4.fromCopyArray([0.0, 0.0, 0.0, 0.5]));
+  Rn.setParamByName(material, 'diffuseColorFactor', Rn.Vector4.fromCopyArray([0.0, 0.0, 0.0, 0.0]));
+  Rn.setParamByName(material, 'shadowColorFactor', Rn.Vector4.fromCopyArray([0.0, 0.0, 0.0, 0.5]));
   material.alphaMode = Rn.AlphaMode.Blend;
 
   const primitive = new Rn.Plane(engine);

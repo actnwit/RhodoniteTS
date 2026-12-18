@@ -20,7 +20,7 @@ light.getLight().intensity = 0.2;
 
 // Plane
 const material = createCustomShader();
-material.setParameter('shadingModel', 2);
+Rn.setParamByName(material, 'shadingModel', 2);
 const planeEntity = Rn.MeshHelper.createPlane(engine, { material });
 planeEntity.localEulerAngles = Rn.Vector3.fromCopy3(Math.PI * 0.5, 0, 0);
 planeEntity.localScale = Rn.Vector3.fromCopy3(1, 1, 1);

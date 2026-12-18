@@ -1,6 +1,6 @@
 import type { Count } from '../../../types/CommonTypes';
 import { ComponentType } from '../../definitions/ComponentType';
-import type { Material } from '../../materials/core/Material';
+import type { MaterialOfType } from '../../materials/schema/defineMaterialType';
 import { Logger } from '../../misc/Logger';
 import type { Engine } from '../../system/Engine';
 import type { Sampler } from '../../textures/Sampler';
@@ -41,7 +41,7 @@ export function createMatCapMaterial(
     sampler?: Sampler;
     maxInstancesNumber?: Count;
   }
-): Material {
+): MaterialOfType<typeof MatCap> {
   const material = MatCap.create(engine, { features: { skinning: isSkinning }, additionalName, maxInstancesNumber });
 
   if (typeof uri === 'string') {

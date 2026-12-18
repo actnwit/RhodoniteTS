@@ -4,7 +4,7 @@ import { RenderBackend } from '../../definitions';
 import { AlphaMode } from '../../definitions/AlphaMode';
 import { Blend } from '../../definitions/Blend';
 import { MToon0xMaterialContent } from '../../materials/contents/MToon0xMaterialContent';
-import type { Material } from '../../materials/core/Material';
+import type { MaterialOfType } from '../../materials/schema/defineMaterialType';
 import type { Engine } from '../../system/Engine';
 import type { Sampler } from '../../textures/Sampler';
 import { MToon0x } from './MToon0xMaterialType';
@@ -100,7 +100,7 @@ export function createMToon0xMaterial(
     maxInstancesNumber?: Count;
     makeOutputSrgb?: boolean;
   }
-): Material {
+): MaterialOfType<typeof MToon0x> {
   const floatProperties: Record<string, number | undefined> =
     materialProperties?.floatProperties ?? DEFAULT_FLOAT_PROPERTIES;
   const vectorProperties: Record<string, readonly number[] | undefined> =

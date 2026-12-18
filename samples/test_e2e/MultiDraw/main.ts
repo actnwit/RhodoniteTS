@@ -28,9 +28,9 @@ lightComponent.color = Rn.Vector3.fromCopyArray([1, 1, 1]);
 lightEntity.getTransform().localEulerAngles = Rn.Vector3.fromCopyArray([Math.PI / 4, Math.PI / 6, 0]);
 
 const materialA = Rn.MaterialHelper.createClassicUberMaterial(engine);
-materialA.setParameter('diffuseColorFactor', Rn.Vector4.fromCopyArray([0.2, 0.55, 1.0, 1.0]));
+Rn.setParamByName(materialA, 'diffuseColorFactor', Rn.Vector4.fromCopyArray([0.2, 0.55, 1.0, 1.0]));
 const materialB = Rn.MaterialHelper.createClassicUberMaterial(engine);
-materialB.setParameter('diffuseColorFactor', Rn.Vector4.fromCopyArray([1.0, 0.45, 0.2, 1.0]));
+Rn.setParamByName(materialB, 'diffuseColorFactor', Rn.Vector4.fromCopyArray([1.0, 0.45, 0.2, 1.0]));
 
 const QUAD_COUNT = 8;
 const VERTEX_COUNT_PER_QUAD = 4;

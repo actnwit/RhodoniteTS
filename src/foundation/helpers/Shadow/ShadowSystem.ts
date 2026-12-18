@@ -8,6 +8,7 @@ import { PixelFormat } from '../../definitions/PixelFormat';
 import { TextureFormat } from '../../definitions/TextureFormat';
 import { TextureParameter } from '../../definitions/TextureParameter';
 import type { Material } from '../../materials/core/Material';
+import { setParamByName } from '../../materials/schema/defineMaterialType';
 import { VectorN } from '../../math/VectorN';
 import { Logger } from '../../misc/Logger';
 import { Expression } from '../../renderer/Expression';
@@ -375,12 +376,12 @@ export class ShadowSystem {
       if (meshComponent != null && meshComponent.mesh != null) {
         for (let i = 0; i < meshComponent.mesh.getPrimitiveNumber(); i++) {
           const primitive = meshComponent.mesh.getPrimitiveAt(i);
-          primitive.material.setTextureParameter('depthTexture', blurredRenderTarget, sampler);
+          setParamByName(primitive.material, 'depthTexture', { texture: blurredRenderTarget, sampler: sampler });
         }
       }
     }
     for (const material of additionalMaterials) {
-      material.setTextureParameter('depthTexture', blurredRenderTarget, sampler);
+      setParamByName(material, 'depthTexture', { texture: blurredRenderTarget, sampler: sampler });
     }
     this.__directionalShadowMap = { texture: blurredRenderTarget, sampler };
   }
@@ -411,14 +412,17 @@ export class ShadowSystem {
       if (meshComponent != null && meshComponent.mesh != null) {
         for (let i = 0; i < meshComponent.mesh.getPrimitiveNumber(); i++) {
           const primitive = meshComponent.mesh.getPrimitiveAt(i);
-          primitive.material.setTextureParameter('paraboloidDepthTexture', blurredRenderTarget, sampler);
-          primitive.material.setParameter('pointLightShadowMapUvScale', 0.93);
+          setParamByName(primitive.material, 'paraboloidDepthTexture', {
+            texture: blurredRenderTarget,
+            sampler: sampler,
+          });
+          setParamByName(primitive.material, 'pointLightShadowMapUvScale', 0.93);
         }
       }
     }
     for (const material of additionalMaterials) {
-      material.setTextureParameter('paraboloidDepthTexture', blurredRenderTarget, sampler);
-      material.setParameter('pointLightShadowMapUvScale', 0.93);
+      setParamByName(material, 'paraboloidDepthTexture', { texture: blurredRenderTarget, sampler: sampler });
+      setParamByName(material, 'pointLightShadowMapUvScale', 0.93);
     }
     this.__paraboloidShadowMap = { texture: blurredRenderTarget, sampler };
   }
@@ -442,12 +446,12 @@ export class ShadowSystem {
       if (meshComponent != null && meshComponent.mesh != null) {
         for (let i = 0; i < meshComponent.mesh.getPrimitiveNumber(); i++) {
           const primitive = meshComponent.mesh.getPrimitiveAt(i);
-          primitive.material.setParameter('depthTextureIndexList', indexList);
+          setParamByName(primitive.material, 'depthTextureIndexList', indexList);
         }
       }
     }
     for (const material of additionalMaterials) {
-      material.setParameter('depthTextureIndexList', indexList);
+      setParamByName(material, 'depthTextureIndexList', indexList);
     }
   }
 
@@ -626,12 +630,12 @@ export class ShadowSystem {
       if (meshComponent != null && meshComponent.mesh != null) {
         for (let i = 0; i < meshComponent.mesh.getPrimitiveNumber(); i++) {
           const primitive = meshComponent.mesh.getPrimitiveAt(i);
-          primitive.material.setParameter('pointLightFarPlane', farPlaneList);
+          setParamByName(primitive.material, 'pointLightFarPlane', farPlaneList);
         }
       }
     }
     for (const material of additionalMaterials) {
-      material.setParameter('pointLightFarPlane', farPlaneList);
+      setParamByName(material, 'pointLightFarPlane', farPlaneList);
     }
   }
 
@@ -738,7 +742,7 @@ export class ShadowSystem {
           if (versionOfMaterials[materialUid] === version) {
             continue;
           }
-          material.setParameter('depthBiasPV', depthBiasPV);
+          setParamByName(material, 'depthBiasPV', depthBiasPV);
           // Materials without the parameter are left unmarked: material fields are fixed at
           // creation, so this only re-checks a cheap map lookup for them.
           if (material._allFieldsInfo.has('depthBiasPV')) {
@@ -752,7 +756,7 @@ export class ShadowSystem {
       if (versionOfMaterials[materialUid] === version) {
         continue;
       }
-      material.setParameter('depthBiasPV', depthBiasPV);
+      setParamByName(material, 'depthBiasPV', depthBiasPV);
       if (material._allFieldsInfo.has('depthBiasPV')) {
         versionOfMaterials[materialUid] = version;
       }
@@ -783,22 +787,20 @@ export class ShadowSystem {
       )
     );
     for (const material of materials) {
-      material.setParameter('depthTextureIndexList', indexList);
-      material.setParameter('pointLightFarPlane', farPlaneList);
+      setParamByName(material, 'depthTextureIndexList', indexList);
+      setParamByName(material, 'pointLightFarPlane', farPlaneList);
       if (this.__directionalShadowMap != null) {
-        material.setTextureParameter(
-          'depthTexture',
-          this.__directionalShadowMap.texture,
-          this.__directionalShadowMap.sampler
-        );
+        setParamByName(material, 'depthTexture', {
+          texture: this.__directionalShadowMap.texture,
+          sampler: this.__directionalShadowMap.sampler,
+        });
       }
       if (this.__paraboloidShadowMap != null) {
-        material.setTextureParameter(
-          'paraboloidDepthTexture',
-          this.__paraboloidShadowMap.texture,
-          this.__paraboloidShadowMap.sampler
-        );
-        material.setParameter('pointLightShadowMapUvScale', 0.93);
+        setParamByName(material, 'paraboloidDepthTexture', {
+          texture: this.__paraboloidShadowMap.texture,
+          sampler: this.__paraboloidShadowMap.sampler,
+        });
+        setParamByName(material, 'pointLightShadowMapUvScale', 0.93);
       }
     }
   }

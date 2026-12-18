@@ -30,7 +30,7 @@ const entities: Rn.ISceneGraphEntity[] = [];
 const gridSide = 40;
 const spacing = 1.5;
 const cubeMaterial = Rn.MaterialHelper.createPbrUberMaterial(engine, { isLighting: true });
-cubeMaterial.setParameter('baseColorFactor', Rn.Vector4.fromCopy4(0.9, 0.5, 0.2, 1));
+Rn.setParamByName(cubeMaterial, 'baseColorFactor', Rn.Vector4.fromCopy4(0.9, 0.5, 0.2, 1));
 const cubeTemplate = Rn.MeshHelper.createCube(engine, {
   widthVector: Rn.Vector3.fromCopy3(0.5, 0.5, 0.5),
   material: cubeMaterial,
@@ -51,7 +51,7 @@ for (let i = 0; i < gridSide * gridSide; i++) {
 // Unique spheres along the left border of the view: some are inside, some outside of the frustum.
 for (let i = 0; i < 12; i++) {
   const material = Rn.MaterialHelper.createPbrUberMaterial(engine, { isLighting: true });
-  material.setParameter('baseColorFactor', Rn.Vector4.fromCopy4(0.2, 0.4 + i * 0.05, 0.9, 1));
+  Rn.setParamByName(material, 'baseColorFactor', Rn.Vector4.fromCopy4(0.2, 0.4 + i * 0.05, 0.9, 1));
   const sphere = Rn.MeshHelper.createSphere(engine, {
     radius: 0.6,
     widthSegments: 24,
@@ -65,7 +65,7 @@ for (let i = 0; i < 12; i++) {
 // Instanced alpha-blended planes standing in a row through the view.
 const blendMaterial = Rn.MaterialHelper.createPbrUberMaterial(engine, { isLighting: true });
 blendMaterial.alphaMode = Rn.AlphaMode.Blend;
-blendMaterial.setParameter('baseColorFactor', Rn.Vector4.fromCopy4(0.3, 0.9, 0.4, 0.5));
+Rn.setParamByName(blendMaterial, 'baseColorFactor', Rn.Vector4.fromCopy4(0.3, 0.9, 0.4, 0.5));
 const planeTemplate = Rn.MeshHelper.createPlane(engine, {
   width: 2,
   height: 2,

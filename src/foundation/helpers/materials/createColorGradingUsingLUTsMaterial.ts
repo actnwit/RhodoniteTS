@@ -1,7 +1,7 @@
 import type { Count } from '../../../types/CommonTypes';
 import { ComponentType } from '../../definitions/ComponentType';
 import { TextureParameter } from '../../definitions/TextureParameter';
-import type { Material } from '../../materials/core/Material';
+import type { MaterialOfType } from '../../materials/schema/defineMaterialType';
 import { Logger } from '../../misc/Logger';
 import type { RenderPass } from '../../renderer/RenderPass';
 import type { Engine } from '../../system/Engine';
@@ -46,7 +46,7 @@ export function createColorGradingUsingLUTsMaterial(
     maxInstancesNumber?: Count;
   },
   targetRenderPass: RenderPass
-): Material {
+): MaterialOfType<typeof ColorGradingUsingLUTs> {
   const material = ColorGradingUsingLUTs.create(engine, { additionalName, maxInstancesNumber });
 
   const framebuffer = targetRenderPass.getFramebuffer();

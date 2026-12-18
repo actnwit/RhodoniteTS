@@ -1,5 +1,5 @@
 import type { Count } from '../../../types/CommonTypes';
-import type { Material } from '../../materials/core/Material';
+import type { MaterialOfType } from '../../materials/schema/defineMaterialType';
 import type { Engine } from '../../system/Engine';
 import { MotionVector } from './MotionVectorMaterialType';
 
@@ -28,6 +28,6 @@ import { MotionVector } from './MotionVectorMaterialType';
 export function createMotionVectorMaterial(
   engine: Engine,
   { additionalName = '', maxInstancesNumber = 4 }: { additionalName?: string; maxInstancesNumber?: Count } = {}
-): Material {
+): MaterialOfType<typeof MotionVector> {
   return MotionVector.create(engine, { additionalName, maxInstancesNumber });
 }

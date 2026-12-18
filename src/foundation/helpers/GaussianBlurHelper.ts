@@ -1,4 +1,5 @@
 import { TextureFormat, type TextureFormatEnum } from '../definitions';
+import { setParamByName } from '../materials/schema/defineMaterialType';
 import { MathUtil } from '../math/MathUtil';
 import { Vector2 } from '../math/Vector2';
 import { VectorN } from '../math/VectorN';
@@ -215,7 +216,7 @@ export class GaussianBlur {
       },
       texturesSynthesize
     );
-    materialSynthesizeTextures.setParameter('synthesizeCoefficient', synthesizeCoefficient);
+    materialSynthesizeTextures.params.synthesizeCoefficient = synthesizeCoefficient;
     const renderPassSynthesizeBlur = RenderPassHelper.createScreenDrawRenderPass(
       this.__engine,
       materialSynthesizeTextures
@@ -282,12 +283,12 @@ export class GaussianBlur {
       kernelSize: gaussianKernelSize,
       variance: gaussianVariance,
     });
-    material.setParameter('gaussianKernelSize', gaussianKernelSize);
-    material.setParameter('gaussianRatio', new VectorN(new Float32Array(gaussianDistributionRatio)));
-    material.setParameter('framebufferSize', Vector2.fromCopy2(resolutionWidthBlur, resolutionHeightBlur));
+    material.params.gaussianKernelSize = gaussianKernelSize;
+    material.params.gaussianRatio = new VectorN(new Float32Array(gaussianDistributionRatio));
+    setParamByName(material, 'framebufferSize', Vector2.fromCopy2(resolutionWidthBlur, resolutionHeightBlur));
 
     if (isHorizontal === false) {
-      material.setParameter('isHorizontal', false);
+      material.params.isHorizontal = false;
     }
 
     const renderPass = RenderPassHelper.createScreenDrawRenderPassWithBaseColorTexture(

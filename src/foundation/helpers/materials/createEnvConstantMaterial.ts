@@ -1,5 +1,5 @@
 import type { Count } from '../../../types/CommonTypes';
-import type { Material } from '../../materials/core/Material';
+import type { MaterialOfType } from '../../materials/schema/defineMaterialType';
 import type { Engine } from '../../system/Engine';
 import { EnvConstant } from './EnvConstantMaterialType';
 
@@ -23,7 +23,7 @@ export function createEnvConstantMaterial(
     maxInstancesNumber = 5,
     makeOutputSrgb = true,
   }: { additionalName?: string; maxInstancesNumber?: Count; makeOutputSrgb?: boolean } = {}
-): Material {
+): MaterialOfType<typeof EnvConstant> {
   const material = EnvConstant.create(engine, { additionalName, maxInstancesNumber });
   material.params.makeOutputSrgb = makeOutputSrgb;
   return material;

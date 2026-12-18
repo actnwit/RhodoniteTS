@@ -208,7 +208,9 @@ src/xr/                 # WebXR support
   map, IBL baking and TAA materials, MatCap, MToon and the other former `MaterialContent` classes
   (`<Name>MaterialType.ts` next to it, shared definitions in `commonMaterialParams.ts`) are declared the same way, with
   the `create*Material` factories as wrappers; a schema's `content` names a `CustomMaterialContent` subclass for
-  per-material rendering hooks. A parameter stored in glTF declares its JSON pointer with `gltf` (with the glTF `default`, which
+  per-material rendering hooks. The factories return typed materials (`MaterialOfType<typeof X>`); set a parameter
+  with `material.params.<name>`, or with `setParamByName` when the material's type is not known statically
+  (`Material.setParameter` is deprecated; `scripts/codemods/material-params.mjs` rewrites the calls). A parameter stored in glTF declares its JSON pointer with `gltf` (with the glTF `default`, which
   the exporter omits, and the glTF range); the glTF importer (`importer/GltfMaterialParamsImporter.ts`), the exporter
   (`exporter/GltfMaterialParamsExporter.ts`) and `KHR_animation_pointer` read these bindings, so a new glTF material
   property needs only the schema entry. A new `KHR_materials_*` extension usually also comes with a default-off

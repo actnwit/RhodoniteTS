@@ -1,5 +1,5 @@
 import type { Count } from '../../../types/CommonTypes';
-import type { Material } from '../../materials/core/Material';
+import type { MaterialOfType } from '../../materials/schema/defineMaterialType';
 import type { Engine } from '../../system/Engine';
 import { EnvConstantScreenSpace } from './EnvConstantScreenSpaceMaterialType';
 
@@ -28,7 +28,7 @@ export function createEnvConstantScreenSpaceMaterial(
     maxInstancesNumber = 5,
     makeOutputSrgb = true,
   }: { additionalName?: string; maxInstancesNumber?: Count; makeOutputSrgb?: boolean } = {}
-): Material {
+): MaterialOfType<typeof EnvConstantScreenSpace> {
   const material = EnvConstantScreenSpace.create(engine, { additionalName, maxInstancesNumber });
   material.params.makeOutputSrgb = makeOutputSrgb;
   return material;

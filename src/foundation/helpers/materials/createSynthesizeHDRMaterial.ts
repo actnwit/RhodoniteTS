@@ -1,5 +1,5 @@
 import type { Count } from '../../../types/CommonTypes';
-import type { Material } from '../../materials/core/Material';
+import type { MaterialOfType } from '../../materials/schema/defineMaterialType';
 import type { Engine } from '../../system/Engine';
 import type { AbstractTexture } from '../../textures/AbstractTexture';
 import { bindInitialTexture } from './commonMaterialParams';
@@ -28,7 +28,7 @@ export function createSynthesizeHDRMaterial(
     maxInstancesNumber?: Count;
   },
   synthesizeTextures: AbstractTexture[]
-): Material {
+): MaterialOfType<typeof SynthesizeHDR> {
   const material = SynthesizeHDR.create(engine, { additionalName, maxInstancesNumber });
   synthesizeTextures.slice(0, 6).forEach((texture, i) => {
     bindInitialTexture(material, `synthesize${i}Texture`, texture);

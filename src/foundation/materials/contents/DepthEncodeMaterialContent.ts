@@ -2,6 +2,7 @@ import type { RenderingArgWebGL } from '../../../webgl/types/CommonTypes';
 import { CameraComponent } from '../../components/Camera/CameraComponent';
 import type { Engine } from '../../system/Engine';
 import type { Material } from '../core/Material';
+import { setParamByName } from '../schema/defineMaterialType';
 import { CustomMaterialContent } from './CustomMaterialContent';
 
 /**
@@ -36,7 +37,7 @@ export class DepthEncodeMaterialContent extends CustomMaterialContent {
       ) as CameraComponent;
     }
 
-    material.setParameter('zNearInner', cameraComponent.zNearInner);
-    material.setParameter('zFarInner', cameraComponent.zFarInner);
+    setParamByName(material, 'zNearInner', cameraComponent.zNearInner);
+    setParamByName(material, 'zFarInner', cameraComponent.zFarInner);
   }
 }

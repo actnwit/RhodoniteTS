@@ -11,6 +11,7 @@ import { Plane } from '../geometry/shapes/Plane';
 import type { IMeshEntity, ISceneGraphEntity } from '../helpers/EntityHelper';
 import { createClassicUberMaterial } from '../helpers/materials/createClassicUberMaterial';
 import type { Material } from '../materials/core/Material';
+import { setParamByName } from '../materials/schema/defineMaterialType';
 import type { IVector3 } from '../math/IVector';
 import { MathUtil } from '../math/MathUtil';
 import { Matrix33 } from '../math/Matrix33';
@@ -318,7 +319,7 @@ export class ScaleGizmo extends Gizmo {
     xCubeEntity.getTransform().localPosition = Vector3.fromCopy3(0.5, 0, 0);
     const xCubeMesh = new Mesh(this.__engine);
     const xCubeMaterial = createClassicUberMaterial(this.__engine);
-    xCubeMaterial.setParameter('diffuseColorFactor', Vector4.fromCopyArray4([1, 0, 0, 1]));
+    setParamByName(xCubeMaterial, 'diffuseColorFactor', Vector4.fromCopyArray4([1, 0, 0, 1]));
     const xCubePrimitive = new Cube(this.__engine);
     xCubePrimitive.generate({
       widthVector: Vector3.fromCopy3(1, 0.05, 0.05),
@@ -333,7 +334,7 @@ export class ScaleGizmo extends Gizmo {
     yCubeEntity.getTransform().localPosition = Vector3.fromCopy3(0, 0.5, 0);
     const yCubeMesh = new Mesh(this.__engine);
     const yCubeMaterial = createClassicUberMaterial(this.__engine);
-    yCubeMaterial.setParameter('diffuseColorFactor', Vector4.fromCopyArray4([0, 1, 0, 1]));
+    setParamByName(yCubeMaterial, 'diffuseColorFactor', Vector4.fromCopyArray4([0, 1, 0, 1]));
     const yCubePrimitive = new Cube(this.__engine);
     yCubePrimitive.generate({
       widthVector: Vector3.fromCopy3(0.05, 1, 0.05),
@@ -348,7 +349,7 @@ export class ScaleGizmo extends Gizmo {
     zCubeEntity.getTransform().localPosition = Vector3.fromCopy3(0, 0, 0.5);
     const zCubeMesh = new Mesh(this.__engine);
     const zCubeMaterial = createClassicUberMaterial(this.__engine);
-    zCubeMaterial.setParameter('diffuseColorFactor', Vector4.fromCopyArray4([0, 0, 1, 1]));
+    setParamByName(zCubeMaterial, 'diffuseColorFactor', Vector4.fromCopyArray4([0, 0, 1, 1]));
     const zCubePrimitive = new Cube(this.__engine);
     zCubePrimitive.generate({
       widthVector: Vector3.fromCopy3(0.05, 0.05, 1),
@@ -406,7 +407,7 @@ export class ScaleGizmo extends Gizmo {
     xyPlaneEntity.getTransform().localEulerAngles = Vector3.fromCopy3(MathUtil.degreeToRadian(90), 0, 0);
     const xyPlaneMaterial = createClassicUberMaterial(this.__engine);
     xyPlaneMaterial.alphaMode = AlphaMode.Blend;
-    xyPlaneMaterial.setParameter('diffuseColorFactor', Vector4.fromCopyArray4([0, 0, 0.5, 0]));
+    setParamByName(xyPlaneMaterial, 'diffuseColorFactor', Vector4.fromCopyArray4([0, 0, 0.5, 0]));
     const xyPlaneMesh = new Mesh(this.__engine);
     const xyPlanePrimitive = new Plane(this.__engine);
     xyPlanePrimitive.generate({
@@ -428,7 +429,7 @@ export class ScaleGizmo extends Gizmo {
     yzPlaneEntity.getTransform().localEulerAngles = Vector3.fromCopy3(0, 0, MathUtil.degreeToRadian(90));
     const yzPlaneMaterial = createClassicUberMaterial(this.__engine);
     yzPlaneMaterial.alphaMode = AlphaMode.Blend;
-    yzPlaneMaterial.setParameter('diffuseColorFactor', Vector4.fromCopyArray4([0.5, 0, 0, 0]));
+    setParamByName(yzPlaneMaterial, 'diffuseColorFactor', Vector4.fromCopyArray4([0.5, 0, 0, 0]));
     const yzPlaneMesh = new Mesh(this.__engine);
     const yzPlanePrimitive = new Plane(this.__engine);
     yzPlanePrimitive.generate({
@@ -448,7 +449,7 @@ export class ScaleGizmo extends Gizmo {
     zxPlaneEntity.tryToSetUniqueName('ScaleGizmo_zxPlane', true);
     zxPlaneEntity.getSceneGraph().isVisible = false;
     const zxPlaneMaterial = createClassicUberMaterial(this.__engine);
-    zxPlaneMaterial.setParameter('diffuseColorFactor', Vector4.fromCopyArray4([0, 0.5, 0, 0]));
+    setParamByName(zxPlaneMaterial, 'diffuseColorFactor', Vector4.fromCopyArray4([0, 0.5, 0, 0]));
     zxPlaneMaterial.alphaMode = AlphaMode.Blend;
     const zxPlaneMesh = new Mesh(this.__engine);
     const zxPlanePrimitive = new Plane(this.__engine);

@@ -1,5 +1,5 @@
 import type { Count } from '../../../types/CommonTypes';
-import type { Material } from '../../materials/core/Material';
+import type { MaterialOfType } from '../../materials/schema/defineMaterialType';
 import type { Engine } from '../../system/Engine';
 import { ToneMapping } from './ToneMappingMaterialType';
 
@@ -18,6 +18,6 @@ import { ToneMapping } from './ToneMappingMaterialType';
 export function createToneMappingMaterial(
   engine: Engine,
   { additionalName = '', maxInstancesNumber = 1 }: { additionalName?: string; maxInstancesNumber?: Count } = {}
-): Material {
+): MaterialOfType<typeof ToneMapping> {
   return ToneMapping.create(engine, { additionalName, maxInstancesNumber });
 }

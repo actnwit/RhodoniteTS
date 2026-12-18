@@ -1,5 +1,5 @@
 import type { Count } from '../../../types/CommonTypes';
-import type { Material } from '../../materials/core/Material';
+import type { MaterialOfType } from '../../materials/schema/defineMaterialType';
 import type { Engine } from '../../system/Engine';
 import type { AbstractTexture } from '../../textures/AbstractTexture';
 import { bindInitialTexture } from './commonMaterialParams';
@@ -22,7 +22,7 @@ export function createDetectHighLuminanceMaterial(
   engine: Engine,
   { additionalName = '', maxInstancesNumber = 5 }: { additionalName?: string; maxInstancesNumber?: Count },
   textureToDetectHighLuminance: AbstractTexture
-): Material {
+): MaterialOfType<typeof DetectHighLuminance> {
   const material = DetectHighLuminance.create(engine, { additionalName, maxInstancesNumber });
   bindInitialTexture(material, 'baseColorTexture', textureToDetectHighLuminance);
   return material;

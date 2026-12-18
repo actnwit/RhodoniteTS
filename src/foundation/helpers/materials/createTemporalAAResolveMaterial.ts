@@ -1,5 +1,5 @@
 import type { Count } from '../../../types/CommonTypes';
-import type { Material } from '../../materials/core/Material';
+import type { MaterialOfType } from '../../materials/schema/defineMaterialType';
 import type { Engine } from '../../system/Engine';
 import { TemporalAAResolve } from './TemporalAAResolveMaterialType';
 
@@ -36,6 +36,6 @@ import { TemporalAAResolve } from './TemporalAAResolveMaterialType';
 export function createTemporalAAResolveMaterial(
   engine: Engine,
   { additionalName = '', maxInstancesNumber = 4 }: { additionalName?: string; maxInstancesNumber?: Count } = {}
-): Material {
+): MaterialOfType<typeof TemporalAAResolve> {
   return TemporalAAResolve.create(engine, { additionalName, maxInstancesNumber });
 }

@@ -74,7 +74,7 @@ function createEntityColoredBoard(diffuseColor: Rn.Vector4) {
     vSpan: 1,
     isUVRepeat: false,
   });
-  primitive.material.setParameter('diffuseColorFactor', diffuseColor);
+  Rn.setParamByName(primitive.material, 'diffuseColorFactor', diffuseColor);
 
   const entity = Rn.createMeshEntity(engine);
   const meshComponent = entity.getMesh();

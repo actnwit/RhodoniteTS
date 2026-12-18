@@ -78,8 +78,11 @@ export interface MaterialTypeRuntime {
  *
  * ## Usage Examples:
  * ```typescript
- * // Set a basic parameter
- * material.setParameter('baseColorFactor', [1.0, 0.5, 0.0, 1.0]);
+ * // Set a parameter of a typed material (e.g. created by `PbrUber.create` or `createPbrUberMaterial`)
+ * material.params.baseColorFactor = [1.0, 0.5, 0.0, 1.0];
+ *
+ * // Set a parameter of a material of an unknown type, by name
+ * setParamByName(material, 'baseColorFactor', [1.0, 0.5, 0.0, 1.0]);
  *
  * // Assign a texture with custom sampler
  * const sampler = new Sampler({ magFilter: TextureParameter.Linear });
@@ -341,10 +344,23 @@ export class Material extends RnObject {
   /**
    * Sets a parameter value for the specified shader semantic.
    * The parameter can be a static value or an animated value.
+   * @deprecated Set `material.params.<name>` of a typed material, or call `setParamByName` (which reports unknown
+   *   names and values that do not fit). `scripts/codemods/material-params.mjs` rewrites the calls.
    * @param shaderSemanticName - The shader semantic name to set the parameter for
    * @param value - The value to set (can be static or animated)
    */
   public setParameter(shaderSemanticName: ShaderSemanticsName, value: any) {
+    this._setParameterValue(shaderSemanticName, value);
+  }
+
+  /**
+   * Writes a parameter value by name, without type checks; nothing happens when the material does not have the
+   * parameter.
+   * @internal Called from setParameter and `setParamByName` (for the materials without a schema)
+   * @param shaderSemanticName - The parameter
+   * @param value - The value (can be static or animated)
+   */
+  _setParameterValue(shaderSemanticName: ShaderSemanticsName, value: any): void {
     const info = this._allFieldsInfo.get(shaderSemanticName);
     if (info != null) {
       let valueObj: ShaderVariable | undefined;

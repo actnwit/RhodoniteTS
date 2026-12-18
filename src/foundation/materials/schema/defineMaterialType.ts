@@ -186,6 +186,14 @@ export type MaterialParamsOf<S extends MaterialTypeSchema, O> = {
 /** A material created from a material type schema, with its typed parameters. */
 export type TypedMaterial<P> = Material & { readonly params: P };
 
+/**
+ * The material of a material type whose features are chosen at run time, as the `create*Material` factories return:
+ * the parameters of the features are optional, the others required. Use it to type a field that holds such a material.
+ */
+export type MaterialOfType<T extends { readonly schema: MaterialTypeSchema }> = TypedMaterial<
+  MaterialParamsOf<T['schema'], FeatureOptions<T['schema']>>
+>;
+
 /** The handles of the parameters an application sets. */
 export type MaterialParamHandles<S extends MaterialTypeSchema> = {
   readonly [K in MaterialParamName<S>]: ParamHandle<S['params'][K]['kind']>;
@@ -473,20 +481,28 @@ function readParam(material: Material, name: string, kind: ParamKind): unknown {
 /** Why {@link setParamByName} could not set a parameter. */
 export type SetParamError = {
   /**
-   * - `NotTyped`: the material was not created from a material type schema
-   * - `UnknownParam`: the material type has no parameter of this name an application sets
-   * - `Absent`: the parameter belongs to a disabled feature or to another backend
+   * - `UnknownParam`: the material has no parameter of this name, and its material type does not declare one
+   * - `Absent`: the material type declares the parameter, but for a disabled feature or for another backend
    * - `TypeMismatch`: the value does not fit the parameter
    */
-  readonly kind: 'NotTyped' | 'UnknownParam' | 'Absent' | 'TypeMismatch';
+  readonly kind: 'UnknownParam' | 'Absent' | 'TypeMismatch';
   readonly name: string;
 };
 
 /**
  * Sets a parameter by its name, for callers that get the name at run time (an editor, a glTF `KHR_animation_pointer`
- * target). Unlike {@link setParam}, it reports a failure as a result instead of throwing.
+ * target) or do not know the material's type (any material of a primitive). It replaces `Material.setParameter` and
+ * `Material.setTextureParameter`. Unlike {@link setParam}, it reports a failure as a result instead of throwing, so a
+ * caller that ignores the result skips the materials without the parameter, as `setParameter` did.
  *
- * @param material - A material created from a material type schema
+ * Differences from the typed API, for code that used `setParameter`:
+ * - It also sets the parameters the engine owns (which the engine overwrites when it draws).
+ * - A `bool` parameter also takes a number (non-zero is true), and a number parameter a `Scalar`.
+ * - A material without a schema (node-based materials) is written as `setParameter` did, without the type checks.
+ * - A texture parameter takes a texture or `{ texture, sampler }`; it does not change the alpha mode
+ *   (`setTextureParameter` set `Blend` for a transparent base color texture).
+ *
+ * @param material - The material
  * @param name - The parameter name
  * @param value - The value
  * @returns Ok, or Err with a {@link SetParamError}
@@ -495,18 +511,27 @@ export function setParamByName(material: Material, name: string, value: unknown)
   const fail = (kind: SetParamError['kind'], message: string) =>
     new Err<void, SetParamError>({ message, error: { kind, name } });
   const type = material._materialType;
-  if (type == null) {
-    return fail('NotTyped', `The material '${material.materialTypeName}' was not created from a material type schema.`);
-  }
-  const handle = type._getHandle(name) as ParamHandle | undefined;
-  if (handle == null) {
+  const def = type != null && Object.hasOwn(type.schema.params, name) ? type.schema.params[name] : undefined;
+  if (type != null && def == null) {
     return fail('UnknownParam', `The material type '${type.name}' has no parameter '${name}'.`);
   }
-  if (!material._allFieldsInfo.has(name)) {
-    return fail('Absent', missingParamError(material, name).message);
+  const info = material._allFieldsInfo.get(name);
+  if (info == null) {
+    return def != null
+      ? fail('Absent', missingParamError(material, name).message)
+      : fail('UnknownParam', `The material '${material.materialTypeName}' has no parameter '${name}'.`);
   }
   try {
-    setParam(material, handle, value as never);
+    if (CompositionType.isTexture(info.compositionType)) {
+      setTextureParam(material, name, value as TextureBinding);
+    } else if (def == null) {
+      material._setParameterValue(name, value);
+    } else {
+      const variable = getVariable(material, name)!;
+      if (writeValue(variable.value._v as Float32Array | Int32Array, def.kind, toTypedValue(def.kind, value))) {
+        material._notifyParameterValueChanged();
+      }
+    }
   } catch (error) {
     if (error instanceof TypeError) {
       return fail('TypeMismatch', error.message);
@@ -514,6 +539,28 @@ export function setParamByName(material: Material, name: string, value: unknown)
     throw error;
   }
   return new Ok<void, SetParamError>(undefined);
+}
+
+/** Converts the values `setParameter` took for a parameter kind (a number for a bool, a `Scalar`) to typed values. */
+function toTypedValue(kind: ParamKind, value: unknown): unknown {
+  if (kind !== 'bool' && kind !== 'f32' && kind !== 'i32' && kind !== 'u32') {
+    return value;
+  }
+  const scalar = getScalarElement(value);
+  if (kind === 'bool' && typeof scalar === 'number') {
+    return scalar !== 0;
+  }
+  return scalar;
+}
+
+function getScalarElement(value: unknown): unknown {
+  if (value != null && typeof value === 'object') {
+    const elements = (value as { _v?: unknown })._v;
+    if (isArrayLikeOfLength(elements) && elements.length === 1) {
+      return elements[0];
+    }
+  }
+  return value;
 }
 
 /**

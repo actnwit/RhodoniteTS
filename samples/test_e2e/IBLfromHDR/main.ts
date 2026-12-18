@@ -51,7 +51,7 @@ hdrTexture.loadImageToMipLevel({
 
 // Create material
 const panoramaToCubeMaterial = Rn.MaterialHelper.createPanoramaToCubeMaterial(engine);
-panoramaToCubeMaterial.setParameter('cubeMapFaceId', 0);
+panoramaToCubeMaterial.params.cubeMapFaceId = 0;
 
 // Create expression
 const panoramaToCubeExpression = new Rn.Expression();
@@ -80,7 +80,7 @@ panoramaToCubeRenderPass.setFramebuffer(panoramaToCubeFramebuffer);
 panoramaToCubeExpression.addRenderPasses([panoramaToCubeRenderPass]);
 
 const prefilterIblMaterial = Rn.MaterialHelper.createPrefilterIBLMaterial(engine);
-prefilterIblMaterial.setParameter('cubeMapFaceId', 0);
+prefilterIblMaterial.params.cubeMapFaceId = 0;
 
 const prefilterIblExpression = new Rn.Expression();
 
@@ -131,7 +131,7 @@ const renderIBL = () => {
   panoramaToCubeRenderPass.setFramebuffer(panoramaToCubeFramebuffer);
 
   for (let i = 0; i < 6; i++) {
-    panoramaToCubeMaterial.setParameter('cubeMapFaceId', i);
+    panoramaToCubeMaterial.params.cubeMapFaceId = i;
     panoramaToCubeFramebuffer.setColorAttachmentCubeAt(0, i, 0, panoramaToCubeRenderTargetCube);
     engine.process([panoramaToCubeExpression]);
   }
@@ -140,10 +140,10 @@ const renderIBL = () => {
 
   // Diffuse IBL
   prefilterIblRenderPass.setFramebuffer(diffuseIblFramebuffer);
-  prefilterIblMaterial.setParameter('distributionType', 0);
+  prefilterIblMaterial.params.distributionType = 0;
 
   for (let i = 0; i < 6; i++) {
-    prefilterIblMaterial.setParameter('cubeMapFaceId', i);
+    prefilterIblMaterial.params.cubeMapFaceId = i;
     diffuseIblFramebuffer.setColorAttachmentCubeAt(0, i, 0, diffuseIblRenderTargetCube);
     engine.process([prefilterIblExpression]);
     diffuseIblRenderTargetCube.setIsTextureReady();
@@ -152,7 +152,7 @@ const renderIBL = () => {
   // Specular IBL
   {
     prefilterIblRenderPass.setFramebuffer(specularIblFramebuffer);
-    prefilterIblMaterial.setParameter('distributionType', 1);
+    prefilterIblMaterial.params.distributionType = 1;
 
     // The lowest 4 mip levels (8x8, 4x4, 2x2 and 1x1 pixels per face) produce visible streaks and
     // banding at high roughness, so the shader never samples them. The roughness range 0..1 maps to
@@ -164,9 +164,9 @@ const renderIBL = () => {
     const bakedMipLevelCount = Math.min(fullMipLevelCount, roughnessMappedMipLevelCount + 1);
     for (let i = 0; i < bakedMipLevelCount; i++) {
       const roughness = roughnessMappedMipLevelCount > 1 ? i / (roughnessMappedMipLevelCount - 1) : 0;
-      prefilterIblMaterial.setParameter('roughness', roughness);
+      prefilterIblMaterial.params.roughness = roughness;
       for (let face = 0; face < 6; face++) {
-        prefilterIblMaterial.setParameter('cubeMapFaceId', face);
+        prefilterIblMaterial.params.cubeMapFaceId = face;
         specularIblFramebuffer.setColorAttachmentCubeAt(0, face, i, specularIblRenderTargetCube);
         prefilterIblRenderPass.setViewport(Rn.Vector4.fromCopy4(0, 0, cubeMapSize >> i, cubeMapSize >> i));
         engine.process([prefilterIblExpression]);
@@ -178,14 +178,14 @@ const renderIBL = () => {
   // Sheen IBL
   {
     prefilterIblRenderPass.setFramebuffer(sheenIblFramebuffer);
-    prefilterIblMaterial.setParameter('distributionType', 2);
+    prefilterIblMaterial.params.distributionType = 2;
 
     const mipLevelCount = Math.floor(Math.log2(cubeMapSize)) + 1;
     for (let i = 0; i < mipLevelCount; i++) {
       const roughness = i / (mipLevelCount - 1);
-      prefilterIblMaterial.setParameter('roughness', roughness);
+      prefilterIblMaterial.params.roughness = roughness;
       for (let face = 0; face < 6; face++) {
-        prefilterIblMaterial.setParameter('cubeMapFaceId', face);
+        prefilterIblMaterial.params.cubeMapFaceId = face;
         sheenIblFramebuffer.setColorAttachmentCubeAt(0, face, i, sheenIblRenderTargetCube);
         prefilterIblRenderPass.setViewport(Rn.Vector4.fromCopy4(0, 0, cubeMapSize >> i, cubeMapSize >> i));
         engine.process([prefilterIblExpression]);

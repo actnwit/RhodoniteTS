@@ -5,6 +5,7 @@ import { Mesh } from '../geometry/Mesh';
 import { Sphere } from '../geometry/shapes/Sphere';
 import type { IMeshEntity, ISceneGraphEntity } from '../helpers/EntityHelper';
 import { createPbrUberMaterial } from '../helpers/materials/createPbrUberMaterial';
+import { setParamByName } from '../materials/schema/defineMaterialType';
 import { Vector3 } from '../math/Vector3';
 import { Vector4 } from '../math/Vector4';
 import { Is } from '../misc/Is';
@@ -115,9 +116,9 @@ export class SphereColliderGizmo extends Gizmo {
         isMorphing: false,
       });
       material.addShaderDefine('RN_USE_WIREFRAME');
-      material.setParameter('wireframe', Vector3.fromCopy3(1, 0, 1));
+      setParamByName(material, 'wireframe', Vector3.fromCopy3(1, 0, 1));
       // Set semi-transparent green color
-      material.setParameter('baseColorFactor', Vector4.fromCopy4(0.0, 1.0, 0.0, 1.0));
+      setParamByName(material, 'baseColorFactor', Vector4.fromCopy4(0.0, 1.0, 0.0, 1.0));
 
       // Create unit sphere (radius = 1) for instanced rendering
       sharedMesh = new Mesh(engine);

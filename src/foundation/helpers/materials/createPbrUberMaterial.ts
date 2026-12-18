@@ -1,6 +1,6 @@
 import type { Count } from '../../../types/CommonTypes';
 import type { ShaderSemanticsInfo } from '../../definitions/ShaderSemanticsInfo';
-import type { Material } from '../../materials/core/Material';
+import type { MaterialOfType } from '../../materials/schema/defineMaterialType';
 import type { Engine } from '../../system/Engine';
 import { PbrUber } from './PbrUberMaterialType';
 
@@ -80,7 +80,7 @@ export function createPbrUberMaterial(
     useNormalTexture = true,
     maxInstancesNumber = engine.config.materialCountPerBufferView,
   }: PbrUberMaterialOptions = {}
-): Material {
+): MaterialOfType<typeof PbrUber> {
   const features: { [K in keyof (typeof PbrUber)['schema']['features']]: boolean } = {
     lighting: isLighting,
     shadow: isShadow,

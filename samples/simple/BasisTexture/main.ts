@@ -59,7 +59,7 @@ const samplerSphere = new Rn.Sampler(engine, {
   wrapT: Rn.TextureParameter.ClampToEdge,
 });
 const backgroundMaterial = Rn.MaterialHelper.createEnvConstantScreenSpaceMaterial(engine);
-backgroundMaterial.setTextureParameter('colorEnvTexture', environmentCubeTexture, samplerSphere);
+backgroundMaterial.params.colorEnvTexture = { texture: environmentCubeTexture, sampler: samplerSphere };
 
 // Camera
 const cameraEntity = Rn.createCameraControllerEntity(engine, true);

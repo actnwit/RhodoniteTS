@@ -1,6 +1,7 @@
 import type { RnM2Material, RnM2Texture, RnM2TextureInfo } from '../../types/RnM2';
 import { getGltfMaterialBindingsOf } from '../helpers/materials/PbrUberMaterialType';
 import type { Material } from '../materials/core/Material';
+import { setParamByName } from '../materials/schema/defineMaterialType';
 import {
   decodeGltfValue,
   GLTF_UNLIT_VALUES,
@@ -150,7 +151,7 @@ export function importGltfMaterialParams(
       value = binding.default;
     }
     if (value != null) {
-      material.setParameter(binding.param, toParameterValue(decodeGltfValue(binding, value)));
+      setParamByName(material, binding.param, toParameterValue(decodeGltfValue(binding, value)));
     }
   }
 }

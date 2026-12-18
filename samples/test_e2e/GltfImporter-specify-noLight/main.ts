@@ -74,7 +74,7 @@ function setParameterForMeshComponents(meshComponents: Rn.MeshComponent[], shade
     const primitiveNumber = mesh.getPrimitiveNumber();
     for (let j = 0; j < primitiveNumber; j++) {
       const primitive = mesh.getPrimitiveAt(j);
-      primitive.material.setParameter(shaderSemantic, value);
+      Rn.setParamByName(primitive.material, shaderSemantic, value);
     }
   }
 }

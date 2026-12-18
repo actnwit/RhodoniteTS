@@ -53,8 +53,8 @@ morphCube.getTransform().localEulerAngles = Rn.Vector3.fromCopy3(0.3, 0.6, 0);
 entities.push(morphCube);
 
 const floorMaterial = Rn.MaterialHelper.createPbrUberMaterial(engine, { isLighting: true });
-floorMaterial.setParameter('baseColorFactor', Rn.Vector4.fromCopy4(0.45, 0.45, 0.5, 1));
-floorMaterial.setParameter('metallicRoughnessFactor', Rn.Vector2.fromCopy2(0.0, 0.8));
+Rn.setParamByName(floorMaterial, 'baseColorFactor', Rn.Vector4.fromCopy4(0.45, 0.45, 0.5, 1));
+Rn.setParamByName(floorMaterial, 'metallicRoughnessFactor', Rn.Vector2.fromCopy2(0.0, 0.8));
 const floor = Rn.MeshHelper.createPlane(engine, { width: 8, height: 8, uSpan: 1, vSpan: 1, material: floorMaterial });
 entities.push(floor);
 

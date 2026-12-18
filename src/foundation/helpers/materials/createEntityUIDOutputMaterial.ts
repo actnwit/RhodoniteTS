@@ -1,5 +1,5 @@
 import type { Count } from '../../../types/CommonTypes';
-import type { Material } from '../../materials/core/Material';
+import type { MaterialOfType } from '../../materials/schema/defineMaterialType';
 import type { Engine } from '../../system/Engine';
 import { EntityUIDOutput } from './EntityUIDOutputMaterialType';
 
@@ -18,6 +18,6 @@ import { EntityUIDOutput } from './EntityUIDOutputMaterialType';
 export function createEntityUIDOutputMaterial(
   engine: Engine,
   { additionalName = '', maxInstancesNumber = 10 }: { additionalName?: string; maxInstancesNumber?: Count } = {}
-): Material {
+): MaterialOfType<typeof EntityUIDOutput> {
   return EntityUIDOutput.create(engine, { additionalName, maxInstancesNumber });
 }

@@ -8,6 +8,7 @@ import type { RaycastResultEx1 } from '../geometry/types/GeometryTypes';
 import type { IMeshEntity, ISceneGraphEntity } from '../helpers/EntityHelper';
 import { createClassicUberMaterial } from '../helpers/materials/createClassicUberMaterial';
 import type { Material } from '../materials/core/Material';
+import { setParamByName } from '../materials/schema/defineMaterialType';
 import type { IVector3 } from '../math/IVector';
 import { Matrix33 } from '../math/Matrix33';
 import { MutableMatrix44 } from '../math/MutableMatrix44';
@@ -842,7 +843,7 @@ export class RotationGizmo extends Gizmo {
     const material = createClassicUberMaterial(engine);
     material.alphaMode = AlphaMode.Blend;
     material.cullFace = false;
-    material.setParameter('diffuseColorFactor', color);
+    setParamByName(material, 'diffuseColorFactor', color);
     return material;
   }
 

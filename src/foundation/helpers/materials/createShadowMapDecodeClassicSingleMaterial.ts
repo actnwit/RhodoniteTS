@@ -1,6 +1,6 @@
 import type { Count } from '../../../types/CommonTypes';
 import type { ShadowMapDecodeClassicMaterialContent } from '../../materials/contents/ShadowMapDecodeClassicMaterialContent';
-import type { Material } from '../../materials/core/Material';
+import type { MaterialOfType } from '../../materials/schema/defineMaterialType';
 import type { MutableVector4 } from '../../math/MutableVector4';
 import { Logger } from '../../misc/Logger';
 import type { RenderPass } from '../../renderer/RenderPass';
@@ -47,7 +47,7 @@ export function createShadowMapDecodeClassicSingleMaterial(
     maxInstancesNumber?: Count;
   },
   depthEncodeRenderPass: RenderPass
-): Material {
+): MaterialOfType<typeof ShadowMapDecodeClassic> {
   const material = ShadowMapDecodeClassic.create(engine, {
     features: { morphing: isMorphing, skinning: isSkinning, lighting: isLighting, debugging: isDebugging },
     additionalName,

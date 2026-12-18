@@ -1,5 +1,5 @@
 import type { Count } from '../../../types/CommonTypes';
-import type { Material } from '../../materials/core/Material';
+import type { MaterialOfType } from '../../materials/schema/defineMaterialType';
 import type { Engine } from '../../system/Engine';
 import { DepthEncode } from './DepthEncodeMaterialType';
 
@@ -25,7 +25,7 @@ export function createDepthEncodeMaterial(
     depthPow = 1.0,
     maxInstancesNumber = 10,
   }: { additionalName?: string; isSkinning?: boolean; depthPow?: number; maxInstancesNumber?: Count } = {}
-): Material {
+): MaterialOfType<typeof DepthEncode> {
   const material = DepthEncode.create(engine, {
     features: { skinning: isSkinning },
     additionalName,

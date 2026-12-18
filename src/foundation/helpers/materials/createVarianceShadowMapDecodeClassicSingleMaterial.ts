@@ -1,7 +1,7 @@
 import type { Count } from '../../../types/CommonTypes';
 import type { CameraComponent } from '../../components/Camera/CameraComponent';
 import type { VarianceShadowMapDecodeClassicMaterialContent } from '../../materials/contents/VarianceShadowMapDecodeClassicMaterialContent';
-import type { Material } from '../../materials/core/Material';
+import type { MaterialOfType } from '../../materials/schema/defineMaterialType';
 import type { MutableVector4 } from '../../math/MutableVector4';
 import { Logger } from '../../misc/Logger';
 import type { RenderPass } from '../../renderer/RenderPass';
@@ -56,7 +56,7 @@ export function createVarianceShadowMapDecodeClassicSingleMaterial(
     maxInstancesNumber?: Count;
   },
   encodedDepthRenderPasses: RenderPass[]
-): Material {
+): MaterialOfType<typeof VarianceShadowMapDecodeClassic> {
   const material = VarianceShadowMapDecodeClassic.create(engine, {
     features: { morphing: isMorphing, skinning: isSkinning, lighting: isLighting, debugging: isDebugging },
     additionalName,

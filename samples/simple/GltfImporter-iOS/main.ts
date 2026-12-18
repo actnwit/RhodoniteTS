@@ -87,7 +87,7 @@ gammaCorrectionRenderPass.setFramebuffer(fxaaTargetFramebuffer);
 
 const fxaaRenderPass = createRenderPassSharingEntitiesAndCamera(gammaCorrectionRenderPass);
 const fxaaMaterial = Rn.MaterialHelper.createFXAA3QualityMaterial(engine);
-fxaaMaterial.setParameter('screenInfo', Rn.Vector2.fromCopyArray2([displayResolution, displayResolution]));
+Rn.setParamByName(fxaaMaterial, 'screenInfo', Rn.Vector2.fromCopyArray2([displayResolution, displayResolution]));
 const sampler = new Rn.Sampler(engine, {
   magFilter: Rn.TextureParameter.Linear,
   minFilter: Rn.TextureParameter.Linear,

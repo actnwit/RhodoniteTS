@@ -23,6 +23,7 @@ import { AnimationInterpolation } from '../definitions';
 import type { ISceneGraphEntity } from '../helpers/EntityHelper';
 import type { PbrUberMaterialOptions } from '../helpers/materials/createPbrUberMaterial';
 import type { Material } from '../materials/core/Material';
+import { setParamByName } from '../materials/schema/defineMaterialType';
 import { AnimatedScalar } from '../math/AnimatedScalar';
 import { Scalar } from '../math/Scalar';
 import { Vector2 } from '../math/Vector2';
@@ -226,18 +227,18 @@ export class RhodoniteImportExtension {
           }
         } else if (typeof value === 'number') {
           // Scalar value
-          material.setParameter(name, Scalar.fromCopyNumber(value));
+          setParamByName(material, name, Scalar.fromCopyNumber(value));
         } else if (Array.isArray(value)) {
           // Vector value
           switch (value.length) {
             case 2:
-              material.setParameter(name, Vector2.fromCopyArray2(value as [number, number]));
+              setParamByName(material, name, Vector2.fromCopyArray2(value as [number, number]));
               break;
             case 3:
-              material.setParameter(name, Vector3.fromCopyArray3(value as [number, number, number]));
+              setParamByName(material, name, Vector3.fromCopyArray3(value as [number, number, number]));
               break;
             case 4:
-              material.setParameter(name, Vector4.fromCopyArray4(value as [number, number, number, number]));
+              setParamByName(material, name, Vector4.fromCopyArray4(value as [number, number, number, number]));
               break;
             default:
               Logger.default.warn(

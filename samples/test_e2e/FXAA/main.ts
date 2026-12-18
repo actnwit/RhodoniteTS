@@ -110,8 +110,8 @@ async function setupRenderPassMain() {
     wrapT: Rn.TextureParameter.ClampToEdge,
   });
   backgroundMaterial = Rn.MaterialHelper.createEnvConstantScreenSpaceMaterial(engine);
-  backgroundMaterial.setTextureParameter('colorEnvTexture', environmentCubeTexture, samplerSphere);
-  backgroundMaterial.setParameter('envHdriFormat', Rn.HdriFormat.LDR_SRGB.index);
+  Rn.setParamByName(backgroundMaterial, 'colorEnvTexture', { texture: environmentCubeTexture, sampler: samplerSphere });
+  Rn.setParamByName(backgroundMaterial, 'envHdriFormat', Rn.HdriFormat.LDR_SRGB.index);
   // Camera
   const cameraEntity = Rn.createCameraControllerEntity(engine, true);
   const cameraComponent = cameraEntity.getCamera();

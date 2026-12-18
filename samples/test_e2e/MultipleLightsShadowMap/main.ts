@@ -128,7 +128,7 @@ engine.startRenderLoop(() => {
 
 function createObjects() {
   const material = Rn.MaterialHelper.createPbrUberMaterial(engine, { isShadow: true });
-  material.setParameter('baseColorFactor', Rn.Vector4.fromCopyArray([1, 0, 0, 1]));
+  Rn.setParamByName(material, 'baseColorFactor', Rn.Vector4.fromCopyArray([1, 0, 0, 1]));
   const cubesGroupEntity = Rn.createGroupEntity(engine);
   const cube0Entity = Rn.MeshHelper.createCube(engine, { material });
   cube0Entity.localPosition = Rn.Vector3.fromCopyArray([2, 0, 2]);
@@ -157,7 +157,7 @@ function createObjects() {
 function createBackground() {
   const material = Rn.MaterialHelper.createPbrUberMaterial(engine, { isShadow: true });
   material.cullFaceBack = false;
-  material.setParameter('baseColorFactor', Rn.Vector4.fromCopyArray([1.0, 1.0, 1.0, 1]));
+  Rn.setParamByName(material, 'baseColorFactor', Rn.Vector4.fromCopyArray([1.0, 1.0, 1.0, 1]));
   const backgroundEntity = Rn.MeshHelper.createSphere(engine, {
     widthSegments: 50,
     heightSegments: 50,

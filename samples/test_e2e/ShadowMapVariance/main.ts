@@ -124,9 +124,9 @@ function createRenderPassMain(
     { depthCameraComponent: cameraComponentDepth },
     [renderPassDepthBlurHV, renderPassSquareDepthBlurHV]
   );
-  materialSphere.setParameter('diffuseColorFactor', Rn.Vector4.fromCopyArray([0.5, 0.1, 0.4, 1]));
-  materialSphere.setParameter('shadowColor', Rn.Vector4.fromCopyArray([0.25, 0.05, 0.2, 1]));
-  materialSphere.setParameter('minimumVariance', Rn.Scalar.fromCopyNumber(0.01));
+  Rn.setParamByName(materialSphere, 'diffuseColorFactor', Rn.Vector4.fromCopyArray([0.5, 0.1, 0.4, 1]));
+  Rn.setParamByName(materialSphere, 'shadowColor', Rn.Vector4.fromCopyArray([0.25, 0.05, 0.2, 1]));
+  Rn.setParamByName(materialSphere, 'minimumVariance', Rn.Scalar.fromCopyNumber(0.01));
   const primitiveSphere = entitySphere.getMesh().mesh.primitives[0];
   renderPass.setMaterialForPrimitive(materialSphere, primitiveSphere);
 
@@ -136,9 +136,9 @@ function createRenderPassMain(
     { depthCameraComponent: cameraComponentDepth },
     [renderPassDepthBlurHV, renderPassSquareDepthBlurHV]
   );
-  materialBoard.setParameter('diffuseColorFactor', Rn.Vector4.fromCopyArray([0.1, 0.7, 0.5, 1]));
-  materialBoard.setParameter('shadowColor', Rn.Vector4.fromCopyArray([0.05, 0.35, 0.25, 1]));
-  materialBoard.setParameter('minimumVariance', Rn.Scalar.fromCopyNumber(0.01));
+  Rn.setParamByName(materialBoard, 'diffuseColorFactor', Rn.Vector4.fromCopyArray([0.1, 0.7, 0.5, 1]));
+  Rn.setParamByName(materialBoard, 'shadowColor', Rn.Vector4.fromCopyArray([0.05, 0.35, 0.25, 1]));
+  Rn.setParamByName(materialBoard, 'minimumVariance', Rn.Scalar.fromCopyNumber(0.01));
   const primitiveBoard = entityBoard.getMesh().mesh.primitives[0];
   renderPass.setMaterialForPrimitive(materialBoard, primitiveBoard);
 
@@ -213,14 +213,18 @@ function createRenderPassGaussianBlurForDepth(renderPassBlurTarget: Rn.RenderPas
     kernelSize: gaussianKernelSize,
     variance: gaussianVariance,
   });
-  material.setParameter('gaussianKernelSize', gaussianKernelSize);
-  material.setParameter('gaussianRatio', gaussianDistributionRatio);
+  material.params.gaussianKernelSize = gaussianKernelSize;
+  material.params.gaussianRatio = gaussianDistributionRatio;
   if (isHorizontal === false) {
-    material.setParameter('isHorizontal', false);
+    material.params.isHorizontal = false;
   }
 
   const framebufferTarget = renderPassBlurTarget.getFramebuffer();
-  material.setParameter('framebufferSize', Rn.Vector2.fromCopy2(framebufferTarget.width, framebufferTarget.height));
+  Rn.setParamByName(
+    material,
+    'framebufferSize',
+    Rn.Vector2.fromCopy2(framebufferTarget.width, framebufferTarget.height)
+  );
   const TextureTarget = framebufferTarget.colorAttachments[0] as Rn.RenderTargetTexture;
   const renderPass = Rn.RenderPassHelper.createScreenDrawRenderPassWithBaseColorTexture(
     engine,

@@ -2,6 +2,7 @@ import { createGroupEntity } from '../components/SceneGraph/createGroupEntity';
 import type { IMeshEntity, ISceneGraphEntity } from '../helpers/EntityHelper';
 import { MeshHelper } from '../helpers/MeshHelperObject';
 import { createPbrUberMaterial } from '../helpers/materials/createPbrUberMaterial';
+import { setParamByName } from '../materials/schema/defineMaterialType';
 import { MutableQuaternion } from '../math/MutableQuaternion';
 import { MutableVector3 } from '../math/MutableVector3';
 import { Vector3 } from '../math/Vector3';
@@ -67,9 +68,9 @@ export class CapsuleColliderGizmo extends Gizmo {
       maxInstancesNumber: 1,
     });
     material.addShaderDefine('RN_USE_WIREFRAME');
-    material.setParameter('wireframe', Vector3.fromCopy3(1, 0, 1));
+    setParamByName(material, 'wireframe', Vector3.fromCopy3(1, 0, 1));
     // Set semi-transparent green color
-    material.setParameter('baseColorFactor', Vector4.fromCopy4(0.0, 1.0, 0.0, 1.0));
+    setParamByName(material, 'baseColorFactor', Vector4.fromCopy4(0.0, 1.0, 0.0, 1.0));
 
     const capsuleEntity = MeshHelper.createCapsule(this.__engine, {
       radius: this.__capsuleCollider.radius,

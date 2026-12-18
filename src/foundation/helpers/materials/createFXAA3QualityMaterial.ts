@@ -1,5 +1,5 @@
 import type { Count } from '../../../types/CommonTypes';
-import type { Material } from '../../materials/core/Material';
+import type { MaterialOfType } from '../../materials/schema/defineMaterialType';
 import type { Engine } from '../../system/Engine';
 import { FXAA3Quality } from './FXAA3QualityMaterialType';
 
@@ -18,6 +18,6 @@ import { FXAA3Quality } from './FXAA3QualityMaterialType';
 export function createFXAA3QualityMaterial(
   engine: Engine,
   { additionalName = '', maxInstancesNumber = 1 }: { additionalName?: string; maxInstancesNumber?: Count } = {}
-): Material {
+): MaterialOfType<typeof FXAA3Quality> {
   return FXAA3Quality.create(engine, { additionalName, maxInstancesNumber });
 }

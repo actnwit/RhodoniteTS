@@ -126,9 +126,13 @@ function setParaboloidBlurredShadowMap(
     if (meshComponent != null && meshComponent.mesh != null) {
       for (let i = 0; i < meshComponent.mesh.getPrimitiveNumber(); i++) {
         const primitive = meshComponent.mesh.getPrimitiveAt(i);
-        primitive.material.setTextureParameter('paraboloidDepthTexture', blurredRenderTarget, sampler);
-        primitive.material.setParameter('pointLightFarPlane', farPlaneList);
-        primitive.material.setParameter(
+        Rn.setParamByName(primitive.material, 'paraboloidDepthTexture', {
+          texture: blurredRenderTarget,
+          sampler: sampler,
+        });
+        Rn.setParamByName(primitive.material, 'pointLightFarPlane', farPlaneList);
+        Rn.setParamByName(
+          primitive.material,
           'depthTextureIndexList',
           new Rn.VectorN(new Int32Array(engine.config.maxLightNumber))
         );
@@ -139,7 +143,7 @@ function setParaboloidBlurredShadowMap(
 
 function createObjects() {
   const material = Rn.MaterialHelper.createPbrUberMaterial(engine, { isShadow: true });
-  material.setParameter('baseColorFactor', Rn.Vector4.fromCopyArray([1, 0, 0, 1]));
+  Rn.setParamByName(material, 'baseColorFactor', Rn.Vector4.fromCopyArray([1, 0, 0, 1]));
   const cubesGroupEntity = Rn.createGroupEntity(engine);
   const cube0Entity = Rn.MeshHelper.createCube(engine, { material });
   cube0Entity.localPosition = Rn.Vector3.fromCopyArray([2, 0, 2]);
@@ -168,7 +172,7 @@ function createObjects() {
 function createBackground() {
   const material = Rn.MaterialHelper.createPbrUberMaterial(engine, { isShadow: true });
   material.cullFaceBack = false;
-  material.setParameter('baseColorFactor', Rn.Vector4.fromCopyArray([1.0, 1.0, 1.0, 1]));
+  Rn.setParamByName(material, 'baseColorFactor', Rn.Vector4.fromCopyArray([1.0, 1.0, 1.0, 1]));
   const backgroundEntity = Rn.MeshHelper.createSphere(engine, {
     widthSegments: 50,
     heightSegments: 50,

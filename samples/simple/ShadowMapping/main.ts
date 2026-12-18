@@ -121,7 +121,7 @@ function createRenderPassMain(
   renderPass.addEntities([entitySmallBoard, entityLargeBoard]);
 
   const materialSmallBoard = Rn.MaterialHelper.createShadowMapDecodeClassicSingleMaterial(engine, {}, renderPassDepth);
-  materialSmallBoard.setParameter('diffuseColorFactor', diffuseColorFactorSmallBoard);
+  Rn.setParamByName(materialSmallBoard, 'diffuseColorFactor', diffuseColorFactorSmallBoard);
 
   const meshComponentSmallBoard = entitySmallBoard.getMesh();
   const meshSmallBoard = meshComponentSmallBoard.mesh;
@@ -129,8 +129,8 @@ function createRenderPassMain(
   renderPass.setMaterialForPrimitive(materialSmallBoard, primitiveSmallBoard);
 
   const materialLargeBoard = Rn.MaterialHelper.createShadowMapDecodeClassicSingleMaterial(engine, {}, renderPassDepth);
-  materialLargeBoard.setParameter('diffuseColorFactor', diffuseColorFactorLargeBoard);
-  materialLargeBoard.setParameter('shadowColorFactor', shadowColorFactorLargeBoard);
+  Rn.setParamByName(materialLargeBoard, 'diffuseColorFactor', diffuseColorFactorLargeBoard);
+  Rn.setParamByName(materialLargeBoard, 'shadowColorFactor', shadowColorFactorLargeBoard);
 
   const meshComponentLargeBoard = entityLargeBoard.getMesh();
   const meshLargeBoard = meshComponentLargeBoard.mesh;

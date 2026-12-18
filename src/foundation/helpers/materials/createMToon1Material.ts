@@ -1,6 +1,6 @@
 import type { Count } from '../../../types/CommonTypes';
 import type { Vrm1_Material } from '../../../types/VRMC_materials_mtoon';
-import type { Material } from '../../materials/core/Material';
+import type { MaterialOfType } from '../../materials/schema/defineMaterialType';
 import type { Engine } from '../../system/Engine';
 import type { Sampler } from '../../textures/Sampler';
 import { MToon1 } from './MToon1MaterialType';
@@ -55,7 +55,7 @@ export function createMToon1Material(
     maxInstancesNumber?: Count;
     makeOutputSrgb?: boolean;
   }
-): Material {
+): MaterialOfType<typeof MToon1> {
   const mToon = materialJson.extensions.VRMC_materials_mtoon;
   const material = MToon1.create(engine, {
     additionalName,

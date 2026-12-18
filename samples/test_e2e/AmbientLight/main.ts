@@ -59,12 +59,12 @@ const createPbrMaterial = (
     isMorphing: false,
     isClearcoat,
   });
-  material.setParameter('baseColorFactor', Rn.Vector4.fromCopy4(color[0], color[1], color[2], 1));
-  material.setParameter('metallicFactor', metallic);
-  material.setParameter('roughnessFactor', roughness);
+  Rn.setParamByName(material, 'baseColorFactor', Rn.Vector4.fromCopy4(color[0], color[1], color[2], 1));
+  material.params.metallicFactor = metallic;
+  material.params.roughnessFactor = roughness;
   if (isClearcoat) {
-    material.setParameter('clearcoatFactor', 1.0);
-    material.setParameter('clearcoatRoughnessFactor', 0.1);
+    Rn.setParamByName(material, 'clearcoatFactor', 1.0);
+    Rn.setParamByName(material, 'clearcoatRoughnessFactor', 0.1);
   }
   return material;
 };
@@ -74,9 +74,9 @@ const createClassicMaterial = (color: [number, number, number], shadingModel: nu
     isLighting: true,
     isSkinning: false,
   });
-  material.setParameter('diffuseColorFactor', Rn.Vector4.fromCopy4(color[0], color[1], color[2], 1));
-  material.setParameter('shadingModel', shadingModel);
-  material.setParameter('shininess', 40);
+  Rn.setParamByName(material, 'diffuseColorFactor', Rn.Vector4.fromCopy4(color[0], color[1], color[2], 1));
+  material.params.shadingModel = shadingModel;
+  material.params.shininess = 40;
   return material;
 };
 

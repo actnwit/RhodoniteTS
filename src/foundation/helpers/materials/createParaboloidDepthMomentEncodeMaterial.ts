@@ -1,5 +1,5 @@
 import type { Count } from '../../../types/CommonTypes';
-import type { Material } from '../../materials/core/Material';
+import type { MaterialOfType } from '../../materials/schema/defineMaterialType';
 import type { Engine } from '../../system/Engine';
 import { ParaboloidDepthMomentEncode } from './ParaboloidDepthMomentEncodeMaterialType';
 
@@ -30,7 +30,7 @@ export function createParaboloidDepthMomentEncodeMaterial(
     isMorphing?: boolean;
     maxInstancesNumber?: Count;
   } = {}
-): Material {
+): MaterialOfType<typeof ParaboloidDepthMomentEncode> {
   return ParaboloidDepthMomentEncode.create(engine, {
     features: { skinning: isSkinning, morphing: isMorphing },
     additionalName,
