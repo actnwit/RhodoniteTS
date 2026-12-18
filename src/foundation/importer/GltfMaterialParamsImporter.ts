@@ -1,5 +1,4 @@
 import type { RnM2Material, RnM2Texture, RnM2TextureInfo } from '../../types/RnM2';
-import { setTextureParamWithLegacyAlpha } from '../helpers/materials/commonMaterialParams';
 import { getGltfMaterialBindingsOf } from '../helpers/materials/PbrUberMaterialType';
 import type { Material } from '../materials/core/Material';
 import { setParamByName } from '../materials/schema/defineMaterialType';
@@ -128,9 +127,8 @@ export function importGltfMaterialParams(
         continue;
       }
       const sampler = texture.sampler != null ? rnSamplers[texture.sampler] : undefined;
-      // A transparent base color texture switches the material to Blend; the caller then sets the glTF alphaMode,
-      // if the material has one.
-      setTextureParamWithLegacyAlpha(material, binding.param, rnTexture, sampler);
+      // Binding a texture does not change the alpha mode: the caller sets the glTF alphaMode (OPAQUE when omitted).
+      setParamByName(material, binding.param, { texture: rnTexture, sampler });
       continue;
     }
     const parent = resolveJsonPointer(materialJson, binding.parentPointer);

@@ -23,7 +23,6 @@ export { createParaboloidDepthMomentEncodeMaterial } from './createParaboloidDep
 export { createPbrUberMaterial, type PbrUberMaterialOptions } from './createPbrUberMaterial';
 export { createPrefilterIBLMaterial } from './createPrefilterIBLMaterial';
 export { createShadowMapDecodeClassicSingleMaterial } from './createShadowMapDecodeClassicSingleMaterial';
-export { createSummedAreaTableMaterial } from './createSummedAreaTableMaterial';
 export { createSynthesizeHDRMaterial } from './createSynthesizeHDRMaterial';
 export { createToneMappingMaterial } from './createToneMappingMaterial';
 export { createVarianceShadowMapDecodeClassicSingleMaterial } from './createVarianceShadowMapDecodeClassicSingleMaterial';

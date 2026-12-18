@@ -1,5 +1,6 @@
 import { describe, expect, test, vi } from 'vitest';
 import type { RnM2Material } from '../../types/RnM2';
+import { AlphaMode } from '../definitions/AlphaMode';
 import { RenderBackend } from '../definitions/RenderBackend';
 import { TextureParameter } from '../definitions/TextureParameter';
 import { MToon1 } from '../helpers/materials/MToon1MaterialType';
@@ -121,6 +122,18 @@ describe('importGltfMaterialParams', () => {
     expect(Array.from(getParam(material, Type.p.xRotation)!._v)).toEqual([1, 0]);
     expect(Array.from(getParam(material, Type.p.baseColorTextureTransformScale)!._v)).toEqual([2, 2]);
     expect(getParam(material, Type.p.baseColorTexture)!.texture).not.toBe(textures[0]);
+  });
+
+  test('binds a transparent base color texture without changing the alpha mode', () => {
+    const Type = defineTestType();
+    const material = Type.create(engine);
+    const texture = new Texture(engine);
+    Object.defineProperty(texture, 'isTransparent', { get: () => true });
+    const json = { pbrMetallicRoughness: { baseColorTexture: textureInfo(0) } } as unknown as RnM2Material;
+    importGltfMaterialParams(material, json, [texture], samplers);
+    expect(getParam(material, Type.p.baseColorTexture)!.texture).toBe(texture);
+    // glTF: a material without alphaMode is OPAQUE; the caller sets the alpha mode.
+    expect(material.alphaMode).toBe(AlphaMode.Opaque);
   });
 
   test('skips textureInfo objects without a texture source', () => {
