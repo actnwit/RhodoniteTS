@@ -387,12 +387,22 @@ export class Material extends RnObject {
   /**
    * Binds an animated value to a parameter: the animated value writes its values into the parameter's memory when it
    * is evaluated. Binding the bound value again records that it changed (the animation system calls it every frame).
+   * Only the built-in animated values (`AnimatedScalar`, `AnimatedVector2`, ...) store their values in a math object's
+   * `_v`, which the renderers read; another `IAnimatedValue` implementation is written as `setParameter` wrote it
+   * (its values are copied, it is not bound).
    * @internal Called from `bindAnimatedValue` and the animation system
    * @param shaderSemanticName - The parameter
    * @param value - The animated value
    * @returns Whether the material has the parameter
    */
   _bindAnimatedValue(shaderSemanticName: ShaderSemanticsName, value: IAnimatedValue): boolean {
+    if (!this._isAnimatedValue(value)) {
+      if (!this._allFieldsInfo.has(shaderSemanticName)) {
+        return false;
+      }
+      this._setParameterValue(shaderSemanticName, value);
+      return true;
+    }
     const info = this._allFieldsInfo.get(shaderSemanticName);
     if (info == null) {
       return false;

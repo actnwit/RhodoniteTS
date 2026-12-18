@@ -588,21 +588,29 @@ export function getParamByName(material: Material, name: string): unknown {
 }
 
 /**
- * Binds an animated value (`AnimatedScalar`, `AnimatedVector3`, ...) to a parameter: the animated value then writes
- * its values into the material's memory when the animation evaluates it. It replaces passing an animated value to
+ * Binds an animated value (`AnimatedScalar`, `AnimatedVector2`, `AnimatedVector3`, `AnimatedVector4`,
+ * `AnimatedQuaternion` or `AnimatedVectorN`) to a parameter: the animated value then writes its values into the
+ * material's memory when the animation evaluates it. It replaces passing an animated value to
  * `Material.setParameter`.
  *
  * @param material - The material
  * @param name - The parameter name
  * @param value - The animated value
- * @returns Ok, or Err with a {@link SetParamError} of kind `UnknownParam` or `Absent` when the material does not have
- *   the parameter
+ * @returns Ok, or Err with a {@link SetParamError}: `UnknownParam` or `Absent` when the material does not have the
+ *   parameter, `TypeMismatch` for an `IAnimatedValue` that is not one of the built-in animated values (the renderers
+ *   read a parameter's values from the math object the built-in ones extend)
  */
 export function bindAnimatedValue(
   material: Material,
   name: string,
   value: IAnimatedValue
 ): Result<void, SetParamError> {
+  if (!material._isAnimatedValue(value)) {
+    return new Err<void, SetParamError>({
+      message: `The value bound to '${name}' is not one of the built-in animated values (AnimatedScalar, AnimatedVector2, ...).`,
+      error: { kind: 'TypeMismatch', name },
+    });
+  }
   if (material._bindAnimatedValue(name, value)) {
     return new Ok<void, SetParamError>(undefined);
   }

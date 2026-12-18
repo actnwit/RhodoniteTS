@@ -213,7 +213,8 @@ src/xr/                 # WebXR support
   `setParamByName` when the material's type is not known statically; read one with `material.params.<name>` or
   `getParamByName`, and bind an animated value with `bindAnimatedValue`. `setParameter`, `getParameter`,
   `setTextureParameter`, `getTextureParameter` and `setTextureParameterAsPromise` are deprecated and no longer used in
-  `src` or `samples` (`scripts/codemods/material-params.mjs` rewrites the calls; renderer code that needs a texture's
+  the engine sources or `samples`; only tests still call them (the tests of the old methods, and the tests that import
+  `dist`, which CI type-checks against the tracked build) (`scripts/codemods/material-params.mjs` rewrites the calls; renderer code that needs a texture's
   slot uses the internal `Material._getTextureBinding`). A parameter stored in glTF declares its JSON pointer
   with `gltf` (with the glTF `default`, which
   the exporter omits, and the glTF range); the glTF importer (`importer/GltfMaterialParamsImporter.ts`), the exporter

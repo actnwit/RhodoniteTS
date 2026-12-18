@@ -194,10 +194,15 @@ export function setTextureParamWithLegacyAlpha(
   texture: AbstractTexture,
   sampler?: Sampler
 ): boolean {
+  const before = material._getTextureBinding(name);
   if (setParamByName(material, name, { texture, sampler }).isErr()) {
     return false;
   }
-  if (BASE_COLOR_TEXTURES.has(name) && texture.isTransparent) {
+  // As setTextureParameter, only when the binding changed: binding the same texture and sampler again keeps an alpha
+  // mode the caller has set since.
+  const after = material._getTextureBinding(name);
+  const changed = before?.[1] !== after?.[1] || before?.[2] !== after?.[2];
+  if (changed && BASE_COLOR_TEXTURES.has(name) && texture.isTransparent) {
     material.alphaMode = AlphaMode.Blend;
   }
   return true;

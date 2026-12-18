@@ -11,6 +11,7 @@ import {
   bindInitialTexture,
   depthCameraPlaneParams,
   lightViewProjectionMatrixParam,
+  setTextureParamWithLegacyAlpha,
 } from '../../helpers/materials/commonMaterialParams';
 import { DepthEncode } from '../../helpers/materials/DepthEncodeMaterialType';
 import { EntityUIDOutput } from '../../helpers/materials/EntityUIDOutputMaterialType';
@@ -779,6 +780,16 @@ describe('bindAnimatedValue', () => {
     expect(material.stateVersion).toBeGreaterThan(rebound);
   });
 
+  test('rejects an animated value that is not a built-in one and keeps the parameter', () => {
+    const Type = defineTestType();
+    const material = Type.create(engine);
+    const custom = { setFloat32Array: () => {} } as unknown as Parameters<typeof bindAnimatedValue>[2];
+    const result = bindAnimatedValue(material, 'roughness', custom);
+    expect(result.isErr() && result.getRnError().error.kind).toBe('TypeMismatch');
+    expect(material._getParameterValue('roughness')._v).toBeInstanceOf(Float32Array);
+    expect(material.params.roughness).toBe(0.5);
+  });
+
   test('reports a parameter the material does not have', () => {
     const Type = defineTestType();
     const material = Type.create(engine);
@@ -786,5 +797,30 @@ describe('bindAnimatedValue', () => {
     expect(unknown.isErr() && unknown.getRnError().error.kind).toBe('UnknownParam');
     const absent = bindAnimatedValue(material, 'unavailableValue', createAnimatedScalar());
     expect(absent.isErr() && absent.getRnError().error.kind).toBe('Absent');
+  });
+});
+
+describe('setTextureParamWithLegacyAlpha', () => {
+  test('switches to Blend only when it binds a transparent base color texture', () => {
+    const Type = defineTestType();
+    const material = Type.create(engine);
+    const texture = new Texture(engine);
+    Object.defineProperty(texture, 'isTransparent', { get: () => true });
+    const sampler = new Sampler(engine, {
+      magFilter: TextureParameter.Linear,
+      minFilter: TextureParameter.Linear,
+      wrapS: TextureParameter.ClampToEdge,
+      wrapT: TextureParameter.ClampToEdge,
+    });
+    expect(setTextureParamWithLegacyAlpha(material, 'baseColorTexture', texture, sampler)).toBe(true);
+    expect(material.alphaMode).toBe(AlphaMode.Blend);
+    // The same binding again keeps the alpha mode the caller has set since.
+    material.alphaMode = AlphaMode.Mask;
+    expect(setTextureParamWithLegacyAlpha(material, 'baseColorTexture', texture, sampler)).toBe(true);
+    expect(material.alphaMode).toBe(AlphaMode.Mask);
+    // Another parameter never changes it, and a missing one is reported.
+    material.alphaMode = AlphaMode.Opaque;
+    expect(setTextureParamWithLegacyAlpha(material, 'detailMask', texture, sampler)).toBe(false);
+    expect(material.alphaMode).toBe(AlphaMode.Opaque);
   });
 });

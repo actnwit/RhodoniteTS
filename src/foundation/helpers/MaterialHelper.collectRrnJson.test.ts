@@ -210,7 +210,8 @@ test('declares Uniform node semantics on a per-component raymarching material', 
   // Every declared parameter must own a distinct region of the material buffer.
   const byteOffsetToSemantic = new Map<number, string>();
   for (const fieldInfo of material.fieldsInfoArray) {
-    const value = getParamByName(material, fieldInfo.semantic) as { _v?: Float32Array } | undefined;
+    // The value objects, so that scalars (returned as numbers by getParamByName) are checked too.
+    const value = material._getParameterValue(fieldInfo.semantic) as { _v?: Float32Array } | undefined;
     const byteOffset = value?._v?.byteOffset;
     if (byteOffset == null) {
       continue;
