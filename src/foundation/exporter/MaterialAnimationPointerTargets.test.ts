@@ -28,6 +28,7 @@ const TestType = defineMaterialType({
       gltf: '/pbrMetallicRoughness/baseColorTexture/extensions/KHR_texture_transform/offset',
     }),
     xStrength: param.f32(2, { gltf: { pointer: '/extensions/KHR_materials_x/xStrength', default: 1 } }),
+    dispersion: param.f32(0, { gltf: { pointer: '/extensions/KHR_materials_dispersion/dispersion', default: 0 } }),
   },
 });
 const bindings = getGltfMaterialBindings(TestType.schema);
@@ -86,6 +87,20 @@ describe('Gltf2Exporter material animation targets', () => {
       extensions: { KHR_materials_x: { xStrength: 2 } },
     });
     expect(json.extensionsUsed).toEqual(['KHR_materials_x']);
+  });
+
+  test('adds the extensions that a created extension requires', () => {
+    // A dispersion animated from the default 0 is omitted from the material body, so the target creates it.
+    const material = TestType.create(engine);
+    const json = { materials: [{ pbrMetallicRoughness: {} }], extensionsUsed: [] as string[] };
+
+    expect(ensureTarget(json, 0, material, bindings.byParam('dispersion')!)).toBe(true);
+
+    expect(json.materials[0]).toEqual({
+      pbrMetallicRoughness: {},
+      extensions: { KHR_materials_dispersion: { dispersion: 0 }, KHR_materials_volume: {} },
+    });
+    expect(json.extensionsUsed).toEqual(['KHR_materials_dispersion', 'KHR_materials_volume']);
   });
 
   test('keeps present values and adds KHR_texture_transform to an exported texture', () => {

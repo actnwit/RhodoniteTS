@@ -204,14 +204,13 @@ src/xr/                 # WebXR support
   `foundation/helpers/materials/PbrUberMaterialType.ts`). Its parameters are declared there, not in the
   `PbrSingleShader` sources: add or change a parameter in the schema (with `when` for the feature that declares it).
   `PbrUber.create(engine, { features })` returns a material with typed `params`; `createPbrUberMaterial` is an
-  untyped wrapper. A parameter stored in glTF declares its JSON pointer with `gltf`; the glTF importer
-  (`importer/GltfMaterialParamsImporter.ts`) and the `KHR_animation_pointer` import/export read these bindings.
-  The schema entry is not enough on its own:
-  - The exporter's material body (factors, textures, extension objects) is still written by hand in
-    `exporter/Gltf2ExporterOps.ts`, so a new property also needs its output there.
-  - A new `KHR_materials_*` extension usually comes with a default-off feature. Add the feature to the schema, its
-    option to `createPbrUberMaterial`, and the extension-to-option mapping in `ModelConverter`
-    (`__generateAppropriateMaterial`), so that importing a material that uses the extension enables it.
+  untyped wrapper. A parameter stored in glTF declares its JSON pointer with `gltf` (with the glTF `default`, which
+  the exporter omits, and the glTF range); the glTF importer (`importer/GltfMaterialParamsImporter.ts`), the exporter
+  (`exporter/GltfMaterialParamsExporter.ts`) and `KHR_animation_pointer` read these bindings, so a new glTF material
+  property needs only the schema entry. A new `KHR_materials_*` extension usually also comes with a default-off
+  feature: add the feature to the schema, its option to `createPbrUberMaterial`, and the extension-to-option mapping
+  in `ModelConverter` (`__generateAppropriateMaterial`), so that importing a material that uses the extension enables
+  it.
 
   See `docs/design-notes/typed-material-schema.md`
 - Node-based materials (`createNodeBasedCustomMaterial`, the raymarching factories) and MToon

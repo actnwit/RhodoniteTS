@@ -3,7 +3,9 @@ import { getGltfMaterialBindingsOf } from '../helpers/materials/PbrUberMaterialT
 import type { Material } from '../materials/core/Material';
 import {
   decodeGltfValue,
+  GLTF_UNLIT_VALUES,
   type GltfMaterialBinding,
+  isUnusedWhenUnlit,
   resolveJsonPointer,
 } from '../materials/schema/GltfMaterialBindings';
 import { isTextureParamKind } from '../materials/schema/MaterialParams';
@@ -14,28 +16,7 @@ import { Logger } from '../misc/Logger';
 import type { Sampler } from '../textures/Sampler';
 import type { Texture } from '../textures/Texture';
 
-/** The textureInfo objects that KHR_materials_unlit leaves unused; their textures and properties are not imported. */
-const UNLIT_UNUSED_TEXTURES = [
-  '/pbrMetallicRoughness/metallicRoughnessTexture',
-  '/normalTexture',
-  '/occlusionTexture',
-  '/emissiveTexture',
-] as const;
-
-/**
- * The values a KHR_materials_unlit material gets instead of the asset's, when the object holding the property exists.
- */
-const UNLIT_VALUES: ReadonlyMap<string, number | readonly number[]> = new Map<string, number | readonly number[]>([
-  ['/pbrMetallicRoughness/metallicFactor', 0],
-  ['/pbrMetallicRoughness/roughnessFactor', 1],
-  ['/emissiveFactor', [0, 0, 0]],
-]);
-
 const VECTOR_LENGTHS: { readonly [kind: string]: number } = { vec2: 2, vec3: 3, vec4: 4 };
-
-function isUnusedWhenUnlit(binding: GltfMaterialBinding) {
-  return UNLIT_UNUSED_TEXTURES.some(path => binding.pointer === path || binding.pointer.startsWith(`${path}/`));
-}
 
 /**
  * Checks a glTF value against the binding (the asset is external data) and returns it as a number or a number array,
@@ -152,7 +133,7 @@ export function importGltfMaterialParams(
     if (parent == null || typeof parent !== 'object') {
       continue;
     }
-    const unlitValue = isUnlit ? UNLIT_VALUES.get(binding.pointer) : undefined;
+    const unlitValue = isUnlit ? GLTF_UNLIT_VALUES.get(binding.pointer) : undefined;
     let value: number | readonly number[] | undefined;
     if (unlitValue != null) {
       value = unlitValue;
