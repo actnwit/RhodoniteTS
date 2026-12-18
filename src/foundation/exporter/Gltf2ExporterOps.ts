@@ -35,6 +35,7 @@ import { VertexAttribute } from '../definitions/VertexAttribute';
 import type { Primitive } from '../geometry/Primitive';
 import type { IAnimationEntity, IMeshEntity, ISkeletalEntity } from '../helpers/EntityHelper';
 import type { Material } from '../materials/core/Material';
+import { getParamByName } from '../materials/schema/defineMaterialType';
 import { Accessor } from '../memory/Accessor';
 import { Buffer } from '../memory/Buffer';
 import { BufferView } from '../memory/BufferView';
@@ -1881,13 +1882,9 @@ export function doesRhodoniteMaterialRequireTangents(material: Material | undefi
     return false;
   }
 
-  const normalTextureParam = material.getTextureParameter('normalTexture') as any;
-  if (Is.exist(normalTextureParam?.[1])) {
-    return true;
-  }
-
-  const clearcoatNormalTextureParam = material.getTextureParameter('clearcoatNormalTexture') as any;
-  return Is.exist(clearcoatNormalTextureParam?.[1]);
+  const hasTexture = (name: string) =>
+    Is.exist((getParamByName(material, name) as { texture?: unknown } | undefined)?.texture);
+  return hasTexture('normalTexture') || hasTexture('clearcoatNormalTexture');
 }
 
 /**

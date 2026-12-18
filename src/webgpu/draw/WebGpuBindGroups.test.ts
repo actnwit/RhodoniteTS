@@ -70,7 +70,7 @@ function setupMaterial(context: ReturnType<typeof setup>, { viewHandle = 10 } = 
         },
       ],
     ]),
-    getTextureParameter: () => undefined,
+    _getTextureBinding: () => undefined,
   } as any;
   return { engine, material, sampler, view, dummyView };
 }

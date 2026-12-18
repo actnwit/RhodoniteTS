@@ -1,10 +1,12 @@
 import type { ShaderityObject } from 'shaderity';
 import type { Count } from '../../../types/CommonTypes';
+import { ComponentType } from '../../definitions/ComponentType';
 import { CompositionType } from '../../definitions/CompositionType';
 import { RenderBackend } from '../../definitions/RenderBackend';
 import type { ShaderSemanticsInfo } from '../../definitions/ShaderSemanticsInfo';
 import { TextureParameter } from '../../definitions/TextureParameter';
 import { createMaterial } from '../../helpers/materials/createMaterial';
+import type { IAnimatedValue } from '../../math/IAnimatedValue';
 import type { IMatrix44 } from '../../math/IMatrix';
 import type { IVector2, IVector3, IVector4 } from '../../math/IVector';
 import { Scalar_ } from '../../math/Scalar';
@@ -544,6 +546,74 @@ export function setParamByName(material: Material, name: string, value: unknown)
     throw error;
   }
   return new Ok<void, SetParamError>(undefined);
+}
+
+/**
+ * Reads a parameter by its name, for callers that get the name at run time or do not know the material's type. It
+ * replaces `Material.getParameter` and `Material.getTextureParameter`, and returns what `material.params.<name>`
+ * returns:
+ * - a number for a number parameter, a boolean for a bool parameter;
+ * - a read-only view of the material's memory for a vector or matrix (the math object) and for an array (the typed
+ *   array); it changes when the parameter is set;
+ * - `{ texture, sampler }` for a texture parameter.
+ *
+ * A parameter the material's schema does not declare (a material without a schema, a uniform of a shader chunk) is
+ * read from its value object: a scalar as a number (a boolean for a bool), the others as the value object.
+ *
+ * @param material - The material
+ * @param name - The parameter name
+ * @returns The value, or undefined when the material does not have the parameter
+ */
+export function getParamByName(material: Material, name: string): unknown {
+  const info = material._allFieldsInfo.get(name);
+  if (info == null) {
+    return undefined;
+  }
+  const type = material._materialType;
+  if (type != null && Object.hasOwn(type.schema.params, name)) {
+    return readParam(material, name, type.schema.params[name].kind);
+  }
+  const variable = getVariable(material, name);
+  if (variable == null) {
+    return undefined;
+  }
+  if (CompositionType.isTexture(info.compositionType)) {
+    return { texture: variable.value[1], sampler: variable.value[2] };
+  }
+  if (info.compositionType === CompositionType.Scalar) {
+    const value = variable.value._v[0];
+    return info.componentType === ComponentType.Bool ? value !== 0 : value;
+  }
+  return variable.value;
+}
+
+/**
+ * Binds an animated value (`AnimatedScalar`, `AnimatedVector3`, ...) to a parameter: the animated value then writes
+ * its values into the material's memory when the animation evaluates it. It replaces passing an animated value to
+ * `Material.setParameter`.
+ *
+ * @param material - The material
+ * @param name - The parameter name
+ * @param value - The animated value
+ * @returns Ok, or Err with a {@link SetParamError} of kind `UnknownParam` or `Absent` when the material does not have
+ *   the parameter
+ */
+export function bindAnimatedValue(
+  material: Material,
+  name: string,
+  value: IAnimatedValue
+): Result<void, SetParamError> {
+  if (material._bindAnimatedValue(name, value)) {
+    return new Ok<void, SetParamError>(undefined);
+  }
+  const type = material._materialType;
+  const isDeclared = type != null && Object.hasOwn(type.schema.params, name);
+  return new Err<void, SetParamError>({
+    message: isDeclared
+      ? missingParamError(material, name).message
+      : `The material '${material.materialTypeName}' has no parameter '${name}'.`,
+    error: { kind: isDeclared ? 'Absent' : 'UnknownParam', name },
+  });
 }
 
 /**

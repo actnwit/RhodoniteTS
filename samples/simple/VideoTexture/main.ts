@@ -20,7 +20,7 @@ const sampler = new Rn.Sampler(engine, {
   wrapS: Rn.TextureParameter.Repeat,
   wrapT: Rn.TextureParameter.Repeat,
 });
-modelMaterial.setTextureParameter('diffuseColorTexture', texture, sampler);
+modelMaterial.params.diffuseColorTexture = { texture, sampler };
 window.texture = texture;
 
 const planeEntity = Rn.createMeshEntity(engine);

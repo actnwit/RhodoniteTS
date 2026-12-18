@@ -58,7 +58,7 @@ function bind(
   texture: EnvironmentCubeTexture | undefined,
   sampler: Sampler
 ) {
-  const value = material.getTextureParameter(semantic);
+  const value = material._getTextureBinding(semantic);
   if (value == null) {
     return;
   }

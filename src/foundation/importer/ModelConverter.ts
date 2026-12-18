@@ -69,7 +69,7 @@ import { createClassicUberMaterial } from '../helpers/materials/createClassicUbe
 import { createPbrUberMaterial } from '../helpers/materials/createPbrUberMaterial';
 import { getGltfMaterialBindingsOf } from '../helpers/materials/PbrUberMaterialType';
 import type { Material } from '../materials/core/Material';
-import { setParamByName } from '../materials/schema/defineMaterialType';
+import { bindAnimatedValue, setParamByName } from '../materials/schema/defineMaterialType';
 import { AnimatedQuaternion } from '../math/AnimatedQuaternion';
 import { AnimatedScalar } from '../math/AnimatedScalar';
 import { AnimatedVector2 } from '../math/AnimatedVector2';
@@ -1079,7 +1079,7 @@ export class ModelConverter {
     if (shaderSemanticName == null) {
       return;
     }
-    material.setParameter(shaderSemanticName, animatedValue);
+    bindAnimatedValue(material, shaderSemanticName, animatedValue);
 
     const primitives = material.getBelongPrimitives();
     for (const primitive of primitives.values()) {

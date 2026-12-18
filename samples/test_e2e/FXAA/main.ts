@@ -138,7 +138,16 @@ async function setupRenderPassMain() {
 function setupRenderPassFxaa(renderable: Promise<Rn.AbstractTexture>) {
   const fxaaMaterial = Rn.MaterialHelper.createFXAA3QualityMaterial(engine);
   const renderPassFxaa = Rn.RenderPassHelper.createScreenDrawRenderPass(engine, fxaaMaterial);
-  fxaaMaterial.setTextureParameterAsPromise('baseColorTexture', renderable);
+  // A render target texture: sample it with linear filtering, clamped at the edges.
+  const sampler = new Rn.Sampler(engine, {
+    magFilter: Rn.TextureParameter.Linear,
+    minFilter: Rn.TextureParameter.Linear,
+    wrapS: Rn.TextureParameter.ClampToEdge,
+    wrapT: Rn.TextureParameter.ClampToEdge,
+  });
+  renderable.then(texture => {
+    fxaaMaterial.params.baseColorTexture = { texture, sampler };
+  });
 
   return renderPassFxaa;
 }

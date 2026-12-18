@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import type { Gltf2MaterialEx } from '../../types/glTF2ForOutput';
 import { AlphaMode } from '../definitions/AlphaMode';
+import { CompositionType } from '../definitions/CompositionType';
 import { ClassicUber } from '../helpers/materials/ClassicUberMaterialType';
 import { Flat } from '../helpers/materials/FlatMaterialType';
 import { PbrUber } from '../helpers/materials/PbrUberMaterialType';
@@ -21,17 +22,33 @@ type Options = {
   cullFace?: boolean;
 };
 
-/** A material stub with the PbrUber bindings (or none, as a material without a schema). */
+/**
+ * A material stub with the PbrUber bindings (or none, as a material without a schema), and the fields that
+ * `getParamByName` reads: numbers are stored as scalars, the other values as they are.
+ */
 function material(params: Record<string, unknown>, options: Options = {}) {
   const textures = options.textures ?? {};
+  const fieldsInfo = new Map<string, { soloDatum: boolean; compositionType: unknown }>();
+  const fieldVariables = new Map<string, { value: unknown }>();
+  for (const [name, value] of Object.entries(params)) {
+    const isNumber = typeof value === 'number';
+    fieldsInfo.set(name, {
+      soloDatum: false,
+      compositionType: isNumber ? CompositionType.Scalar : CompositionType.Vec4,
+    });
+    fieldVariables.set(name, { value: isNumber ? { _v: new Float32Array([value]) } : value });
+  }
+  for (const [name, texture] of Object.entries(textures)) {
+    fieldsInfo.set(name, { soloDatum: false, compositionType: CompositionType.Texture2D });
+    fieldVariables.set(name, { value: [0, { name: texture }, undefined] });
+  }
   return {
+    _allFieldsInfo: fieldsInfo,
+    _allFieldVariables: fieldVariables,
     _materialType: options.schemaLess ? undefined : { schema: options.schema ?? PbrUber.schema },
     isLighting: options.isLighting ?? true,
     alphaMode: options.alphaMode ?? AlphaMode.Opaque,
     cullFace: options.cullFace ?? true,
-    getParameter: (name: string) => params[name],
-    getTextureParameter: (name: string) =>
-      textures[name] != null ? [0, { name: textures[name] }, undefined] : undefined,
   } as unknown as Material;
 }
 

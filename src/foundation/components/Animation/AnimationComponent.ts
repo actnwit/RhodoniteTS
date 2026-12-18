@@ -405,7 +405,7 @@ export class AnimationComponent extends Component {
           const primitive = mesh.getPrimitiveAt(i);
           const material = primitive.material;
           if (Is.exist(material)) {
-            material.setParameter(parameterName, channel.animatedValue);
+            material._bindAnimatedValue(parameterName, channel.animatedValue);
           }
         }
       }

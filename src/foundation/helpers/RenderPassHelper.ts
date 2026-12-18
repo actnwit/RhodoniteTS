@@ -2,10 +2,10 @@ import type { ObjectUID } from '../../types/CommonTypes';
 import { TextureParameter } from '../definitions/TextureParameter';
 import type { Material } from '../materials/core/Material';
 import { RenderPass } from '../renderer/RenderPass';
-
 import type { Engine } from '../system/Engine';
 import type { AbstractTexture } from '../textures/AbstractTexture';
 import { Sampler } from '../textures/Sampler';
+import { setTextureParamWithLegacyAlpha } from './materials/commonMaterialParams';
 
 // cache samplers between engine instances
 const __samplerMap: Map<ObjectUID, Sampler> = new Map();
@@ -77,7 +77,7 @@ function createScreenDrawRenderPassWithBaseColorTexture(
     defaultSampler.create();
     __samplerMap.set(engine.objectUID, defaultSampler);
   }
-  material.setTextureParameter('baseColorTexture', texture, sampler ?? defaultSampler);
+  setTextureParamWithLegacyAlpha(material, 'baseColorTexture', texture, sampler ?? defaultSampler);
 
   const renderPass = new RenderPass(engine);
   renderPass.toClearColorBuffer = false;

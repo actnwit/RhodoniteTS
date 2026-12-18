@@ -269,11 +269,11 @@ export class ShaderParameterDebugger {
         needUniformInDataTextureMode: info.needUniformInDataTextureMode === true,
         soloDatum: info.soloDatum === true,
         source,
-        valuePreview: isTexture ? null : serializeValue(material.getParameter(info.semantic)),
+        valuePreview: isTexture ? null : serializeValue(material._getParameterValue(info.semantic)),
       };
 
       if (isTexture) {
-        entry.texture = getTextureBindingInfo(material.getTextureParameter(info.semantic), backend);
+        entry.texture = getTextureBindingInfo(material._getTextureBinding(info.semantic), backend);
       } else {
         const offsets = engine.materialRepository.getLocationOffsetOfMemberOfMaterial(
           engine,

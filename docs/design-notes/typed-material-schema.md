@@ -45,8 +45,14 @@ is the single source:
 - `setParamByName` returns a `Result` with `UnknownParam | Absent | TypeMismatch`, for callers that get the name at
   run time (the editor, animation pointers) or do not know the material's type. It replaces `setParameter` (see
   "Migrating from the name-based API").
+- `getParamByName(material, name)` reads a parameter by name and returns what `material.params.<name>` returns (a
+  number, a boolean, a read-only math object view, `{ texture, sampler }`); a material without a schema is read the same
+  way from its value objects. `bindAnimatedValue(material, name, animatedValue)` makes an animated value write into a
+  parameter's memory, which `setParameter` did when it was given an animated value.
 - Texture parameters set through the typed API never switch the alpha mode. `setTextureParameter` still does this for
-  compatibility.
+  compatibility. The engine code that kept the behavior (the glTF importer, `RHODONITE_materials_node` uniforms,
+  `RenderPassHelper`, `BloomHelper`, the raymarching material copies) calls `setTextureParamWithLegacyAlpha` in
+  `commonMaterialParams.ts`; it only matters for a texture with `autoDetectTransparency`, which is off by default.
 
 ## glTF bindings
 
@@ -132,8 +138,8 @@ node node_modules/rhodonite/scripts/codemods/material-params.mjs --project tscon
 - An optional call (`material?.setParameter(...)`) becomes `if (material) { ... }` only when the receiver is a
   variable (a property or a getter could return another material the second time) and the call is a statement of its
   own in a block (as the unbraced body of an `if`, the guard could take the `else`).
-- It lists, without changing them, the reads (`getParameter`, `getTextureParameter`), animated values
-  (`setParameter` keeps the animated value object), `setTextureParameterAsPromise`, the optional calls above, calls
+- It lists, without changing them, the reads (`getParameter`, `getTextureParameter`: `getParamByName` returns plain
+  values, not the value objects), animated values (`bindAnimatedValue`), `setTextureParameterAsPromise`, the optional calls above, calls
   used as values, spread arguments, calls nested in the arguments of another rewritten call, and calls where the
   helper's name (`setParamByName`, or the `Rn` namespace) is shadowed or the file imports another `setParamByName`.
 - Run it on a clean working tree. Each file is replaced atomically (written to a temporary file and renamed), and a
@@ -142,8 +148,12 @@ node node_modules/rhodonite/scripts/codemods/material-params.mjs --project tscon
   contain a text.
 
 In this repository it rewrote 123 calls in `src` (6 to `params`: most receivers are `Material` fields) and 125 in
-`samples` (46 to `params`). The texture calls with computed names (glTF import, node-based materials) and the base
-color textures still use `setTextureParameter`, and the reads still use `getParameter`.
+`samples` (46 to `params`). The rest was migrated by hand: the reads to `getParamByName` or `params` (the renderers,
+which need the texture slot or the value object, use the internal `Material._getTextureBinding` and
+`_getParameterValue`), the animated values to `bindAnimatedValue` (the animation system calls
+`Material._bindAnimatedValue` every frame), and the texture calls to `setParamByName` or
+`setTextureParamWithLegacyAlpha`. `src` and `samples` no longer call the deprecated methods; only tests of the built
+package (which CI type-checks against the tracked `dist`) and the tests of the old methods do.
 
 ## Other material types
 
@@ -336,6 +346,7 @@ Step 1 must be invisible: `createPbrUberMaterial` became a wrapper over `PbrUber
 
 ## Next steps
 
-Run the codemod on RhodoniteEditor2, migrate the remaining reads and texture calls, decide whether to fix or remove
-`SummedAreaTable`, and remove the untyped API (`setParameter`, `setTextureParameter`, `getParameter`) in a major
-release.
+Run the codemod on RhodoniteEditor2, decide whether the glTF importer should keep switching a material with a
+transparent base color texture to Blend (glTF says a material without `alphaMode` is opaque), decide whether to fix or
+remove `SummedAreaTable`, and remove the untyped API (`setParameter`, `setTextureParameter`, `getParameter`,
+`getTextureParameter`, `setTextureParameterAsPromise`) in a major release.

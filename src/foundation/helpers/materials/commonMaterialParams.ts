@@ -1,4 +1,6 @@
+import { AlphaMode } from '../../definitions/AlphaMode';
 import type { Material } from '../../materials/core/Material';
+import { setParamByName } from '../../materials/schema/defineMaterialType';
 import { param } from '../../materials/schema/MaterialParams';
 import type { Engine } from '../../system/Engine';
 import type { AbstractTexture } from '../../textures/AbstractTexture';
@@ -168,6 +170,35 @@ export function bindInitialTexture(
   texture: AbstractTexture | IRenderable,
   sampler?: Sampler
 ) {
-  const current = material.getTextureParameter(name) as [number, AbstractTexture, Sampler | undefined] | undefined;
+  const current = material._getTextureBinding(name) as [number, AbstractTexture, Sampler | undefined] | undefined;
   material._setTextureBinding(name, texture as AbstractTexture, sampler ?? current?.[2]);
+}
+
+/** The texture parameters for which the deprecated `setTextureParameter` also set the alpha mode. */
+const BASE_COLOR_TEXTURES = new Set(['baseColorTexture', 'diffuseColorTexture']);
+
+/**
+ * Sets a texture parameter by name as the deprecated `Material.setTextureParameter` did: a transparent texture bound to
+ * the base color switches the material to `AlphaMode.Blend`. The engine code that kept that behavior calls this, so
+ * that dropping it later is a change in one place.
+ * @internal
+ * @param material - The material
+ * @param name - The texture parameter
+ * @param texture - The texture
+ * @param sampler - The sampler; a shared linear, repeating sampler when omitted
+ * @returns Whether the material has the parameter
+ */
+export function setTextureParamWithLegacyAlpha(
+  material: Material,
+  name: string,
+  texture: AbstractTexture,
+  sampler?: Sampler
+): boolean {
+  if (setParamByName(material, name, { texture, sampler }).isErr()) {
+    return false;
+  }
+  if (BASE_COLOR_TEXTURES.has(name) && texture.isTransparent) {
+    material.alphaMode = AlphaMode.Blend;
+  }
+  return true;
 }

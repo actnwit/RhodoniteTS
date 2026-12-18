@@ -48,9 +48,9 @@ describe('material-params codemod', () => {
     expect(manual).toEqual([
       '27: setTextureParameter also sets the alpha mode to Blend for a transparent texture: set material.alphaMode too',
       '31: optional call on a receiver that is not a variable: store it in a variable first',
-      '32: animated value: keep setParameter',
-      '33: animated value: keep setParameter',
-      '34: reads a parameter: use material.params.<name> or getParam (they return plain values)',
+      '32: animated value: call bindAnimatedValue(material, name, value)',
+      '33: animated value: call bindAnimatedValue(material, name, value)',
+      '34: reads a parameter: use material.params.<name> or getParamByName (they return plain values, not the value object)',
       '35: the call is used as a value',
     ]);
   });

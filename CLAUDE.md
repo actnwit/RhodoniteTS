@@ -210,8 +210,11 @@ src/xr/                 # WebXR support
   the `create*Material` factories as wrappers; a schema's `content` names a `CustomMaterialContent` subclass for
   per-material rendering hooks. The factories return typed materials (`MaterialOfType<typeof X>`, the parameters of
   features chosen by run-time options optional); set a parameter with `material.params.<name>`, or with
-  `setParamByName` when the material's type is not known statically (`Material.setParameter` is deprecated;
-  `scripts/codemods/material-params.mjs` rewrites the calls). A parameter stored in glTF declares its JSON pointer
+  `setParamByName` when the material's type is not known statically; read one with `material.params.<name>` or
+  `getParamByName`, and bind an animated value with `bindAnimatedValue`. `setParameter`, `getParameter`,
+  `setTextureParameter`, `getTextureParameter` and `setTextureParameterAsPromise` are deprecated and no longer used in
+  `src` or `samples` (`scripts/codemods/material-params.mjs` rewrites the calls; renderer code that needs a texture's
+  slot uses the internal `Material._getTextureBinding`). A parameter stored in glTF declares its JSON pointer
   with `gltf` (with the glTF `default`, which
   the exporter omits, and the glTF range); the glTF importer (`importer/GltfMaterialParamsImporter.ts`), the exporter
   (`exporter/GltfMaterialParamsExporter.ts`) and `KHR_animation_pointer` read these bindings, so a new glTF material

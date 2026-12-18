@@ -372,11 +372,7 @@ export class Material extends RnObject {
         valueObj = this._allFieldVariables.get(shaderSemanticName);
       }
       if (this._isAnimatedValue(value)) {
-        value.setFloat32Array(valueObj!.value._v);
-        valueObj!.value = value;
-        this.__stateVersion++;
-        this.__engine.materialRepository._incrementStateVersion();
-        this.calcFingerPrint();
+        this.__bindAnimatedValueTo(valueObj!, value);
       } else {
         const updated = MathClassUtil._setForce(valueObj!.value, value);
         if (updated) {
@@ -389,8 +385,42 @@ export class Material extends RnObject {
   }
 
   /**
+   * Binds an animated value to a parameter: the animated value writes its values into the parameter's memory when it
+   * is evaluated. Binding the bound value again records that it changed (the animation system calls it every frame).
+   * @internal Called from `bindAnimatedValue` and the animation system
+   * @param shaderSemanticName - The parameter
+   * @param value - The animated value
+   * @returns Whether the material has the parameter
+   */
+  _bindAnimatedValue(shaderSemanticName: ShaderSemanticsName, value: IAnimatedValue): boolean {
+    const info = this._allFieldsInfo.get(shaderSemanticName);
+    if (info == null) {
+      return false;
+    }
+    const valueObj = info.soloDatum
+      ? this._getSoloDatumVariable(shaderSemanticName)
+      : this._allFieldVariables.get(shaderSemanticName);
+    if (valueObj == null) {
+      return false;
+    }
+    this.__bindAnimatedValueTo(valueObj, value);
+    return true;
+  }
+
+  private __bindAnimatedValueTo(valueObj: ShaderVariable, value: IAnimatedValue) {
+    value.setFloat32Array(valueObj.value._v);
+    valueObj.value = value;
+    this.__stateVersion++;
+    this.__engine.materialRepository._incrementStateVersion();
+    this.calcFingerPrint();
+  }
+
+  /**
    * Sets a texture parameter for the specified shader semantic.
    * If the texture has transparency, the material's alpha mode may be automatically set to Blend.
+   * @deprecated Set `material.params.<name>` of a typed material, or call `setParamByName`, with a texture or
+   *   `{ texture, sampler }`. Neither changes the alpha mode: set `material.alphaMode` for a transparent base color
+   *   texture.
    * @param shaderSemantic - The shader semantic name for the texture
    * @param texture - The texture to assign
    * @param sampler - Optional sampler to use with the texture. If not provided, uses default sampler
@@ -500,10 +530,22 @@ export class Material extends RnObject {
 
   /**
    * Gets the texture parameter for the specified shader semantic.
+   * @deprecated Read `material.params.<name>` of a typed material, or call `getParamByName`; both return
+   *   `{ texture, sampler }`.
    * @param shaderSemantic - The shader semantic name to get the texture for
    * @returns The texture parameter array or undefined if not found
    */
   public getTextureParameter(shaderSemantic: ShaderSemanticsName) {
+    return this._getTextureBinding(shaderSemantic);
+  }
+
+  /**
+   * Returns the binding of a texture parameter: `[slot, texture, sampler]`, or undefined when the material does not
+   * have the parameter.
+   * @internal For the renderers, which need the slot
+   * @param shaderSemantic - The texture parameter
+   */
+  _getTextureBinding(shaderSemantic: ShaderSemanticsName) {
     if (this._allFieldsInfo.has(shaderSemantic)) {
       const array = this._allFieldVariables.get(shaderSemantic)!;
       return array.value;
@@ -514,6 +556,7 @@ export class Material extends RnObject {
   /**
    * Sets a texture parameter from a Promise that resolves to a texture.
    * This is useful for asynchronous texture loading.
+   * @deprecated Await the texture, then set the parameter with `material.params.<name>` or `setParamByName`.
    * @param shaderSemantic - The shader semantic name for the texture
    * @param promise - A Promise that resolves to the texture
    */
@@ -551,10 +594,22 @@ export class Material extends RnObject {
 
   /**
    * Gets the parameter value for the specified shader semantic.
+   * @deprecated Read `material.params.<name>` of a typed material, or call `getParamByName`; both return plain
+   *   values (a number, a boolean, a vector) instead of the parameter's value object.
    * @param shaderSemantic - The shader semantic name to get the parameter for
    * @returns The parameter value or undefined if not found
    */
   public getParameter(shaderSemantic: ShaderSemanticsName): any {
+    return this._getParameterValue(shaderSemantic);
+  }
+
+  /**
+   * Returns the value object of a parameter (a math object, or the animated value bound to it), or undefined when
+   * the material does not have the parameter.
+   * @internal For the engine code that needs the value object itself
+   * @param shaderSemantic - The parameter
+   */
+  _getParameterValue(shaderSemantic: ShaderSemanticsName): any {
     const info = this._allFieldsInfo.get(shaderSemantic);
     if (info != null) {
       if (info.soloDatum) {

@@ -61,7 +61,7 @@ const sampler = new Rn.Sampler(engine, {
   magFilter: Rn.TextureParameter.Nearest,
   minFilter: Rn.TextureParameter.Nearest,
 });
-material.setTextureParameter('diffuseColorTexture', texture, sampler);
+material.params.diffuseColorTexture = { texture, sampler };
 
 // Plane
 const planeEntity = Rn.MeshHelper.createPlane(engine, {

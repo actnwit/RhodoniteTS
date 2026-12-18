@@ -35,8 +35,14 @@ import { API, SymbolFlags } from 'typescript/unstable/sync';
 
 const SETTERS = new Set(['setParameter', 'setTextureParameter']);
 const MANUAL = new Map([
-  ['getParameter', 'reads a parameter: use material.params.<name> or getParam (they return plain values)'],
-  ['getTextureParameter', 'reads a texture parameter: use material.params.<name> or getParam'],
+  [
+    'getParameter',
+    'reads a parameter: use material.params.<name> or getParamByName (they return plain values, not the value object)',
+  ],
+  [
+    'getTextureParameter',
+    'reads a texture parameter: use material.params.<name> or getParamByName (they return { texture, sampler })',
+  ],
   ['setTextureParameterAsPromise', 'sets a texture from a promise: await it and set the parameter'],
 ]);
 /** `setTextureParameter` sets the alpha mode to Blend for a transparent texture of these parameters. */
@@ -209,7 +215,7 @@ function rewriteFile(checker, sourceFile, file, importFrom, cwd) {
     const valueArg = args[1];
     const valueType = checker.getTypeAtLocation(valueArg);
     if (!isTexture && valueType != null && isAnimatedValue(checker, valueType)) {
-      report(node, 'animated value: keep setParameter');
+      report(node, 'animated value: call bindAnimatedValue(material, name, value)');
       return;
     }
     const valueText =

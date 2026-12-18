@@ -97,11 +97,10 @@ const sampler = new Rn.Sampler(engine, {
   wrapS: Rn.TextureParameter.Repeat,
   wrapT: Rn.TextureParameter.Repeat,
 });
-primitive2.material.setTextureParameter(
-  'diffuseColorTexture',
-  framebuffer.getColorAttachedRenderTargetTexture(0),
-  sampler
-);
+Rn.setParamByName(primitive2.material, 'diffuseColorTexture', {
+  texture: framebuffer.getColorAttachedRenderTargetTexture(0),
+  sampler,
+});
 
 const mesh2 = new Rn.Mesh(engine);
 mesh2.addPrimitive(primitive2);

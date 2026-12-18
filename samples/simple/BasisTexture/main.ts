@@ -26,7 +26,7 @@ const sampler = new Rn.Sampler(engine, {
 });
 sampler.create();
 const modelMaterial = Rn.MaterialHelper.createClassicUberMaterial(engine);
-modelMaterial.setTextureParameter('diffuseColorTexture', texture, sampler);
+modelMaterial.params.diffuseColorTexture = { texture, sampler };
 
 const planeEntity = Rn.createMeshEntity(engine);
 const planePrimitive = new Rn.Plane(engine);

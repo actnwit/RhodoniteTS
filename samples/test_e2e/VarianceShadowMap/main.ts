@@ -196,6 +196,6 @@ function setTextureParameterForMeshComponent(
   });
   for (let j = 0; j < primitiveNumber; j++) {
     const primitive = mesh.getPrimitiveAt(j);
-    primitive.material.setTextureParameter(shaderSemantic, value, sampler);
+    Rn.setParamByName(primitive.material, shaderSemantic, { texture: value, sampler });
   }
 }

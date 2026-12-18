@@ -135,18 +135,20 @@ function createMockRaymarchingMaterial(
     height: 1,
     htmlCanvasElement: fakeCanvas,
   };
+  const fieldsInfoArray = [
+    { semantic, compositionType: CompositionType.Texture2D },
+    { semantic: 'diffuseEnvTexture', compositionType: CompositionType.Texture2D },
+    { semantic: 'sheenLutTexture', compositionType: CompositionType.Texture2D },
+    { semantic: 'depthTexture', compositionType: CompositionType.Texture2DArray },
+  ];
   return {
     shaderNodeJson: {
       nodes: [{ name: 'Texture2D', controls: { name: { value: semantic } } }],
       connections: [],
     },
-    fieldsInfoArray: [
-      { semantic, compositionType: CompositionType.Texture2D },
-      { semantic: 'diffuseEnvTexture', compositionType: CompositionType.Texture2D },
-      { semantic: 'sheenLutTexture', compositionType: CompositionType.Texture2D },
-      { semantic: 'depthTexture', compositionType: CompositionType.Texture2DArray },
-    ],
-    getTextureParameter: () => [0, fakeTexture, fakeSampler],
+    fieldsInfoArray,
+    _allFieldsInfo: new Map(fieldsInfoArray.map(info => [info.semantic, info])),
+    _allFieldVariables: new Map(fieldsInfoArray.map(info => [info.semantic, { value: [0, fakeTexture, fakeSampler] }])),
   } as unknown as Material;
 }
 
