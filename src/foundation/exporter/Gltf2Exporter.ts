@@ -56,7 +56,11 @@ import {
   handleTextureImage,
   isRuntimeOnlyAnimationPath,
 } from './Gltf2ExporterOps';
-import { exportGltfMaterialAlpha, exportGltfMaterialParams } from './GltfMaterialParamsExporter';
+import {
+  addRequiredGltfExtensions,
+  exportGltfMaterialAlpha,
+  exportGltfMaterialParams,
+} from './GltfMaterialParamsExporter';
 
 export const GLTF2_EXPORT_GLTF = 'glTF';
 export const GLTF2_EXPORT_GLB = 'glTF-Binary';
@@ -864,8 +868,9 @@ export class Gltf2Exporter {
   /**
    * Makes sure that the exported material contains the property an animation channel targets. The material body
    * omits glTF defaults (e.g. an extension whose factors are all default), so the property or the objects holding it
-   * may be missing: they are created, with the property set to the parameter's current value. A missing textureInfo
-   * cannot be created (it needs a texture), so the target is then unusable.
+   * may be missing: they are created, with the property set to the parameter's current value, together with the
+   * extensions glTF requires with them. A missing textureInfo cannot be created (it needs a texture), so the target is
+   * then unusable.
    * @returns Whether the target exists in the exported material
    */
   private static __ensureMaterialAnimationTarget(
@@ -920,6 +925,8 @@ export class Gltf2Exporter {
       }
       parent[binding.property] = values.length === 1 ? values[0] : values;
     }
+    // A created extension may need another one (dispersion needs a volume).
+    addRequiredGltfExtensions(json.materials[materialIndex], name => this.__ensureExtensionUsed(json, name));
     return true;
   }
 

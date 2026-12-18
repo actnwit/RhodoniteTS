@@ -1,6 +1,9 @@
 import { expect, test } from 'vitest';
 // The PbrUber shaders are embedded by the build, so this test exports and imports through the built package.
 import Rn from '../../../dist/esm';
+// The tracked dist may predate the schema API (CI type-checks against it), so the bindings are read from the sources.
+import { PbrUber } from '../helpers/materials/PbrUberMaterialType';
+import { getGltfMaterialBindings } from '../materials/schema/GltfMaterialBindings';
 
 /** Values other than the initial values and the glTF defaults, for every PbrUber parameter with a glTF binding. */
 const VALUES: Record<string, number | number[]> = {
@@ -104,7 +107,7 @@ test('a PbrUber material survives a glTF export and import through its schema bi
   const imported = meshEntity.getMesh().mesh!.getPrimitiveAt(0).material;
 
   // Every value bound to glTF comes back (the alpha cutoff through the alpha mode MASK).
-  const bindings = Rn.getGltfMaterialBindingsOf(imported);
+  const bindings = getGltfMaterialBindings(PbrUber.schema);
   for (const name of Object.keys(VALUES)) {
     expect(bindings.byParam(name), name).toBeDefined();
     const actual = toNumbers(imported.getParameter(name));

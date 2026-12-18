@@ -87,33 +87,57 @@ function isSameValue(value: GltfValue, gltfDefault: number | readonly number[]):
 }
 
 /**
- * Converts a parameter value to the glTF value of its binding: encoded, rounded for integers, clamped to `minimum`.
- * Returns undefined for a value glTF cannot hold (not finite, not above `exclusiveMinimum`, wrong size).
+ * Converts a parameter value to the glTF value of its binding: encoded, rounded for integers, clamped to `minimum`
+ * (every component of a vector). Returns undefined for a value glTF cannot hold (not finite, a component not above
+ * `exclusiveMinimum`, wrong size).
  */
 function toGltfValue(binding: GltfMaterialBinding, rawValue: number | readonly number[]): GltfValue | undefined {
   const length = binding.encoding == null ? VECTOR_LENGTHS[binding.kind] : undefined;
   const value = encodeGltfValue(binding, rawValue);
-  if (typeof value === 'number') {
-    // A single number for a vector binding (e.g. a Scalar of a material without a schema) does not fit.
-    if (!Number.isFinite(value) || length != null) {
-      return undefined;
-    }
-    switch (binding.kind) {
-      case 'bool':
-        return value !== 0;
-      case 'i32':
-      case 'u32':
-        return Math.round(value);
-    }
-    if (binding.exclusiveMinimum != null && value <= binding.exclusiveMinimum) {
-      return undefined;
-    }
-    return binding.minimum != null ? Math.max(binding.minimum, value) : value;
-  }
-  if (length == null || value.length < length || !value.every(Number.isFinite)) {
+  // A single number for a vector binding (e.g. a Scalar of a material without a schema) does not fit.
+  if (typeof value === 'number' ? length != null : length == null || value.length < length) {
     return undefined;
   }
-  return value.slice(0, length);
+  const components = typeof value === 'number' ? [value] : value.slice(0, length);
+  if (!components.every(Number.isFinite)) {
+    return undefined;
+  }
+  if (binding.kind === 'bool') {
+    return components[0] !== 0;
+  }
+  const isInteger = binding.kind === 'i32' || binding.kind === 'u32';
+  const result: number[] = [];
+  for (const component of components) {
+    const v = isInteger ? Math.round(component) : component;
+    if (binding.exclusiveMinimum != null && v <= binding.exclusiveMinimum) {
+      return undefined;
+    }
+    result.push(binding.minimum != null ? Math.max(binding.minimum, v) : v);
+  }
+  return typeof value === 'number' ? result[0] : result;
+}
+
+/**
+ * Adds the extensions that glTF requires together with an exported extension (`KHR_materials_volume` for
+ * `KHR_materials_dispersion`). Call it again whenever extensions are added to the material after
+ * {@link exportGltfMaterialParams}, e.g. for animation targets.
+ * @param gltfMaterial - The glTF material to complete
+ * @param ensureExtensionUsed - Adds an extension name to `extensionsUsed`
+ */
+export function addRequiredGltfExtensions(
+  gltfMaterial: { readonly extensions?: unknown },
+  ensureExtensionUsed: (extensionName: string) => void
+): void {
+  const extensions = gltfMaterial.extensions as Record<string, unknown> | undefined;
+  if (extensions == null) {
+    return;
+  }
+  for (const [extension, required] of REQUIRED_EXTENSIONS) {
+    if (extensions[extension] != null && extensions[required] == null) {
+      extensions[required] = {};
+      ensureExtensionUsed(required);
+    }
+  }
 }
 
 /**
@@ -210,12 +234,7 @@ export function exportGltfMaterialParams(
     put(binding.pointer, value);
   }
 
-  const extensions = root.extensions as Record<string, unknown> | undefined;
-  for (const [extension, required] of REQUIRED_EXTENSIONS) {
-    if (extensions?.[extension] != null && extensions[required] == null) {
-      put(`/extensions/${required}`, {});
-    }
-  }
+  addRequiredGltfExtensions(gltfMaterial, ensureExtensionUsed);
 }
 
 /**

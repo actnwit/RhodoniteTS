@@ -73,9 +73,9 @@ parameters the importer / exporter handles itself (`alphaCutoff`, which applies 
   transparent base color texture still switches the alpha mode to Blend.
 - `exportGltfMaterialParams` (`exporter/GltfMaterialParamsExporter.ts`) replaces the per-extension exporter code. It
   writes the textures (through the exporter's texture writer), then the values: encoded, rounded for integer kinds,
-  clamped to `minimum`, dropped when not above `exclusiveMinimum` or not finite. A value equal to its binding's
-  `default` is omitted, a value without a default is always written (`baseColorFactor`, `emissiveFactor`, `texCoord`,
-  the normal scale and the occlusion strength). A property of a textureInfo is written only with its texture. Objects
+  clamped to `minimum`, dropped when not above `exclusiveMinimum` or not finite (for a vector, every component). A
+  value equal to its binding's `default` is omitted, a value without a default is always written (`baseColorFactor`,
+  `emissiveFactor`, `texCoord`, the normal scale and the occlusion strength). A property of a textureInfo is written only with its texture. Objects
   are created only for what is written into them, and every object created under an `extensions` object is reported
   as used. A material without lighting is written as `KHR_materials_unlit` (base color only, the importer's unlit
   values). `KHR_materials_dispersion` gets the `KHR_materials_volume` it requires. Materials without a schema export
@@ -160,8 +160,13 @@ Step 1 must be invisible: `createPbrUberMaterial` became a wrapper over `PbrUber
 - A glTF binding with `default` writes that value on import whenever the object holding the property exists, and is
   omitted on export when the value equals it. Give a default only where glTF defines one for an omitted property, and
   declare it even when it equals the initial value: materials without a schema receive the same writes by name.
-- Exported values come from float32 material memory, so the exporter compares them with the default within a relative
-  1e-6 (`iridescenceIor` 1.3 is stored as 1.2999999523).
+- Exported values come from float32 material memory, so the exporter treats a value as equal to the default when
+  `|value - default| <= 1e-6 * max(1, |default|)`: relative for defaults above 1 (`iridescenceIor` 1.3 is stored as
+  1.2999999523), absolute 1e-6 otherwise. A value within 1e-6 of a zero default is therefore omitted: a texture
+  rotation of 5e-7 radians, or a dispersion of 5e-7.
+- `KHR_materials_dispersion` requires `KHR_materials_volume`. The exporter adds it with the material body and again
+  after creating an animation target (`addRequiredGltfExtensions`), since an animated dispersion that starts at the
+  default 0 is omitted from the body.
 - Omitting defaults makes `KHR_animation_pointer` targets disappear from the material body; the exporter's
   `__ensureMaterialAnimationTarget` writes them back for animated parameters.
 

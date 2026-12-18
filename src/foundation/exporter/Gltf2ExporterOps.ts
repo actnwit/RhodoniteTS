@@ -2399,101 +2399,40 @@ export function __doesMaterialRequireTangents(material: Gltf2MaterialEx): boolea
 /**
  * Collects used texture coordinate set indices from a glTF2 material.
  *
- * Scans the material and its extensions to identify which texture coordinate
- * sets (TEXCOORD_0, TEXCOORD_1, etc.) are actually used by textures.
+ * Walks the whole material, so that every textureInfo counts (core, `KHR_materials_*` and any other extension a
+ * material type's glTF bindings write): an object with a numeric `index` uses its `texCoord` (default 0) and the
+ * `texCoord` override of its `KHR_texture_transform`.
  *
  * @param material - The glTF2 material to analyze
  * @returns Set of used texture coordinate set indices
  */
 export function __collectUsedTexCoordSetIndices(material: Gltf2MaterialEx): Set<number> {
   const usedTexCoords = new Set<number>();
-  const registerTexcoord = (info: { texCoord?: number; index?: number } | undefined) => {
-    if (Is.not.exist(info) || typeof info.index !== 'number') {
+  const visit = (node: unknown) => {
+    if (node == null || typeof node !== 'object') {
       return;
     }
-    const texCoord = typeof info.texCoord === 'number' ? info.texCoord : 0;
-    usedTexCoords.add(texCoord);
+    if (Array.isArray(node)) {
+      node.forEach(visit);
+      return;
+    }
+    const info = node as {
+      index?: unknown;
+      texCoord?: unknown;
+      extensions?: { KHR_texture_transform?: { texCoord?: unknown } };
+    };
+    if (typeof info.index === 'number') {
+      usedTexCoords.add(typeof info.texCoord === 'number' ? info.texCoord : 0);
+      const transformTexCoord = info.extensions?.KHR_texture_transform?.texCoord;
+      if (typeof transformTexCoord === 'number') {
+        usedTexCoords.add(transformTexCoord);
+      }
+    }
+    for (const value of Object.values(node)) {
+      visit(value);
+    }
   };
-
-  const pbr = material.pbrMetallicRoughness;
-  if (Is.exist(pbr)) {
-    registerTexcoord(pbr.baseColorTexture);
-    registerTexcoord(pbr.metallicRoughnessTexture);
-  }
-
-  registerTexcoord(material.normalTexture);
-  registerTexcoord(material.occlusionTexture);
-  registerTexcoord(material.emissiveTexture);
-
-  const extensions = material.extensions as Record<string, any> | undefined;
-  const clearcoatExtension = extensions?.KHR_materials_clearcoat as {
-    clearcoatTexture?: { texCoord?: number; index?: number };
-    clearcoatRoughnessTexture?: { texCoord?: number; index?: number };
-    clearcoatNormalTexture?: { texCoord?: number; index?: number };
-  };
-  if (Is.exist(clearcoatExtension)) {
-    registerTexcoord(clearcoatExtension.clearcoatTexture);
-    registerTexcoord(clearcoatExtension.clearcoatRoughnessTexture);
-    registerTexcoord(clearcoatExtension.clearcoatNormalTexture);
-  }
-
-  const diffuseTransmissionExtension = extensions?.KHR_materials_diffuse_transmission as {
-    diffuseTransmissionTexture?: { texCoord?: number; index?: number };
-    diffuseTransmissionColorTexture?: { texCoord?: number; index?: number };
-  };
-  if (Is.exist(diffuseTransmissionExtension)) {
-    registerTexcoord(diffuseTransmissionExtension.diffuseTransmissionTexture);
-    registerTexcoord(diffuseTransmissionExtension.diffuseTransmissionColorTexture);
-  }
-
-  const specularExtension = extensions?.KHR_materials_specular as {
-    specularTexture?: { texCoord?: number; index?: number };
-    specularColorTexture?: { texCoord?: number; index?: number };
-  };
-  if (Is.exist(specularExtension)) {
-    registerTexcoord(specularExtension.specularTexture);
-    registerTexcoord(specularExtension.specularColorTexture);
-  }
-
-  const transmissionExtension = extensions?.KHR_materials_transmission as {
-    transmissionTexture?: { texCoord?: number; index?: number };
-  };
-  if (Is.exist(transmissionExtension)) {
-    registerTexcoord(transmissionExtension.transmissionTexture);
-  }
-
-  const volumeExtension = extensions?.KHR_materials_volume as {
-    thicknessTexture?: { texCoord?: number; index?: number };
-  };
-  if (Is.exist(volumeExtension)) {
-    registerTexcoord(volumeExtension.thicknessTexture);
-  }
-
-  const sheenExtension = extensions?.KHR_materials_sheen as {
-    sheenColorTexture?: { texCoord?: number; index?: number };
-    sheenRoughnessTexture?: { texCoord?: number; index?: number };
-  };
-  if (Is.exist(sheenExtension)) {
-    registerTexcoord(sheenExtension.sheenColorTexture);
-    registerTexcoord(sheenExtension.sheenRoughnessTexture);
-  }
-
-  const iridescenceExtension = extensions?.KHR_materials_iridescence as {
-    iridescenceTexture?: { texCoord?: number; index?: number };
-    iridescenceThicknessTexture?: { texCoord?: number; index?: number };
-  };
-  if (Is.exist(iridescenceExtension)) {
-    registerTexcoord(iridescenceExtension.iridescenceTexture);
-    registerTexcoord(iridescenceExtension.iridescenceThicknessTexture);
-  }
-
-  const anisotropyExtension = extensions?.KHR_materials_anisotropy as {
-    anisotropyTexture?: { texCoord?: number; index?: number };
-  };
-  if (Is.exist(anisotropyExtension)) {
-    registerTexcoord(anisotropyExtension.anisotropyTexture);
-  }
-
+  visit(material);
   return usedTexCoords;
 }
 

@@ -3,11 +3,15 @@ import type { Gltf2MaterialEx } from '../../types/glTF2ForOutput';
 import { AlphaMode } from '../definitions/AlphaMode';
 import { PbrUber } from '../helpers/materials/PbrUberMaterialType';
 import type { Material } from '../materials/core/Material';
+import { defineMaterialType } from '../materials/schema/defineMaterialType';
+import { param } from '../materials/schema/MaterialParams';
+import { __collectUsedTexCoordSetIndices } from './Gltf2ExporterOps';
 import { exportGltfMaterialAlpha, exportGltfMaterialParams } from './GltfMaterialParamsExporter';
 
 const vec = (...values: number[]) => ({ _v: new Float32Array(values) });
 
 type Options = {
+  schema?: unknown;
   isLighting?: boolean;
   schemaLess?: boolean;
   textures?: Record<string, string>;
@@ -19,7 +23,7 @@ type Options = {
 function material(params: Record<string, unknown>, options: Options = {}) {
   const textures = options.textures ?? {};
   return {
-    _materialType: options.schemaLess ? undefined : { schema: PbrUber.schema },
+    _materialType: options.schemaLess ? undefined : { schema: options.schema ?? PbrUber.schema },
     isLighting: options.isLighting ?? true,
     alphaMode: options.alphaMode ?? AlphaMode.Opaque,
     cullFace: options.cullFace ?? true,
@@ -145,6 +149,28 @@ describe('exportGltfMaterialParams', () => {
     expect(positive.extensions).toEqual({ KHR_materials_volume: { attenuationDistance: 5 } });
   });
 
+  test('applies the glTF range to integers and to every vector component', () => {
+    const shader = { code: '', shaderStage: 'fragment' as const, isFragmentShader: true };
+    const RangeType = defineMaterialType({
+      name: 'GltfMaterialParamsExporterRangeTest',
+      shaders: () => ({ webgl: { vertex: shader, pixel: shader }, webgpu: { vertex: shader, pixel: shader } }),
+      features: {},
+      params: {
+        count: param.i32(0, { gltf: { pointer: '/extensions/EXT_x/count', minimum: 1 } }),
+        color: param.vec3([0, 0, 0], { gltf: { pointer: '/extensions/EXT_x/color', minimum: 0 } }),
+        size: param.vec2([1, 1], { gltf: { pointer: '/extensions/EXT_x/size', exclusiveMinimum: 0 } }),
+      },
+    });
+    const exportRange = (params: Record<string, unknown>) =>
+      exportMaterial(material(params, { schema: RangeType.schema })).gltfMaterial.extensions;
+
+    expect(exportRange({ count: -2.4, color: vec(-1, 0.5, 2), size: vec(2, 3) })).toEqual({
+      EXT_x: { count: 1, color: [0, 0.5, 2], size: [2, 3] },
+    });
+    // A component not above the exclusive minimum drops the whole value.
+    expect(exportRange({ count: 3, size: vec(2, 0) })).toEqual({ EXT_x: { count: 3 } });
+  });
+
   test('adds the volume extension that KHR_materials_dispersion requires', () => {
     const { gltfMaterial, extensionsUsed } = exportMaterial(material({ dispersion: 0.5 }));
     expect(gltfMaterial.extensions).toEqual({
@@ -207,5 +233,21 @@ describe('exportGltfMaterialAlpha', () => {
 
     const blend = exportMaterial(material({ alphaCutoff: 0.25 }, { alphaMode: AlphaMode.Blend }));
     expect(blend.gltfMaterial).toEqual({ pbrMetallicRoughness: {}, alphaMode: 'BLEND' });
+  });
+});
+
+describe('__collectUsedTexCoordSetIndices', () => {
+  test('collects the texture coordinate sets of every textureInfo, including other extensions and transforms', () => {
+    const used = __collectUsedTexCoordSetIndices({
+      pbrMetallicRoughness: { baseColorTexture: { index: 0 } },
+      normalTexture: { index: 1, texCoord: 1, extensions: { KHR_texture_transform: { texCoord: 2 } } },
+      extensions: {
+        KHR_materials_clearcoat: { clearcoatFactor: 1 },
+        EXT_vendor: { vendorTexture: { index: 2, texCoord: 3 } },
+      },
+    } as unknown as Gltf2MaterialEx);
+    expect([...used].sort()).toEqual([0, 1, 2, 3]);
+
+    expect(__collectUsedTexCoordSetIndices({ pbrMetallicRoughness: { baseColorFactor: [1, 1, 1, 1] } }).size).toBe(0);
   });
 });
