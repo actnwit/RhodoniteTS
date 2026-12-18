@@ -655,6 +655,16 @@ describe('setParamByName', () => {
     expect(getParam(material, Type.p.useFog)).toBe(false);
     expect(setParamByName(material, 'roughness', Scalar.fromCopyNumber(0.25)).isOk()).toBe(true);
     expect(getParam(material, Type.p.roughness)).toBe(0.25);
+    // A Scalar viewing a longer array, and a boolean for a number.
+    expect(setParamByName(material, 'roughness', new Scalar(new Float32Array([0.5, 9]))).isOk()).toBe(true);
+    expect(getParam(material, Type.p.roughness)).toBe(0.5);
+    expect(setParamByName(material, 'roughness', true).isOk()).toBe(true);
+    expect(getParam(material, Type.p.roughness)).toBe(1);
+    expect(setParamByName(material, 'roughness', false).isOk()).toBe(true);
+    expect(getParam(material, Type.p.roughness)).toBe(0);
+    // A vector is not a scalar.
+    const vectorResult = setParamByName(material, 'roughness', Vector3.fromCopy3(1, 2, 3));
+    expect(vectorResult.isErr() && vectorResult.getRnError().error.kind).toBe('TypeMismatch');
     expect(setParamByName(material, 'tintColor', Vector3.fromCopy3(0, 1, 0)).isOk()).toBe(true);
     expect(Array.from(getParam(material, Type.p.tintColor)!._v)).toEqual([0, 1, 0]);
     // A texture with or without its sampler; the alpha mode stays.

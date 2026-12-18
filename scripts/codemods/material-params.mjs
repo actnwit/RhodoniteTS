@@ -10,11 +10,13 @@
 // It uses the TypeScript 7 API (`typescript/unstable/sync`) to read the types, so it needs `typescript` 7 in the
 // project. It only rewrites calls whose meaning stays the same, and lists the others for a manual change:
 // reads (`getParameter`, `getTextureParameter`), animated values, the base color textures (whose
-// `setTextureParameter` also sets the alpha mode), calls used as values, and calls where the helper's name is
-// shadowed.
+// `setTextureParameter` also sets the alpha mode), calls used as values, spread arguments, calls nested in the
+// arguments of another rewritten call, and calls where the helper's name is shadowed or names another function.
 //
-// Run it on a clean working tree, so that `git diff` shows the changes and `git checkout` undoes them. Each file is
-// replaced atomically, and a file that changed since the codemod read it is skipped.
+// Run it on a clean working tree, with no editor or generator writing the files, so that `git diff` shows the changes
+// and `git checkout` undoes them. Each file is replaced atomically, and a file that changed between the codemod
+// reading it and writing it is skipped (a save that lands in the instant between that check and the rename is not
+// detected).
 //
 // Usage: node material-params.mjs [--project tsconfig.json] [--write] [--import-from rhodonite]
 //                                 [--exclude <text>]... [files...]
@@ -40,6 +42,7 @@ const MANUAL = new Map([
 /** `setTextureParameter` sets the alpha mode to Blend for a transparent texture of these parameters. */
 const ALPHA_TEXTURES = new Set(['baseColorTexture', 'diffuseColorTexture']);
 const MATERIAL_DECLARATION = /[/\\]materials[/\\]core[/\\]Material\.(d\.)?ts$/i; // Paths can be lower-cased.
+const HELPER_DECLARATION = /[/\\]materials[/\\]schema[/\\]defineMaterialType\.(d\.)?ts$/i;
 const IDENTIFIER = /^[A-Za-z_$][\w$]*$/;
 /** The nodes whose statements are a list, where a statement can be replaced by an if statement. */
 const STATEMENT_LISTS = new Set([SyntaxKind.Block, SyntaxKind.SourceFile, SyntaxKind.CaseClause, SyntaxKind.DefaultClause]);
@@ -121,12 +124,14 @@ function rewriteFile(checker, sourceFile, file, importFrom, cwd) {
   const edits = [];
   const manual = [];
   let needsImport = false;
+  let count = 0;
   const namespace = findRnNamespace(checker, sourceFile);
   const helperName = namespace?.name ?? 'setParamByName';
   const setParamByName = namespace != null ? `${namespace.name}.setParamByName` : 'setParamByName';
   // The symbol the helper's name must resolve to at a call: the namespace import, the existing import of
   // setParamByName, or nothing (the import the codemod adds).
-  const helperSymbol = namespace?.symbol ?? findSetParamByNameImport(checker, sourceFile);
+  const helperImport = namespace == null ? findSetParamByNameImport(checker, sourceFile) : undefined;
+  const helperSymbol = namespace?.symbol ?? helperImport?.symbol;
 
   const report = (node, reason) => {
     const { line, column } = lineAndColumn(text, node.getStart(sourceFile));
@@ -159,6 +164,10 @@ function rewriteFile(checker, sourceFile, file, importFrom, cwd) {
     }
     const args = node.arguments;
     const isTexture = method === 'setTextureParameter';
+    if (args.some(arg => arg.kind === SyntaxKind.SpreadElement)) {
+      report(node, 'spread arguments: pass the name, the value (and the sampler) separately');
+      return;
+    }
     if (args.length < 2 || args.length > (isTexture ? 3 : 2)) {
       report(node, 'unexpected arguments');
       return;
@@ -221,6 +230,10 @@ function rewriteFile(checker, sourceFile, file, importFrom, cwd) {
       const access = IDENTIFIER.test(name) ? `.params.${name}` : `.params[${nameArg.getText(sourceFile)}]`;
       replacement = `${receiverText}${access} = ${valueText}`;
     } else {
+      if (helperImport != null && !helperImport.isRhodonite) {
+        report(node, "the file imports another function named 'setParamByName': call Rhodonite's by hand");
+        return;
+      }
       if (!usesHelper()) {
         report(node, `'${helperName}' is shadowed here: call setParamByName by hand`);
         return;
@@ -228,32 +241,39 @@ function rewriteFile(checker, sourceFile, file, importFrom, cwd) {
       replacement = `${setParamByName}(${receiverText}, ${nameArg.getText(sourceFile)}, ${valueText})`;
       needsImport ||= namespace == null;
     }
-    if (isOptional) {
-      edits.push({
-        start: statement.getStart(sourceFile),
-        end: statement.end,
-        text: `if (${receiverText}) {\n${guardIndent}  ${replacement};\n${guardIndent}}`,
-      });
-    } else {
-      edits.push({ start: node.getStart(sourceFile), end: node.end, text: replacement });
+    const edit = isOptional
+      ? {
+          start: statement.getStart(sourceFile),
+          end: statement.end,
+          text: `if (${receiverText}) {\n${guardIndent}  ${replacement};\n${guardIndent}}`,
+        }
+      : { start: node.getStart(sourceFile), end: node.end, text: replacement };
+    // The children are visited first, so a call rewritten inside this call's arguments (e.g. in a callback) is
+    // already an edit; the replacement copies the original argument text, which would undo or corrupt it.
+    if (edits.some(other => other.start < edit.end && edit.start < other.end)) {
+      report(node, 'another rewritten call is nested in its arguments: rewrite it by hand');
+      return;
     }
+    edits.push(edit);
+    count++;
   };
   sourceFile.forEachChild(visit);
 
   if (edits.length === 0) {
     return { text, count: 0, manual };
   }
+  if (needsImport && helperSymbol == null) {
+    const specifier = moduleSpecifier(importFrom, file, cwd);
+    if (specifier != null) {
+      edits.push(importEdit(sourceFile, `import { setParamByName } from '${specifier}';`));
+    }
+  }
+  // Every edit is in the coordinates of the original text, so they are applied from the end.
   let result = text;
   for (const edit of edits.sort((a, b) => b.start - a.start)) {
     result = result.slice(0, edit.start) + edit.text + result.slice(edit.end);
   }
-  if (needsImport && helperSymbol == null) {
-    const specifier = moduleSpecifier(importFrom, file, cwd);
-    if (specifier != null) {
-      result = addImport(result, sourceFile, `import { setParamByName } from '${specifier}';`);
-    }
-  }
-  return { text: result, count: edits.length, manual };
+  return { text: result, count, manual };
 }
 
 /** The type of a parameter that a material always has, or undefined (an untyped material, an optional parameter). */
@@ -299,7 +319,10 @@ function findRnNamespace(checker, sourceFile) {
   return undefined;
 }
 
-/** The symbol of an existing `import { setParamByName }`, if any. */
+/**
+ * An existing `import { setParamByName }`, if any: its symbol, and whether it is Rhodonite's (an unresolved module
+ * counts as Rhodonite's, since its declaration cannot be checked).
+ */
 function findSetParamByNameImport(checker, sourceFile) {
   for (const statement of sourceFile.statements) {
     const bindings = statement.kind === SyntaxKind.ImportDeclaration ? statement.importClause?.namedBindings : undefined;
@@ -308,7 +331,12 @@ function findSetParamByNameImport(checker, sourceFile) {
     }
     const element = bindings.elements.find(element => element.name.text === 'setParamByName');
     if (element != null) {
-      return checker.getSymbolAtLocation(element.name);
+      const symbol = checker.getSymbolAtLocation(element.name);
+      const target = symbol != null ? checker.getAliasedSymbol(symbol) : undefined;
+      const declarations = target?.declarations ?? [];
+      const isRhodonite =
+        declarations.length === 0 || declarations.some(declaration => HELPER_DECLARATION.test(declaration.path ?? ''));
+      return { symbol, isRhodonite };
     }
   }
   return undefined;
@@ -331,14 +359,14 @@ function moduleSpecifier(importFrom, file, cwd) {
   return relative;
 }
 
-/** Inserts an import declaration after the last import of the original file (the edits come after it). */
-function addImport(text, sourceFile, declaration) {
+/** The edit that inserts an import declaration after the last import of the file (or at its start). */
+function importEdit(sourceFile, declaration) {
   const imports = sourceFile.statements.filter(statement => statement.kind === SyntaxKind.ImportDeclaration);
   if (imports.length === 0) {
-    return `${declaration}\n${text}`;
+    return { start: 0, end: 0, text: `${declaration}\n` };
   }
   const end = imports[imports.length - 1].end;
-  return `${text.slice(0, end)}\n${declaration}${text.slice(end)}`;
+  return { start: end, end, text: `\n${declaration}` };
 }
 
 function lineAndColumn(text, position) {
@@ -352,6 +380,7 @@ function main() {
   const { changes, manual } = run(options);
   const cwd = process.cwd();
   let skipped = 0;
+  let total = 0;
   for (const change of changes) {
     const relative = path.relative(cwd, change.file);
     if (options.write && !writeChange(change)) {
@@ -359,6 +388,7 @@ function main() {
       console.log(`skipped ${relative}: it changed since the codemod read it; run the codemod again`);
       continue;
     }
+    total += change.count;
     console.log(`${options.write ? 'rewrote' : 'would rewrite'} ${change.count} call(s) in ${relative}`);
   }
   if (manual.length > 0) {
@@ -367,9 +397,9 @@ function main() {
       console.log(`${path.relative(cwd, entry.file)}:${entry.line}:${entry.column}  ${entry.call}\n  ${entry.reason}`);
     }
   }
-  const total = changes.reduce((sum, change) => sum + change.count, 0);
   console.log(`\n${total} call(s) ${options.write ? 'rewritten' : 'to rewrite (run with --write)'}, ${manual.length} left.`);
   if (skipped > 0) {
+    console.log(`${skipped} file(s) skipped.`);
     process.exitCode = 1;
   }
 }

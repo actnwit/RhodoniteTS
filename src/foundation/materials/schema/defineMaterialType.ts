@@ -7,6 +7,7 @@ import { TextureParameter } from '../../definitions/TextureParameter';
 import { createMaterial } from '../../helpers/materials/createMaterial';
 import type { IMatrix44 } from '../../math/IMatrix';
 import type { IVector2, IVector3, IVector4 } from '../../math/IVector';
+import { Scalar_ } from '../../math/Scalar';
 import { Err, Ok, type Result } from '../../misc/Result';
 import type { Engine } from '../../system/Engine';
 import { AbstractTexture } from '../../textures/AbstractTexture';
@@ -497,7 +498,7 @@ export type SetParamError = {
  *
  * Differences from the typed API, for code that used `setParameter`:
  * - It also sets the parameters the engine owns (which the engine overwrites when it draws).
- * - A `bool` parameter also takes a number (non-zero is true), and a number parameter a `Scalar`.
+ * - A `bool` parameter also takes a number (non-zero is true), and a number parameter a boolean (1 or 0) or a `Scalar`.
  * - A material without a schema (node-based materials), and a parameter the material has but its schema does not
  *   declare (a uniform of a shader chunk), are written as `setParameter` did, without the type checks.
  * - A texture parameter takes a texture or `{ texture, sampler }`; it does not change the alpha mode
@@ -545,26 +546,20 @@ export function setParamByName(material: Material, name: string, value: unknown)
   return new Ok<void, SetParamError>(undefined);
 }
 
-/** Converts the values `setParameter` took for a parameter kind (a number for a bool, a `Scalar`) to typed values. */
+/**
+ * Converts the values `setParameter` took for a scalar parameter to typed values: a `Scalar` (its first element,
+ * whatever the length of its backing array), a number for a bool (non-zero is true) and a boolean for a number
+ * (1 or 0). Other objects, such as vectors, are left as they are and rejected.
+ */
 function toTypedValue(kind: ParamKind, value: unknown): unknown {
   if (kind !== 'bool' && kind !== 'f32' && kind !== 'i32' && kind !== 'u32') {
     return value;
   }
-  const scalar = getScalarElement(value);
-  if (kind === 'bool' && typeof scalar === 'number') {
-    return scalar !== 0;
+  const scalar = value instanceof Scalar_ ? value._v[0] : value;
+  if (kind === 'bool') {
+    return typeof scalar === 'number' ? scalar !== 0 : scalar;
   }
-  return scalar;
-}
-
-function getScalarElement(value: unknown): unknown {
-  if (value != null && typeof value === 'object') {
-    const elements = (value as { _v?: unknown })._v;
-    if (isArrayLikeOfLength(elements) && elements.length === 1) {
-      return elements[0];
-    }
-  }
-  return value;
+  return typeof scalar === 'boolean' ? (scalar ? 1 : 0) : scalar;
 }
 
 /**

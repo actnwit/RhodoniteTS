@@ -121,7 +121,7 @@ node node_modules/rhodonite/scripts/codemods/material-params.mjs --project tscon
 - Any other call becomes `setParamByName(material, name, value)`: an untyped receiver (a `Material` field, any
   material of a primitive), a parameter only some materials have, a value of another type. Ignoring its result skips
   materials without the parameter, as `setParameter` did. So that it can replace `setParameter` everywhere, it also
-  sets engine-owned parameters, takes a number for a `bool` and a `Scalar` for a number, and writes by name, as
+  sets engine-owned parameters, takes a number for a `bool` and a boolean or a `Scalar` for a number, and writes by name, as
   before, the parameters of a material without a schema (node-based materials) and the parameters a material has but
   its schema does not declare (the uniforms reflected from shader chunks, such as `currentPrimitiveIdx`).
 - `setTextureParameter` becomes `params.name = { texture, sampler }` or `setParamByName` the same way, except for the
@@ -134,9 +134,11 @@ node node_modules/rhodonite/scripts/codemods/material-params.mjs --project tscon
   own in a block (as the unbraced body of an `if`, the guard could take the `else`).
 - It lists, without changing them, the reads (`getParameter`, `getTextureParameter`), animated values
   (`setParameter` keeps the animated value object), `setTextureParameterAsPromise`, the optional calls above, calls
-  used as values, and calls where the helper's name (`setParamByName`, or the `Rn` namespace) is shadowed.
+  used as values, spread arguments, calls nested in the arguments of another rewritten call, and calls where the
+  helper's name (`setParamByName`, or the `Rn` namespace) is shadowed or the file imports another `setParamByName`.
 - Run it on a clean working tree. Each file is replaced atomically (written to a temporary file and renamed), and a
-  file that changed after the codemod read it is skipped with a non-zero exit code. `--exclude` skips paths that
+  file that changed after the codemod read it is skipped with a non-zero exit code (a save in the instant between that
+  check and the rename is not detected, so no editor or generator should write the files meanwhile). `--exclude` skips paths that
   contain a text.
 
 In this repository it rewrote 123 calls in `src` (6 to `params`: most receivers are `Material` fields) and 125 in

@@ -91,6 +91,29 @@ describe('material-params codemod', () => {
     ]);
   });
 
+  test('leaves spread arguments and calls nested in a rewritten call, and adds the import in place', () => {
+    const { text, count, manual } = rewrite('edge.ts', '--import-from', './materials/schema/defineMaterialType.ts');
+    expect(count).toBe(1);
+    expect(manual).toEqual([
+      '5: spread arguments: pass the name, the value (and the sampler) separately',
+      '6: spread arguments: pass the name, the value (and the sampler) separately',
+      '7: another rewritten call is nested in its arguments: rewrite it by hand',
+    ]);
+    expect(text).toContain("    setParamByName(material, 'metallic', 1);\n");
+    expect(text).toContain("material.setParameter(\n  'roughness',");
+    // After the last import of the file, which comes after the rewritten call.
+    expect(text).toContain(
+      "import { setParamByName as unrelated } from './other';\nimport { setParamByName } from './materials/schema/defineMaterialType';\nunrelated(1);"
+    );
+  });
+
+  test('leaves the calls when the file imports another function named setParamByName', () => {
+    const { text, count, manual } = rewrite('foreign.ts');
+    expect(count).toBe(0);
+    expect(text).toBeUndefined();
+    expect(manual).toEqual(["5: the file imports another function named 'setParamByName': call Rhodonite's by hand"]);
+  });
+
   test('writes a file only when it did not change since it was read', () => {
     const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'material-params-')), 'a.ts');
     fs.writeFileSync(file, 'old');
