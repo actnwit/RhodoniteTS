@@ -1,5 +1,5 @@
 import type { Count } from '../../../types/CommonTypes';
-import type { Material } from '../../materials/core/Material';
+import type { MaterialOfType } from '../../materials/schema/defineMaterialType';
 import type { Engine } from '../../system/Engine';
 import { ClassicUber } from './ClassicUberMaterialType';
 
@@ -7,8 +7,10 @@ import { ClassicUber } from './ClassicUberMaterialType';
  * Creates a Classic Uber material for traditional non-PBR rendering.
  * This material is suitable for classic shading models and legacy content.
  *
- * This is the untyped entry point of the {@link ClassicUber} material type: `ClassicUber.create` creates the same
- * material with typed parameters (`material.params`).
+ * This is the option-based entry point of the {@link ClassicUber} material type. It returns a typed material
+ * (`material.params`); the parameters of the features it enables from run-time options are optional.
+ * `ClassicUber.create` creates the same material, and literal feature options there make those parameters required or
+ * absent.
  *
  * @param options - Configuration object for the Classic material
  * @param options.additionalName - Additional name suffix for the material
@@ -36,7 +38,7 @@ export function createClassicUberMaterial(
     isShadow?: boolean;
     maxInstancesNumber?: Count;
   } = {}
-): Material {
+): MaterialOfType<typeof ClassicUber> {
   return ClassicUber.create(engine, {
     features: { lighting: isLighting, shadow: isShadow, skinning: isSkinning, morphing: isMorphing },
     additionalName,

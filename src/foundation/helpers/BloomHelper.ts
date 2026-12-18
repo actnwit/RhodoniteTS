@@ -1,5 +1,6 @@
 import { TextureFormat } from '../definitions/TextureFormat';
 import type { Material } from '../materials/core/Material';
+import { setParamByName } from '../materials/schema/defineMaterialType';
 import { MathUtil } from '../math/MathUtil';
 import { Vector2 } from '../math/Vector2';
 import { VectorN } from '../math/VectorN';
@@ -148,7 +149,7 @@ export class Bloom {
     } else {
       materialDetectHighLuminance.setTextureParameter('baseColorTexture', texture);
     }
-    materialDetectHighLuminance.setParameter('luminanceCriterion', luminanceCriterion);
+    setParamByName(materialDetectHighLuminance, 'luminanceCriterion', luminanceCriterion);
     // materialDetectHighLuminance.setParameter(
     //   'luminanceReduce',
     //   luminanceReduce
@@ -280,12 +281,12 @@ export class Bloom {
       kernelSize: gaussianKernelSize,
       variance: gaussianVariance,
     });
-    material.setParameter('gaussianKernelSize', gaussianKernelSize);
-    material.setParameter('gaussianRatio', new VectorN(new Float32Array(gaussianDistributionRatio)));
-    material.setParameter('framebufferSize', Vector2.fromCopy2(resolutionWidthBlur, resolutionHeightBlur));
+    setParamByName(material, 'gaussianKernelSize', gaussianKernelSize);
+    setParamByName(material, 'gaussianRatio', new VectorN(new Float32Array(gaussianDistributionRatio)));
+    setParamByName(material, 'framebufferSize', Vector2.fromCopy2(resolutionWidthBlur, resolutionHeightBlur));
 
     if (isHorizontal === false) {
-      material.setParameter('isHorizontal', false);
+      setParamByName(material, 'isHorizontal', false);
     }
 
     const framebufferTarget = renderPassBlurTarget.getFramebuffer()!;
@@ -355,7 +356,7 @@ export class Bloom {
         materialSynthesizeTextures!.setTextureParameter(`synthesize${idx}Texture` as any, tex);
       });
     }
-    materialSynthesizeTextures.setParameter('synthesizeCoefficient', synthesizeCoefficient);
+    setParamByName(materialSynthesizeTextures, 'synthesizeCoefficient', synthesizeCoefficient);
     const renderPassSynthesizeGlare = RenderPassHelper.createScreenDrawRenderPass(
       this.__engine,
       materialSynthesizeTextures

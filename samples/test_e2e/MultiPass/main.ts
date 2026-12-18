@@ -58,7 +58,7 @@ primitive.material = Rn.MaterialHelper.createClassicUberMaterial(engine, {});
 // const texture = new Rn.Texture();
 //texture.generateTextureFromUri('../../../assets/textures/specular_back_1.jpg');
 //primitive.material.setTextureParameter(Rn.ShaderSemantics.DiffuseColorTexture, texture);
-primitive.material.setParameter('diffuseColorFactor', Rn.Vector4.fromCopyArray([1, 0, 1, 1]));
+Rn.setParamByName(primitive.material, 'diffuseColorFactor', Rn.Vector4.fromCopyArray([1, 0, 1, 1]));
 
 const entities = [];
 const entity = Rn.createMeshEntity(engine);

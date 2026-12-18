@@ -1,5 +1,5 @@
 import type { Count } from '../../../types/CommonTypes';
-import type { Material } from '../../materials/core/Material';
+import type { MaterialOfType } from '../../materials/schema/defineMaterialType';
 import type { Engine } from '../../system/Engine';
 import { PrefilterIBL } from './PrefilterIBLMaterialType';
 
@@ -7,8 +7,10 @@ import { PrefilterIBL } from './PrefilterIBLMaterialType';
  * Creates a material for prefiltering IBL (Image-Based Lighting) environment maps.
  * This material generates prefiltered mipmap levels for environment map reflections.
  *
- * This is the untyped entry point of the {@link PrefilterIBL} material type: `PrefilterIBL.create` creates the same material with
- * typed parameters (`material.params`).
+ * This is the option-based entry point of the {@link PrefilterIBL} material type. It returns a typed material
+ * (`material.params`); the parameters of the features it enables from run-time options are optional.
+ * `PrefilterIBL.create` creates the same material, and literal feature options there make those parameters required or
+ * absent.
  *
  * @param options - Configuration object for the IBL prefilter material
  * @param options.additionalName - Additional name suffix for the material
@@ -18,6 +20,6 @@ import { PrefilterIBL } from './PrefilterIBLMaterialType';
 export function createPrefilterIBLMaterial(
   engine: Engine,
   { additionalName = '', maxInstancesNumber = 1 }: { additionalName?: string; maxInstancesNumber?: Count } = {}
-): Material {
+): MaterialOfType<typeof PrefilterIBL> {
   return PrefilterIBL.create(engine, { additionalName, maxInstancesNumber });
 }

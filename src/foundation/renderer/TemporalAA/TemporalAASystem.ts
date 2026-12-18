@@ -7,6 +7,7 @@ import { createTemporalAAResolveMaterial } from '../../helpers/materials/createT
 import { RenderableHelper } from '../../helpers/RenderableHelper';
 import { RenderPassHelper } from '../../helpers/RenderPassHelper';
 import type { Material } from '../../materials/core/Material';
+import { setParamByName } from '../../materials/schema/defineMaterialType';
 import { MutableMatrix44 } from '../../math/MutableMatrix44';
 import { Vector2 } from '../../math/Vector2';
 import { Vector4 } from '../../math/Vector4';
@@ -181,17 +182,15 @@ export class TemporalAASystem {
     // Resolve pass: writes the output and copies it into the history (the second resolve target is a copy of
     // the render target after the pass, in both backends).
     this.__resolveMaterial = createTemporalAAResolveMaterial(engine);
-    this.__resolveMaterial.setParameter('framebufferSize', Vector2.fromCopy2(width, height));
-    this.__resolveMaterial.setTextureParameter(
-      'historyTexture',
-      this.__historyFramebuffer.getColorAttachedRenderTargetTexture(0)!,
-      this.__linearSampler
-    );
-    this.__resolveMaterial.setTextureParameter(
-      'velocityTexture',
-      this.__motionVectorFramebuffer.getColorAttachedRenderTargetTexture(0)!,
-      this.__nearestSampler
-    );
+    setParamByName(this.__resolveMaterial, 'framebufferSize', Vector2.fromCopy2(width, height));
+    setParamByName(this.__resolveMaterial, 'historyTexture', {
+      texture: this.__historyFramebuffer.getColorAttachedRenderTargetTexture(0)!,
+      sampler: this.__linearSampler,
+    });
+    setParamByName(this.__resolveMaterial, 'velocityTexture', {
+      texture: this.__motionVectorFramebuffer.getColorAttachedRenderTargetTexture(0)!,
+      sampler: this.__nearestSampler,
+    });
     const resolveRenderPass = RenderPassHelper.createScreenDrawRenderPassWithBaseColorTexture(
       engine,
       this.__resolveMaterial,
@@ -233,7 +232,7 @@ export class TemporalAASystem {
    * (0-1, default 0.1).
    */
   set currentFrameWeight(weight: number) {
-    this.__resolveMaterial.setParameter('currentFrameWeight', weight);
+    setParamByName(this.__resolveMaterial, 'currentFrameWeight', weight);
   }
 
   get currentFrameWeight(): number {
@@ -246,7 +245,7 @@ export class TemporalAASystem {
    * is clamped to it.
    */
   set staticFrameWeight(weight: number) {
-    this.__resolveMaterial.setParameter('staticFrameWeight', weight);
+    setParamByName(this.__resolveMaterial, 'staticFrameWeight', weight);
   }
 
   get staticFrameWeight(): number {
@@ -258,7 +257,7 @@ export class TemporalAASystem {
    * effectively disables the clipping, which makes wrong motion vectors visible as trails (for debugging).
    */
   set varianceClipGamma(gamma: number) {
-    this.__resolveMaterial.setParameter('varianceClipGamma', gamma);
+    setParamByName(this.__resolveMaterial, 'varianceClipGamma', gamma);
   }
 
   /** The number of frames prepared since the creation or the last reset of the history. */
@@ -313,13 +312,13 @@ export class TemporalAASystem {
       camera.viewMatrix,
       this.__previousViewProjectionMatrix
     );
-    this.__motionVectorMaterial.setParameter('previousViewProjectionMatrix', this.__previousViewProjectionMatrix);
+    setParamByName(this.__motionVectorMaterial, 'previousViewProjectionMatrix', this.__previousViewProjectionMatrix);
 
     // Sub-pixel jitter of this frame.
     const jitter = getTemporalAAJitter(this.__frameIndex, this.__width, this.__height);
     camera.jitterOffset = jitter;
-    this.__motionVectorMaterial.setParameter('currentJitter', jitter);
-    this.__resolveMaterial.setParameter('currentJitter', jitter);
+    setParamByName(this.__motionVectorMaterial, 'currentJitter', jitter);
+    setParamByName(this.__resolveMaterial, 'currentJitter', jitter);
     this.__frameIndex++;
 
     if (this.__previousFrameDataTracker.update()) {
@@ -329,8 +328,8 @@ export class TemporalAASystem {
     if (!this.__isHistoryValid) {
       this.__historyFrameCount = 0;
     }
-    this.__resolveMaterial.setParameter('isHistoryValid', this.__isHistoryValid);
-    this.__resolveMaterial.setParameter('historyFrameCount', this.__historyFrameCount);
+    setParamByName(this.__resolveMaterial, 'isHistoryValid', this.__isHistoryValid);
+    setParamByName(this.__resolveMaterial, 'historyFrameCount', this.__historyFrameCount);
     this.__isHistoryValid = true;
     // Only the weight floor 1 / (n + 1) uses the count, and it is below the blend weights long before this cap.
     this.__historyFrameCount = Math.min(this.__historyFrameCount + 1, MAX_HISTORY_FRAME_COUNT);

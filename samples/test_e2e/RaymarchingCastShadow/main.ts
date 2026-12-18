@@ -26,8 +26,8 @@ forwardRenderPipeline.setSpecularIBLContribution(0);
 
 // Floor receiver
 const floorMaterial = Rn.MaterialHelper.createPbrUberMaterial(engine, { isShadow: true });
-floorMaterial.setParameter('baseColorFactor', Rn.Vector4.fromCopyArray([0.85, 0.85, 0.85, 1]));
-floorMaterial.setParameter('roughnessFactor', Rn.Scalar.fromCopyNumber(0.9));
+Rn.setParamByName(floorMaterial, 'baseColorFactor', Rn.Vector4.fromCopyArray([0.85, 0.85, 0.85, 1]));
+Rn.setParamByName(floorMaterial, 'roughnessFactor', Rn.Scalar.fromCopyNumber(0.9));
 const floorEntity = Rn.MeshHelper.createPlane(engine, {
   width: 14,
   height: 14,

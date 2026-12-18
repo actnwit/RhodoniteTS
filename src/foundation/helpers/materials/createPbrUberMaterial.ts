@@ -1,6 +1,6 @@
 import type { Count } from '../../../types/CommonTypes';
 import type { ShaderSemanticsInfo } from '../../definitions/ShaderSemanticsInfo';
-import type { Material } from '../../materials/core/Material';
+import type { MaterialOfType } from '../../materials/schema/defineMaterialType';
 import type { Engine } from '../../system/Engine';
 import { PbrUber } from './PbrUberMaterialType';
 
@@ -32,8 +32,9 @@ export type PbrUberMaterialOptions = {
  * Creates a PBR (Physically Based Rendering) Uber material with extensive feature support.
  * This is a comprehensive material that supports various PBR extensions and features.
  *
- * This is the untyped entry point of the {@link PbrUber} material type: `PbrUber.create` creates the same material
- * with typed parameters (`material.params`).
+ * This is the option-based entry point of the {@link PbrUber} material type. It returns a typed material
+ * (`material.params`); the parameters of the features it enables from run-time options are optional. `PbrUber.create`
+ * creates the same material, and literal feature options there make those parameters required or absent.
  *
  * @param options - Configuration object for the PBR material
  * @param options.additionalName - Additional name suffix for the material
@@ -80,7 +81,7 @@ export function createPbrUberMaterial(
     useNormalTexture = true,
     maxInstancesNumber = engine.config.materialCountPerBufferView,
   }: PbrUberMaterialOptions = {}
-): Material {
+): MaterialOfType<typeof PbrUber> {
   const features: { [K in keyof (typeof PbrUber)['schema']['features']]: boolean } = {
     lighting: isLighting,
     shadow: isShadow,

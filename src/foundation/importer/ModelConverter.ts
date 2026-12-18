@@ -69,6 +69,7 @@ import { createClassicUberMaterial } from '../helpers/materials/createClassicUbe
 import { createPbrUberMaterial } from '../helpers/materials/createPbrUberMaterial';
 import { getGltfMaterialBindingsOf } from '../helpers/materials/PbrUberMaterialType';
 import type { Material } from '../materials/core/Material';
+import { setParamByName } from '../materials/schema/defineMaterialType';
 import { AnimatedQuaternion } from '../math/AnimatedQuaternion';
 import { AnimatedScalar } from '../math/AnimatedScalar';
 import { AnimatedVector2 } from '../math/AnimatedVector2';
@@ -2088,83 +2089,73 @@ export class ModelConverter {
   ) {
     const litColorTexture = textures[materialProperties.textureProperties._MainTex];
     if (litColorTexture != null) {
-      material.setTextureParameter(
-        'litColorTexture',
-        litColorTexture,
-        samplers[materialProperties.textureProperties._MainTex]
-      );
+      setParamByName(material, 'litColorTexture', {
+        texture: litColorTexture,
+        sampler: samplers[materialProperties.textureProperties._MainTex],
+      });
     }
     const shadeColorTexture = textures[materialProperties.textureProperties._ShadeTexture];
     if (shadeColorTexture != null) {
-      material.setTextureParameter(
-        'shadeColorTexture',
-        shadeColorTexture,
-        samplers[materialProperties.textureProperties._ShadeTexture]
-      );
+      setParamByName(material, 'shadeColorTexture', {
+        texture: shadeColorTexture,
+        sampler: samplers[materialProperties.textureProperties._ShadeTexture],
+      });
     }
     const receiveShadowTexture = textures[materialProperties.textureProperties._ReceiveShadowTexture];
     if (receiveShadowTexture != null) {
-      material.setTextureParameter(
-        'receiveShadowTexture',
-        receiveShadowTexture,
-        samplers[materialProperties.textureProperties._ReceiveShadowTexture]
-      );
+      setParamByName(material, 'receiveShadowTexture', {
+        texture: receiveShadowTexture,
+        sampler: samplers[materialProperties.textureProperties._ReceiveShadowTexture],
+      });
     }
     const shadingGradeTexture = textures[materialProperties.textureProperties._ShadingGradeTexture];
     if (shadingGradeTexture != null) {
-      material.setTextureParameter(
-        'shadingGradeTexture',
-        shadingGradeTexture,
-        samplers[materialProperties.textureProperties._ShadingGradeTexture]
-      );
+      setParamByName(material, 'shadingGradeTexture', {
+        texture: shadingGradeTexture,
+        sampler: samplers[materialProperties.textureProperties._ShadingGradeTexture],
+      });
     }
     const rimTexture = textures[materialProperties.textureProperties._RimTexture];
     if (rimTexture != null) {
-      material.setTextureParameter(
-        'rimTexture',
-        rimTexture,
-        samplers[materialProperties.textureProperties._RimTexture]
-      );
+      setParamByName(material, 'rimTexture', {
+        texture: rimTexture,
+        sampler: samplers[materialProperties.textureProperties._RimTexture],
+      });
     }
     const matCapTexture = textures[materialProperties.textureProperties._SphereAdd];
     if (matCapTexture != null) {
-      material.setTextureParameter(
-        'matCapTexture',
-        matCapTexture,
-        samplers[materialProperties.textureProperties._SphereAdd]
-      );
+      setParamByName(material, 'matCapTexture', {
+        texture: matCapTexture,
+        sampler: samplers[materialProperties.textureProperties._SphereAdd],
+      });
     }
     const emissionTexture = textures[materialProperties.textureProperties._EmissionMap];
     if (emissionTexture != null) {
-      material.setTextureParameter(
-        'emissionTexture',
-        emissionTexture,
-        samplers[materialProperties.textureProperties._EmissionMap]
-      );
+      setParamByName(material, 'emissionTexture', {
+        texture: emissionTexture,
+        sampler: samplers[materialProperties.textureProperties._EmissionMap],
+      });
     }
     const normalTexture = textures[materialProperties.textureProperties._BumpMap];
     if (normalTexture != null) {
-      material.setTextureParameter(
-        'normalTexture',
-        normalTexture,
-        samplers[materialProperties.textureProperties._BumpMap]
-      );
+      setParamByName(material, 'normalTexture', {
+        texture: normalTexture,
+        sampler: samplers[materialProperties.textureProperties._BumpMap],
+      });
     }
     const outlineWidthTexture = textures[materialProperties.textureProperties._OutlineWidthTexture];
     if (outlineWidthTexture != null) {
-      material.setTextureParameter(
-        'outlineWidthTexture',
-        outlineWidthTexture,
-        samplers[materialProperties.textureProperties._OutlineWidthTexture]
-      );
+      setParamByName(material, 'outlineWidthTexture', {
+        texture: outlineWidthTexture,
+        sampler: samplers[materialProperties.textureProperties._OutlineWidthTexture],
+      });
     }
     const uvAnimationMaskTexture = textures[materialProperties.textureProperties._UvAnimMaskTexture];
     if (uvAnimationMaskTexture != null) {
-      material.setTextureParameter(
-        'uvAnimationMaskTexture',
-        uvAnimationMaskTexture,
-        samplers[materialProperties.textureProperties._UvAnimMaskTexture]
-      );
+      setParamByName(material, 'uvAnimationMaskTexture', {
+        texture: uvAnimationMaskTexture,
+        sampler: samplers[materialProperties.textureProperties._UvAnimMaskTexture],
+      });
     }
   }
 
@@ -2387,7 +2378,7 @@ export class ModelConverter {
       const material = createPbrUberMaterial(engine, pbrUberMaterialOptions);
       const makeOutputSrgb = this.__makeOutputSrgb(gltfModel);
       if (Is.exist(makeOutputSrgb)) {
-        material.setParameter('makeOutputSrgb', makeOutputSrgb);
+        material.params.makeOutputSrgb = makeOutputSrgb;
       }
       material.isTranslucent = isTranslucent;
       return material;
@@ -2523,7 +2514,7 @@ export class ModelConverter {
             param = ShadingModel.Phong.index;
             break;
         }
-        material.setParameter('shadingModel', Scalar.fromCopyNumber(param));
+        setParamByName(material, 'shadingModel', Scalar.fromCopyNumber(param));
       }
     }
 
@@ -2540,7 +2531,7 @@ export class ModelConverter {
 
       // set alpha threshold except for VRM
       if (material.alphaMode === AlphaMode.Mask && !gltfModel.asset.extras?.rnLoaderOptions?.__isImportVRM0x) {
-        material.setParameter('alphaCutoff', Scalar.fromCopyNumber(materialJson.alphaCutoff ?? 0.5));
+        setParamByName(material, 'alphaCutoff', Scalar.fromCopyNumber(materialJson.alphaCutoff ?? 0.5));
       }
     }
     material.isTranslucent = Is.exist(materialJson.extensions?.KHR_materials_transmission);
@@ -3443,9 +3434,9 @@ export class ModelConverter {
     }
     const scale = transformJson.scale ?? [1, 1];
     const offset = transformJson.offset ?? [0, 0];
-    rnMaterial.setParameter(textureTransformScaleShaderSemantic, Vector2.fromCopy2(scale[0], scale[1]));
-    rnMaterial.setParameter(textureTransformOffsetShaderSemantic, Vector2.fromCopy2(offset[0], offset[1]));
-    rnMaterial.setParameter(textureTransformRotationShaderSemantic, transformJson.rotation ?? 0);
+    setParamByName(rnMaterial, textureTransformScaleShaderSemantic, Vector2.fromCopy2(scale[0], scale[1]));
+    setParamByName(rnMaterial, textureTransformOffsetShaderSemantic, Vector2.fromCopy2(offset[0], offset[1]));
+    setParamByName(rnMaterial, textureTransformRotationShaderSemantic, transformJson.rotation ?? 0);
   }
 
   private static __createBufferForDecompressedData(primitive: RnM2Primitive, numPoints: number): Buffer {

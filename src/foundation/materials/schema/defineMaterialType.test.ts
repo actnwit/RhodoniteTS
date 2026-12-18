@@ -30,6 +30,7 @@ import { TemporalAAResolve } from '../../helpers/materials/TemporalAAResolveMate
 import { ToneMapping } from '../../helpers/materials/ToneMappingMaterialType';
 import { VarianceShadowMapDecodeClassic } from '../../helpers/materials/VarianceShadowMapDecodeClassicMaterialType';
 import { Matrix44 } from '../../math/Matrix44';
+import { Scalar } from '../../math/Scalar';
 import { Vector3 } from '../../math/Vector3';
 import { Engine } from '../../system/Engine';
 import { Sampler } from '../../textures/Sampler';
@@ -633,14 +634,71 @@ describe('setParamByName', () => {
       return result.isErr() ? result.getRnError().error.kind : 'Ok';
     };
     expect(kindOf('nonexistent', 1)).toBe('UnknownParam');
-    expect(kindOf('engineValue', 1)).toBe('UnknownParam');
     expect(kindOf('detailTexture', engine.dummyTextures.dummyWhiteTexture)).toBe('Absent');
     expect(kindOf('roughness', [1, 2])).toBe('TypeMismatch');
     expect(kindOf('toString', 1)).toBe('UnknownParam');
     expect(kindOf('__proto__', 1)).toBe('UnknownParam');
     expect(kindOf('baseColorTexture', {})).toBe('TypeMismatch');
+    expect(kindOf('texcoordIndex', 0.5)).toBe('TypeMismatch');
+  });
 
+  test('takes the values setParameter took', () => {
+    const Type = defineTestType();
+    const material = Type.create(engine);
+    // Parameters the engine owns, which the typed API leaves out.
+    expect(setParamByName(material, 'engineValue', 3).isOk()).toBe(true);
+    expect(material.getParameter('engineValue')._v[0]).toBe(3);
+    // A number for a bool, a Scalar for a number, a math object for a vector.
+    expect(setParamByName(material, 'useFog', 1).isOk()).toBe(true);
+    expect(getParam(material, Type.p.useFog)).toBe(true);
+    expect(setParamByName(material, 'useFog', 0).isOk()).toBe(true);
+    expect(getParam(material, Type.p.useFog)).toBe(false);
+    expect(setParamByName(material, 'roughness', Scalar.fromCopyNumber(0.25)).isOk()).toBe(true);
+    expect(getParam(material, Type.p.roughness)).toBe(0.25);
+    // A Scalar viewing a longer array, and a boolean for a number.
+    expect(setParamByName(material, 'roughness', new Scalar(new Float32Array([0.5, 9]))).isOk()).toBe(true);
+    expect(getParam(material, Type.p.roughness)).toBe(0.5);
+    expect(setParamByName(material, 'roughness', true).isOk()).toBe(true);
+    expect(getParam(material, Type.p.roughness)).toBe(1);
+    expect(setParamByName(material, 'roughness', false).isOk()).toBe(true);
+    expect(getParam(material, Type.p.roughness)).toBe(0);
+    // A vector is not a scalar.
+    const vectorResult = setParamByName(material, 'roughness', Vector3.fromCopy3(1, 2, 3));
+    expect(vectorResult.isErr() && vectorResult.getRnError().error.kind).toBe('TypeMismatch');
+    expect(setParamByName(material, 'tintColor', Vector3.fromCopy3(0, 1, 0)).isOk()).toBe(true);
+    expect(Array.from(getParam(material, Type.p.tintColor)!._v)).toEqual([0, 1, 0]);
+    // A texture with or without its sampler; the alpha mode stays.
+    const texture = new Texture(engine);
+    Object.defineProperty(texture, 'isTransparent', { get: () => true });
+    expect(setParamByName(material, 'baseColorTexture', texture).isOk()).toBe(true);
+    expect(material.getTextureParameter('baseColorTexture')![1]).toBe(texture);
+    expect(material.alphaMode).toBe(AlphaMode.Opaque);
+    const sampler = new Sampler(engine, {
+      magFilter: TextureParameter.Nearest,
+      minFilter: TextureParameter.Nearest,
+      wrapS: TextureParameter.ClampToEdge,
+      wrapT: TextureParameter.ClampToEdge,
+    });
+    expect(setParamByName(material, 'baseColorTexture', { texture, sampler }).isOk()).toBe(true);
+    expect(material.getTextureParameter('baseColorTexture')![2]).toBe(sampler);
+  });
+
+  test('sets the parameters of a material without a schema by name', () => {
+    const Type = defineTestType();
+    const material = Type.create(engine);
     material._materialType = undefined;
-    expect(kindOf('roughness', 1)).toBe('NotTyped');
+    expect(setParamByName(material, 'roughness', 0.75).isOk()).toBe(true);
+    expect(material.getParameter('roughness')._v[0]).toBe(0.75);
+    const result = setParamByName(material, 'nonexistent', 1);
+    expect(result.isErr() && result.getRnError().error.kind).toBe('UnknownParam');
+  });
+
+  test('sets a parameter the material has but its schema does not declare by name', () => {
+    const Type = defineTestType();
+    const material = Type.create(engine);
+    // As for a uniform reflected from a shader chunk (e.g. currentPrimitiveIdx).
+    material._materialType = { ...material._materialType!, schema: { ...Type.schema, params: {} } };
+    expect(setParamByName(material, 'roughness', 0.75).isOk()).toBe(true);
+    expect(material.getParameter('roughness')._v[0]).toBe(0.75);
   });
 });

@@ -1,6 +1,7 @@
 import type { ILightEntityMethods } from '../../components/Light/ILightEntity';
 import { TextureFormat } from '../../definitions/TextureFormat';
 import type { Material } from '../../materials/core/Material';
+import { setParamByName } from '../../materials/schema/defineMaterialType';
 import { Vector4 } from '../../math/Vector4';
 import type { FrameBuffer } from '../../renderer/FrameBuffer';
 import { RenderPass } from '../../renderer/RenderPass';
@@ -41,7 +42,7 @@ export class PointShadowMap {
       this.__shadowMomentFrontMaterials.push(shadowMomentFrontMaterial);
       const shadowMomentBackMaterial = createParaboloidDepthMomentEncodeMaterial(engine);
       shadowMomentBackMaterial.colorWriteMask = [false, false, true, true];
-      shadowMomentBackMaterial.setParameter('frontHemisphere', false);
+      shadowMomentBackMaterial.params.frontHemisphere = false;
       this.__shadowMomentBackMaterials.push(shadowMomentBackMaterial);
     }
   }
@@ -54,8 +55,14 @@ export class PointShadowMap {
    * @param farPlane - The new far plane
    */
   public setFarPlane(shadowSlot: number, farPlane: number) {
-    this.__shadowMomentFrontMaterials[shadowSlot]?.setParameter('farPlane', farPlane);
-    this.__shadowMomentBackMaterials[shadowSlot]?.setParameter('farPlane', farPlane);
+    for (const material of [
+      this.__shadowMomentFrontMaterials[shadowSlot],
+      this.__shadowMomentBackMaterials[shadowSlot],
+    ]) {
+      if (material != null) {
+        setParamByName(material, 'farPlane', farPlane);
+      }
+    }
   }
 
   /**
@@ -94,16 +101,16 @@ export class PointShadowMap {
     shadowMomentFrontRenderPass.addEntities(entities);
     shadowMomentFrontRenderPass.setFramebuffer(this.__shadowMomentFramebuffer);
     shadowMomentFrontRenderPass.setMaterial(frontMaterial);
-    frontMaterial.setParameter('lightIndex', lightComponentSid);
-    frontMaterial.setParameter('farPlane', farPlane);
+    setParamByName(frontMaterial, 'lightIndex', lightComponentSid);
+    setParamByName(frontMaterial, 'farPlane', farPlane);
     const shadowMomentBackRenderPass = new RenderPass(lightEntity.engine);
     shadowMomentBackRenderPass.toClearColorBuffer = false;
     shadowMomentBackRenderPass.toClearDepthBuffer = true;
     shadowMomentBackRenderPass.addEntities(entities);
     shadowMomentBackRenderPass.setFramebuffer(this.__shadowMomentFramebuffer);
     shadowMomentBackRenderPass.setMaterial(backMaterial);
-    backMaterial.setParameter('lightIndex', lightComponentSid);
-    backMaterial.setParameter('farPlane', farPlane);
+    setParamByName(backMaterial, 'lightIndex', lightComponentSid);
+    setParamByName(backMaterial, 'farPlane', farPlane);
 
     return [shadowMomentFrontRenderPass, shadowMomentBackRenderPass];
   }

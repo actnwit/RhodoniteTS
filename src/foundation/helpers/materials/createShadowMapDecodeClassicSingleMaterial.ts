@@ -1,6 +1,6 @@
 import type { Count } from '../../../types/CommonTypes';
 import type { ShadowMapDecodeClassicMaterialContent } from '../../materials/contents/ShadowMapDecodeClassicMaterialContent';
-import type { Material } from '../../materials/core/Material';
+import type { MaterialOfType } from '../../materials/schema/defineMaterialType';
 import type { MutableVector4 } from '../../math/MutableVector4';
 import { Logger } from '../../misc/Logger';
 import type { RenderPass } from '../../renderer/RenderPass';
@@ -12,9 +12,10 @@ import { ShadowMapDecodeClassic } from './ShadowMapDecodeClassicMaterialType';
  * Creates a material for decoding classic shadow maps in the rendering pipeline.
  * This material applies shadow mapping techniques to create realistic shadows.
  *
- * This is the untyped entry point of the {@link ShadowMapDecodeClassic} material type. Besides creating the material,
- * it binds the depth texture and the camera of the depth encoding render pass, and shrinks that render pass's viewport
- * by one pixel on each side.
+ * This is the option-based entry point of the {@link ShadowMapDecodeClassic} material type. It returns a typed
+ * material (`material.params`); the parameters of the features it enables from run-time options are optional. Besides
+ * creating the material, it binds the depth texture and the camera of the depth encoding render pass, and shrinks that
+ * render pass's viewport by one pixel on each side.
  *
  * @param options - Configuration object for the shadow map decode material
  * @param options.additionalName - Additional name suffix for the material
@@ -47,7 +48,7 @@ export function createShadowMapDecodeClassicSingleMaterial(
     maxInstancesNumber?: Count;
   },
   depthEncodeRenderPass: RenderPass
-): Material {
+): MaterialOfType<typeof ShadowMapDecodeClassic> {
   const material = ShadowMapDecodeClassic.create(engine, {
     features: { morphing: isMorphing, skinning: isSkinning, lighting: isLighting, debugging: isDebugging },
     additionalName,

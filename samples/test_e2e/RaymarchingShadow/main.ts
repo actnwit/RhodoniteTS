@@ -29,7 +29,7 @@ sphereEntity.getRaymarching().sdfShapeType = Rn.SdfShapeType.Sphere;
 
 // Mesh caster between the light and the SDF sphere
 const casterMaterial = Rn.MaterialHelper.createPbrUberMaterial(engine, { isShadow: true });
-casterMaterial.setParameter('baseColorFactor', Rn.Vector4.fromCopyArray([1, 0.3, 0.3, 1]));
+Rn.setParamByName(casterMaterial, 'baseColorFactor', Rn.Vector4.fromCopyArray([1, 0.3, 0.3, 1]));
 const casterEntity = Rn.MeshHelper.createCube(engine, { material: casterMaterial });
 casterEntity.position = Rn.Vector3.fromCopy3(1.5, 1.25, 2.75);
 casterEntity.scale = Rn.Vector3.fromCopy3(0.5, 0.5, 0.5);

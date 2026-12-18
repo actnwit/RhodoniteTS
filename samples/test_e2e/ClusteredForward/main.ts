@@ -94,8 +94,8 @@ shadowSpotLight.localPosition = Rn.Vector3.fromCopy3(0, 2.2, 1.3);
 const entities: Rn.ISceneGraphEntity[] = [];
 
 const floorMaterial = Rn.MaterialHelper.createPbrUberMaterial(engine, { isShadow: true, isLighting: true });
-floorMaterial.setParameter('baseColorFactor', Rn.Vector4.fromCopy4(0.8, 0.8, 0.8, 1));
-floorMaterial.setParameter('metallicRoughnessFactor', Rn.Vector2.fromCopy2(0.0, 0.7));
+Rn.setParamByName(floorMaterial, 'baseColorFactor', Rn.Vector4.fromCopy4(0.8, 0.8, 0.8, 1));
+Rn.setParamByName(floorMaterial, 'metallicRoughnessFactor', Rn.Vector2.fromCopy2(0.0, 0.7));
 const floor = Rn.MeshHelper.createPlane(engine, { width: 16, height: 16, uSpan: 8, vSpan: 8, material: floorMaterial });
 entities.push(floor);
 
@@ -104,8 +104,8 @@ const nodeBasedMaterial = Rn.MaterialHelper.createNodeBasedCustomMaterial(
   createPbrNodeGraph() as any
 )!.material;
 const classicMaterial = Rn.MaterialHelper.createClassicUberMaterial(engine, { isShadow: true, isLighting: true });
-classicMaterial.setParameter('shadingModel', 2);
-classicMaterial.setParameter('shininess', 30);
+classicMaterial.params.shadingModel = 2;
+classicMaterial.params.shininess = 30;
 
 for (let z = 0; z < 4; z++) {
   for (let x = 0; x < 6; x++) {
@@ -116,8 +116,8 @@ for (let z = 0; z < 4; z++) {
       material = classicMaterial; // ClassicShader
     } else {
       material = Rn.MaterialHelper.createPbrUberMaterial(engine, { isShadow: true, isLighting: true });
-      material.setParameter('baseColorFactor', Rn.Vector4.fromCopy4(0.9, 0.9, 0.9, 1));
-      material.setParameter('metallicRoughnessFactor', Rn.Vector2.fromCopy2(x / 5, 0.3 + z * 0.2));
+      Rn.setParamByName(material, 'baseColorFactor', Rn.Vector4.fromCopy4(0.9, 0.9, 0.9, 1));
+      Rn.setParamByName(material, 'metallicRoughnessFactor', Rn.Vector2.fromCopy2(x / 5, 0.3 + z * 0.2));
     }
     const entity =
       x % 2 === 0

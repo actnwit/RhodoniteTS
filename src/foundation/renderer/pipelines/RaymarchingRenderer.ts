@@ -16,6 +16,7 @@ import type {
   ShadowSystem,
 } from '../../helpers/Shadow/ShadowSystem';
 import type { Material } from '../../materials/core/Material';
+import { setParamByName } from '../../materials/schema/defineMaterialType';
 import { Scalar } from '../../math/Scalar';
 import { Vector3 } from '../../math/Vector3';
 import { Vector4 } from '../../math/Vector4';
@@ -162,10 +163,11 @@ export class RaymarchingRenderer {
     for (const raymarchingComponent of raymarchingComponents) {
       const sceneGraph = raymarchingComponent.entity.tryToGetSceneGraph();
       if (sceneGraph != null) {
-        material.setParameter(`worldMatrix_${raymarchingComponent.componentSID}`, sceneGraph.matrixInner);
+        setParamByName(material, `worldMatrix_${raymarchingComponent.componentSID}`, sceneGraph.matrixInner);
         // The object id is the stable component SID, matching the node id prefix
         // used when the graphs are merged (collectRrnJson).
-        material.setParameter(
+        setParamByName(
+          material,
           `raymarchObjectId_${raymarchingComponent.componentSID}`,
           Scalar.fromCopyNumber(raymarchingComponent.componentSID)
         );
@@ -183,11 +185,11 @@ export class RaymarchingRenderer {
       unionMaxZ = Math.max(unionMaxZ, aabb.max.z);
     }
     if (unionable) {
-      material.setParameter('raymarchAabbMin', Vector3.fromCopy3(unionMinX, unionMinY, unionMinZ));
-      material.setParameter('raymarchAabbMax', Vector3.fromCopy3(unionMaxX, unionMaxY, unionMaxZ));
+      setParamByName(material, 'raymarchAabbMin', Vector3.fromCopy3(unionMinX, unionMinY, unionMinZ));
+      setParamByName(material, 'raymarchAabbMax', Vector3.fromCopy3(unionMaxX, unionMaxY, unionMaxZ));
     } else {
-      material.setParameter('raymarchAabbMin', RAYMARCHING_UNBOUNDED_AABB_MIN);
-      material.setParameter('raymarchAabbMax', RAYMARCHING_UNBOUNDED_AABB_MAX);
+      setParamByName(material, 'raymarchAabbMin', RAYMARCHING_UNBOUNDED_AABB_MIN);
+      setParamByName(material, 'raymarchAabbMax', RAYMARCHING_UNBOUNDED_AABB_MAX);
     }
   }
 
@@ -359,10 +361,10 @@ export class RaymarchingRenderer {
     if (material == null || component == null || sceneGraph == null) {
       return;
     }
-    material.setParameter(RAYMARCHING_COMPONENT_WORLD_MATRIX_SEMANTIC, sceneGraph.matrixInner);
+    setParamByName(material, RAYMARCHING_COMPONENT_WORLD_MATRIX_SEMANTIC, sceneGraph.matrixInner);
     const aabb = this._getCachedAabb(component);
-    material.setParameter('raymarchAabbMin', aabb?.min ?? RAYMARCHING_UNBOUNDED_AABB_MIN);
-    material.setParameter('raymarchAabbMax', aabb?.max ?? RAYMARCHING_UNBOUNDED_AABB_MAX);
+    setParamByName(material, 'raymarchAabbMin', aabb?.min ?? RAYMARCHING_UNBOUNDED_AABB_MIN);
+    setParamByName(material, 'raymarchAabbMax', aabb?.max ?? RAYMARCHING_UNBOUNDED_AABB_MAX);
     this.__componentPasses.get(componentSID)?.setScissorRect(this._calcScissorRect(aabb));
   }
 
@@ -618,16 +620,16 @@ export class RaymarchingRenderer {
 
     // A slot can be reassigned to another light, so keep the light index current.
     const lightIndex = Scalar.fromCopyNumber(lightComponentSID);
-    pair.front.setParameter('lightIndex', lightIndex);
-    pair.back.setParameter('lightIndex', lightIndex);
+    setParamByName(pair.front, 'lightIndex', lightIndex);
+    setParamByName(pair.back, 'lightIndex', lightIndex);
     this.__setShadowPointFarPlane(pair, farPlane);
     return pair;
   }
 
   private __setShadowPointFarPlane(pair: { front: Material; back: Material }, farPlane: number) {
     const value = Scalar.fromCopyNumber(farPlane);
-    pair.front.setParameter('shadowFarPlane', value);
-    pair.back.setParameter('shadowFarPlane', value);
+    setParamByName(pair.front, 'shadowFarPlane', value);
+    setParamByName(pair.back, 'shadowFarPlane', value);
   }
 
   /**
@@ -663,8 +665,8 @@ export class RaymarchingRenderer {
 
     // A slot can be reassigned to another light, so keep the light index current.
     const lightIndex = Scalar.fromCopyNumber(lightComponentSID);
-    pair.front.setParameter('lightIndex', lightIndex);
-    pair.back.setParameter('lightIndex', lightIndex);
+    setParamByName(pair.front, 'lightIndex', lightIndex);
+    setParamByName(pair.back, 'lightIndex', lightIndex);
     this.__setShadowPointFarPlane(pair, farPlane);
     return pair;
   }
@@ -803,7 +805,7 @@ export class RaymarchingRenderer {
       } else {
         const value = firstMaterial.getParameter(semantic as never);
         if (value != null) {
-          material.setParameter(semantic as never, value);
+          setParamByName(material, semantic as never, value);
         }
       }
     };
@@ -845,8 +847,8 @@ export class RaymarchingRenderer {
       : RAYMARCHING_UNBOUNDED_AABB_MAX;
 
     for (const material of materials) {
-      material.setParameter('raymarchAabbMin', shadowAabbMin);
-      material.setParameter('raymarchAabbMax', shadowAabbMax);
+      setParamByName(material, 'raymarchAabbMin', shadowAabbMin);
+      setParamByName(material, 'raymarchAabbMax', shadowAabbMax);
       for (const info of material.fieldsInfoArray) {
         const semantic = info.semantic;
         if (
@@ -873,7 +875,7 @@ export class RaymarchingRenderer {
           } else {
             const value = componentMaterial.getParameter(baseSemantic as never);
             if (value != null) {
-              material.setParameter(semantic, value);
+              setParamByName(material, semantic, value);
             }
           }
         } else {
@@ -888,9 +890,10 @@ export class RaymarchingRenderer {
         }
         const sceneGraph = raymarchingComponent.entity.tryToGetSceneGraph();
         if (sceneGraph != null) {
-          material.setParameter(`worldMatrix_${raymarchingComponent.componentSID}`, sceneGraph.matrixInner);
+          setParamByName(material, `worldMatrix_${raymarchingComponent.componentSID}`, sceneGraph.matrixInner);
         }
-        material.setParameter(
+        setParamByName(
+          material,
           `raymarchObjectId_${raymarchingComponent.componentSID}`,
           Scalar.fromCopyNumber(raymarchingComponent.componentSID)
         );
@@ -936,10 +939,10 @@ export class RaymarchingRenderer {
       const aabbMax = aabb?.max ?? RAYMARCHING_UNBOUNDED_AABB_MAX;
       for (const shadowMaterial of shadowMaterials) {
         if (worldMatrix != null) {
-          shadowMaterial.setParameter(RAYMARCHING_COMPONENT_WORLD_MATRIX_SEMANTIC, worldMatrix);
+          setParamByName(shadowMaterial, RAYMARCHING_COMPONENT_WORLD_MATRIX_SEMANTIC, worldMatrix);
         }
-        shadowMaterial.setParameter('raymarchAabbMin', aabbMin);
-        shadowMaterial.setParameter('raymarchAabbMax', aabbMax);
+        setParamByName(shadowMaterial, 'raymarchAabbMin', aabbMin);
+        setParamByName(shadowMaterial, 'raymarchAabbMax', aabbMax);
         for (const info of shadowMaterial.fieldsInfoArray) {
           const semantic = info.semantic;
           if (
@@ -959,7 +962,7 @@ export class RaymarchingRenderer {
           } else {
             const value = visibleMaterial.getParameter(semantic);
             if (value != null) {
-              shadowMaterial.setParameter(semantic, value);
+              setParamByName(shadowMaterial, semantic, value);
             }
           }
         }

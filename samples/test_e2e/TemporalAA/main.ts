@@ -40,15 +40,15 @@ light.localEulerAngles = Rn.Vector3.fromCopy3(-0.9, 0.5, 0);
 const entities: Rn.ISceneGraphEntity[] = [];
 
 const floorMaterial = Rn.MaterialHelper.createPbrUberMaterial(engine, { isLighting: true });
-floorMaterial.setParameter('baseColorFactor', Rn.Vector4.fromCopy4(0.5, 0.5, 0.55, 1));
-floorMaterial.setParameter('metallicRoughnessFactor', Rn.Vector2.fromCopy2(0.0, 0.8));
+Rn.setParamByName(floorMaterial, 'baseColorFactor', Rn.Vector4.fromCopy4(0.5, 0.5, 0.55, 1));
+Rn.setParamByName(floorMaterial, 'metallicRoughnessFactor', Rn.Vector2.fromCopy2(0.0, 0.8));
 const floor = Rn.MeshHelper.createPlane(engine, { width: 12, height: 12, uSpan: 1, vSpan: 1, material: floorMaterial });
 entities.push(floor);
 
 // Thin bars at various angles: their edges alias without anti-aliasing.
 const barMaterial = Rn.MaterialHelper.createPbrUberMaterial(engine, { isLighting: true });
-barMaterial.setParameter('baseColorFactor', Rn.Vector4.fromCopy4(0.95, 0.9, 0.8, 1));
-barMaterial.setParameter('metallicRoughnessFactor', Rn.Vector2.fromCopy2(0.0, 0.5));
+Rn.setParamByName(barMaterial, 'baseColorFactor', Rn.Vector4.fromCopy4(0.95, 0.9, 0.8, 1));
+Rn.setParamByName(barMaterial, 'metallicRoughnessFactor', Rn.Vector2.fromCopy2(0.0, 0.5));
 for (let i = 0; i < 9; i++) {
   const bar = Rn.MeshHelper.createCube(engine, {
     widthVector: Rn.Vector3.fromCopy3(0.02, 1.6, 0.02),
@@ -62,8 +62,8 @@ for (let i = 0; i < 9; i++) {
 // Glossy spheres: their highlights flicker without anti-aliasing.
 for (let i = 0; i < 3; i++) {
   const material = Rn.MaterialHelper.createPbrUberMaterial(engine, { isLighting: true });
-  material.setParameter('baseColorFactor', Rn.Vector4.fromCopy4(0.9, 0.3 + i * 0.3, 0.2, 1));
-  material.setParameter('metallicRoughnessFactor', Rn.Vector2.fromCopy2(1.0, 0.15));
+  Rn.setParamByName(material, 'baseColorFactor', Rn.Vector4.fromCopy4(0.9, 0.3 + i * 0.3, 0.2, 1));
+  Rn.setParamByName(material, 'metallicRoughnessFactor', Rn.Vector2.fromCopy2(1.0, 0.15));
   const sphere = Rn.MeshHelper.createSphere(engine, { radius: 0.6, widthSegments: 32, heightSegments: 24, material });
   sphere.localPosition = Rn.Vector3.fromCopy3(-2.2 + i * 2.2, 0.6, 0.6);
   entities.push(sphere);
@@ -71,8 +71,8 @@ for (let i = 0; i < 3; i++) {
 
 // A cube that moves every frame, to exercise the motion vectors of moving objects.
 const movingMaterial = Rn.MaterialHelper.createPbrUberMaterial(engine, { isLighting: true });
-movingMaterial.setParameter('baseColorFactor', Rn.Vector4.fromCopy4(0.2, 0.5, 1.0, 1));
-movingMaterial.setParameter('metallicRoughnessFactor', Rn.Vector2.fromCopy2(0.0, 0.4));
+Rn.setParamByName(movingMaterial, 'baseColorFactor', Rn.Vector4.fromCopy4(0.2, 0.5, 1.0, 1));
+Rn.setParamByName(movingMaterial, 'metallicRoughnessFactor', Rn.Vector2.fromCopy2(0.0, 0.4));
 const movingCube = Rn.MeshHelper.createCube(engine, {
   widthVector: Rn.Vector3.fromCopy3(0.5, 0.5, 0.5),
   material: movingMaterial,

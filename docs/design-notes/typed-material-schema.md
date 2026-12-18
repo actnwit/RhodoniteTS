@@ -42,8 +42,9 @@ is the single source:
   a Proxy, because a scene can hold about 10k materials.
 - Engine-owned parameters (`owner: 'engine'`: IBL cube maps, shadow maps, the back buffer, the sheen LUT) have no
   handles and do not appear in the types.
-- `setParamByName` returns a `Result` with `NotTyped | UnknownParam | Absent | TypeMismatch`, for callers that get
-  the name at run time (the editor, animation pointers).
+- `setParamByName` returns a `Result` with `UnknownParam | Absent | TypeMismatch`, for callers that get the name at
+  run time (the editor, animation pointers) or do not know the material's type. It replaces `setParameter` (see
+  "Migrating from the name-based API").
 - Texture parameters set through the typed API never switch the alpha mode. `setTextureParameter` still does this for
   compatibility.
 
@@ -102,10 +103,53 @@ parameters the importer / exporter handles itself (`alphaCutoff`, which applies 
   through its `index`, and leaves the fallback texture bound when the image is not loaded
   (`convertToRhodoniteObjectSimple`).
 
+## Migrating from the name-based API
+
+`Material.setParameter` is deprecated. `scripts/codemods/material-params.mjs` (also in the npm package) rewrites the
+calls of a project with the types from the TypeScript 7 API (`typescript/unstable/sync`, so the project needs
+`typescript` 7):
+
+```sh
+node node_modules/rhodonite/scripts/codemods/material-params.mjs --project tsconfig.json          # prints
+node node_modules/rhodonite/scripts/codemods/material-params.mjs --project tsconfig.json --write  # rewrites
+```
+
+- A call on a typed material whose type always has the parameter, with a value of the parameter's type, becomes
+  `material.params.name = value`. The `create*Material` factories return typed materials (`MaterialOfType<typeof
+  PbrUber>`: the parameters of the features they enable from run-time options are optional), and `MaterialOfType`
+  types a field that holds one.
+- Any other call becomes `setParamByName(material, name, value)`: an untyped receiver (a `Material` field, any
+  material of a primitive), a parameter only some materials have, a value of another type. Ignoring its result skips
+  materials without the parameter, as `setParameter` did. So that it can replace `setParameter` everywhere, it also
+  sets engine-owned parameters, takes a number for a `bool` and a boolean or a `Scalar` for a number, and writes by name, as
+  before, the parameters of a material without a schema (node-based materials) and the parameters a material has but
+  its schema does not declare (the uniforms reflected from shader chunks, such as `currentPrimitiveIdx`).
+- `setTextureParameter` becomes `params.name = { texture, sampler }` or `setParamByName` the same way, except for the
+  base color textures: `setTextureParameter` sets the alpha mode to Blend for a transparent texture, which the new API
+  leaves to the caller.
+- It uses `Rn.setParamByName` when the file imports the `Rn` namespace, and adds `import { setParamByName } from
+  'rhodonite'` otherwise (`--import-from` changes the module; a path is imported relatively).
+- An optional call (`material?.setParameter(...)`) becomes `if (material) { ... }` only when the receiver is a
+  variable (a property or a getter could return another material the second time) and the call is a statement of its
+  own in a block (as the unbraced body of an `if`, the guard could take the `else`).
+- It lists, without changing them, the reads (`getParameter`, `getTextureParameter`), animated values
+  (`setParameter` keeps the animated value object), `setTextureParameterAsPromise`, the optional calls above, calls
+  used as values, spread arguments, calls nested in the arguments of another rewritten call, and calls where the
+  helper's name (`setParamByName`, or the `Rn` namespace) is shadowed or the file imports another `setParamByName`.
+- Run it on a clean working tree. Each file is replaced atomically (written to a temporary file and renamed), and a
+  file that changed after the codemod read it is skipped with a non-zero exit code (a save in the instant between that
+  check and the rename is not detected, so no editor or generator should write the files meanwhile). `--exclude` skips paths that
+  contain a text.
+
+In this repository it rewrote 123 calls in `src` (6 to `params`: most receivers are `Material` fields) and 125 in
+`samples` (46 to `params`). The texture calls with computed names (glTF import, node-based materials) and the base
+color textures still use `setTextureParameter`, and the reads still use `getParameter`.
+
 ## Other material types
 
 `ClassicUber`, `Flat`, `EnvConstant` and `EnvConstantScreenSpace` (`helpers/materials/<Name>MaterialType.ts`) follow
-`PbrUber`; their `create*Material` factories are untyped wrappers with the same options. Definitions used by several
+`PbrUber`; their `create*Material` factories are wrappers with the same options that return typed materials
+(`MaterialOfType<typeof ClassicUber>`; the parameters of features chosen by run-time options are optional). Definitions used by several
 types live in `commonMaterialParams.ts`: the shadow map parameters (spread into a schema with a `shadow` feature), the
 background parameters of the two environment materials, the inspector ranges and `gltfTextureInfo`.
 
@@ -292,5 +336,6 @@ Step 1 must be invisible: `createPbrUberMaterial` became a wrapper over `PbrUber
 
 ## Next steps
 
-Add a codemod for the name-based calls, decide whether to fix or remove `SummedAreaTable`, and remove the untyped API
-in a major release.
+Run the codemod on RhodoniteEditor2, migrate the remaining reads and texture calls, decide whether to fix or remove
+`SummedAreaTable`, and remove the untyped API (`setParameter`, `setTextureParameter`, `getParameter`) in a major
+release.

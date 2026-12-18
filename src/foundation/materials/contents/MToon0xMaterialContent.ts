@@ -16,6 +16,7 @@ import { CameraComponent } from '../../components/Camera/CameraComponent';
 import { WellKnownComponentTIDs } from '../../components/WellKnownComponentTIDs';
 import type { Engine } from '../../system/Engine';
 import type { Material } from '../core/Material';
+import { setParamByName } from '../schema/defineMaterialType';
 import { CustomMaterialContent, type CustomMaterialContentInit } from './CustomMaterialContent';
 
 /**
@@ -88,9 +89,9 @@ export class MToon0xMaterialContent extends CustomMaterialContent {
   }
 
   private __setCameraValues(material: Material, cameraComponent: CameraComponent) {
-    material.setParameter('cameraUp', cameraComponent.upInner);
+    setParamByName(material, 'cameraUp', cameraComponent.upInner);
     if (this.__isOutlineWidthScreen) {
-      material.setParameter('aspect', cameraComponent.aspect);
+      setParamByName(material, 'aspect', cameraComponent.aspect);
     }
   }
 

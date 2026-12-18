@@ -124,7 +124,7 @@ characterController.subscribe('landed', event => {
 
 const material = Rn.MaterialHelper.createClassicUberMaterial(engine);
 const probeMaterial = Rn.MaterialHelper.createClassicUberMaterial(engine);
-probeMaterial.setParameter('diffuseColorFactor', Rn.Vector4.fromCopy4(0.2, 1, 0.25, 0.25));
+Rn.setParamByName(probeMaterial, 'diffuseColorFactor', Rn.Vector4.fromCopy4(0.2, 1, 0.25, 0.25));
 probeMaterial.alphaMode = Rn.AlphaMode.Blend;
 const groundProbeVisual = Rn.MeshHelper.createSphere(engine, {
   radius: 0.24,

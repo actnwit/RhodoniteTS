@@ -2,6 +2,7 @@ import type { RenderingArgWebGL } from '../../../webgl/types/CommonTypes';
 import type { RenderPass } from '../../renderer/RenderPass';
 import type { Engine } from '../../system/Engine';
 import type { Material } from '../core/Material';
+import { setParamByName } from '../schema/defineMaterialType';
 import { CustomMaterialContent } from './CustomMaterialContent';
 
 /**
@@ -39,8 +40,8 @@ export class ShadowMapDecodeClassicMaterialContent extends CustomMaterialContent
       return;
     }
 
-    material.setParameter('zNearInner', encodedDepthCameraComponent.zNearInner);
-    material.setParameter('zFarInner', encodedDepthCameraComponent.zFarInner);
-    material.setParameter('lightViewProjectionMatrix', encodedDepthCameraComponent.viewProjectionMatrix);
+    setParamByName(material, 'zNearInner', encodedDepthCameraComponent.zNearInner);
+    setParamByName(material, 'zFarInner', encodedDepthCameraComponent.zFarInner);
+    setParamByName(material, 'lightViewProjectionMatrix', encodedDepthCameraComponent.viewProjectionMatrix);
   }
 }

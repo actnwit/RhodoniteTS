@@ -21,7 +21,7 @@ export class PointShadowMap {
 
     this.__shadowMomentBackMaterial = Rn.MaterialHelper.createParaboloidDepthMomentEncodeMaterial(engine);
     this.__shadowMomentBackMaterial.colorWriteMask = [false, false, true, true];
-    this.__shadowMomentBackMaterial.setParameter('frontHemisphere', false);
+    Rn.setParamByName(this.__shadowMomentBackMaterial, 'frontHemisphere', false);
   }
 
   public getRenderPasses(entities: Rn.ISceneGraphEntity[], lightComponentSid: number, farPlane: number) {
@@ -32,8 +32,8 @@ export class PointShadowMap {
     shadowMomentFrontRenderPass.addEntities(entities);
     shadowMomentFrontRenderPass.setFramebuffer(this.__shadowMomentFramebuffer);
     shadowMomentFrontRenderPass.setMaterial(this.__shadowMomentFrontMaterial);
-    this.__shadowMomentFrontMaterial.setParameter('lightIndex', lightComponentSid);
-    this.__shadowMomentFrontMaterial.setParameter('farPlane', farPlane);
+    Rn.setParamByName(this.__shadowMomentFrontMaterial, 'lightIndex', lightComponentSid);
+    Rn.setParamByName(this.__shadowMomentFrontMaterial, 'farPlane', farPlane);
 
     const shadowMomentBackRenderPass = new Rn.RenderPass(this.__engine);
     shadowMomentBackRenderPass.toClearColorBuffer = false;
@@ -41,8 +41,8 @@ export class PointShadowMap {
     shadowMomentBackRenderPass.addEntities(entities);
     shadowMomentBackRenderPass.setFramebuffer(this.__shadowMomentFramebuffer);
     shadowMomentBackRenderPass.setMaterial(this.__shadowMomentBackMaterial);
-    this.__shadowMomentBackMaterial.setParameter('lightIndex', lightComponentSid);
-    this.__shadowMomentBackMaterial.setParameter('farPlane', farPlane);
+    Rn.setParamByName(this.__shadowMomentBackMaterial, 'lightIndex', lightComponentSid);
+    Rn.setParamByName(this.__shadowMomentBackMaterial, 'farPlane', farPlane);
 
     return [shadowMomentFrontRenderPass, shadowMomentBackRenderPass];
   }

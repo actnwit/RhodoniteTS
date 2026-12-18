@@ -77,7 +77,7 @@ function createEntityColoredBoard(boardColor: Rn.Vector4) {
     vSpan: 1,
     isUVRepeat: false,
   });
-  primitive.material.setParameter('diffuseColorFactor', boardColor);
+  Rn.setParamByName(primitive.material, 'diffuseColorFactor', boardColor);
 
   const entity = Rn.createMeshEntity(engine);
   const meshComponent = entity.getMesh();
@@ -109,15 +109,19 @@ function createRenderPassGaussianBlur(renderPassBlurTarget: Rn.RenderPass, isHor
     kernelSize: gaussianKernelSize,
     variance: gaussianVariance,
   });
-  material.setParameter('gaussianKernelSize', gaussianKernelSize);
-  material.setParameter('gaussianRatio', gaussianDistributionRatio);
+  material.params.gaussianKernelSize = gaussianKernelSize;
+  material.params.gaussianRatio = gaussianDistributionRatio;
 
   if (isHorizontal === false) {
-    material.setParameter('isHorizontal', false);
+    material.params.isHorizontal = false;
   }
 
   const framebufferTarget = renderPassBlurTarget.getFramebuffer();
-  material.setParameter('framebufferSize', Rn.Vector2.fromCopy2(framebufferTarget.width, framebufferTarget.height));
+  Rn.setParamByName(
+    material,
+    'framebufferSize',
+    Rn.Vector2.fromCopy2(framebufferTarget.width, framebufferTarget.height)
+  );
   const TextureTarget = framebufferTarget.colorAttachments[0] as Rn.RenderTargetTexture;
   const renderPass = Rn.RenderPassHelper.createScreenDrawRenderPassWithBaseColorTexture(
     engine,

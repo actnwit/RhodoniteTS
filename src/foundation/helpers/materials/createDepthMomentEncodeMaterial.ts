@@ -1,5 +1,5 @@
 import type { Count } from '../../../types/CommonTypes';
-import type { Material } from '../../materials/core/Material';
+import type { MaterialOfType } from '../../materials/schema/defineMaterialType';
 import type { Engine } from '../../system/Engine';
 import { DepthMomentEncode } from './DepthMomentEncodeMaterialType';
 
@@ -7,8 +7,10 @@ import { DepthMomentEncode } from './DepthMomentEncodeMaterialType';
  * Creates a material for encoding depth moments for variance shadow mapping.
  * This material generates depth and depth-squared values for soft shadow techniques.
  *
- * This is the untyped entry point of the {@link DepthMomentEncode} material type: `DepthMomentEncode.create` creates the same material with
- * typed parameters (`material.params`).
+ * This is the option-based entry point of the {@link DepthMomentEncode} material type. It returns a typed material
+ * (`material.params`); the parameters of the features it enables from run-time options are optional.
+ * `DepthMomentEncode.create` creates the same material, and literal feature options there make those parameters
+ * required or absent.
  *
  * @param options - Configuration object for the depth moment material
  * @param options.additionalName - Additional name suffix for the material
@@ -30,7 +32,7 @@ export function createDepthMomentEncodeMaterial(
     isMorphing?: boolean;
     maxInstancesNumber?: Count;
   } = {}
-): Material {
+): MaterialOfType<typeof DepthMomentEncode> {
   return DepthMomentEncode.create(engine, {
     features: { skinning: isSkinning, morphing: isMorphing },
     additionalName,

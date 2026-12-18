@@ -97,14 +97,14 @@ function createBackgroundMaterial() {
   const backgroundMaterial = Rn.MaterialHelper.createEnvConstantScreenSpaceMaterial(engine, {
     makeOutputSrgb: false,
   });
-  backgroundMaterial.setParameter('envHdriFormat', Rn.HdriFormat.RGB9_E5_PNG.index);
+  backgroundMaterial.params.envHdriFormat = Rn.HdriFormat.RGB9_E5_PNG.index;
   const sampler = new Rn.Sampler(engine, {
     wrapS: Rn.TextureParameter.ClampToEdge,
     wrapT: Rn.TextureParameter.ClampToEdge,
     minFilter: Rn.TextureParameter.Linear,
     magFilter: Rn.TextureParameter.Linear,
   });
-  backgroundMaterial.setTextureParameter('colorEnvTexture', assets.environment, sampler);
+  backgroundMaterial.params.colorEnvTexture = { texture: assets.environment, sampler: sampler };
   return backgroundMaterial;
 }
 

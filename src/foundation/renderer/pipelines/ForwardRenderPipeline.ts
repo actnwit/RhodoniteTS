@@ -11,6 +11,7 @@ import { RenderableHelper } from '../../helpers/RenderableHelper';
 import { RenderPassHelper } from '../../helpers/RenderPassHelper';
 import { ShadowSystem } from '../../helpers/Shadow/ShadowSystem';
 import type { Material } from '../../materials/core/Material';
+import { setParamByName } from '../../materials/schema/defineMaterialType';
 import { Vector4 } from '../../math/Vector4';
 import { MiscUtil } from '../../misc';
 import { Is } from '../../misc/Is';
@@ -1029,11 +1030,10 @@ export class ForwardRenderPipeline extends RnObject {
               if (Is.exist(mesh)) {
                 for (let i = 0; i < mesh.getPrimitiveNumber(); i++) {
                   const primitive = mesh.getPrimitiveAt(i);
-                  primitive.material.setTextureParameter(
-                    'backBufferTexture',
-                    this.__getMainFrameBufferBackBuffer()!.getColorAttachedRenderTargetTexture(0)!,
-                    this.__samplerForBackBuffer!
-                  );
+                  setParamByName(primitive.material, 'backBufferTexture', {
+                    texture: this.__getMainFrameBufferBackBuffer()!.getColorAttachedRenderTargetTexture(0)!,
+                    sampler: this.__samplerForBackBuffer!,
+                  });
                 }
               }
             }
@@ -1071,7 +1071,10 @@ export class ForwardRenderPipeline extends RnObject {
             if (Is.exist(mesh)) {
               for (let i = 0; i < mesh.getPrimitiveNumber(); i++) {
                 const primitive = mesh.getPrimitiveAt(i);
-                primitive.material.setTextureParameter('backBufferTexture', backBufferTexture, sampler);
+                setParamByName(primitive.material, 'backBufferTexture', {
+                  texture: backBufferTexture,
+                  sampler: sampler,
+                });
               }
             }
           }

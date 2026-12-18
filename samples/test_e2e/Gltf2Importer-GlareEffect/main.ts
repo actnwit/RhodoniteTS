@@ -121,8 +121,8 @@ function createBackgroundMaterial() {
     wrapS: Rn.TextureParameter.ClampToEdge,
     wrapT: Rn.TextureParameter.ClampToEdge,
   });
-  backgroundMaterial.setParameter('envHdriFormat', Rn.HdriFormat.RGB9_E5_PNG.index);
-  backgroundMaterial.setTextureParameter('colorEnvTexture', assets.environment, sampler);
+  backgroundMaterial.params.envHdriFormat = Rn.HdriFormat.RGB9_E5_PNG.index;
+  backgroundMaterial.params.colorEnvTexture = { texture: assets.environment, sampler: sampler };
   return backgroundMaterial;
 }
 

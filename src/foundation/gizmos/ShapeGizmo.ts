@@ -4,7 +4,7 @@ import type { ShapeInstance } from '../geometry/Shape';
 import type { IMeshEntity, ISceneGraphEntity } from '../helpers/EntityHelper';
 import { MeshHelper } from '../helpers/MeshHelperObject';
 import { createPbrUberMaterial } from '../helpers/materials/createPbrUberMaterial';
-import type { Material } from '../materials/core/Material';
+import { setParamByName } from '../materials/schema/defineMaterialType';
 import { Vector3 } from '../math/Vector3';
 import { Vector4 } from '../math/Vector4';
 import { Is } from '../misc/Is';
@@ -15,7 +15,7 @@ import { Gizmo } from './Gizmo';
 export class ShapeGizmo extends Gizmo {
   declare protected __topEntity?: ISceneGraphEntity;
   private readonly __shapeComponent: ShapeComponent;
-  private __material?: Material;
+  private __material?: ReturnType<typeof createPbrUberMaterial>;
   private __shapeEntities: ISceneGraphEntity[] = [];
 
   constructor(engine: Engine, shapeComponent: ShapeComponent) {
@@ -48,8 +48,8 @@ export class ShapeGizmo extends Gizmo {
       maxInstancesNumber: 1,
     });
     this.__material.addShaderDefine('RN_USE_WIREFRAME');
-    this.__material.setParameter('wireframe', Vector3.fromCopy3(1, 0, 1));
-    this.__material.setParameter('baseColorFactor', Vector4.fromCopy4(0, 1, 0, 1));
+    setParamByName(this.__material, 'wireframe', Vector3.fromCopy3(1, 0, 1));
+    setParamByName(this.__material, 'baseColorFactor', Vector4.fromCopy4(0, 1, 0, 1));
     this.__populateShapes();
     this.setGizmoTag();
     this.__topEntity.tryToSetTag({ tag: 'Gizmo', value: 'Shape' });
