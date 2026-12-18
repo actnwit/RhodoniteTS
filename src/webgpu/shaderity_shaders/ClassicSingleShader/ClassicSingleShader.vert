@@ -25,7 +25,6 @@ fn main(
   let skeletalComponentSID = i32(instanceIds.y);
   let blendShapeComponentSID = u32(instanceIds.z);
 
-
 #ifdef RN_USE_NORMAL
 #else
   let normal = vec3<f32>(0.0, 0.0, 0.0);

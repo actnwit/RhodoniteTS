@@ -10,8 +10,6 @@
 
 /* shaderity: @{vertexInOut} */
 
-uniform bool u_enableViewMatrix; // initialValue=true, min=0, max=1, valueStep=1
-
 /* shaderity: @{prerequisites} */
 
 /* shaderity: @{getters} */

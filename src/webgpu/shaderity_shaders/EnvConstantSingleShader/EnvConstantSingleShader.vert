@@ -5,8 +5,6 @@
 /* shaderity: @{getters} */
 /* shaderity: @{matricesGetters} */
 
-// #param enableViewMatrix: bool; // initialValue=true, min=0, max=1, valueStep=1
-
 @vertex
 fn main(
 /* shaderity: @{vertexInput} */

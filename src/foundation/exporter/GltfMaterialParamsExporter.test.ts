@@ -1,6 +1,8 @@
 import { describe, expect, test } from 'vitest';
 import type { Gltf2MaterialEx } from '../../types/glTF2ForOutput';
 import { AlphaMode } from '../definitions/AlphaMode';
+import { ClassicUber } from '../helpers/materials/ClassicUberMaterialType';
+import { Flat } from '../helpers/materials/FlatMaterialType';
 import { PbrUber } from '../helpers/materials/PbrUberMaterialType';
 import type { Material } from '../materials/core/Material';
 import { defineMaterialType } from '../materials/schema/defineMaterialType';
@@ -206,6 +208,30 @@ describe('exportGltfMaterialParams', () => {
       alphaMode: 'OPAQUE',
     });
     expect(extensionsUsed).toEqual(['KHR_materials_unlit']);
+  });
+
+  test('writes the diffuse color of the classic and flat materials as the base color', () => {
+    const classic = exportMaterial(
+      material(
+        { diffuseColorFactor: vec(1, 0, 0, 1), shininess: 30 },
+        { schema: ClassicUber.schema, textures: { diffuseColorTexture: 'diffuse' } }
+      )
+    );
+    expect(classic.gltfMaterial.pbrMetallicRoughness).toEqual({
+      baseColorFactor: [1, 0, 0, 1],
+      baseColorTexture: { index: 0 },
+    });
+
+    const flat = exportMaterial(
+      material(
+        { diffuseColorFactor: vec(0, 1, 0, 1), diffuseColorTextureTransformScale: vec(2, 2) },
+        { schema: Flat.schema, textures: { diffuseColorTexture: 'diffuse' } }
+      )
+    );
+    expect(flat.gltfMaterial.pbrMetallicRoughness).toEqual({
+      baseColorFactor: [0, 1, 0, 1],
+      baseColorTexture: { index: 0, extensions: { KHR_texture_transform: { scale: [2, 2] } } },
+    });
   });
 
   test('reads the diffuse color of materials without a schema as the base color', () => {

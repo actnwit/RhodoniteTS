@@ -1,7 +1,9 @@
 # Typed material schema
 
-Status: steps 1 and 3 (glTF import, export and `KHR_animation_pointer`) of a staged redesign (2026-12). `PbrUber` is
-the only material type declared with a schema; the other materials still declare their parameters in shader comments.
+Status: steps 1 and 3 (glTF import, export and `KHR_animation_pointer`) of a staged redesign (2026-12), and the first
+part of step 4: `PbrUber`, `ClassicUber`, `Flat`, `EnvConstant` and `EnvConstantScreenSpace` are declared with a
+schema. The other materials (MToon, MatCap, the post-processing and shadow materials) still declare their parameters
+in shader comments, and node-based materials build theirs at run time.
 
 ## Why
 
@@ -98,6 +100,20 @@ parameters the importer / exporter handles itself (`alphaCutoff`, which applies 
   through its `index`, and leaves the fallback texture bound when the image is not loaded
   (`convertToRhodoniteObjectSimple`).
 
+## Other material types
+
+`ClassicUber`, `Flat`, `EnvConstant` and `EnvConstantScreenSpace` (`helpers/materials/<Name>MaterialType.ts`) follow
+`PbrUber`; their `create*Material` factories are untyped wrappers with the same options. Definitions used by several
+types live in `commonMaterialParams.ts`: the shadow map parameters (spread into a schema with a `shadow` feature), the
+background parameters of the two environment materials, the inspector ranges and `gltfTextureInfo`.
+
+- Their diffuse color is bound to the glTF base color (`diffuseColorFactor`, `diffuseColorTexture`, and for `Flat` the
+  texture transform). Before, these materials had no schema and the exporter wrote the diffuse color through an alias;
+  with a schema, their own bindings replace the PbrUber ones. The alias stays for the materials without a schema.
+  The classic `diffuseColorTextureTransform` packs scale and offset into one `vec4`, which has no glTF counterpart.
+- Features without a define drive only the content flags (`skinning`, `morphing`): the classic and flat shaders always
+  get `RN_IS_SKINNING`, as before.
+
 ## Verification
 
 Step 3 compared the material parameters, alpha mode, culling and translucency that the old and the new importer set
@@ -130,6 +146,14 @@ the new exporter. Every texture resolves to the same image. The differences are 
 The PbrUber initial `attenuationDistance` (1e-6) is not the glTF default, so a material with the transmission feature
 but no volume still exports a `KHR_materials_volume` holding only that distance, as before; with thickness 0 it has no
 effect. `MaterialGltfRoundTrip.test.ts` exports a material with every glTF-bound value set and imports it back.
+
+The step 4 material types were compared the same way as PbrUber in step 1 (below): every option combination of the four
+factories on both backends, including the current parameter values. They are identical except for:
+
+- the WebGPU flat material's `diffuseColorTexture` fallback, which was blue (the WGSL declaration differed from the
+  GLSL one) and is now white, so an untextured flat material is no longer tinted blue on WebGPU;
+- the type names of the environment materials, which now end with `_` like the others (`EnvConstant__...`);
+- the parameter order of the WebGPU flat material (memory offsets), and `pointLightShadowMapUvScale` as for PbrUber.
 
 Step 1 must be invisible: `createPbrUberMaterial` became a wrapper over `PbrUber.create`.
 
@@ -172,4 +196,5 @@ Step 1 must be invisible: `createPbrUberMaterial` became a wrapper over `PbrUber
 
 ## Next steps
 
-Move the other materials over, add a codemod for the name-based calls, and remove the untyped API in a major release.
+Move the remaining materials over (MToon, MatCap, the post-processing and shadow materials), add a codemod for the
+name-based calls, and remove the untyped API in a major release.
