@@ -27,6 +27,7 @@ import type { Primitive } from '../geometry/Primitive';
 import type { IAnimationEntity, IMeshEntity, ISceneGraphEntity, ISkeletalEntity } from '../helpers/EntityHelper';
 import { getGltfMaterialBindingsOf } from '../helpers/materials/PbrUberMaterialType';
 import type { Material } from '../materials/core/Material';
+import { getParamByName } from '../materials/schema/defineMaterialType';
 import type { GltfMaterialBinding } from '../materials/schema/GltfMaterialBindings';
 import { isTextureParamKind } from '../materials/schema/MaterialParams';
 import type { IAnimatedValue } from '../math/IAnimatedValue';
@@ -918,8 +919,13 @@ export class Gltf2Exporter {
       parentKey = key;
     }
     if (parent[binding.property] == null) {
-      const current = rnMaterial.getParameter(binding.param) as { _v?: ArrayLike<number> } | number | undefined;
-      const values = typeof current === 'number' ? [current] : current?._v != null ? Array.from(current._v) : undefined;
+      const current = getParamByName(rnMaterial, binding.param);
+      const components =
+        current != null && typeof current === 'object'
+          ? ((current as { _v?: ArrayLike<number> })._v ??
+            (ArrayBuffer.isView(current) ? (current as Float32Array) : undefined))
+          : undefined;
+      const values = typeof current === 'number' ? [current] : components != null ? Array.from(components) : undefined;
       if (values == null || values.length === 0) {
         return false;
       }
@@ -933,7 +939,8 @@ export class Gltf2Exporter {
   private static __findMaterialsForAnimatedValue(semantic: string, animatedValue: IAnimatedValue) {
     const materials: [Material, number[]][] = [];
     for (const [rnMaterial, gltfIndices] of this.__materialToGltfMaterialIndices.entries()) {
-      const parameter = rnMaterial.getParameter(semantic);
+      // The value object itself: the animated value bound to the parameter.
+      const parameter = rnMaterial._getParameterValue(semantic);
       if (parameter === animatedValue) {
         materials.push([rnMaterial, gltfIndices]);
       }
@@ -1447,10 +1454,11 @@ export class Gltf2Exporter {
         compositionType.index === 17 || // Texture2DRect
         compositionType.index === 18 // Texture2DArray
       ) {
-        const textureParam = rnMaterial.getTextureParameter(info.semantic);
-        if (textureParam && Array.isArray(textureParam) && textureParam.length >= 2) {
-          const texture = textureParam[1] as AbstractTexture;
-          const sampler = textureParam[2] as Sampler | undefined;
+        const textureParam = getParamByName(rnMaterial, info.semantic) as
+          | { readonly texture: AbstractTexture | undefined; readonly sampler: Sampler | undefined }
+          | undefined;
+        if (textureParam != null) {
+          const { texture, sampler } = textureParam;
 
           if (texture && !texture.isDummyTexture) {
             const textureIdx = processTexture(texture, sampler);

@@ -267,10 +267,10 @@ describe('importGltfMaterialParams', () => {
     expect(getParam(material, Type.p.shadingToonyFactor)).toBeCloseTo(0.4);
     expect(getParam(material, Type.p.outlineWidthFactor)).toBeCloseTo(0.02);
     expect(getParam(material, Type.p.uvAnimationScrollXSpeedFactor)).toBeCloseTo(0.3);
-    expect(material.getTextureParameter('shadingShiftTexture')!.slice(1)).toEqual([textures[1], samplers[0]]);
+    expect(getParam(material, Type.p.shadingShiftTexture)).toEqual({ texture: textures[1], sampler: samplers[0] });
     expect(getParam(material, Type.p.shadingShiftTexcoordIndex)).toBe(1);
     expect(getParam(material, Type.p.shadingShiftTextureScale)).toBe(0.5);
-    expect(material.getTextureParameter('rimMultiplyTexture')![1]).toBe(textures[0]);
+    expect(getParam(material, Type.p.rimMultiplyTexture)!.texture).toBe(textures[0]);
     // Omitted properties keep their values, and the string outline width mode is left to createMToon1Material.
     expect(getParam(material, Type.p.giEqualizationFactor)).toBeCloseTo(0.9);
     expect(getParam(material, Type.p.outlineWidthMode)).toBe(0);

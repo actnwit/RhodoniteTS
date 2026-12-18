@@ -2,6 +2,7 @@ import type { Gltf2MaterialEx } from '../../types/glTF2ForOutput';
 import { AlphaMode } from '../definitions/AlphaMode';
 import { getGltfMaterialBindingsOf } from '../helpers/materials/PbrUberMaterialType';
 import type { Material } from '../materials/core/Material';
+import { getParamByName } from '../materials/schema/defineMaterialType';
 import {
   encodeGltfValue,
   GLTF_UNLIT_VALUES,
@@ -48,24 +49,16 @@ const REQUIRED_EXTENSIONS: readonly (readonly [string, string])[] = [
   ['KHR_materials_dispersion', 'KHR_materials_volume'],
 ];
 
-function getParameter(material: Material, param: string): unknown {
-  const value = material.getParameter(param);
-  if (value != null || material._materialType != null) {
-    return value;
-  }
-  const alias = LEGACY_PARAM_ALIASES[param];
-  return alias != null ? material.getParameter(alias) : undefined;
-}
+type TextureParamValue = { readonly texture: AbstractTexture | undefined; readonly sampler: Sampler | undefined };
 
-function getTextureParameter(material: Material, param: string) {
-  const value = material.getTextureParameter(param) as [number, AbstractTexture, Sampler | undefined] | undefined;
+/** Reads a parameter, or for a material without a schema the parameter of its legacy name. */
+function getParameter(material: Material, param: string): unknown {
+  const value = getParamByName(material, param);
   if (value != null || material._materialType != null) {
     return value;
   }
   const alias = LEGACY_PARAM_ALIASES[param];
-  return alias != null
-    ? (material.getTextureParameter(alias) as [number, AbstractTexture, Sampler | undefined] | undefined)
-    : undefined;
+  return alias != null ? getParamByName(material, alias) : undefined;
 }
 
 /** Reads a material parameter value (a number, a Scalar or a vector) as a number or a number array. */
@@ -213,12 +206,12 @@ export function exportGltfMaterialParams(
     if (!isTextureParamKind(binding.kind) || isSkipped(binding)) {
       continue;
     }
-    const textureParameter = getTextureParameter(material, binding.param);
-    const texture = textureParameter?.[1];
+    const textureParameter = getParameter(material, binding.param) as TextureParamValue | undefined;
+    const texture = textureParameter?.texture;
     if (texture == null) {
       continue;
     }
-    const index = writeTexture(texture, textureParameter![2]);
+    const index = writeTexture(texture, textureParameter!.sampler);
     if (index == null) {
       continue;
     }
@@ -270,7 +263,7 @@ export function exportGltfMaterialAlpha(material: Material, gltfMaterial: Gltf2M
   gltfMaterial.alphaMode = material.alphaMode.toGltfString();
   if (material.alphaMode === AlphaMode.Mask) {
     const binding = getGltfMaterialBindingsOf(material).byPointer('/alphaCutoff');
-    const rawValue = binding != null ? toNumbers(material.getParameter(binding.param)) : undefined;
+    const rawValue = binding != null ? toNumbers(getParamByName(material, binding.param)) : undefined;
     const value = binding != null && rawValue != null ? toGltfValue(binding, rawValue) : undefined;
     if (typeof value === 'number' && !(binding!.default != null && isSameValue(value, binding!.default))) {
       gltfMaterial.alphaCutoff = value;

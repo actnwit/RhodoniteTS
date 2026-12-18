@@ -10,6 +10,7 @@ import type { RenderPass } from '../renderer/RenderPass';
 import type { Engine } from '../system/Engine';
 import type { AbstractTexture } from '../textures/AbstractTexture';
 import type { RenderTargetTexture } from '../textures/RenderTargetTexture';
+import { setTextureParamWithLegacyAlpha } from './materials/commonMaterialParams';
 import { createDetectHighLuminanceMaterial } from './materials/createDetectHighLuminanceMaterial';
 import { createGaussianBlurMaterial } from './materials/createGaussianBlurMaterial';
 import { createSynthesizeHDRMaterial } from './materials/createSynthesizeHDRMaterial';
@@ -147,7 +148,7 @@ export class Bloom {
       );
       this.__mapDetectHighLuminanceMaterial.set(materialKey, materialDetectHighLuminance);
     } else {
-      materialDetectHighLuminance.setTextureParameter('baseColorTexture', texture);
+      setTextureParamWithLegacyAlpha(materialDetectHighLuminance, 'baseColorTexture', texture);
     }
     setParamByName(materialDetectHighLuminance, 'luminanceCriterion', luminanceCriterion);
     // materialDetectHighLuminance.setParameter(
@@ -353,7 +354,7 @@ export class Bloom {
     } else {
       // Update textures in case the input render targets were recreated
       texturesSynthesize.forEach((tex, idx) => {
-        materialSynthesizeTextures!.setTextureParameter(`synthesize${idx}Texture` as any, tex);
+        setParamByName(materialSynthesizeTextures!, `synthesize${idx}Texture`, tex);
       });
     }
     setParamByName(materialSynthesizeTextures, 'synthesizeCoefficient', synthesizeCoefficient);

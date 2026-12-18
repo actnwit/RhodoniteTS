@@ -4,6 +4,7 @@ import { RaymarchingComponent } from '../../components/Raymarching/RaymarchingCo
 import { CompositionType } from '../../definitions';
 import { ShaderSemantics } from '../../definitions/ShaderSemantics';
 import type { ShaderSemanticsInfo } from '../../definitions/ShaderSemanticsInfo';
+import { setTextureParamWithLegacyAlpha } from '../../helpers/materials/commonMaterialParams';
 import {
   collectRrnJson,
   createNodeBasedRaymarchingComponentShadowMaterial,
@@ -16,7 +17,7 @@ import type {
   ShadowSystem,
 } from '../../helpers/Shadow/ShadowSystem';
 import type { Material } from '../../materials/core/Material';
-import { setParamByName } from '../../materials/schema/defineMaterialType';
+import { getParamByName, setParamByName } from '../../materials/schema/defineMaterialType';
 import { Scalar } from '../../math/Scalar';
 import { Vector3 } from '../../math/Vector3';
 import { Vector4 } from '../../math/Vector4';
@@ -65,6 +66,31 @@ export interface RaymarchingRendererHost {
  * environment of the passes.
  * The pipeline decides where its expression runs in the frame.
  */
+/**
+ * Copies a parameter value from one material to another, a texture with its sampler. A texture bound to a base color
+ * parameter switches the target to Blend when it is transparent, as the deprecated `setTextureParameter` did.
+ */
+function copyParameter(
+  source: Material,
+  sourceName: string,
+  target: Material,
+  targetName: string,
+  info: ShaderSemanticsInfo
+) {
+  const value = getParamByName(source, sourceName);
+  if (value == null) {
+    return;
+  }
+  if (CompositionType.isTexture(info.compositionType)) {
+    const binding = value as { readonly texture?: AbstractTexture; readonly sampler?: Sampler };
+    if (binding.texture != null) {
+      setTextureParamWithLegacyAlpha(target, targetName, binding.texture, binding.sampler);
+    }
+  } else {
+    setParamByName(target, targetName, value);
+  }
+}
+
 export class RaymarchingRenderer {
   private __engine: Engine;
   private __host: RaymarchingRendererHost;
@@ -513,7 +539,10 @@ export class RaymarchingRenderer {
       return;
     }
     for (const material of this.getAllMaterials()) {
-      material.setTextureParameter(ShaderSemantics.BackBufferTexture.str, backBuffer.texture, backBuffer.sampler);
+      setParamByName(material, ShaderSemantics.BackBufferTexture.str, {
+        texture: backBuffer.texture,
+        sampler: backBuffer.sampler,
+      });
     }
   }
 
@@ -794,19 +823,8 @@ export class RaymarchingRenderer {
     const firstMaterial =
       componentMaterials.size > 0 ? (componentMaterials.values().next().value as Material) : legacyMaterial;
     const copySharedParameter = (material: Material, semantic: string, info: ShaderSemanticsInfo) => {
-      if (firstMaterial == null) {
-        return;
-      }
-      if (CompositionType.isTexture(info.compositionType)) {
-        const textureParameter = firstMaterial.getTextureParameter(semantic as never);
-        if (textureParameter != null) {
-          material.setTextureParameter(semantic as never, textureParameter[1], textureParameter[2]);
-        }
-      } else {
-        const value = firstMaterial.getParameter(semantic as never);
-        if (value != null) {
-          setParamByName(material, semantic as never, value);
-        }
+      if (firstMaterial != null) {
+        copyParameter(firstMaterial, semantic, material, semantic, info);
       }
     };
     const raymarchingComponents = this.__engine.componentRepository.getComponentsWithType(
@@ -866,18 +884,7 @@ export class RaymarchingRenderer {
         const suffixed = /^(.*)_(\d+)$/.exec(semantic);
         const componentMaterial = suffixed != null ? componentMaterials.get(Number(suffixed[2])) : undefined;
         if (componentMaterial != null) {
-          const baseSemantic = suffixed![1];
-          if (CompositionType.isTexture(info.compositionType)) {
-            const textureParameter = componentMaterial.getTextureParameter(baseSemantic as never);
-            if (textureParameter != null) {
-              material.setTextureParameter(semantic, textureParameter[1], textureParameter[2]);
-            }
-          } else {
-            const value = componentMaterial.getParameter(baseSemantic as never);
-            if (value != null) {
-              setParamByName(material, semantic, value);
-            }
-          }
+          copyParameter(componentMaterial, suffixed![1], material, semantic, info);
         } else {
           copySharedParameter(material, semantic, info);
         }
@@ -954,17 +961,7 @@ export class RaymarchingRenderer {
           ) {
             continue;
           }
-          if (CompositionType.isTexture(info.compositionType)) {
-            const textureParameter = visibleMaterial.getTextureParameter(semantic);
-            if (textureParameter != null) {
-              shadowMaterial.setTextureParameter(semantic, textureParameter[1], textureParameter[2]);
-            }
-          } else {
-            const value = visibleMaterial.getParameter(semantic);
-            if (value != null) {
-              setParamByName(shadowMaterial, semantic, value);
-            }
-          }
+          copyParameter(visibleMaterial, semantic, shadowMaterial, semantic, info);
         }
       }
     }

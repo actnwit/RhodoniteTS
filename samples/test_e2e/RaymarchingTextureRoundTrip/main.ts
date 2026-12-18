@@ -47,7 +47,7 @@ for (const raymarchingComponent of raymarchingComponents) {
   const material = result.material;
   for (const [semantic, { texture, sampler }] of textureAssignments) {
     if (material.fieldsInfoArray.some(fieldInfo => fieldInfo.semantic === semantic)) {
-      material.setTextureParameter(semantic as Rn.ShaderSemanticsName, texture, sampler);
+      Rn.setParamByName(material, semantic, { texture, sampler });
     }
   }
   forwardRenderPipeline.setRaymarchingComponentMaterial(raymarchingComponent, material);

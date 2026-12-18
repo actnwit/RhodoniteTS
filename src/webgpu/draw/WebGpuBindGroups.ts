@@ -357,7 +357,7 @@ export class WebGpuBindGroups {
     const dummyCubeSampler = (): GPUSampler => resources.get(dummyCubeTexture._samplerResourceUid) as GPUSampler;
 
     // Diffuse IBL
-    const diffuseEnvValue = material.getTextureParameter(ShaderSemantics.DiffuseEnvTexture.str);
+    const diffuseEnvValue = material._getTextureBinding(ShaderSemantics.DiffuseEnvTexture.str);
     if (Is.exist(diffuseEnvValue)) {
       const view = resources.get(Is.exist(diffuseCubeMap) ? diffuseCubeMap._textureViewResourceUid : -1) as
         | GPUTextureView
@@ -375,7 +375,7 @@ export class WebGpuBindGroups {
     }
 
     // Specular IBL
-    const specularEnvValue = material.getTextureParameter(ShaderSemantics.SpecularEnvTexture.str);
+    const specularEnvValue = material._getTextureBinding(ShaderSemantics.SpecularEnvTexture.str);
     if (Is.exist(specularEnvValue)) {
       const view = resources.get(Is.exist(specularCubeMap) ? specularCubeMap._textureViewResourceUid : -1) as
         | GPUTextureView
@@ -393,7 +393,7 @@ export class WebGpuBindGroups {
     }
 
     // Sheen IBL (the specular cube map is used when there is no sheen cube map)
-    const sheenEnvValue = material.getTextureParameter(ShaderSemantics.SheenEnvTexture.str);
+    const sheenEnvValue = material._getTextureBinding(ShaderSemantics.SheenEnvTexture.str);
     if (Is.exist(sheenEnvValue)) {
       const sheenSource = Is.exist(sheenCubeMap) ? sheenCubeMap : specularCubeMap;
       const view = Is.exist(sheenSource)

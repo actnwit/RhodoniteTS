@@ -3,6 +3,7 @@ import { createRaymarchingEntity } from '../components/Raymarching/createRaymarc
 import { CompositionType } from '../definitions/CompositionType';
 import { RenderBackend } from '../definitions/RenderBackend';
 import { SdfShapeType } from '../definitions/SdfShapeType';
+import { getParamByName, setParamByName } from '../materials/schema/defineMaterialType';
 import { Vector3 } from '../math/Vector3';
 import { Engine } from '../system/Engine';
 import { MaterialHelper } from './MaterialHelper';
@@ -209,7 +210,8 @@ test('declares Uniform node semantics on a per-component raymarching material', 
   // Every declared parameter must own a distinct region of the material buffer.
   const byteOffsetToSemantic = new Map<number, string>();
   for (const fieldInfo of material.fieldsInfoArray) {
-    const value = material.getParameter(fieldInfo.semantic as any);
+    // The value objects, so that scalars (returned as numbers by getParamByName) are checked too.
+    const value = material._getParameterValue(fieldInfo.semantic) as { _v?: Float32Array } | undefined;
     const byteOffset = value?._v?.byteOffset;
     if (byteOffset == null) {
       continue;
@@ -219,9 +221,9 @@ test('declares Uniform node semantics on a per-component raymarching material', 
   }
 
   // A runtime update goes to the value the shader reads, not to raymarchAabbMin.
-  material.setParameter('sizeUniform', Vector3.fromCopy3(3, 3, 3));
-  const sizeUniformValue = material.getParameter('sizeUniform');
+  expect(setParamByName(material, 'sizeUniform', Vector3.fromCopy3(3, 3, 3)).isOk()).toBe(true);
+  const sizeUniformValue = getParamByName(material, 'sizeUniform') as Vector3;
   expect([sizeUniformValue._v[0], sizeUniformValue._v[1], sizeUniformValue._v[2]]).toEqual([3, 3, 3]);
-  const aabbMinValue = material.getParameter('raymarchAabbMin');
+  const aabbMinValue = getParamByName(material, 'raymarchAabbMin') as Vector3;
   expect(aabbMinValue._v[0]).not.toBe(3);
 });

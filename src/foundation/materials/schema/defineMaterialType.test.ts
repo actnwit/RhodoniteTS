@@ -1,5 +1,6 @@
 import { describe, expect, expectTypeOf, test } from 'vitest';
 import { AlphaMode } from '../../definitions/AlphaMode';
+import { AnimationInterpolation } from '../../definitions/AnimationInterpolation';
 import { CompositionType } from '../../definitions/CompositionType';
 import { RenderBackend } from '../../definitions/RenderBackend';
 import type { ShaderSemanticsInfo } from '../../definitions/ShaderSemanticsInfo';
@@ -10,6 +11,7 @@ import {
   bindInitialTexture,
   depthCameraPlaneParams,
   lightViewProjectionMatrixParam,
+  setTextureParamWithLegacyAlpha,
 } from '../../helpers/materials/commonMaterialParams';
 import { DepthEncode } from '../../helpers/materials/DepthEncodeMaterialType';
 import { EntityUIDOutput } from '../../helpers/materials/EntityUIDOutputMaterialType';
@@ -29,6 +31,7 @@ import { SynthesizeHDR } from '../../helpers/materials/SynthesizeHDRMaterialType
 import { TemporalAAResolve } from '../../helpers/materials/TemporalAAResolveMaterialType';
 import { ToneMapping } from '../../helpers/materials/ToneMappingMaterialType';
 import { VarianceShadowMapDecodeClassic } from '../../helpers/materials/VarianceShadowMapDecodeClassicMaterialType';
+import { AnimatedScalar } from '../../math/AnimatedScalar';
 import { Matrix44 } from '../../math/Matrix44';
 import { Scalar } from '../../math/Scalar';
 import { Vector3 } from '../../math/Vector3';
@@ -39,7 +42,15 @@ import { CustomMaterialContent } from '../contents/CustomMaterialContent';
 import { MToon0xMaterialContent } from '../contents/MToon0xMaterialContent';
 import { ShadowMapDecodeClassicMaterialContent } from '../contents/ShadowMapDecodeClassicMaterialContent';
 import type { Material } from '../core/Material';
-import { defineMaterialType, getParam, type MaterialParamsOf, setParam, setParamByName } from './defineMaterialType';
+import {
+  bindAnimatedValue,
+  defineMaterialType,
+  getParam,
+  getParamByName,
+  type MaterialParamsOf,
+  setParam,
+  setParamByName,
+} from './defineMaterialType';
 import { getGltfMaterialBindings } from './GltfMaterialBindings';
 import {
   type ArrayParamLike,
@@ -700,5 +711,116 @@ describe('setParamByName', () => {
     material._materialType = { ...material._materialType!, schema: { ...Type.schema, params: {} } };
     expect(setParamByName(material, 'roughness', 0.75).isOk()).toBe(true);
     expect(material.getParameter('roughness')._v[0]).toBe(0.75);
+  });
+});
+
+describe('getParamByName', () => {
+  test('returns what material.params returns', () => {
+    const Type = defineTestType();
+    const material = Type.create(engine);
+    material.params.roughness = 0.25;
+    material.params.useFog = true;
+    expect(getParamByName(material, 'roughness')).toBe(0.25);
+    expect(getParamByName(material, 'useFog')).toBe(true);
+    expect(Array.from((getParamByName(material, 'tintColor') as Vector3)._v)).toEqual([1, 0, 0]);
+    expect(getParamByName(material, 'baseColorTexture')).toEqual(material.params.baseColorTexture);
+    // The parameters the engine owns and the solo ones.
+    expect(getParamByName(material, 'engineValue')).toBe(0);
+    expect(getParamByName(material, 'sharedValue')).toBe(2);
+    // A parameter of a disabled feature, and an unknown one.
+    expect(getParamByName(material, 'detailTexture')).toBeUndefined();
+    expect(getParamByName(material, 'nonexistent')).toBeUndefined();
+  });
+
+  test('reads the parameters of a material without a schema as plain values', () => {
+    const Type = defineTestType();
+    const material = Type.create(engine);
+    material.params.roughness = 0.75;
+    material.params.useFog = true;
+    const texture = material.params.baseColorTexture;
+    material._materialType = undefined;
+    expect(getParamByName(material, 'roughness')).toBe(0.75);
+    expect(getParamByName(material, 'useFog')).toBe(true);
+    expect(Array.from((getParamByName(material, 'baseColorFactor') as Vector3)._v)).toEqual([1, 1, 1, 1]);
+    expect(getParamByName(material, 'baseColorTexture')).toEqual(texture);
+  });
+});
+
+describe('bindAnimatedValue', () => {
+  const createAnimatedScalar = () =>
+    new AnimatedScalar(
+      new Map([
+        [
+          'track',
+          {
+            input: new Float32Array([0, 1]),
+            output: new Float32Array([0.25, 0.75]),
+            outputComponentN: 1 as const,
+            interpolationMethod: AnimationInterpolation.Linear,
+          },
+        ],
+      ]),
+      'track'
+    );
+
+  test('makes the animated value write into the parameter', () => {
+    const Type = defineTestType();
+    const material = Type.create(engine);
+    const animated = createAnimatedScalar();
+    const before = material.stateVersion;
+    expect(bindAnimatedValue(material, 'roughness', animated).isOk()).toBe(true);
+    expect(material._getParameterValue('roughness')).toBe(animated);
+    expect(material.stateVersion).toBeGreaterThan(before);
+    expect(getParamByName(material, 'roughness')).toBe(0.25);
+    animated.setTime(0.5);
+    expect(material.params.roughness).toBe(0.5);
+    // Binding the bound value again records the change.
+    const rebound = material.stateVersion;
+    expect(bindAnimatedValue(material, 'roughness', animated).isOk()).toBe(true);
+    expect(material.stateVersion).toBeGreaterThan(rebound);
+  });
+
+  test('rejects an animated value that is not a built-in one and keeps the parameter', () => {
+    const Type = defineTestType();
+    const material = Type.create(engine);
+    const custom = { setFloat32Array: () => {} } as unknown as Parameters<typeof bindAnimatedValue>[2];
+    const result = bindAnimatedValue(material, 'roughness', custom);
+    expect(result.isErr() && result.getRnError().error.kind).toBe('TypeMismatch');
+    expect(material._getParameterValue('roughness')._v).toBeInstanceOf(Float32Array);
+    expect(material.params.roughness).toBe(0.5);
+  });
+
+  test('reports a parameter the material does not have', () => {
+    const Type = defineTestType();
+    const material = Type.create(engine);
+    const unknown = bindAnimatedValue(material, 'nonexistent', createAnimatedScalar());
+    expect(unknown.isErr() && unknown.getRnError().error.kind).toBe('UnknownParam');
+    const absent = bindAnimatedValue(material, 'unavailableValue', createAnimatedScalar());
+    expect(absent.isErr() && absent.getRnError().error.kind).toBe('Absent');
+  });
+});
+
+describe('setTextureParamWithLegacyAlpha', () => {
+  test('switches to Blend only when it binds a transparent base color texture', () => {
+    const Type = defineTestType();
+    const material = Type.create(engine);
+    const texture = new Texture(engine);
+    Object.defineProperty(texture, 'isTransparent', { get: () => true });
+    const sampler = new Sampler(engine, {
+      magFilter: TextureParameter.Linear,
+      minFilter: TextureParameter.Linear,
+      wrapS: TextureParameter.ClampToEdge,
+      wrapT: TextureParameter.ClampToEdge,
+    });
+    expect(setTextureParamWithLegacyAlpha(material, 'baseColorTexture', texture, sampler)).toBe(true);
+    expect(material.alphaMode).toBe(AlphaMode.Blend);
+    // The same binding again keeps the alpha mode the caller has set since.
+    material.alphaMode = AlphaMode.Mask;
+    expect(setTextureParamWithLegacyAlpha(material, 'baseColorTexture', texture, sampler)).toBe(true);
+    expect(material.alphaMode).toBe(AlphaMode.Mask);
+    // Another parameter never changes it, and a missing one is reported.
+    material.alphaMode = AlphaMode.Opaque;
+    expect(setTextureParamWithLegacyAlpha(material, 'detailMask', texture, sampler)).toBe(false);
+    expect(material.alphaMode).toBe(AlphaMode.Opaque);
   });
 });

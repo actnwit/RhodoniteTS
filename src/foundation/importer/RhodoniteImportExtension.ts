@@ -18,9 +18,9 @@ import {
   WellKnownComponentTIDs,
 } from '../components';
 import type { IEntity } from '../core';
-import type { ShaderSemanticsName } from '../definitions';
 import { AnimationInterpolation } from '../definitions';
 import type { ISceneGraphEntity } from '../helpers/EntityHelper';
+import { setTextureParamWithLegacyAlpha } from '../helpers/materials/commonMaterialParams';
 import type { PbrUberMaterialOptions } from '../helpers/materials/createPbrUberMaterial';
 import type { Material } from '../materials/core/Material';
 import { setParamByName } from '../materials/schema/defineMaterialType';
@@ -222,7 +222,7 @@ export class RhodoniteImportExtension {
             const rnTexture = sourceIndex != null ? rnTextures[sourceIndex] : undefined;
             const rnSampler = samplerIndex != null ? rnSamplers[samplerIndex] : undefined;
             if (rnTexture) {
-              material.setTextureParameter(name as ShaderSemanticsName, rnTexture, rnSampler);
+              setTextureParamWithLegacyAlpha(material, name, rnTexture, rnSampler);
             }
           }
         } else if (typeof value === 'number') {

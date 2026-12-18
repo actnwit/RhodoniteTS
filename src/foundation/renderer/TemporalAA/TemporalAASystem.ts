@@ -4,10 +4,11 @@ import { TextureParameter } from '../../definitions/TextureParameter';
 import type { ISceneGraphEntity } from '../../helpers/EntityHelper';
 import { createMotionVectorMaterial } from '../../helpers/materials/createMotionVectorMaterial';
 import { createTemporalAAResolveMaterial } from '../../helpers/materials/createTemporalAAResolveMaterial';
+import type { TemporalAAResolve } from '../../helpers/materials/TemporalAAResolveMaterialType';
 import { RenderableHelper } from '../../helpers/RenderableHelper';
 import { RenderPassHelper } from '../../helpers/RenderPassHelper';
 import type { Material } from '../../materials/core/Material';
-import { setParamByName } from '../../materials/schema/defineMaterialType';
+import { type MaterialOfType, setParamByName } from '../../materials/schema/defineMaterialType';
 import { MutableMatrix44 } from '../../math/MutableMatrix44';
 import { Vector2 } from '../../math/Vector2';
 import { Vector4 } from '../../math/Vector4';
@@ -89,7 +90,7 @@ export class TemporalAASystem {
   private __outputFramebuffer: FrameBuffer;
   private __historyFramebuffer: FrameBuffer;
   private __motionVectorMaterial: Material;
-  private __resolveMaterial: Material;
+  private __resolveMaterial: MaterialOfType<typeof TemporalAAResolve>;
   private __linearSampler: Sampler;
   private __nearestSampler: Sampler;
   private __motionVectorRenderPass: RenderPass;
@@ -236,7 +237,7 @@ export class TemporalAASystem {
   }
 
   get currentFrameWeight(): number {
-    return this.__resolveMaterial.getParameter('currentFrameWeight')._v[0];
+    return this.__resolveMaterial.params.currentFrameWeight;
   }
 
   /**
@@ -249,7 +250,7 @@ export class TemporalAASystem {
   }
 
   get staticFrameWeight(): number {
-    return this.__resolveMaterial.getParameter('staticFrameWeight')._v[0];
+    return this.__resolveMaterial.params.staticFrameWeight;
   }
 
   /**
@@ -337,7 +338,7 @@ export class TemporalAASystem {
 
   /** The number of frames accumulated in the history, as passed to the resolve material in the last frame. */
   get historyFrameCount(): number {
-    return this.__resolveMaterial.getParameter('historyFrameCount')._v[0];
+    return this.__resolveMaterial.params.historyFrameCount;
   }
 
   /**

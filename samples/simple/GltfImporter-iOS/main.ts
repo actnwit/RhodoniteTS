@@ -95,11 +95,10 @@ const sampler = new Rn.Sampler(engine, {
   wrapT: Rn.TextureParameter.ClampToEdge,
   anisotropy: false,
 });
-fxaaMaterial.setTextureParameter(
-  'baseColorTexture',
-  fxaaTargetFramebuffer.getColorAttachedRenderTargetTexture(0),
-  sampler
-);
+fxaaMaterial.params.baseColorTexture = {
+  texture: fxaaTargetFramebuffer.getColorAttachedRenderTargetTexture(0)!,
+  sampler,
+};
 fxaaRenderPass.setMaterial(fxaaMaterial);
 
 expressionPostEffect.addRenderPasses([gammaCorrectionRenderPass, fxaaRenderPass]);
@@ -212,7 +211,7 @@ function setTextureParameterForMeshComponents(
     const primitiveNumber = mesh.getPrimitiveNumber();
     for (let j = 0; j < primitiveNumber; j++) {
       const primitive = mesh.getPrimitiveAt(j);
-      primitive.material.setTextureParameter(shaderSemantic, value, sampler);
+      Rn.setParamByName(primitive.material, shaderSemantic, { texture: value, sampler });
     }
   }
 }
