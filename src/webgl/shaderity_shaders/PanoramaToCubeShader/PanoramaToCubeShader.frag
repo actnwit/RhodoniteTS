@@ -8,8 +8,6 @@
 
 /* shaderity: @{vertexIn} */
 
-uniform sampler2D u_baseColorTexture; // initialValue=(1,white)
-uniform int u_cubeMapFaceId; // initialValue=0, min=0, max=5, valueStep=1, isHiddenInEditor=true
 
 /* shaderity: @{renderTargetBegin} */
 

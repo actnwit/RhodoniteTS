@@ -26,8 +26,23 @@ export { createSummedAreaTableMaterial } from './createSummedAreaTableMaterial';
 export { createSynthesizeHDRMaterial } from './createSynthesizeHDRMaterial';
 export { createToneMappingMaterial } from './createToneMappingMaterial';
 export { createVarianceShadowMapDecodeClassicSingleMaterial } from './createVarianceShadowMapDecodeClassicSingleMaterial';
+export { DepthMomentEncode, type DepthMomentEncodeMaterialType } from './DepthMomentEncodeMaterialType';
 export { EnvConstant, type EnvConstantMaterialType } from './EnvConstantMaterialType';
 export { EnvConstantScreenSpace, type EnvConstantScreenSpaceMaterialType } from './EnvConstantScreenSpaceMaterialType';
 export { Flat, type FlatMaterialType } from './FlatMaterialType';
+export { FXAA3Quality, type FXAA3QualityMaterialType } from './FXAA3QualityMaterialType';
+export { GammaCorrection, type GammaCorrectionMaterialType } from './GammaCorrectionMaterialType';
+export {
+  GaussianBlurForEncodedDepth,
+  type GaussianBlurForEncodedDepthMaterialType,
+} from './GaussianBlurForEncodedDepthMaterialType';
+export { GaussianBlurMaterial, type GaussianBlurMaterialType } from './GaussianBlurMaterialType';
 export { reuseOrRecreateCustomMaterial } from './nodeBasedMaterialCommon';
+export { PanoramaToCube, type PanoramaToCubeMaterialType } from './PanoramaToCubeMaterialType';
+export {
+  ParaboloidDepthMomentEncode,
+  type ParaboloidDepthMomentEncodeMaterialType,
+} from './ParaboloidDepthMomentEncodeMaterialType';
 export { getGltfMaterialBindingsOf, PbrUber, type PbrUberMaterialType } from './PbrUberMaterialType';
+export { PrefilterIBL, type PrefilterIBLMaterialType } from './PrefilterIBLMaterialType';
+export { ToneMapping, type ToneMappingMaterialType } from './ToneMappingMaterialType';

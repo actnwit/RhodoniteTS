@@ -1,30 +1,13 @@
-import TemporalAAResolveShaderFragment_ from '../../../webgl/shaderity_shaders/TemporalAAResolveShader/TemporalAAResolveShader.frag';
-import TemporalAAResolveShaderVertex_ from '../../../webgl/shaderity_shaders/TemporalAAResolveShader/TemporalAAResolveShader.vert';
-import TemporalAAResolveShaderFragmentWebGpu_ from '../../../webgpu/shaderity_shaders/TemporalAAResolveShader/TemporalAAResolveShader.frag.wgsl';
-import TemporalAAResolveShaderVertexWebGpu_ from '../../../webgpu/shaderity_shaders/TemporalAAResolveShader/TemporalAAResolveShader.vert.wgsl';
-import { ComponentType } from '../../definitions/ComponentType';
-import { CompositionType } from '../../definitions/CompositionType';
-import type { ShaderSemanticsInfo } from '../../definitions/ShaderSemanticsInfo';
-import { ShaderType } from '../../definitions/ShaderType';
-import { CustomMaterialContent } from '../../materials/contents/CustomMaterialContent';
+import type { Count } from '../../../types/CommonTypes';
 import type { Material } from '../../materials/core/Material';
-import { Scalar } from '../../math/Scalar';
-import { Vector2 } from '../../math/Vector2';
 import type { Engine } from '../../system/Engine';
-import { createMaterial } from './createMaterial';
-
-// Shaders of a backend excluded at build time (see src/backendFlags.d.ts) are dropped by the bundler.
-const TemporalAAResolveShaderFragment =
-  typeof __RN_WEBGL__ === 'undefined' || __RN_WEBGL__ ? TemporalAAResolveShaderFragment_ : undefined;
-const TemporalAAResolveShaderVertex =
-  typeof __RN_WEBGL__ === 'undefined' || __RN_WEBGL__ ? TemporalAAResolveShaderVertex_ : undefined;
-const TemporalAAResolveShaderFragmentWebGpu =
-  typeof __RN_WEBGPU__ === 'undefined' || __RN_WEBGPU__ ? TemporalAAResolveShaderFragmentWebGpu_ : undefined;
-const TemporalAAResolveShaderVertexWebGpu =
-  typeof __RN_WEBGPU__ === 'undefined' || __RN_WEBGPU__ ? TemporalAAResolveShaderVertexWebGpu_ : undefined;
+import { TemporalAAResolve } from './TemporalAAResolveMaterialType';
 
 /**
  * Creates the full screen material that resolves temporal anti-aliasing.
+ *
+ * This is the untyped entry point of the {@link TemporalAAResolve} material type: `TemporalAAResolve.create` creates the same material with
+ * typed parameters (`material.params`).
  *
  * @remarks
  * Parameters:
@@ -52,127 +35,7 @@ const TemporalAAResolveShaderVertexWebGpu =
  */
 export function createTemporalAAResolveMaterial(
   engine: Engine,
-  { additionalName = '', maxInstancesNumber = 4 } = {}
+  { additionalName = '', maxInstancesNumber = 4 }: { additionalName?: string; maxInstancesNumber?: Count } = {}
 ): Material {
-  const materialName = `TemporalAAResolve_${additionalName}`;
-
-  const additionalShaderSemanticInfo: ShaderSemanticsInfo[] = [
-    {
-      semantic: 'baseColorTexture',
-      componentType: ComponentType.Int,
-      compositionType: CompositionType.Texture2D,
-      stage: ShaderType.PixelShader,
-      initialValue: [-1, engine.dummyTextures.dummyBlackTexture],
-      min: 0,
-      max: Number.MAX_SAFE_INTEGER,
-    },
-    {
-      semantic: 'historyTexture',
-      componentType: ComponentType.Int,
-      compositionType: CompositionType.Texture2D,
-      stage: ShaderType.PixelShader,
-      initialValue: [-1, engine.dummyTextures.dummyBlackTexture],
-      min: 0,
-      max: Number.MAX_SAFE_INTEGER,
-    },
-    {
-      semantic: 'velocityTexture',
-      componentType: ComponentType.Int,
-      compositionType: CompositionType.Texture2D,
-      stage: ShaderType.PixelShader,
-      initialValue: [-1, engine.dummyTextures.dummyBlackTexture],
-      min: 0,
-      max: Number.MAX_SAFE_INTEGER,
-    },
-    {
-      semantic: 'framebufferSize',
-      componentType: ComponentType.Float,
-      compositionType: CompositionType.Vec2,
-      stage: ShaderType.PixelShader,
-      isHiddenInEditor: true,
-      initialValue: Vector2.fromCopy2(1, 1),
-      min: 0,
-      max: Number.MAX_SAFE_INTEGER,
-      valueStep: 0.001,
-    },
-    {
-      semantic: 'currentJitter',
-      componentType: ComponentType.Float,
-      compositionType: CompositionType.Vec2,
-      stage: ShaderType.PixelShader,
-      isHiddenInEditor: true,
-      initialValue: Vector2.fromCopy2(0, 0),
-      min: -1,
-      max: 1,
-      valueStep: 0.001,
-    },
-    {
-      semantic: 'currentFrameWeight',
-      componentType: ComponentType.Float,
-      compositionType: CompositionType.Scalar,
-      stage: ShaderType.PixelShader,
-      isHiddenInEditor: true,
-      initialValue: Scalar.fromCopyNumber(0.1),
-      min: 0,
-      max: 1,
-      valueStep: 0.001,
-    },
-    {
-      semantic: 'staticFrameWeight',
-      componentType: ComponentType.Float,
-      compositionType: CompositionType.Scalar,
-      stage: ShaderType.PixelShader,
-      isHiddenInEditor: true,
-      initialValue: Scalar.fromCopyNumber(0.04),
-      min: 0,
-      max: 1,
-      valueStep: 0.001,
-    },
-    {
-      semantic: 'historyFrameCount',
-      componentType: ComponentType.Float,
-      compositionType: CompositionType.Scalar,
-      stage: ShaderType.PixelShader,
-      isHiddenInEditor: true,
-      initialValue: Scalar.fromCopyNumber(0),
-      min: 0,
-      max: 1024,
-      valueStep: 1,
-    },
-    {
-      semantic: 'varianceClipGamma',
-      componentType: ComponentType.Float,
-      compositionType: CompositionType.Scalar,
-      stage: ShaderType.PixelShader,
-      isHiddenInEditor: true,
-      initialValue: Scalar.fromCopyNumber(1.0),
-      min: 0,
-      max: 4,
-      valueStep: 0.01,
-    },
-    {
-      semantic: 'isHistoryValid',
-      componentType: ComponentType.Bool,
-      compositionType: CompositionType.Scalar,
-      stage: ShaderType.PixelShader,
-      isHiddenInEditor: true,
-      initialValue: Scalar.fromCopyNumber(0),
-      min: 0,
-      max: 1,
-      valueStep: 1,
-    },
-  ];
-
-  const materialContent = new CustomMaterialContent(engine, {
-    name: materialName,
-    isSkinning: false,
-    isLighting: false,
-    isMorphing: false,
-    vertexShader: TemporalAAResolveShaderVertex,
-    pixelShader: TemporalAAResolveShaderFragment,
-    vertexShaderWebGpu: TemporalAAResolveShaderVertexWebGpu,
-    pixelShaderWebGpu: TemporalAAResolveShaderFragmentWebGpu,
-    additionalShaderSemanticInfo,
-  });
-  return createMaterial(engine, materialContent, maxInstancesNumber);
+  return TemporalAAResolve.create(engine, { additionalName, maxInstancesNumber });
 }

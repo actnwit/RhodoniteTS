@@ -4,7 +4,6 @@
 
 /* shaderity: @{getters} */
 
-// #param frontHemisphere: bool; // initialValue=true, min=0, max=1, valueStep=1, isHiddenInEditor=true
 
 @fragment
 fn main(

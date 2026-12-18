@@ -221,6 +221,9 @@ export const param = {
     value('vec3', initial, options),
   vec4: <const O extends ValueParamOptions = {}>(initial: readonly [number, number, number, number], options?: O) =>
     value('vec4', initial, options),
+  /** A 4x4 matrix parameter; `initial` gives its 16 elements in column-major order. */
+  mat4: <const O extends ValueParamOptions = {}>(initial: readonly number[], options?: O) =>
+    value('mat4', initial, options),
   /** An array parameter of floats; `initial` gives every element (a number) or the whole array. */
   f32Array: <const O extends ValueParamOptions = {}>(
     arrayLength: number | ((engine: Engine) => number),

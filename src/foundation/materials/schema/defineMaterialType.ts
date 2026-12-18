@@ -92,11 +92,14 @@ export type MaterialTypeSchema = {
   readonly features: { readonly [name: string]: MaterialFeatureDef };
   /** The parameters, in the order of their memory layout. */
   readonly params: { readonly [name: string]: SchemaParamDef };
-  /** The features that make the material lit, skinned and morphed (the material content flags). */
+  /**
+   * The features that make the material lit, skinned and morphed (the material content flags); `true` sets a flag
+   * for every material of the type.
+   */
   readonly flags?: {
-    readonly lighting?: string;
-    readonly skinning?: string;
-    readonly morphing?: string;
+    readonly lighting?: string | true;
+    readonly skinning?: string | true;
+    readonly morphing?: string | true;
   };
 };
 
@@ -253,7 +256,7 @@ function validateSchema(schema: MaterialTypeSchema) {
     }
   }
   for (const [flag, feature] of Object.entries(schema.flags ?? {})) {
-    if (feature != null && schema.features[feature] == null) {
+    if (typeof feature === 'string' && schema.features[feature] == null) {
       throw new Error(`Material type '${schema.name}': flag '${flag}' refers to an unknown feature '${feature}'.`);
     }
   }
@@ -633,7 +636,8 @@ export function defineMaterialType<const S extends MaterialTypeSchema>(schema: S
     checkFixedTextureSlots(schema.name, infos);
 
     const flags = schema.flags ?? {};
-    const isFeatureFlagOn = (feature: string | undefined) => (feature != null ? enabled[feature] : false);
+    const isFeatureFlagOn = (feature: string | true | undefined) =>
+      feature === true || (feature != null && enabled[feature] === true);
     const shaders = schema.shaders();
     const materialContent = new CustomMaterialContent(engine, {
       name: `${schema.name}_${options.additionalName ?? ''}_`,
