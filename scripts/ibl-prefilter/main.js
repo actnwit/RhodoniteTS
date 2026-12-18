@@ -13,7 +13,11 @@ const params = new URLSearchParams(location.search);
 const HDR_URL = params.get('hdr') ?? './input.hdr';
 const CUBE_SIZE = Number(params.get('cubeSize') ?? 512);
 const DIFFUSE_SIZE = Number(params.get('diffuseSize') ?? 256);
-const SAMPLE_COUNT = Number(params.get('sampleCount') ?? 1024);
+// The prefilter material's sampleCount is an i32 parameter, which takes integers only.
+const SAMPLE_COUNT = Math.trunc(Number(params.get('sampleCount') ?? 1024));
+if (!Number.isFinite(SAMPLE_COUNT) || SAMPLE_COUNT < 1) {
+  throw new Error(`sampleCount must be a positive integer, but '${params.get('sampleCount')}' was given.`);
+}
 const SKIP_MIPS = Number(params.get('skipMips') ?? 4);
 const BAKE_SHEEN = params.get('sheen') !== '0';
 const COMPACT_MIPS = params.get('compactMips') === '1';

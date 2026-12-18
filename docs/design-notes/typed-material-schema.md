@@ -145,7 +145,9 @@ node node_modules/rhodonite/scripts/codemods/material-params.mjs --project tscon
   variable (a property or a getter could return another material the second time) and the call is a statement of its
   own in a block (as the unbraced body of an `if`, the guard could take the `else`).
 - It lists, without changing them, the reads (`getParameter`, `getTextureParameter`: `getParamByName` returns plain
-  values, not the value objects), animated values (`bindAnimatedValue`), `setTextureParameterAsPromise`, the optional calls above, calls
+  values, not the value objects), animated values (`bindAnimatedValue`), `setTextureParameterAsPromise` (await the
+  texture and pass the sampler it needs: it bound none, so WebGL2 sampled a 2D texture with linear clamp-to-edge,
+  while a texture set without a sampler now gets linear repeat), the optional calls above, calls
   used as values, spread arguments, calls nested in the arguments of another rewritten call, and calls where the
   helper's name (`setParamByName`, or the `Rn` namespace) is shadowed or the file imports another `setParamByName`.
 - Run it on a clean working tree. Each file is replaced atomically (written to a temporary file and renamed), and a

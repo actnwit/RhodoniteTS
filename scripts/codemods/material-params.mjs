@@ -44,7 +44,10 @@ const MANUAL = new Map([
     'getTextureParameter',
     'reads a texture parameter: use material.params.<name> or getParamByName (they return { texture, sampler })',
   ],
-  ['setTextureParameterAsPromise', 'sets a texture from a promise: await it and set the parameter'],
+  [
+    'setTextureParameterAsPromise',
+    'sets a texture from a promise: await it and set the parameter with the sampler it needs (it bound none, so WebGL2 sampled a 2D texture with linear clamp-to-edge; a texture without a sampler now gets linear repeat)',
+  ],
 ]);
 /** `setTextureParameter` sets the alpha mode to Blend for a transparent texture of these parameters. */
 const ALPHA_TEXTURES = new Set(['baseColorTexture', 'diffuseColorTexture']);
