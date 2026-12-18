@@ -4,7 +4,6 @@ import { RaymarchingComponent } from '../../components/Raymarching/RaymarchingCo
 import { CompositionType } from '../../definitions';
 import { ShaderSemantics } from '../../definitions/ShaderSemantics';
 import type { ShaderSemanticsInfo } from '../../definitions/ShaderSemanticsInfo';
-import { setTextureParamWithLegacyAlpha } from '../../helpers/materials/commonMaterialParams';
 import {
   collectRrnJson,
   createNodeBasedRaymarchingComponentShadowMaterial,
@@ -84,7 +83,7 @@ function copyParameter(
   if (CompositionType.isTexture(info.compositionType)) {
     const binding = value as { readonly texture?: AbstractTexture; readonly sampler?: Sampler };
     if (binding.texture != null) {
-      setTextureParamWithLegacyAlpha(target, targetName, binding.texture, binding.sampler);
+      setParamByName(target, targetName, { texture: binding.texture, sampler: binding.sampler });
     }
   } else {
     setParamByName(target, targetName, value);

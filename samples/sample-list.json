@@ -60,7 +60,6 @@
     "ShadowMapDebugMode",
     "ShadowMapVariance",
     "Simple",
-    "SummedAreaTable",
     "Texture/?mode=webgl2",
     "TreeShaking",
     "VarianceShadowMap",

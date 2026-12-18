@@ -4,8 +4,7 @@ Status: steps 1 and 3 (glTF import, export and `KHR_animation_pointer`) of a sta
 material types of step 4: `PbrUber`, `ClassicUber`, `Flat`, `EnvConstant`, `EnvConstantScreenSpace`, the materials that
 were built on `CustomMaterialContent` (post-processing, shadow map encoding, IBL baking and temporal anti-aliasing), the
 materials that had their own `MaterialContent` classes (MatCap, the classic shadow map decoders, DepthEncode, ...) and
-MToon 0.x / 1.0 are declared with a schema. Node-based materials build theirs at run time, and `SummedAreaTable` keeps
-its shader comments (see below).
+MToon 0.x / 1.0 are declared with a schema. Node-based materials build theirs at run time.
 
 ## Why
 
@@ -49,10 +48,12 @@ is the single source:
   number, a boolean, a read-only math object view, `{ texture, sampler }`); a material without a schema is read the same
   way from its value objects. `bindAnimatedValue(material, name, animatedValue)` makes an animated value write into a
   parameter's memory, which `setParameter` did when it was given an animated value.
-- Texture parameters set through the typed API never switch the alpha mode. `setTextureParameter` still does this for
-  compatibility. The engine code that kept the behavior (the glTF importer, `RHODONITE_materials_node` uniforms,
-  `RenderPassHelper`, `BloomHelper`, the raymarching material copies) calls `setTextureParamWithLegacyAlpha` in
-  `commonMaterialParams.ts`; it only matters for a texture with `autoDetectTransparency`, which is off by default.
+- Binding a texture never changes the alpha mode; the caller sets it (the glTF importer from the glTF `alphaMode`, which
+  is OPAQUE when omitted). Only the deprecated `setTextureParameter` still switches a material to `Blend` for a
+  transparent base color texture. The engine code that kept that behavior in the first migration (the importer,
+  `RHODONITE_materials_node` uniforms, `RenderPassHelper`, `BloomHelper`, the raymarching material copies) no longer
+  does: the importer creates its textures without `autoDetectTransparency`, so the switch never fired there, and a
+  full-screen pass should not become transparent because of its input.
 
 ## glTF bindings
 
@@ -151,8 +152,7 @@ In this repository it rewrote 123 calls in `src` (6 to `params`: most receivers 
 `samples` (46 to `params`). The rest was migrated by hand: the reads to `getParamByName` or `params` (the renderers,
 which need the texture slot or the value object, use the internal `Material._getTextureBinding` and
 `_getParameterValue`), the animated values to `bindAnimatedValue` (the animation system calls
-`Material._bindAnimatedValue` every frame), and the texture calls to `setParamByName` or
-`setTextureParamWithLegacyAlpha`. `src` and `samples` no longer call the deprecated methods; only tests of the built
+`Material._bindAnimatedValue` every frame), and the texture calls to `setParamByName`. `src` and `samples` no longer call the deprecated methods; only tests of the built
 package (which CI type-checks against the tracked `dist`) and the tests of the old methods do.
 
 ## Other material types
@@ -186,9 +186,9 @@ the blur helper class) and the internal `MotionVector` and `TemporalAAResolve`.
 - `ToneMapping` declares the default operator `RN_USE_GT_TONEMAP` in `defines`;
   `ForwardRenderPipeline.setToneMappingType` replaces it on the material.
 - `FXAA3Quality` and `GaussianBlurForEncodedDepth` have WebGL2 shaders only (`webgpu` shaders undefined), as before.
-- `SummedAreaTable` keeps its shader-comment declaration: its shader samples a `sampler2DRect`, which GLSL ES 3.00
-  does not have, so it cannot compile on WebGL2, and no sample uses it. It should be fixed or removed rather than given
-  a schema.
+- `SummedAreaTable` (`createSummedAreaTableMaterial`) was removed instead of given a schema: its shader sampled a
+  `sampler2DRect`, which GLSL ES 3.00 does not have, so it never compiled on WebGL2; it had no WebGPU shader and no
+  test.
 
 The third part moved the materials that had their own `MaterialContent` classes and declared their parameters in
 code: `ColorGradingUsingLUTs`, `DepthEncode`, `DetectHighLuminance`, `EntityUIDOutput`, `FurnaceTest`, `MatCap`,
@@ -346,7 +346,5 @@ Step 1 must be invisible: `createPbrUberMaterial` became a wrapper over `PbrUber
 
 ## Next steps
 
-Run the codemod on RhodoniteEditor2, decide whether the glTF importer should keep switching a material with a
-transparent base color texture to Blend (glTF says a material without `alphaMode` is opaque), decide whether to fix or
-remove `SummedAreaTable`, and remove the untyped API (`setParameter`, `setTextureParameter`, `getParameter`,
+RhodoniteEditor2 has been migrated with the codemod. Remove the untyped API (`setParameter`, `setTextureParameter`, `getParameter`,
 `getTextureParameter`, `setTextureParameterAsPromise`) in a major release.

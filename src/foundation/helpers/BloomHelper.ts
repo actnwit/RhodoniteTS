@@ -10,7 +10,6 @@ import type { RenderPass } from '../renderer/RenderPass';
 import type { Engine } from '../system/Engine';
 import type { AbstractTexture } from '../textures/AbstractTexture';
 import type { RenderTargetTexture } from '../textures/RenderTargetTexture';
-import { setTextureParamWithLegacyAlpha } from './materials/commonMaterialParams';
 import { createDetectHighLuminanceMaterial } from './materials/createDetectHighLuminanceMaterial';
 import { createGaussianBlurMaterial } from './materials/createGaussianBlurMaterial';
 import { createSynthesizeHDRMaterial } from './materials/createSynthesizeHDRMaterial';
@@ -148,7 +147,7 @@ export class Bloom {
       );
       this.__mapDetectHighLuminanceMaterial.set(materialKey, materialDetectHighLuminance);
     } else {
-      setTextureParamWithLegacyAlpha(materialDetectHighLuminance, 'baseColorTexture', texture);
+      setParamByName(materialDetectHighLuminance, 'baseColorTexture', texture);
     }
     setParamByName(materialDetectHighLuminance, 'luminanceCriterion', luminanceCriterion);
     // materialDetectHighLuminance.setParameter(
