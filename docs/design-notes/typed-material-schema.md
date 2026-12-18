@@ -1,11 +1,11 @@
 # Typed material schema
 
-Status: steps 1 and 3 (glTF import, export and `KHR_animation_pointer`) of a staged redesign (2026-12), and the first
-three parts of step 4: `PbrUber`, `ClassicUber`, `Flat`, `EnvConstant`, `EnvConstantScreenSpace`, the materials that
-were built on `CustomMaterialContent` (post-processing, shadow map encoding, IBL baking and temporal anti-aliasing) and
-the materials that had their own `MaterialContent` classes (MatCap, the classic shadow map decoders, DepthEncode, ...)
-are declared with a schema. MToon still declares its parameters in shader comments and code, and node-based materials
-build theirs at run time.
+Status: steps 1 and 3 (glTF import, export and `KHR_animation_pointer`) of a staged redesign (2026-12), and the
+material types of step 4: `PbrUber`, `ClassicUber`, `Flat`, `EnvConstant`, `EnvConstantScreenSpace`, the materials that
+were built on `CustomMaterialContent` (post-processing, shadow map encoding, IBL baking and temporal anti-aliasing), the
+materials that had their own `MaterialContent` classes (MatCap, the classic shadow map decoders, DepthEncode, ...) and
+MToon 0.x / 1.0 are declared with a schema. Node-based materials build theirs at run time, and `SummedAreaTable` keeps
+its shader comments (see below).
 
 ## Why
 
@@ -68,7 +68,7 @@ parameters the importer / exporter handles itself (`alphaCutoff`, which applies 
   (floats stored as they are; not textures, the integer `texCoord` or encoded values). It rejects malformed or
   duplicated pointers.
 - `getGltfMaterialBindingsOf(material)` returns the bindings of the material's type, or the PbrUber ones for a
-  material without a schema (node-based, MToon, ...). These read glTF parameters by the same names, as before.
+  material without a schema (node-based materials). These read glTF parameters by the same names, as before.
 - `importGltfMaterialParams` (`importer/GltfMaterialParamsImporter.ts`) replaces the per-extension importer code. It
   writes present properties, and the glTF default of an omitted property whose holding object exists (the factors of
   a present `KHR_materials_*` extension, the three `KHR_texture_transform` values, metallic/roughness). It writes by
@@ -156,6 +156,22 @@ code: `ColorGradingUsingLUTs`, `DepthEncode`, `DetectHighLuminance`, `EntityUIDO
 - Shared definitions: `pointCloudParams`, `depthCameraPlaneParams`, `lightViewProjectionMatrixParam` and the
   `classicShadowDecodeFeatures` of the two decoders.
 
+The fourth part moved MToon: `MToon1` (VRM 1.0, `VRMC_materials_mtoon`) and `MToon0x` (VRM 0.x). Both stay in the
+`rhodonite/optional-materials` subpath with their factories.
+
+- `MToon1` binds the `VRMC_materials_mtoon` properties (`export: false`: Rhodonite does not export VRM), so the glTF
+  importer sets them and the hand-written `setupMToon1` of `ModelConverter` is gone. The core properties (base color,
+  normal, emissive) were imported through the PbrUber bindings by name; they are now its own bindings. The string
+  `outlineWidthMode` has no numeric glTF counterpart, so `createMToon1Material` sets it (before, `setupMToon1` did).
+  Its `MToon1MaterialContent` had only the morphing hook that `CustomMaterialContent` provides, and was removed.
+- VRM 0.x stores a material as Unity shader properties (`_Color`, `_OutlineWidthMode`, ...), not glTF properties, so
+  `createMToon0xMaterial` maps them to the features (the outline, width, color, blend and debug modes; whether a
+  normal map and an outline width texture exist), the parameters and the render state (blending, culling, depth
+  write). `MToon0xMaterialContent` keeps the hooks that set the camera's up vector and the aspect ratio of screen space
+  outlines; its constructor changed (a breaking change). Only `normalTexture` is a glTF binding: the PbrUber bindings
+  used to import the glTF normal texture into it by name, before the VRM `_BumpMap` replaces it.
+- The image-based lighting cube maps are shared with PbrUber (`iblEnvironmentTextureParams`).
+
 ## Verification
 
 Step 3 compared the material parameters, alpha mode, culling and translucency that the old and the new importer set
@@ -221,6 +237,20 @@ are identical. The differences are:
   `depthPow` starts at 1 and the factory sets its option), plus the texture ranges and mutable initial values as in
   the second part.
 
+MToon was compared the same way (78 option combinations per backend: the feature flags, every blend, cull, outline
+and debug mode of VRM 0.x, and the VRM 1.0 alpha modes, double sidedness and normal texture), including the content's
+definitions and the render state. Defines, flags, blending, culling, depth write and current values are identical.
+The differences are:
+
+- the MToon 0.x fallback textures no longer get the first two samplers of the factory's `samplers` option (they are
+  constant textures, so the sampler does not change what they sample); the importer binds the real textures with their
+  samplers as before;
+- `outlineColor` was a `vec3` with a `Vector4` value, and is a `Vector3` now;
+- the MToon 1.0 factory sets `outlineWidthMode`, and `makeOutputSrgb` starts at true (the factory sets its option);
+- the MToon 0.x initial values are the schema defaults, and the factory sets the VRM values; the WebGPU parameter order
+  (memory offsets) follows the schema; `createMToon0xMaterial` no longer writes `debugMode` into the caller's
+  `floatProperties`.
+
 Step 1 must be invisible: `createPbrUberMaterial` became a wrapper over `PbrUber.create`.
 
 - A temporary test dumped every `ShaderSemanticsInfo` of the old reflection for 55 feature combinations per backend:
@@ -262,4 +292,5 @@ Step 1 must be invisible: `createPbrUberMaterial` became a wrapper over `PbrUber
 
 ## Next steps
 
-Move MToon over, add a codemod for the name-based calls, and remove the untyped API in a major release.
+Add a codemod for the name-based calls, decide whether to fix or remove `SummedAreaTable`, and remove the untyped API
+in a major release.

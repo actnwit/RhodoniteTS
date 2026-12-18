@@ -128,7 +128,8 @@ test('TreeShaking glTF bundle keeps optional material implementations lazy', () 
       /\/materials\/nodes\//.test(path) ||
       // MToon is used only by VRM models.
       /\/helpers\/materials\/createMToon(0x|1)Material\.js$/.test(path) ||
-      /\/materials\/contents\/MToon(0x|1)MaterialContent\.js$/.test(path) ||
+      /\/helpers\/materials\/MToon(0x|1)MaterialType\.js$/.test(path) ||
+      /\/materials\/contents\/MToon0xMaterialContent\.js$/.test(path) ||
       // Rapier and the Draco decoder are loaded only for models that need them.
       path.endsWith('/physics/Rapier/RapierPhysicsStrategy.js') ||
       path.endsWith('/importer/DrcPointCloudImporter.js') ||
@@ -176,7 +177,8 @@ test('TreeShaking PBR bundle does not include optional material implementations'
       /\/materials\/nodes\//.test(path) ||
       // MToon is used only by VRM models.
       /\/helpers\/materials\/createMToon(0x|1)Material\.js$/.test(path) ||
-      /\/materials\/contents\/MToon(0x|1)MaterialContent\.js$/.test(path) ||
+      /\/helpers\/materials\/MToon(0x|1)MaterialType\.js$/.test(path) ||
+      /\/materials\/contents\/MToon0xMaterialContent\.js$/.test(path) ||
       // Optional components and unused mesh shapes stay out of a PBR-only application.
       path.endsWith('/components/Animation/AnimationComponent.js') ||
       path.endsWith('/components/CameraController/CameraControllerComponent.js') ||
@@ -216,7 +218,8 @@ test('TreeShaking optional-materials subpath provides the optional factories', (
   const modules = staticallyLoadedModules(metafile, 'samples/test_e2e/TreeShaking/mainOptional.ts');
 
   expect(modules.some(path => path.endsWith('/helpers/materials/createMToon1Material.js'))).toBe(true);
-  expect(modules.some(path => path.endsWith('/materials/contents/MToon1MaterialContent.js'))).toBe(true);
+  expect(modules.some(path => path.endsWith('/helpers/materials/MToon1MaterialType.js'))).toBe(true);
+  expect(modules.some(path => /\/webgl\/shaderity_shaders\/MToon1SingleShader\//.test(path))).toBe(true);
 });
 
 test('TreeShaking sample does not download the PBR sheen LUT at runtime', async () => {

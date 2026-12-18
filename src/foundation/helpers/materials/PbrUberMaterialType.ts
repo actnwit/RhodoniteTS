@@ -6,7 +6,7 @@ import type { Material } from '../../materials/core/Material';
 import { defineMaterialType } from '../../materials/schema/defineMaterialType';
 import { type GltfMaterialBindings, getGltfMaterialBindings } from '../../materials/schema/GltfMaterialBindings';
 import { param } from '../../materials/schema/MaterialParams';
-import { gltfAlphaCutoff, gltfTextureInfo, shadowMapParams } from './commonMaterialParams';
+import { gltfAlphaCutoff, gltfTextureInfo, iblEnvironmentTextureParams, shadowMapParams } from './commonMaterialParams';
 
 // Shaders of a backend excluded at build time (see src/backendFlags.d.ts) are dropped by the bundler.
 const pbrSingleShaderFragment =
@@ -181,16 +181,7 @@ export const PbrUber = /* @__PURE__ */ defineMaterialType({
     }),
 
     // Image-based lighting: the environment of the render pass
-    diffuseEnvTexture: param.textureCube('blackCube', {
-      owner: 'engine',
-      webgl: { slot: 6, internal: true },
-      webgpu: { slot: 17, sampler: 'repeat' },
-    }),
-    specularEnvTexture: param.textureCube('blackCube', {
-      owner: 'engine',
-      webgl: { slot: 7, internal: true },
-      webgpu: { slot: 18, sampler: 'repeat' },
-    }),
+    ...iblEnvironmentTextureParams,
     inverseEnvironment: param.bool(false, { min: 0, max: 1, step: 1 }),
     ior: param.f32(1.5, { min: 1, max: 2.5, step: 0.001, gltf: extensionFactor('ior', 'ior', 1.5, { minimum: 1 }) }),
 

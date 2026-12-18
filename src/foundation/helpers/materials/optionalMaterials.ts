@@ -29,3 +29,5 @@ export {
   RAYMARCHING_COMPONENT_WORLD_MATRIX_SEMANTIC,
   type RaymarchingShadowMaterials,
 } from './createNodeBasedRaymarchingMaterials';
+export { MToon0x, type MToon0xMaterialType } from './MToon0xMaterialType';
+export { MToon1, type MToon1MaterialType } from './MToon1MaterialType';

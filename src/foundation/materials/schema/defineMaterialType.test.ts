@@ -19,6 +19,8 @@ import { GaussianBlurForEncodedDepth } from '../../helpers/materials/GaussianBlu
 import { GaussianBlurMaterial } from '../../helpers/materials/GaussianBlurMaterialType';
 import { MatCap } from '../../helpers/materials/MatCapMaterialType';
 import { MotionVector } from '../../helpers/materials/MotionVectorMaterialType';
+import { MToon0x } from '../../helpers/materials/MToon0xMaterialType';
+import { MToon1 } from '../../helpers/materials/MToon1MaterialType';
 import { ParaboloidDepthMomentEncode } from '../../helpers/materials/ParaboloidDepthMomentEncodeMaterialType';
 import { PbrUber } from '../../helpers/materials/PbrUberMaterialType';
 import { PrefilterIBL } from '../../helpers/materials/PrefilterIBLMaterialType';
@@ -28,14 +30,24 @@ import { TemporalAAResolve } from '../../helpers/materials/TemporalAAResolveMate
 import { ToneMapping } from '../../helpers/materials/ToneMappingMaterialType';
 import { VarianceShadowMapDecodeClassic } from '../../helpers/materials/VarianceShadowMapDecodeClassicMaterialType';
 import { Matrix44 } from '../../math/Matrix44';
+import { Vector3 } from '../../math/Vector3';
 import { Engine } from '../../system/Engine';
 import { Sampler } from '../../textures/Sampler';
 import { Texture } from '../../textures/Texture';
 import { CustomMaterialContent } from '../contents/CustomMaterialContent';
+import { MToon0xMaterialContent } from '../contents/MToon0xMaterialContent';
 import { ShadowMapDecodeClassicMaterialContent } from '../contents/ShadowMapDecodeClassicMaterialContent';
 import type { Material } from '../core/Material';
 import { defineMaterialType, getParam, type MaterialParamsOf, setParam, setParamByName } from './defineMaterialType';
-import { type ArrayParamLike, type Mat4Like, param, type Vec2Like, type Vec4Like } from './MaterialParams';
+import { getGltfMaterialBindings } from './GltfMaterialBindings';
+import {
+  type ArrayParamLike,
+  type Mat4Like,
+  param,
+  type Vec2Like,
+  type Vec3Like,
+  type Vec4Like,
+} from './MaterialParams';
 
 const engine = await Engine.init({
   backend: RenderBackend.None,
@@ -549,6 +561,63 @@ describe('materials with their own material contents', () => {
       fallback: 'zero',
       sampler: 'clamp',
     });
+  });
+});
+
+describe('MToon materials', () => {
+  test('MToon 0.x sets the camera values before drawing', () => {
+    const Type = defineMaterialType({
+      name: `SchemaMToonTest${typeCounter++}`,
+      shaders,
+      features: {
+        outline: { define: 'RN_MTOON_IS_OUTLINE', default: true },
+        screen: { define: 'RN_MTOON_OUTLINE_WIDTH_SCREEN', default: false },
+      },
+      content: MToon0xMaterialContent,
+      params: { cameraUp: MToon0x.schema.params.cameraUp, aspect: MToon0x.schema.params.aspect },
+    });
+    const draw = (material: Material) =>
+      (material._materialContent as MToon0xMaterialContent)._setInternalSettingParametersToGpuWebGLPerMaterial({
+        engine,
+        material,
+        args: { renderPass: { cameraComponent: { upInner: Vector3.fromCopy3(0, 0, 1), aspect: 2 } } },
+      } as unknown as Parameters<MToon0xMaterialContent['_setInternalSettingParametersToGpuWebGLPerMaterial']>[0]);
+
+    const world = Type.create(engine);
+    draw(world);
+    expect(Array.from(world.getParameter('cameraUp')._v)).toEqual([0, 0, 1]);
+    expect(world.getParameter('aspect')._v[0]).toBe(1);
+
+    const screen = Type.create(engine, { features: { screen: true } });
+    draw(screen);
+    expect(screen.getParameter('aspect')._v[0]).toBe(2);
+  });
+
+  test('type their parameters', () => {
+    type Outline = MaterialParamsOf<(typeof MToon0x)['schema'], { outline: true }>;
+    expectTypeOf<Outline['outlineColor']>().toEqualTypeOf<Vec3Like>();
+    type NoOutline = MaterialParamsOf<(typeof MToon0x)['schema'], { outline: false }>;
+    expectTypeOf<NoOutline>().not.toHaveProperty('outlineWidth');
+    // Set by the material content from the camera.
+    expectTypeOf<NoOutline>().not.toHaveProperty('cameraUp');
+    type M1 = MaterialParamsOf<(typeof MToon1)['schema'], {}>;
+    expectTypeOf<M1['shadeColorFactor']>().toEqualTypeOf<Vec3Like>();
+    expectTypeOf<M1>().not.toHaveProperty('diffuseEnvTexture');
+  });
+
+  test('bind the MToon 1.0 parameters to VRMC_materials_mtoon', () => {
+    const bindings = getGltfMaterialBindings(MToon1.schema);
+    expect(bindings.byPointer('/extensions/VRMC_materials_mtoon/shadingShiftTexture/scale')).toMatchObject({
+      param: 'shadingShiftTextureScale',
+      import: true,
+      export: false,
+      textureInfoPointer: '/extensions/VRMC_materials_mtoon/shadingShiftTexture',
+    });
+    expect(bindings.byParam('baseColorFactor')).toMatchObject({ export: true });
+    expect(bindings.byParam('outlineWidthMode')).toBeUndefined();
+    // MToon 0.x stores its properties as Unity shader properties; only the normal map is a glTF property.
+    expect(getGltfMaterialBindings(MToon0x.schema).list.map(binding => binding.param)).toEqual(['normalTexture']);
+    expect(MToon0x.schema.content).toBe(MToon0xMaterialContent);
   });
 });
 
