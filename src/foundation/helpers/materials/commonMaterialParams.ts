@@ -9,6 +9,19 @@ export const transformScaleRange = { min: 0, max: 10, step: 0.001 } as const;
 export const transformOffsetRange = { min: -10, max: 10, step: 0.001 } as const;
 export const transformRotationRange = { min: -6.2832, max: 6.2832, step: 0.001 } as const;
 
+/**
+ * The glTF binding of the alpha cutoff. It applies to alpha mode MASK only, so the importer and the exporter handle it
+ * with the alpha mode (`import: false`, `export: false`); the binding gives the exporter's alpha writer and
+ * `KHR_animation_pointer` its pointer.
+ */
+export const gltfAlphaCutoff = {
+  pointer: '/alphaCutoff',
+  default: 0.5,
+  minimum: 0,
+  import: false,
+  export: false,
+} as const;
+
 const KHR_TEXTURE_TRANSFORM = '/extensions/KHR_texture_transform';
 
 /**

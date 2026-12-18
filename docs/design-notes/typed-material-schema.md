@@ -111,6 +111,11 @@ background parameters of the two environment materials, the inspector ranges and
   texture transform). Before, these materials had no schema and the exporter wrote the diffuse color through an alias;
   with a schema, their own bindings replace the PbrUber ones. The alias stays for the materials without a schema.
   The classic `diffuseColorTextureTransform` packs scale and offset into one `vec4`, which has no glTF counterpart.
+- Everything these materials used to inherit from the PbrUber bindings by name is now bound in their own schemas:
+  `alphaCutoff` (`gltfAlphaCutoff`, which the alpha writer and `KHR_animation_pointer` look up) and the classic
+  `normalTexture`. A new material type must bind these itself; nothing falls back to PbrUber once it has a schema.
+- The exporter writes the unlit fallback of the core material (`metallicFactor` 0) for every material without
+  lighting, whether or not its type binds the metallic factor.
 - Features without a define drive only the content flags (`skinning`, `morphing`): the classic and flat shaders always
   get `RN_IS_SKINNING`, as before.
 

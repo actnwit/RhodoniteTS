@@ -234,6 +234,24 @@ describe('exportGltfMaterialParams', () => {
     });
   });
 
+  test('writes the normal texture of a lit classic material, the alpha cutoff, and the unlit fallback', () => {
+    const textures = { diffuseColorTexture: 'diffuse', normalTexture: 'normal' };
+    const lit = exportMaterial(
+      material({ alphaCutoff: 0.25 }, { schema: ClassicUber.schema, textures, alphaMode: AlphaMode.Mask })
+    ).gltfMaterial;
+    expect(lit.normalTexture).toEqual({ index: 1 });
+    expect(lit.alphaCutoff).toBe(0.25);
+    expect(lit.pbrMetallicRoughness.metallicFactor).toBeUndefined();
+
+    // An unlit material type without a metallic parameter still gets the nonmetallic fallback of the core material.
+    const unlit = exportMaterial(
+      material({}, { schema: ClassicUber.schema, textures, isLighting: false })
+    ).gltfMaterial;
+    expect(unlit.normalTexture).toBeUndefined();
+    expect(unlit.pbrMetallicRoughness).toEqual({ baseColorTexture: { index: 0 }, metallicFactor: 0 });
+    expect(unlit.extensions).toEqual({ KHR_materials_unlit: {} });
+  });
+
   test('reads the diffuse color of materials without a schema as the base color', () => {
     const { gltfMaterial } = exportMaterial(
       material(

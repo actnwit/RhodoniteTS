@@ -5,6 +5,7 @@ import FlatSingleShaderVertexWebGpu_ from '../../../webgpu/shaderity_shaders/Fla
 import { defineMaterialType } from '../../materials/schema/defineMaterialType';
 import { param } from '../../materials/schema/MaterialParams';
 import {
+  gltfAlphaCutoff,
   gltfTextureInfo,
   transformOffsetRange,
   transformRotationRange,
@@ -52,7 +53,7 @@ export const Flat = /* @__PURE__ */ defineMaterialType({
     pointDistanceAttenuation: param.vec3([0.0, 0.1, 0.01], { stage: 'vertex', backends: ['webgl'], ...unitRange }),
 
     shadingModel: param.i32(0, { backends: ['webgl'], min: 0, max: 3, step: 1 }),
-    alphaCutoff: param.f32(0.01, { backends: ['webgl'], ...unitRange }),
+    alphaCutoff: param.f32(0.01, { backends: ['webgl'], ...unitRange, gltf: gltfAlphaCutoff }),
     diffuseColorFactor: param.vec4([1, 1, 1, 1], { ...unitRange, gltf: '/pbrMetallicRoughness/baseColorFactor' }),
     diffuseColorTexture: param.texture2d('white', { slot: 1, gltf: diffuseColorTex.texture }),
     normalTexture: param.texture2d('blue', { slot: 2, backends: ['webgl'] }),

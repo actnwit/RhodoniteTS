@@ -219,6 +219,16 @@ describe('the glTF bindings of the diffuse color materials', () => {
         'diffuseColorTexture'
       );
     }
+    // The alpha cutoff is bound where the material type stores one: the exporter's alpha writer and animation
+    // pointers find it through the binding.
+    for (const type of [ClassicUber, Flat]) {
+      expect(getGltfMaterialBindings(type.schema).byParam('alphaCutoff'), type.name).toMatchObject({
+        pointer: '/alphaCutoff',
+        default: 0.5,
+        animatable: true,
+      });
+    }
+    expect(getGltfMaterialBindings(ClassicUber.schema).byPointer('/normalTexture')?.param).toBe('normalTexture');
     // The classic transform packs scale and offset into one vec4, which has no glTF counterpart.
     expect(getGltfMaterialBindings(ClassicUber.schema).byParam('diffuseColorTextureTransform')).toBeUndefined();
     const flat = getGltfMaterialBindings(Flat.schema);

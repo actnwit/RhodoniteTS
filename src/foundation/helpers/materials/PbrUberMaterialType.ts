@@ -6,7 +6,7 @@ import type { Material } from '../../materials/core/Material';
 import { defineMaterialType } from '../../materials/schema/defineMaterialType';
 import { type GltfMaterialBindings, getGltfMaterialBindings } from '../../materials/schema/GltfMaterialBindings';
 import { param } from '../../materials/schema/MaterialParams';
-import { gltfTextureInfo, shadowMapParams } from './commonMaterialParams';
+import { gltfAlphaCutoff, gltfTextureInfo, shadowMapParams } from './commonMaterialParams';
 
 // Shaders of a backend excluded at build time (see src/backendFlags.d.ts) are dropped by the bundler.
 const pbrSingleShaderFragment =
@@ -740,10 +740,7 @@ export const PbrUber = /* @__PURE__ */ defineMaterialType({
 
     // Alpha
     // Applies to alpha mode MASK only, so the importer and the exporter handle it with the alpha mode.
-    alphaCutoff: param.f32(0.01, {
-      ...unit,
-      gltf: { pointer: '/alphaCutoff', default: 0.5, minimum: 0, import: false, export: false },
-    }),
+    alphaCutoff: param.f32(0.01, { ...unit, gltf: gltfAlphaCutoff }),
 
     // Shadow maps (written by the shadow system)
     ...shadowMapParams,

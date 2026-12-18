@@ -31,6 +31,18 @@ const LEGACY_PARAM_ALIASES: { readonly [param: string]: string } = {
   baseColorTexture: 'diffuseColorTexture',
 };
 
+/**
+ * The glTF defaults of the core properties that `KHR_materials_unlit` sets ({@link GLTF_UNLIT_VALUES}), for material
+ * types that do not bind them.
+ */
+const GLTF_CORE_DEFAULTS: ReadonlyMap<string, number | readonly number[]> = new Map<string, number | readonly number[]>(
+  [
+    ['/pbrMetallicRoughness/metallicFactor', 1],
+    ['/pbrMetallicRoughness/roughnessFactor', 1],
+    ['/emissiveFactor', [0, 0, 0]],
+  ]
+);
+
 /** Extensions glTF requires together: `KHR_materials_dispersion` is defined for volumes only. */
 const REQUIRED_EXTENSIONS: readonly (readonly [string, string])[] = [
   ['KHR_materials_dispersion', 'KHR_materials_volume'],
@@ -232,6 +244,17 @@ export function exportGltfMaterialParams(
       continue;
     }
     put(binding.pointer, value);
+  }
+
+  // The unlit fallback values of the core material (metallic 0) do not depend on the parameters of the material type:
+  // a viewer without KHR_materials_unlit renders the material as nonmetallic.
+  if (isUnlit) {
+    for (const [pointer, value] of GLTF_UNLIT_VALUES) {
+      const gltfDefault = GLTF_CORE_DEFAULTS.get(pointer);
+      if (bindings.byPointer(pointer) == null && gltfDefault != null && !isSameValue(value, gltfDefault)) {
+        put(pointer, value);
+      }
+    }
   }
 
   addRequiredGltfExtensions(gltfMaterial, ensureExtensionUsed);
