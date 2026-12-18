@@ -11,13 +11,6 @@ const EPS_COL: f32 = 0.00001;
 
 /* shaderity: @{pbrDefinition} */
 
-@group(1) @binding(17) var diffuseEnvTexture: texture_cube<f32>; // initialValue=black, isInternalSetting=true
-@group(2) @binding(17) var diffuseEnvSampler: sampler;
-@group(1) @binding(18) var specularEnvTexture: texture_cube<f32>; // initialValue=black, isInternalSetting=true
-@group(2) @binding(18) var specularEnvSampler: sampler;
-
-// #param inverseEnvironment: bool; // initialValue=false, min=0, max=1, valueStep=1
-
 /* shaderity: @{iblDefinition} */
 
 const PI_2: f32 = 6.28318530718;
@@ -83,7 +76,6 @@ fn main (
     }
   #endif
 
-
   #ifdef RN_MTOON_IS_OUTLINE
     #ifdef RN_MTOON_OUTLINE_COLOR_FIXED
       let outlineColor: vec3f = get_outlineColor(materialSID, 0);
@@ -110,7 +102,6 @@ fn main (
   #ifdef RN_MTOON_IS_OUTLINE
     normal_inWorld *= -1.0;
   #endif
-
 
   // Lighting, Direct Light
 
@@ -173,7 +164,6 @@ fn main (
     var lighting: vec3f = light.attenuatedIntensity;
     lighting = mix(lighting, vec3(max(EPS_COL, max(lighting.x, max(lighting.y, lighting.z)))), lightColorAttenuation); // color atten
 
-
     if(lightSid > 0){
       lighting *= 0.5; // darken if additional light.
       lighting *= min(0.0, dotNL) + 1.0; // darken dotNL < 0 area by using half lambert
@@ -188,7 +178,6 @@ fn main (
 
     rt0 += vec4f(col, 0.0);
   }
-
 
   // Indirect Light
   let indirectLightIntensity = get_indirectLightIntensity(materialSID, 0);
@@ -212,7 +201,6 @@ fn main (
   indirectLighting = mix(indirectLighting, vec3f(max(EPS_COL, max(indirectLighting.x, max(indirectLighting.y, indirectLighting.z)))), lightColorAttenuation); // color atten
   rt0 += vec4f(indirectLighting * litColor * RECIPROCAL_PI, 0.0);
   // rt0 = vec4f(min(rt0.xyz, litColor), rt0.w); // comment out if you want to PBR absolutely.
-
 
   #ifdef RN_MTOON_IS_OUTLINE
     #ifdef RN_MTOON_OUTLINE_COLOR_MIXED
@@ -249,13 +237,11 @@ fn main (
     let matCapColor: vec3f = srgbToLinear(textureSample(matCapTexture, matCapSampler, matcapUv).xyz);
     rt0 += vec4f(matCapColor, 0.0);
 
-
     // Emission
     let emissionColor: vec3f = get_emissionColor(materialSID, 0);
     let emission: vec3f = srgbToLinear(textureSample(emissionTexture, emissionSampler, mainUv).xyz) * emissionColor;
     rt0 += vec4f(emission, 0.0);
   #endif
-
 
   // debug
   #ifdef RN_MTOON_DEBUG_NORMAL
@@ -273,7 +259,6 @@ fn main (
     rt0 = vec4f(srgbToLinear(rt0.xyz), rt0.w);
     return rt0;
   #endif
-
 
   // Wireframe
 

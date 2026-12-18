@@ -2,6 +2,7 @@ import { describe, expect, test, vi } from 'vitest';
 import type { RnM2Material } from '../../types/RnM2';
 import { RenderBackend } from '../definitions/RenderBackend';
 import { TextureParameter } from '../definitions/TextureParameter';
+import { MToon1 } from '../helpers/materials/MToon1MaterialType';
 import { defineMaterialType, getParam } from '../materials/schema/defineMaterialType';
 import { param } from '../materials/schema/MaterialParams';
 import { Logger } from '../misc/Logger';
@@ -230,5 +231,48 @@ describe('importGltfMaterialParams', () => {
     expect(Array.from(getParam(material, Type.p.emissiveFactor)!._v)).toEqual([0, 0, 0]);
     expect(warn).not.toHaveBeenCalled();
     warn.mockRestore();
+  });
+
+  test('imports the VRMC_materials_mtoon properties of an MToon 1.0 material', () => {
+    // The MToon 1.0 parameters with shaders that unit tests can compile.
+    const Type = defineMaterialType({
+      name: `GltfImportMToonTest${typeCounter++}`,
+      shaders: () => ({ webgl: { vertex: shader, pixel: shader }, webgpu: { vertex: shader, pixel: shader } }),
+      features: {},
+      params: MToon1.schema.params,
+    });
+    const material = Type.create(engine);
+    const json = {
+      pbrMetallicRoughness: { baseColorFactor: [0.5, 0.5, 0.5, 1] },
+      emissiveFactor: [0.1, 0.2, 0.3],
+      extensions: {
+        VRMC_materials_mtoon: {
+          specVersion: '1.0',
+          transparentWithZWrite: true,
+          shadeColorFactor: [0.25, 0.5, 0.75],
+          shadingToonyFactor: 0.4,
+          shadingShiftTexture: textureInfo(1, { texCoord: 1, scale: 0.5 }),
+          rimMultiplyTexture: textureInfo(0),
+          outlineWidthMode: 'screenCoordinates',
+          outlineWidthFactor: 0.02,
+          uvAnimationScrollXSpeedFactor: 0.3,
+        },
+      },
+    } as unknown as RnM2Material;
+
+    importGltfMaterialParams(material, json, textures, samplers);
+
+    expect(Array.from(getParam(material, Type.p.baseColorFactor)!._v)).toEqual([0.5, 0.5, 0.5, 1]);
+    expect(Array.from(getParam(material, Type.p.shadeColorFactor)!._v)).toEqual([0.25, 0.5, 0.75]);
+    expect(getParam(material, Type.p.shadingToonyFactor)).toBeCloseTo(0.4);
+    expect(getParam(material, Type.p.outlineWidthFactor)).toBeCloseTo(0.02);
+    expect(getParam(material, Type.p.uvAnimationScrollXSpeedFactor)).toBeCloseTo(0.3);
+    expect(material.getTextureParameter('shadingShiftTexture')!.slice(1)).toEqual([textures[1], samplers[0]]);
+    expect(getParam(material, Type.p.shadingShiftTexcoordIndex)).toBe(1);
+    expect(getParam(material, Type.p.shadingShiftTextureScale)).toBe(0.5);
+    expect(material.getTextureParameter('rimMultiplyTexture')![1]).toBe(textures[0]);
+    // Omitted properties keep their values, and the string outline width mode is left to createMToon1Material.
+    expect(getParam(material, Type.p.giEqualizationFactor)).toBeCloseTo(0.9);
+    expect(getParam(material, Type.p.outlineWidthMode)).toBe(0);
   });
 });

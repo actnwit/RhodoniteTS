@@ -4,7 +4,6 @@
 
 /* shaderity: @{definitions} */
 
-
 const float EPS_COL = 0.00001;
 
 /* shaderity: @{vertexIn} */
@@ -20,12 +19,6 @@ in vec3 v_normal_inView;
 /* shaderity: @{pbrDefinition} */
 
 /* shaderity: @{iblDefinition} */
-
-uniform bool u_inverseEnvironment; // initialValue=false, min=0, max=1, valueStep=1
-
-uniform samplerCube u_diffuseEnvTexture; // initialValue=(6,black), isInternalSetting=true
-uniform samplerCube u_specularEnvTexture; // initialValue=(7,black), isInternalSetting=true
-
 
 const float PI_2 = 6.28318530718;
 
@@ -85,7 +78,6 @@ void main (){
     }
   #endif
 
-
   #ifdef RN_MTOON_IS_OUTLINE
     #ifdef RN_MTOON_OUTLINE_COLOR_FIXED
       vec3 outlineColor = get_outlineColor(materialSID, 0u);
@@ -113,7 +105,6 @@ void main (){
   #ifdef RN_MTOON_IS_OUTLINE
     normal_inWorld *= -1.0;
   #endif
-
 
   // Lighting, Direct Light
 
@@ -180,7 +171,6 @@ void main (){
     vec3 lighting = light.attenuatedIntensity;
     lighting = mix(lighting, vec3(max(EPS_COL, max(lighting.x, max(lighting.y, lighting.z)))), lightColorAttenuation); // color atten
 
-
     if(lightSid > 0){
       lighting *= 0.5; // darken if additional light.
       lighting *= min(0.0, dotNL) + 1.0; // darken dotNL < 0 area by using half lambert
@@ -195,7 +185,6 @@ void main (){
 
     rt0.xyz += col;
   }
-
 
   // Indirect Light
   float indirectLightIntensity = get_indirectLightIntensity(materialSID, 0u);
@@ -220,7 +209,6 @@ void main (){
 
   rt0.xyz += indirectLighting * litColor * RECIPROCAL_PI;
   // rt0.xyz = min(rt0.xyz, litColor); // comment out if you want to PBR absolutely.
-
 
   #ifdef RN_MTOON_IS_OUTLINE
     #ifdef RN_MTOON_OUTLINE_COLOR_MIXED
@@ -257,13 +245,11 @@ void main (){
     vec3 matCapColor = srgbToLinear(texture(u_matCapTexture, matcapUv).xyz);
     rt0.xyz += matCapColor;
 
-
     // Emission
     vec3 emissionColor = get_emissionColor(materialSID, 0u);
     vec3 emission = srgbToLinear(texture(u_emissionTexture, mainUv).xyz) * emissionColor;
     rt0.xyz += emission;
   #endif
-
 
   // debug
   #ifdef RN_MTOON_DEBUG_NORMAL
@@ -284,11 +270,9 @@ void main (){
     return;
   #endif
 
-
   // Wireframe
   /* shaderity: @{wireframe} */
 
   /* shaderity: @{outputSrgb} */
-
 
 }

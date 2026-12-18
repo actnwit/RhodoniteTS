@@ -42,6 +42,23 @@ export const gltfTextureInfo = (path: string) =>
     rotation: { pointer: `${path}${KHR_TEXTURE_TRANSFORM}/rotation`, default: 0 },
   }) as const;
 
+/**
+ * The image-based lighting cube maps, bound from the environment of the render pass. WebGL2 and WebGPU declare them in
+ * different slots.
+ */
+export const iblEnvironmentTextureParams = {
+  diffuseEnvTexture: param.textureCube('blackCube', {
+    owner: 'engine',
+    webgl: { slot: 6, internal: true },
+    webgpu: { slot: 17, sampler: 'repeat' },
+  }),
+  specularEnvTexture: param.textureCube('blackCube', {
+    owner: 'engine',
+    webgl: { slot: 7, internal: true },
+    webgpu: { slot: 18, sampler: 'repeat' },
+  }),
+} as const;
+
 const maxLightNumber = (engine: Engine) => engine.config.maxLightNumber;
 
 /**
