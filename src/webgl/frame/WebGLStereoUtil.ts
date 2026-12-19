@@ -64,6 +64,8 @@ const FSMultiview = [
  * stereo content by using texture arrays where each layer represents a different eye view.
  */
 export class WebGLStereoUtil {
+  /** The texture unit the blit reads its source texture array from. */
+  static readonly SourceTextureUnit = 15;
   private static __instance: WebGLStereoUtil;
   private __gl: WebGL2RenderingContext;
   // private __vao: WebGLVertexArrayObject;
@@ -183,7 +185,8 @@ export class WebGLStereoUtil {
    * modifying various WebGL state settings like depth testing, stencil testing, etc.
    * This can be useful for debugging or when the calling code manages state externally.
    *
-   * @param source_texture - The source texture array containing stereo image data
+   * @param _source_texture - The source texture array containing stereo image data, which the caller has bound to
+   *   {@link WebGLStereoUtil.SourceTextureUnit} through the context wrapper
    * @param source_rect_uv_x - The U coordinate offset in normalized texture space (0-1)
    * @param source_rect_uv_y - The V coordinate offset in normalized texture space (0-1)
    * @param source_rect_uv_width - The width of the source rectangle in normalized texture space
@@ -192,7 +195,7 @@ export class WebGLStereoUtil {
    * @param dest_surface_height - The height of the destination surface in pixels
    */
   public blitFake(
-    source_texture: WebGLTexture,
+    _source_texture: WebGLTexture,
     source_rect_uv_x: number,
     source_rect_uv_y: number,
     source_rect_uv_width: number,
@@ -203,9 +206,9 @@ export class WebGLStereoUtil {
     const gl = this.__gl;
     const program = this.__program!;
 
-    gl.activeTexture(gl.TEXTURE15);
-    gl.bindTexture(gl.TEXTURE_2D_ARRAY, source_texture);
-
+    // The caller binds the source texture to SourceTextureUnit through the context wrapper, whose texture unit tracker
+    // must see every binding: a raw bind here would leave the tracker believing that a material's texture (or another
+    // active unit) is still bound, and the next draw would skip its bind.
     gl.useProgram(program);
 
     // const depthTestEnabled = gl.getParameter(gl.DEPTH_TEST);
@@ -225,7 +228,7 @@ export class WebGLStereoUtil {
 
     gl.uniform2f(this.__uniform!.u_scale, source_rect_uv_width, source_rect_uv_height);
     gl.uniform2f(this.__uniform!.u_offset, source_rect_uv_x, source_rect_uv_y);
-    gl.uniform1i(this.__uniform!.u_source_texture, 15);
+    gl.uniform1i(this.__uniform!.u_source_texture, WebGLStereoUtil.SourceTextureUnit);
     gl.drawArrays(gl.TRIANGLES, 0, 12);
 
     // gl.useProgram((gl as any).__lastUseProgram);

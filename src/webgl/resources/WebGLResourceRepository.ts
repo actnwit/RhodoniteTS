@@ -1706,6 +1706,8 @@ export class WebGLResourceRepository extends CGAPIResourceRepository implements 
     gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, dstFbo);
 
     const webStereoUtil = WebGLStereoUtil.getInstance(gl);
+    // Bound through the wrapper, so that its texture unit tracker knows the unit now holds the source.
+    this.__glw!.bindTexture2DArray(WebGLStereoUtil.SourceTextureUnit, srcTexture);
     webStereoUtil.blitFake(srcTexture, 0, 0, 1, 1, dstWidth, dstHeight);
 
     gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, null);

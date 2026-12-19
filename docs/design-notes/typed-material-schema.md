@@ -488,8 +488,10 @@ Breaking: `material.params.<name>TransformScale` and the other members are no lo
   `AbstractMaterialContent.setShaderSemanticsInfoArray`. An application schema had to pick numbers that avoid both.
 - Nothing needs fixed numbers: the shader declarations are generated from the schema, WebGL2 sets each sampler
   uniform to the slot (`uniform1i`) and WebGPU builds the bind group entries from it, both reading the material's
-  slot. The only engine-reserved unit is WebGL2 unit 0 (the data texture). Unit 15, which the texture uploads use,
-  needs no reservation: `WebGLTextureUnitState` tracks those binds, so the next draw binds its texture again.
+  slot. The only engine-reserved unit is WebGL2 unit 0 (the data texture). Unit 15, which the texture uploads and the
+  multiview blit use, needs no reservation: `WebGLTextureUnitState` tracks those binds, so the next draw binds its
+  texture again. (The multiview blit used to bind its source on the raw context, which left the tracker stale; it
+  binds through the context wrapper now.)
 
 ### Design
 
@@ -499,6 +501,10 @@ Breaking: `material.params.<name>TransformScale` and the other members are no lo
   slot; a texture that only the other backend declares does, so every texture has the same slot on both backends.
   A variant with more than 31 textures (WebGL2 guarantees 32 combined units) throws when it is created.
 - `setShaderSemanticsInfoArray` still gives free slots to textures with slot -1 (reflected and node-based materials).
+  It also moves a texture whose slot an earlier texture uses to a free slot: a material type numbers its textures
+  without knowing the textures reflected from its shaders (merged before them), so a custom shader that declares a
+  texture at slot 1 would otherwise share it with the schema's first texture. Only that mixed case loses the equal
+  slots on both backends.
 - The duplicate fixed slot check of `defineMaterialType` is gone with the fixed slots.
 
 ### Verification
