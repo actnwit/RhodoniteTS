@@ -216,22 +216,25 @@ describe('KTX2TextureLoader.transcode with sRGB texture formats', () => {
 
     const result = await loader.transcode(
       createEngine({ isSrgbTextureFormatEnabled: true }),
-      createUastcKtx2(4, 4, 1, KHR_SUPERCOMPRESSION_NONE, 2)
+      createUastcKtx2(4, 4, 1, KHR_SUPERCOMPRESSION_NONE, 2),
+      { isSrgbFormatAllowed: true }
     );
 
     expect(result.compressionTextureType).toBe(CompressionTextureType.ASTC_SRGB_4x4);
     expect(result.isSrgbFormat).toBe(true);
   });
 
-  test.each<[string, number, boolean]>([
-    ['a linear texture', 1, true],
-    ['an sRGB texture when the engine does not enable sRGB formats', 2, false],
-  ])('keeps the format of %s', async (_name, transferFunction, isSrgbTextureFormatEnabled) => {
+  test.each<[string, number, boolean, boolean]>([
+    ['a linear texture', 1, true, true],
+    ['an sRGB texture when the engine does not enable sRGB formats', 2, false, true],
+    ['an sRGB texture when the caller does not allow sRGB formats', 2, true, false],
+  ])('keeps the format of %s', async (_name, transferFunction, isSrgbTextureFormatEnabled, isSrgbFormatAllowed) => {
     const { loader } = setup();
 
     const result = await loader.transcode(
       createEngine({ isSrgbTextureFormatEnabled }),
-      createUastcKtx2(4, 4, 1, KHR_SUPERCOMPRESSION_NONE, transferFunction)
+      createUastcKtx2(4, 4, 1, KHR_SUPERCOMPRESSION_NONE, transferFunction),
+      { isSrgbFormatAllowed }
     );
 
     expect(result.compressionTextureType).toBe(CompressionTextureType.ASTC_RGBA_4x4);

@@ -215,6 +215,22 @@ describe('Texture sRGB formats', () => {
     expect(texture.isSrgbFormat).toBe(isSrgbFormat);
   });
 
+  test('records an sRGB format that the caller requests', async () => {
+    const { engine, repository } = createEngine();
+    const texture = new Texture(engine);
+
+    await texture.generateTextureFromImage(createLoadedImage(4, 2), {
+      internalFormat: TextureFormat.SRGB8_ALPHA8,
+      generateMipmap: false,
+    });
+
+    expect(repository.createTextureFromHTMLImageElement).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ internalFormat: TextureFormat.SRGB8_ALPHA8 })
+    );
+    expect(texture.isSrgbFormat).toBe(true);
+  });
+
   test('records the sRGB format of compressed and allocated textures', async () => {
     const { engine } = createEngine();
     const compressed = new Texture(engine);

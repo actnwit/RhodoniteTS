@@ -568,10 +568,16 @@ Breaking: `material.params.<name>TransformScale` and the other members are no lo
 
 - `Config.isSrgbTextureFormatEnabled` (default off in this step, so nothing changes by default) makes the uploads choose
   an sRGB format for sRGB data: an image whose `colorSpace` is `'srgb'` when it is uploaded becomes `SRGB8_ALPHA8`; a
-  KTX2 texture whose descriptor says sRGB is transcoded to the same format as before and uploaded as its sRGB variant
+  KTX2 texture whose `colorSpace` is `'srgb'` when it is uploaded and whose descriptor also says sRGB is transcoded to
+  the same format as before and uploaded as its sRGB variant
   (`CompressionTextureType.getSrgbVariant`: ASTC 4x4, BC1, BC3, BC7, ETC2; WebGL2 needs
   `WEBGL_compressed_texture_s3tc_srgb` for BC1 / BC3). A format without an sRGB variant (PVRTC, ETC1, the RGBA32
-  fallback) keeps its format. `AbstractTexture.isSrgbFormat` records the result.
+  fallback) keeps its format. `AbstractTexture.isSrgbFormat` records the result (also for an image uploaded with an
+  explicit `SRGB8_ALPHA8` request).
+  - The `colorSpace` set before the upload is the storage decision for both, not the KTX2 descriptor alone: a KTX2
+    texture that an application loads without setting it, or that the importer leaves unknown, keeps the format whose
+    sampler returns the encoded values, so the materials that sample it without knowing the format (`ClassicUber`,
+    node-based materials) read what they read before.
 - A texture is uploaded once, in one format. The decode is chosen per binding instead of per texture: for each texture
   parameter that declares `colorSpace: 'srgb'`, the material type adds a hidden `<texture>IsSrgbFormat` flag (an `f32`
   WebGL2 uniform, so it costs no data texture fetch) and the `RN_USE_SRGB_TEXTURE_FORMATS` define, and
@@ -590,7 +596,9 @@ Breaking: `material.params.<name>TransformScale` and the other members are no lo
   `PbrUber` texture parameters whose glTF bindings use it: `'srgb'` when every use expects sRGB or declares no color
   space (alpha-only parameters: an sRGB format keeps alpha linear), `'linear'` when every use expects linear, unknown
   when it is used both ways or by a material the importer does not create as `PbrUber` (MToon, node-based, a default
-  material helper, glTF 1). An unknown image keeps the linear format and the shader decode.
+  material helper, glTF 1). For such a material every texture reference in its JSON counts (any object with a numeric
+  `index`, as the `RHODONITE_materials_node` texture uniforms and the MToon extension textures), not only the `PbrUber`
+  pointers. An unknown image keeps the linear format and the shader decode.
 - A parameter that declares no color space reads the decoded values of an sRGB-format texture. The importer gives no
   sRGB format to the images such materials use; an application that sets `colorSpace = 'srgb'` on a texture it binds to
   such a material (`ClassicUber`, node-based materials) changes what the material reads.

@@ -333,4 +333,20 @@ describe('getGltfImageColorSpaces', () => {
       undefined,
     ]);
   });
+
+  test('leaves the images that another material type references anywhere unknown', () => {
+    const materials = [
+      { pbrMetallicRoughness: { baseColorTexture: { index: 0 } }, emissiveTexture: { index: 1 } },
+      {
+        name: 'node',
+        extensions: { RHODONITE_materials_node: { uniforms: { u_albedo: { index: 0 }, u_scale: 2 } } },
+      },
+      { name: 'mtoon', extensions: { VRMC_materials_mtoon: { shadeMultiplyTexture: { index: 1 } } } },
+    ] as unknown as RnM2Material[];
+
+    expect(getGltfImageColorSpaces(materials, 2, textures, material => material.name == null)).toEqual([
+      undefined,
+      undefined,
+    ]);
+  });
 });

@@ -2614,8 +2614,9 @@ export class ModelConverter {
 
     const rnTexture = new Texture(engine);
     rnTexture.autoDetectTransparency = autoDetectTransparency;
-    // Set before the upload: it chooses an sRGB format (see Config.isSrgbTextureFormatEnabled). A KTX2 texture takes
-    // the color space of its data format descriptor instead.
+    // Set before the upload: it chooses an sRGB format (see Config.isSrgbTextureFormatEnabled). A KTX2 texture is
+    // stored in an sRGB format only when its data format descriptor also says sRGB, and takes the descriptor's color
+    // space after the upload.
     rnTexture.colorSpace = colorSpace;
 
     if (image.image) {

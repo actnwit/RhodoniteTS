@@ -157,15 +157,19 @@ export class Texture extends AbstractTexture implements Disposable {
     this.__height = img.height;
 
     // An sRGB image is stored in an sRGB format when the engine is configured so, so that the sampler decodes it.
-    const isSrgbFormat =
+    const resolvedInternalFormat =
       this.colorSpace === 'srgb' &&
       internalFormat === TextureFormat.RGBA8 &&
-      this.__engine.config.isSrgbTextureFormatEnabled;
+      this.__engine.config.isSrgbTextureFormatEnabled
+        ? TextureFormat.SRGB8_ALPHA8
+        : internalFormat;
+    // Also true when the caller requests the sRGB format itself.
+    const isSrgbFormat = resolvedInternalFormat === TextureFormat.SRGB8_ALPHA8;
 
     const cgApiResourceRepository = this.__engine.cgApiResourceRepository;
     const texture = await cgApiResourceRepository.createTextureFromHTMLImageElement(img, {
       level,
-      internalFormat: isSrgbFormat ? TextureFormat.SRGB8_ALPHA8 : internalFormat,
+      internalFormat: resolvedInternalFormat,
       width: this.__width,
       height: this.__height,
       border: 0,
@@ -284,7 +288,11 @@ export class Texture extends AbstractTexture implements Disposable {
   /**
    * Generates a texture from KTX2 compressed data.
    * KTX2 is a container format for GPU textures that supports various compression formats.
-   * Sets {@link colorSpace} from the transfer function of the file's data format descriptor.
+   * Sets {@link colorSpace} from the transfer function of the file's data format descriptor. With
+   * `Config.isSrgbTextureFormatEnabled`, sRGB data is stored in the sRGB variant of its compressed format only when
+   * {@link colorSpace} is already `'srgb'` before the call (as for images: the importer sets it when every material
+   * that uses the image accounts for the format), so that materials that sample it without knowing the format keep
+   * reading the encoded values.
    *
    * @param uint8Array - The KTX2 compressed data
    * @returns Promise that resolves when texture is ready
@@ -302,7 +310,9 @@ export class Texture extends AbstractTexture implements Disposable {
     // Loaded on demand: the KTX2 loader bundles the Zstandard decoder and ktx-parse, which applications
     // that do not use KTX2 textures should not pay for.
     const { KTX2TextureLoader } = await import('../../webgl/textureLoader/KTX2TextureLoader');
-    const transcodedData = await KTX2TextureLoader.getInstance().transcode(this.__engine, uint8Array);
+    const transcodedData = await KTX2TextureLoader.getInstance().transcode(this.__engine, uint8Array, {
+      isSrgbFormatAllowed: this.colorSpace === 'srgb',
+    });
     this.__width = transcodedData.width;
     this.__height = transcodedData.height;
     await this.generateCompressedTextureWithMipmapFromTypedArray(

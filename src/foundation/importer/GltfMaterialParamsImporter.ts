@@ -84,6 +84,39 @@ function getTextureOf(info: unknown, gltfTextures: readonly RnM2Texture[] | unde
 }
 
 /**
+ * Calls `callback` with the image of every texture reference (an object with a numeric `index`, as glTF texture infos
+ * and the texture uniforms of `RHODONITE_materials_node`) found anywhere in a glTF material, extensions included.
+ * Only plain objects and arrays are walked (not the objects the loader links, such as `texture`).
+ */
+function forEachReferencedImage(
+  value: unknown,
+  gltfTextures: readonly RnM2Texture[] | undefined,
+  callback: (image: number) => void
+): void {
+  if (Array.isArray(value)) {
+    for (const item of value) {
+      forEachReferencedImage(item, gltfTextures, callback);
+    }
+    return;
+  }
+  if (value == null || typeof value !== 'object' || Object.getPrototypeOf(value) !== Object.prototype) {
+    return;
+  }
+  const record = value as Record<string, unknown>;
+  if (typeof record.index === 'number') {
+    const image = gltfTextures?.[record.index]?.source;
+    if (image != null) {
+      callback(image);
+    }
+  }
+  for (const [key, child] of Object.entries(record)) {
+    if (key !== 'texture') {
+      forEachReferencedImage(child, gltfTextures, callback);
+    }
+  }
+}
+
+/**
  * Sets the parameters of a material from a glTF material, driven by the glTF bindings of the material's type (see
  * {@link getGltfMaterialBindingsOf}): factors, textures with their samplers, texture coordinate sets,
  * `KHR_texture_transform` and the `KHR_materials_*` properties.
@@ -166,7 +199,8 @@ export function importGltfMaterialParams(
  * - `'srgb'` when the image is used by parameters that expect sRGB data (e.g. `baseColorTexture`), and otherwise only
  *   by parameters that declare no color space (they read only alpha, which an sRGB format keeps linear);
  * - `'linear'` when it is used only by parameters that expect linear data (and by ones that declare none);
- * - undefined when it is used both ways, by a material that is not a `PbrUber` material, or not at all.
+ * - undefined when it is used both ways, by a material that is not a `PbrUber` material (through any reference in
+ *   the material, e.g. a `RHODONITE_materials_node` texture uniform or an MToon texture), or not at all.
  *
  * The importer sets the result as the textures' `colorSpace` before uploading them, so that with
  * `Config.isSrgbTextureFormatEnabled` the sRGB images are stored in an sRGB format.
@@ -189,14 +223,18 @@ export function getGltfImageColorSpaces(
   }
   const bindings = getGltfMaterialBindings(PbrUber.schema).list.filter(binding => isTextureParamKind(binding.kind));
   for (const materialJson of materials) {
-    const isPbrUber = isPbrUberMaterial(materialJson);
+    if (!isPbrUberMaterial(materialJson)) {
+      // The material may sample any texture it references without knowing whether it is stored in an sRGB format.
+      forEachReferencedImage(materialJson, gltfTextures, image => {
+        if (uses[image] != null) {
+          uses[image].unknown = true;
+        }
+      });
+      continue;
+    }
     for (const binding of bindings) {
       const image = getTextureOf(resolveJsonPointer(materialJson, binding.pointer), gltfTextures)?.source;
       if (image == null || uses[image] == null) {
-        continue;
-      }
-      if (!isPbrUber) {
-        uses[image].unknown = true;
         continue;
       }
       const colorSpace = (PbrUber.schema.params[binding.param as keyof typeof PbrUber.schema.params] as TextureParamDef)
