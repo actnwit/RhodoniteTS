@@ -491,7 +491,7 @@ Breaking: `material.params.<name>TransformScale` and the other members are no lo
   slot. The only engine-reserved unit is WebGL2 unit 0 (the data texture). Unit 15, which the texture uploads and the
   multiview blit use, needs no reservation: `WebGLTextureUnitState` tracks those binds, so the next draw binds its
   texture again. (The multiview blit binds its source on the raw context, which left the tracker stale; its caller
-  now makes the tracker forget that unit first.)
+  now makes the tracker forget that unit and its sampler first, and records the source afterwards.)
 
 ### Design
 
@@ -501,7 +501,7 @@ Breaking: `material.params.<name>TransformScale` and the other members are no lo
   slot; a texture that only the other backend declares does, so every texture has the same slot on both backends.
   A variant with more than 31 textures (WebGL2 guarantees 32 combined units) throws when it is created.
 - `setShaderSemanticsInfoArray` still gives free slots to textures with slot -1 (reflected and node-based materials).
-  It also moves a texture whose slot an earlier texture uses to a free slot: a material type numbers its textures
+  It also moves a texture whose slot an earlier texture (or the WebGL2 data texture, slot 0) uses to a free slot: a material type numbers its textures
   without knowing the textures reflected from its shaders (merged before them), so a custom shader that declares a
   texture at slot 1 would otherwise share it with the schema's first texture. Only that mixed case loses the equal
   slots on both backends. The reflected infos are cached and shared, so a texture whose slot changes gets a copy of

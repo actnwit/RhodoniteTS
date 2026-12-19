@@ -325,16 +325,16 @@ export abstract class AbstractMaterialContent extends RnObject {
       infoArray[index] = { ...info, initialValue };
     };
 
-    // Construct a set of existing texture slot indices. A texture whose slot an earlier texture already uses is
-    // moved to a free slot: a material type numbers its schema textures without knowing the textures reflected from
-    // its shaders (which come first), and two textures in one slot would sample the same unit on WebGL2 and make an
-    // invalid bind group layout on WebGPU.
+    // Construct a set of existing texture slot indices. A texture whose slot an earlier texture (or the data texture,
+    // at slot 0) already uses is moved to a free slot: a material type numbers its schema textures without knowing the
+    // textures reflected from its shaders (which come first), and two textures in one slot would sample the same unit
+    // on WebGL2 and make an invalid bind group layout on WebGPU.
     const existingTextureSlotIndices = new Set<number>();
     existingTextureSlotIndices.add(0); // Data texture slot index is 0
     infoArray.forEach((info, index) => {
       if (CompositionType.isTexture(info.compositionType)) {
         const textureSlotIndex = info.initialValue[0];
-        if (textureSlotIndex > 0) {
+        if (textureSlotIndex >= 0) {
           if (existingTextureSlotIndices.has(textureSlotIndex)) {
             withTextureSlot(index, -1);
           } else {

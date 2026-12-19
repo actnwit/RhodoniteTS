@@ -88,6 +88,13 @@ describe('AbstractMaterialContent.setShaderSemanticsInfoArray', () => {
     expect(slots).toEqual({ reflectedTexture: 1, schemaTexture: 3, otherSchemaTexture: 2, freeTexture: 4 });
   });
 
+  test('moves a texture at slot 0, the data texture slot, to a free slot', () => {
+    const content = new TestMaterialContent('slotZero');
+    content.setShaderSemanticsInfoArray([textureInfo('zeroTexture', 0), textureInfo('firstTexture', 1)]);
+    const slots = Object.fromEntries(content._semanticsInfoArray.map(info => [info.semantic, info.initialValue[0]]));
+    expect(slots).toEqual({ zeroTexture: 2, firstTexture: 1 });
+  });
+
   test('copies an info whose slot changes, so that shared infos stay unchanged', () => {
     // Reflected infos are cached and shared by the material contents of a shader variant.
     const texture = {};
