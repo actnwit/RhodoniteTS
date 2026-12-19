@@ -42,6 +42,20 @@ type PrimitiveFingerPrint = string;
 const colorSpaceWarnings = new WeakMap<AbstractTexture, Set<ShaderSemanticsName>>();
 
 /**
+ * Shortens a texture name for a log message. The glTF importer names a texture after its image URI, which for an
+ * embedded image is a data URI holding the whole encoded image: only its media type is kept.
+ * @internal Exported for tests
+ */
+export function _textureNameForLog(name: string): string {
+  if (name.startsWith('data:')) {
+    const comma = name.indexOf(',');
+    const header = (comma >= 0 ? name.slice(0, comma) : name).slice(0, 64);
+    return `${header},...`;
+  }
+  return name;
+}
+
+/**
  * Warns that a texture stored in one color space is bound to a texture parameter whose shader expects the other one.
  * Reported once per texture and parameter name, since a model usually binds the same texture to many materials.
  */
@@ -61,7 +75,7 @@ function warnColorSpaceMismatch(
   }
   reported.add(shaderSemantic);
   Logger.default.warn(
-    `Material '${materialTypeName}': the texture '${texture.name}' bound to '${shaderSemantic}' has the color space '${texture.colorSpace}', but the parameter expects '${expected}', so it renders with wrong colors or values.`
+    `Material '${materialTypeName}': the texture '${_textureNameForLog(texture.name)}' bound to '${shaderSemantic}' has the color space '${texture.colorSpace}', but the parameter expects '${expected}', so it renders with wrong colors or values.`
   );
 }
 
@@ -453,15 +467,17 @@ export class Material extends RnObject {
     if (array == null) {
       return false;
     }
+    // Checked before the identical-binding return, so that binding a texture again after its color space was set
+    // reports a mismatch too.
+    if (array.info.colorSpace != null && texture.colorSpace != null && texture.colorSpace !== array.info.colorSpace) {
+      warnColorSpaceMismatch(this.__materialTypeName, shaderSemantic, array.info.colorSpace, texture);
+    }
     // Renderers call this every frame with the same texture/sampler (for
     // example IBL environment maps). Reassigning identical bindings must not
     // invalidate pipelines or bind groups, otherwise WebGPU recreates them
     // every frame and render bundles can never be reused.
     if (array.value[1] === texture && array.value[2] === sampler) {
       return false;
-    }
-    if (array.info.colorSpace != null && texture.colorSpace != null && texture.colorSpace !== array.info.colorSpace) {
-      warnColorSpaceMismatch(this.__materialTypeName, shaderSemantic, array.info.colorSpace, texture);
     }
     const shaderVariable = {
       value: [array.value[0], texture, sampler],

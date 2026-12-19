@@ -291,11 +291,12 @@ export class Texture extends AbstractTexture implements Disposable {
     const transcodedData = await KTX2TextureLoader.getInstance().transcode(this.__engine, uint8Array);
     this.__width = transcodedData.width;
     this.__height = transcodedData.height;
-    this.colorSpace = transcodedData.colorSpace;
     await this.generateCompressedTextureWithMipmapFromTypedArray(
       transcodedData.mipmapData,
       transcodedData.compressionTextureType
     );
+    // Set after the upload, so that a failed upload keeps the color space of the texture's current data.
+    this.colorSpace = transcodedData.colorSpace;
   }
 
   /**

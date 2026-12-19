@@ -41,7 +41,7 @@ import { Texture } from '../../textures/Texture';
 import { CustomMaterialContent } from '../contents/CustomMaterialContent';
 import { MToon0xMaterialContent } from '../contents/MToon0xMaterialContent';
 import { ShadowMapDecodeClassicMaterialContent } from '../contents/ShadowMapDecodeClassicMaterialContent';
-import type { Material } from '../core/Material';
+import { _textureNameForLog, type Material } from '../core/Material';
 import {
   bindAnimatedValue,
   defineMaterialType,
@@ -438,6 +438,29 @@ describe('texture color spaces', () => {
     material.params.alphaTexture = textureIn('linear', 'alpha2');
 
     expect(warn).not.toHaveBeenCalled();
+  });
+
+  test('warns when a texture is bound again after its color space was set', () => {
+    const warn = vi.spyOn(Logger.default, 'warn').mockImplementation(() => undefined);
+    const material = defineColorSpaceType().create(engine);
+    const texture = textureIn(undefined, 'late');
+
+    material.params.dataTexture = texture;
+    expect(warn).not.toHaveBeenCalled();
+    texture.colorSpace = 'srgb';
+    material.params.dataTexture = texture;
+    expect(warn).toHaveBeenCalledTimes(1);
+  });
+
+  test('does not log the data of an embedded image named after its data URI', () => {
+    const warn = vi.spyOn(Logger.default, 'warn').mockImplementation(() => undefined);
+    const material = defineColorSpaceType().create(engine);
+
+    material.params.dataTexture = textureIn('srgb', `data:image/ktx2;base64,${'A'.repeat(1000)}`);
+    expect(warn.mock.calls[0][0]).toContain(`the texture 'data:image/ktx2;base64,...' bound to 'dataTexture'`);
+    expect(warn.mock.calls[0][0]).not.toContain('AAAA');
+    expect(_textureNameForLog('data:image/png')).toBe('data:image/png,...');
+    expect(_textureNameForLog('albedo.png')).toBe('albedo.png');
   });
 });
 
