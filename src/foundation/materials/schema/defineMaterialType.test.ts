@@ -465,8 +465,13 @@ describe('texture color spaces', () => {
 });
 
 describe('sRGB texture formats', () => {
+  const isSrgbTextureFormatEnabledByDefault = engine.config.isSrgbTextureFormatEnabled;
   afterEach(() => {
-    engine.config.isSrgbTextureFormatEnabled = false;
+    engine.config.isSrgbTextureFormatEnabled = isSrgbTextureFormatEnabledByDefault;
+  });
+
+  test('is enabled by default', () => {
+    expect(isSrgbTextureFormatEnabledByDefault).toBe(true);
   });
 
   let srgbFormatTypeCounter = 0;
@@ -509,6 +514,7 @@ describe('sRGB texture formats', () => {
   });
 
   test('adds neither when disabled', () => {
+    engine.config.isSrgbTextureFormatEnabled = false;
     const material = defineSrgbFormatType().create(engine);
 
     expect(infoOf(material, 'colorTextureIsSrgbFormat')).toBeUndefined();
@@ -545,6 +551,47 @@ describe('sRGB texture formats', () => {
     material.params.colorTexture = texture;
     material.params.colorTexture = uploadedTexture(false);
     texture._textureResourceUid = 1002;
+    texture._setIsSrgbFormat(true);
+    expect(flagOf(material, 'colorTexture')).toBe(0);
+  });
+
+  test('sets the flag again when the bound texture is uploaded again in another format', () => {
+    engine.config.isSrgbTextureFormatEnabled = true;
+    const material = defineSrgbFormatType().create(engine);
+    const texture = uploadedTexture(false);
+
+    material.params.colorTexture = texture;
+    expect(flagOf(material, 'colorTexture')).toBe(0);
+    texture._setIsSrgbFormat(true);
+    expect(flagOf(material, 'colorTexture')).toBe(1);
+    // Binding the same texture again changes nothing, and the flag still follows its uploads.
+    material.params.colorTexture = texture;
+    texture._setIsSrgbFormat(false);
+    expect(flagOf(material, 'colorTexture')).toBe(0);
+  });
+
+  test('invalidates the WebGPU bindings when the bound texture is uploaded again', () => {
+    engine.config.isSrgbTextureFormatEnabled = true;
+    const material = defineSrgbFormatType().create(engine);
+    const texture = uploadedTexture(false);
+    material.params.colorTexture = texture;
+    const bindingStateVersion = engine.materialRepository.bindingStateVersion;
+    const textureStateVersion = material.textureStateVersion;
+
+    texture._setIsSrgbFormat(true);
+    expect(engine.materialRepository.bindingStateVersion).toBeGreaterThan(bindingStateVersion);
+    expect(material.textureStateVersion).toBeGreaterThan(textureStateVersion);
+  });
+
+  test('stops following a texture once another one is bound', () => {
+    engine.config.isSrgbTextureFormatEnabled = true;
+    const material = defineSrgbFormatType().create(engine);
+    const texture = uploadedTexture(false);
+    const removeSpy = vi.spyOn(texture, '_removeSrgbFormatListener');
+
+    material.params.colorTexture = texture;
+    material.params.colorTexture = uploadedTexture(false);
+    expect(removeSpy).toHaveBeenCalledTimes(1);
     texture._setIsSrgbFormat(true);
     expect(flagOf(material, 'colorTexture')).toBe(0);
   });

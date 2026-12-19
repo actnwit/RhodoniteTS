@@ -63,7 +63,7 @@ export abstract class AbstractTexture extends RnObject {
    */
   public colorSpace: TextureColorSpace | undefined = undefined;
   private __isSrgbFormat = false;
-  /** Called when the texture is uploaded, keyed by material and parameter: materials bound to it before that. */
+  /** Called each time the texture is uploaded, keyed by material and parameter: the materials bound to it. */
   private __srgbFormatListeners: Map<string, () => void> | undefined = undefined;
 
   /**
@@ -95,34 +95,40 @@ export abstract class AbstractTexture extends RnObject {
   }
 
   /**
-   * Records whether the uploaded data is stored in an sRGB format, and tells the materials that were bound to the
-   * texture before the upload.
+   * Records whether the uploaded data is stored in an sRGB format, and tells the materials bound to the texture, also
+   * when an uploaded texture is uploaded again (for example in another format).
    * @internal Called by the texture classes when they upload the texture
    */
   _setIsSrgbFormat(isSrgbFormat: boolean): void {
     this.__isSrgbFormat = isSrgbFormat;
     const listeners = this.__srgbFormatListeners;
     if (listeners != null) {
-      this.__srgbFormatListeners = undefined;
-      for (const listener of listeners.values()) {
+      // Copied: a listener removes itself when its material no longer binds the texture.
+      for (const listener of [...listeners.values()]) {
         listener();
       }
     }
   }
 
   /**
-   * Calls a function once the texture is uploaded (when it has no GPU resource yet), so that a material bound to the
-   * texture before learns whether it is stored in an sRGB format. A listener with the same key replaces the former one.
+   * Calls a function each time the texture is uploaded, so that a material bound to the texture learns whether it is
+   * stored in an sRGB format. A listener with the same key replaces the former one.
    * @internal Called by `Material`
-   * @returns Whether the listener was added (false when the texture is already uploaded)
    */
-  _addSrgbFormatListener(key: string, listener: () => void): boolean {
-    if (this._textureResourceUid !== -1) {
-      return false;
-    }
+  _addSrgbFormatListener(key: string, listener: () => void): void {
     this.__srgbFormatListeners ??= new Map();
     this.__srgbFormatListeners.set(key, listener);
-    return true;
+  }
+
+  /**
+   * Removes a listener added by {@link _addSrgbFormatListener}.
+   * @internal Called by `Material`
+   */
+  _removeSrgbFormatListener(key: string): void {
+    const listeners = this.__srgbFormatListeners;
+    if (listeners?.delete(key) && listeners.size === 0) {
+      this.__srgbFormatListeners = undefined;
+    }
   }
 
   /**

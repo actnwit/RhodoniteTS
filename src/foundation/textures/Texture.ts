@@ -277,7 +277,8 @@ export class Texture extends AbstractTexture implements Disposable {
       type,
     });
 
-    this.__setTextureResourceUid(texture, this.uniqueName);
+    // The view too: WebGPU samples the view, and an upload that replaces a texture must replace its view with it.
+    this.__setTextureResourceUidAndView(texture);
 
     this.__isTextureReady = true;
 

@@ -18,6 +18,7 @@ function createEngine({ isSrgbTextureFormatEnabled = false } = {}) {
     createCompressedTexture: vi.fn(async () => 23),
     allocateTexture: vi.fn(() => 24),
     createTextureView2d: vi.fn(() => 101),
+    createCompressedTextureFromBasis: vi.fn(() => 25),
   };
   const engine = {
     config: { isSrgbTextureFormatEnabled },
@@ -252,20 +253,53 @@ describe('Texture sRGB formats', () => {
     expect(allocated.isSrgbFormat).toBe(true);
   });
 
-  test('tells the listeners added before the upload, once', async () => {
+  test('replaces the view with the texture when a Basis file is uploaded', async () => {
+    const { engine, repository } = createEngine();
+    const texture = new Texture(engine);
+    texture.allocate({ width: 4, height: 4, format: TextureFormat.SRGB8_ALPHA8 });
+    repository.createTextureView2d.mockReturnValueOnce(102);
+    const listener = vi.fn(() => {
+      // The new view is published before the materials are told.
+      expect(texture._textureViewResourceUid).toBe(102);
+    });
+    texture._addSrgbFormatListener('a', listener);
+
+    class FakeBasisFile {
+      startTranscoding() {
+        return true;
+      }
+      close() {}
+      delete() {}
+    }
+    (Texture as unknown as { __BasisFile?: unknown }).__BasisFile = FakeBasisFile;
+    (Texture as unknown as { __loadedBasisFunc: boolean }).__loadedBasisFunc = true;
+    try {
+      await texture.generateTextureFromBasis(new Uint8Array(4), {});
+    } finally {
+      (Texture as unknown as { __BasisFile?: unknown }).__BasisFile = undefined;
+      (Texture as unknown as { __loadedBasisFunc: boolean }).__loadedBasisFunc = false;
+    }
+
+    expect(texture._textureResourceUid).toBe(25);
+    expect(texture._textureViewResourceUid).toBe(102);
+    expect(texture.isSrgbFormat).toBe(false);
+    expect(listener).toHaveBeenCalledTimes(1);
+  });
+
+  test('tells the listeners at each upload until they are removed', async () => {
     const { engine } = createEngine();
     const texture = new Texture(engine);
-    const listener = vi.fn(() => {
-      expect(texture.isSrgbFormat).toBe(true);
-    });
-    expect(texture._addSrgbFormatListener('a', listener)).toBe(true);
+    const formats: boolean[] = [];
+    const listener = vi.fn(() => formats.push(texture.isSrgbFormat));
+    texture._addSrgbFormatListener('a', listener);
 
     texture.allocate({ width: 4, height: 4, format: TextureFormat.SRGB8_ALPHA8 });
-    expect(listener).toHaveBeenCalledTimes(1);
+    // Uploaded again in another format.
+    await texture.generateTextureFromImage(createLoadedImage(4, 2), { generateMipmap: false });
+    expect(formats).toEqual([true, false]);
 
-    // Once uploaded, the texture takes no listener (its format is known).
-    expect(texture._addSrgbFormatListener('b', listener)).toBe(false);
-    texture._setIsSrgbFormat(false);
-    expect(listener).toHaveBeenCalledTimes(1);
+    texture._removeSrgbFormatListener('a');
+    texture._setIsSrgbFormat(true);
+    expect(listener).toHaveBeenCalledTimes(2);
   });
 });

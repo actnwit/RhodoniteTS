@@ -489,6 +489,7 @@ export class Material extends RnObject {
     if (array.value[1] === texture && array.value[2] === sampler) {
       return false;
     }
+    const previousTexture = array.value[1] as AbstractTexture | undefined;
     const shaderVariable = {
       value: [array.value[0], texture, sampler],
       info: array.info,
@@ -505,26 +506,43 @@ export class Material extends RnObject {
     this.__engine.materialRepository._incrementStateVersion();
     this.__engine.materialRepository._incrementBindingStateVersion();
     if (array.info.colorSpace === 'srgb') {
-      this.__updateSrgbFormatFlag(shaderSemantic, texture);
+      this.__updateSrgbFormatFlag(shaderSemantic, texture, previousTexture);
     }
     return true;
   }
 
   /**
    * Sets the flag that tells the shader whether the texture bound to a parameter that expects sRGB data is stored in
-   * an sRGB format (decoded by the sampler) or must be decoded by the shader. When the texture is not uploaded yet,
-   * the flag is set again once it is.
+   * an sRGB format (decoded by the sampler) or must be decoded by the shader. The flag is set again each time the
+   * texture is uploaded (its first upload when it was bound before, or a later upload in another format).
    */
-  private __updateSrgbFormatFlag(shaderSemantic: ShaderSemanticsName, texture: AbstractTexture) {
+  private __updateSrgbFormatFlag(
+    shaderSemantic: ShaderSemanticsName,
+    texture: AbstractTexture,
+    previousTexture: AbstractTexture | undefined
+  ) {
     const flagName = _srgbFormatFlagName(shaderSemantic);
     if (!this._allFieldVariables.has(flagName)) {
       return;
     }
+    const key = `${this.__materialUid}:${shaderSemantic}`;
+    if (previousTexture != null && previousTexture !== texture) {
+      previousTexture._removeSrgbFormatListener(key);
+    }
     this._setParameterValue(flagName, texture.isSrgbFormat ? 1 : 0);
-    texture._addSrgbFormatListener(`${this.__materialUid}:${shaderSemantic}`, () => {
-      if (this._allFieldVariables.get(shaderSemantic)?.value[1] === texture) {
-        this._setParameterValue(flagName, texture.isSrgbFormat ? 1 : 0);
+    // The material is held weakly, so that a texture that outlives the material does not keep it alive.
+    const materialRef = new WeakRef<Material>(this);
+    texture._addSrgbFormatListener(key, () => {
+      const material = materialRef.deref();
+      if (material == null || material._allFieldVariables.get(shaderSemantic)?.value[1] !== texture) {
+        texture._removeSrgbFormatListener(key);
+        return;
       }
+      material._setParameterValue(flagName, texture.isSrgbFormat ? 1 : 0);
+      // The upload replaced the texture's view: WebGPU must rebuild the bind groups and re-record the render bundles
+      // that bind the former one, so that the view and the flag change together.
+      material.__textureStateVersion++;
+      material.__engine.materialRepository._incrementBindingStateVersion();
     });
   }
 
