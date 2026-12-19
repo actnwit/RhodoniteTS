@@ -176,21 +176,42 @@ describe('material-params codemod', () => {
       '  renderState2.blendColor = blendColor;',
       '  renderState2.blendAlpha = blendAlpha;',
       '}',
+      '(material.colorWriteMask)[1] = false;',
+      'material.colorWriteMask.length = 0;',
+      "material.colorWriteMask['reverse']();",
+      'const red = (material.renderState.colorWriteMask)[0];',
+      // An escaped name is the name it spells.
+      '{',
+      '  const renderState2 = material.renderState;',
+      '  renderState2.blendColor = renderState2.blendAlpha = { srcFactor: renderSt\\u0061te, dstFactor: factor() };',
+      '}',
+      'material.renderState.blendColor = { operation: 5 };',
+      'material.renderState.blendAlpha = { operation: Blend.Max };',
       '',
     ]);
-    expect(count).toBe(19);
+    expect(count).toBe(22);
     expect(manual).toEqual([
-      "16: cullFace also depends on cullFaceBack: set material.renderState.cullMode to 'back', 'front' or 'none'",
-      "17: cullFaceBack only applies while cullFace is true: set material.renderState.cullMode to 'back', 'front' or 'none'",
-      "25: changes the color write mask in place (it is now frozen): assign a new mask",
-      "31: calcFingerPrint was removed: the render state setters keep the render state key up to date; delete the call",
-      "32: cullFaceBack is ambiguous while culling is off: read material.renderState.cullMode",
-      "33: a render state field is written by a destructuring assignment, in parentheses or by a for-in/of loop: rewrite it by hand",
+      "17: cullFace also depends on cullFaceBack: set material.renderState.cullMode to 'back', 'front' or 'none'",
+      "18: cullFaceBack only applies while cullFace is true: set material.renderState.cullMode to 'back', 'front' or 'none'",
+      "26: changes the color write mask in place (it is now frozen): assign a new mask",
+      "32: calcFingerPrint was removed: the render state setters keep the render state key up to date; delete the call",
+      "33: cullFaceBack is ambiguous while culling is off: read material.renderState.cullMode",
       "34: a render state field is written by a destructuring assignment, in parentheses or by a for-in/of loop: rewrite it by hand",
-      "35: optional read of a culling field: read material.renderState.cullMode / frontFace by hand",
-      "36: changes the color write mask in place (it is now frozen): assign a new mask",
-      "38: the mask must be a four-element tuple (ColorWriteMask): type it as one, then assign it to material.renderState.colorWriteMask",
+      "35: a render state field is written by a destructuring assignment, in parentheses or by a for-in/of loop: rewrite it by hand",
+      "36: optional read of a culling field: read material.renderState.cullMode / frontFace by hand",
+      "37: changes the color write mask in place (it is now frozen): assign a new mask",
+      "39: the mask must be a four-element tuple (ColorWriteMask): type it as one, then assign it to material.renderState.colorWriteMask",
+      "43: changes the color write mask in place (it is now frozen): assign a new mask",
+      "44: changes the color write mask in place (it is now frozen): assign a new mask",
+      "45: changes the color write mask in place (it is now frozen): assign a new mask",
     ]);
+  });
+
+  test('keeps the alpha operation fallback for every non-literal value without strict null checks', () => {
+    // Without strict null checks a value typed as a Blend value can still be undefined.
+    const { text } = rewrite('renderState.ts', '--project', 'tsconfig.loose.json');
+    expect(text).toContain('material.renderState.blendAlpha = { operation: Blend.Max ?? 5 };');
+    expect(text).toContain('material.renderState.blendAlpha = { operation: 6 };');
   });
 
   test('parses the options', () => {

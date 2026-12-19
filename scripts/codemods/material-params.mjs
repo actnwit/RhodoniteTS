@@ -160,7 +160,7 @@ export function run(options, cwd = process.cwd()) {
       if (sourceFile == null) {
         throw new Error(`${file} is not in the project ${configFile}.`);
       }
-      const result = rewriteFile(project.checker, sourceFile, file, options.importFrom, cwd);
+      const result = rewriteFile(project.checker, sourceFile, file, options.importFrom, cwd, hasStrictNullChecks(project));
       for (const entry of result.manual) {
         manual.push({ file, ...entry });
       }
@@ -174,7 +174,7 @@ export function run(options, cwd = process.cwd()) {
   }
 }
 
-function rewriteFile(checker, sourceFile, file, importFrom, cwd) {
+function rewriteFile(checker, sourceFile, file, importFrom, cwd, strictNullChecks) {
   const text = sourceFile.text;
   const edits = [];
   const manual = [];
@@ -278,17 +278,9 @@ function rewriteFile(checker, sourceFile, file, importFrom, cwd) {
       report(parent, 'increment or deletion of a render state field: rewrite it by hand');
       return;
     }
-    const changesInPlace =
-      (parent?.kind === SyntaxKind.ElementAccessExpression &&
-        parent.expression === node &&
-        (isWritten(parent) || isDestructuringTarget(parent))) ||
-      (parent?.kind === SyntaxKind.PropertyAccessExpression &&
-        parent.expression === node &&
-        MUTATING_ARRAY_METHODS.has(parent.name.text) &&
-        parent.parent?.kind === SyntaxKind.CallExpression &&
-        parent.parent.expression === parent);
-    if (changesInPlace) {
-      report(parent.parent, 'changes the color write mask in place (it is now frozen): assign a new mask');
+    const member = changedInPlace(node);
+    if (member != null) {
+      report(member, 'changes the color write mask in place (it is now frozen): assign a new mask');
       return;
     }
     let replacement;
@@ -335,8 +327,11 @@ function rewriteFile(checker, sourceFile, file, importFrom, cwd) {
       return;
     }
     const arg = i => args[i].getText(sourceFile);
-    // setBlendEquationMode used the color operation for the alpha when the alpha one was undefined.
-    const alphaOperation = (alpha, color) => (mayBeNullish(checker, args[1]) ? `${alpha} ?? ${color}` : alpha);
+    // setBlendEquationMode used the color operation for the alpha when the alpha one was undefined. Without strict null
+    // checks a type does not show that, so only a literal can go without the fallback.
+    const isAlphaNullable = () =>
+      !LITERALS.has(args[1].kind) && (!strictNullChecks || mayBeNullish(checker, args[1]));
+    const alphaOperation = (alpha, color) => (isAlphaNullable() ? `${alpha} ?? ${color}` : alpha);
     const factors = (src, dst) => `{ srcFactor: ${src}, dstFactor: ${dst} }`;
 
     // The method evaluated the receiver once and every argument before changing either channel. Without a variable
@@ -365,13 +360,24 @@ function rewriteFile(checker, sourceFile, file, importFrom, cwd) {
         return;
       }
     }
-    // Names that none of the original expressions use (they would see the constants of the block).
-    const used = [receiverText, ...args.map((_, i) => arg(i))].join(' ');
+    // Names that none of the original expressions use (they would see the constants of the block). The names come from
+    // the syntax tree, whose identifiers have their escapes resolved (renderSt\u0061te is renderState).
+    const used = new Set();
+    const collect = node => {
+      if (node.kind === SyntaxKind.Identifier) {
+        used.add(node.text);
+      }
+      node.forEachChild(collect);
+    };
+    for (const expression of [callee.expression, ...args]) {
+      collect(expression);
+    }
     const free = base => {
       let name = base;
-      for (let i = 2; new RegExp(`(^|[^\\w$.])${name.replace(/\$/g, '\\$')}($|[^\\w$])`).test(used); i++) {
+      for (let i = 2; used.has(name); i++) {
         name = `${base}${i}`;
       }
+      used.add(name);
       return name;
     };
     const state = free('renderState');
@@ -540,6 +546,52 @@ function rewriteFile(checker, sourceFile, file, importFrom, cwd) {
     result = result.slice(0, edit.start) + edit.text + result.slice(edit.end);
   }
   return { text: result, count, manual };
+}
+
+/** Whether the compiler options turn strict null checks on (TypeScript 7 does not turn them on by default). */
+function hasStrictNullChecks(project) {
+  const options = project.compilerOptions ?? {};
+  return options.strictNullChecks ?? options.strict === true;
+}
+
+/** Skips the parentheses around an expression: the outermost parenthesized expression. */
+function outermostParentheses(node) {
+  let outer = node;
+  while (outer.parent?.kind === SyntaxKind.ParenthesizedExpression) {
+    outer = outer.parent;
+  }
+  return outer;
+}
+
+/**
+ * The member access through which an array is changed in place, or undefined: an element or `length` write
+ * (`a[0] = x`, `a.length = 0`, `[a[0]] = ...`) or a mutating method call (`a.fill(x)`, `a['fill'](x)`), through
+ * parentheses. Reads (`a[0]`, `a.map(...)`) are not changes.
+ */
+function changedInPlace(node) {
+  const array = outermostParentheses(node);
+  const member = array.parent;
+  const isMember =
+    (member?.kind === SyntaxKind.ElementAccessExpression || member?.kind === SyntaxKind.PropertyAccessExpression) &&
+    member.expression === array;
+  if (!isMember) {
+    return undefined;
+  }
+  const outer = outermostParentheses(member);
+  if (isWritten(outer) || isDestructuringTarget(outer)) {
+    return member;
+  }
+  const name =
+    member.kind === SyntaxKind.PropertyAccessExpression
+      ? member.name.text
+      : member.argumentExpression?.kind === SyntaxKind.StringLiteral ||
+          member.argumentExpression?.kind === SyntaxKind.NoSubstitutionTemplateLiteral
+        ? member.argumentExpression.text
+        : undefined;
+  const call = outer.parent;
+  return MUTATING_ARRAY_METHODS.has(name) && call?.kind === SyntaxKind.CallExpression && call.expression === outer
+    ? member
+    : undefined;
 }
 
 /** Whether an expression is written by `++`, `--` or `delete`. */

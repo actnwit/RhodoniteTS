@@ -11,6 +11,7 @@ declare const tuple: [boolean, boolean, boolean, boolean];
 declare const alphaMode: number | undefined;
 declare function factor(): number;
 declare const renderState: number;
+declare const Blend: { readonly Max: number };
 
 material.cullFace = false;
 material.cullFace = !doubleSided;
@@ -39,3 +40,9 @@ material.colorWriteMask = booleans;
 material.colorWriteMask = tuple;
 material.setBlendEquationMode(5, alphaMode);
 material.setBlendFuncSeparateFactor(factor(), 2, renderState, 4);
+(material.colorWriteMask)[1] = false;
+material.colorWriteMask.length = 0;
+material.colorWriteMask['reverse']();
+const red = (material.colorWriteMask)[0];
+material.setBlendFuncFactor(renderSt\u0061te, factor());
+material.setBlendEquationMode(5, Blend.Max);
