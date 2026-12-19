@@ -1,3 +1,4 @@
+import type { TextureColorSpace } from '../../definitions/TextureColorSpace';
 import type { IVector2 } from '../../math/IVector';
 import type { Engine } from '../../system/Engine';
 import type { AbstractTexture } from '../../textures/AbstractTexture';
@@ -161,6 +162,13 @@ export type TextureParamOptions = CommonParamOptions & {
    * parameters exist whenever the texture does.
    */
   readonly textureInfo?: true | { readonly when: string | readonly string[] };
+  /**
+   * The transfer function the shader expects the RGB channels of the texture to be encoded with: `srgb` when the
+   * shader decodes them to linear (glTF color textures), `linear` when it reads them as data (normals, roughness,
+   * occlusion). Binding a texture whose `colorSpace` is known and different logs a warning. Leave it out when the
+   * shader reads only the alpha channel, which is linear in both, or accepts either.
+   */
+  readonly colorSpace?: TextureColorSpace;
 };
 
 /** The initial value of a value parameter, or a function that computes it from the engine (e.g. its config). */

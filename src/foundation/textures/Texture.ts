@@ -270,6 +270,7 @@ export class Texture extends AbstractTexture implements Disposable {
   /**
    * Generates a texture from KTX2 compressed data.
    * KTX2 is a container format for GPU textures that supports various compression formats.
+   * Sets {@link colorSpace} from the transfer function of the file's data format descriptor.
    *
    * @param uint8Array - The KTX2 compressed data
    * @returns Promise that resolves when texture is ready
@@ -294,6 +295,8 @@ export class Texture extends AbstractTexture implements Disposable {
       transcodedData.mipmapData,
       transcodedData.compressionTextureType
     );
+    // Set after the upload, so that a failed upload keeps the color space of the texture's current data.
+    this.colorSpace = transcodedData.colorSpace;
   }
 
   /**

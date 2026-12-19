@@ -520,8 +520,43 @@ Breaking: `material.params.<name>TransformScale` and the other members are no lo
 - Checking the number of textures per shader stage against the device limits (`MAX_TEXTURE_IMAGE_UNITS`,
   `maxSampledTexturesPerShaderStage`); configurations above 16 work on devices with higher limits today.
 
+## Texture color spaces
+
+### Problems (verified in code and in the specifications, 2026-12-19)
+
+- Which textures are sRGB encoded was written only in the shaders: no texture uses an sRGB GPU format (the KTX2
+  loader transcodes to non-sRGB formats), and the shaders decode the color textures with `srgbToLinear`. Three
+  parameters disagreed with their specifications on both backends and nothing noticed: the PbrUber sheen color and
+  diffuse transmission color textures were read as linear, and MToon 1.0 decoded `matcapFactor` (linear) instead of
+  `matcapTexture` (sRGB). Fixed separately in #1945.
+- The KTX2 loader computed whether the file is sRGB encoded from its data format descriptor and dropped it.
+
+### Design
+
+- `colorSpace: 'srgb' | 'linear'` on a texture parameter declares the transfer function its shader expects the RGB
+  channels to be encoded with; it is copied into `ShaderSemanticsInfo.colorSpace`. PbrUber, MToon 0.x and MToon 1.0
+  declare it for their glTF / VRM textures. A texture read from its alpha channel only (PbrUber specular, sheen
+  roughness, diffuse transmission) declares none: alpha is linear in both, and glTF assets often pack such a texture
+  with an sRGB color texture. Textures whose expectation is not defined (Classic, Flat, MatCap, post-processing
+  inputs, engine-owned textures) declare none.
+- `AbstractTexture.colorSpace` is the color space a texture is stored in, or undefined when it is not known. The KTX2
+  loader sets it from the transfer function (`srgb` / `linear`, undefined for the others); applications set it for
+  other textures. PNG / JPEG images carry no reliable marker, and the glTF importer does not guess it from the slot a
+  texture is bound to (that would make the check agree with itself).
+- `Material._setTextureBinding`, which every binding goes through, logs a warning when both are known and differ,
+  once per texture and parameter name (a model binds the same texture to many materials). It does not throw, and it
+  changes neither the upload nor the sampling: an asset with a mis-tagged texture still loads.
+
+### Not in this step
+
+- Uploading sRGB textures to sRGB GPU formats (`SRGB8_ALPHA8`, `rgba8unorm-srgb`, the ASTC / BC7 / ETC2 sRGB
+  variants) and dropping the shader decode: exact decoding and correct filtering, but every texture would need its
+  color space before upload, and a texture packed for both an sRGB and a linear parameter could not be shared.
+- `CubeTexture.hdriFormat` (the environment maps) stays separate.
+
 ## Next steps
 
-The untyped API is removed, textures declare their glTF `textureInfo`, the render state has a numeric key, and texture
-slots are assigned by the schema. What is left of the plan: the items listed under "Not in this step" of the
-structured textures, the render state and the texture slots.
+The untyped API is removed, textures declare their glTF `textureInfo`, the render state has a numeric key, texture
+slots are assigned by the schema, and texture parameters declare their color space. What is left of the plan: the
+items listed under "Not in this step" of the structured textures, the render state, the texture slots and the color
+spaces.
