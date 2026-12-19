@@ -18,6 +18,7 @@ function createEngine({ isSrgbTextureFormatEnabled = false } = {}) {
     createCompressedTexture: vi.fn(async () => 23),
     allocateTexture: vi.fn(() => 24),
     createTextureView2d: vi.fn(() => 101),
+    createCompressedTextureFromBasis: vi.fn(() => 25),
   };
   const engine = {
     config: { isSrgbTextureFormatEnabled },
@@ -250,6 +251,39 @@ describe('Texture sRGB formats', () => {
     const allocated = new Texture(engine);
     allocated.allocate({ width: 4, height: 4, format: TextureFormat.SRGB8_ALPHA8 });
     expect(allocated.isSrgbFormat).toBe(true);
+  });
+
+  test('replaces the view with the texture when a Basis file is uploaded', async () => {
+    const { engine, repository } = createEngine();
+    const texture = new Texture(engine);
+    texture.allocate({ width: 4, height: 4, format: TextureFormat.SRGB8_ALPHA8 });
+    repository.createTextureView2d.mockReturnValueOnce(102);
+    const listener = vi.fn(() => {
+      // The new view is published before the materials are told.
+      expect(texture._textureViewResourceUid).toBe(102);
+    });
+    texture._addSrgbFormatListener('a', listener);
+
+    class FakeBasisFile {
+      startTranscoding() {
+        return true;
+      }
+      close() {}
+      delete() {}
+    }
+    (Texture as unknown as { __BasisFile?: unknown }).__BasisFile = FakeBasisFile;
+    (Texture as unknown as { __loadedBasisFunc: boolean }).__loadedBasisFunc = true;
+    try {
+      await texture.generateTextureFromBasis(new Uint8Array(4), {});
+    } finally {
+      (Texture as unknown as { __BasisFile?: unknown }).__BasisFile = undefined;
+      (Texture as unknown as { __loadedBasisFunc: boolean }).__loadedBasisFunc = false;
+    }
+
+    expect(texture._textureResourceUid).toBe(25);
+    expect(texture._textureViewResourceUid).toBe(102);
+    expect(texture.isSrgbFormat).toBe(false);
+    expect(listener).toHaveBeenCalledTimes(1);
   });
 
   test('tells the listeners at each upload until they are removed', async () => {
