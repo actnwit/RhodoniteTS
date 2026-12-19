@@ -555,6 +555,34 @@ describe('sRGB texture formats', () => {
     expect(flagOf(material, 'colorTexture')).toBe(0);
   });
 
+  test('sets the flag again when the bound texture is uploaded again in another format', () => {
+    engine.config.isSrgbTextureFormatEnabled = true;
+    const material = defineSrgbFormatType().create(engine);
+    const texture = uploadedTexture(false);
+
+    material.params.colorTexture = texture;
+    expect(flagOf(material, 'colorTexture')).toBe(0);
+    texture._setIsSrgbFormat(true);
+    expect(flagOf(material, 'colorTexture')).toBe(1);
+    // Binding the same texture again changes nothing, and the flag still follows its uploads.
+    material.params.colorTexture = texture;
+    texture._setIsSrgbFormat(false);
+    expect(flagOf(material, 'colorTexture')).toBe(0);
+  });
+
+  test('stops following a texture once another one is bound', () => {
+    engine.config.isSrgbTextureFormatEnabled = true;
+    const material = defineSrgbFormatType().create(engine);
+    const texture = uploadedTexture(false);
+    const removeSpy = vi.spyOn(texture, '_removeSrgbFormatListener');
+
+    material.params.colorTexture = texture;
+    material.params.colorTexture = uploadedTexture(false);
+    expect(removeSpy).toHaveBeenCalledTimes(1);
+    texture._setIsSrgbFormat(true);
+    expect(flagOf(material, 'colorTexture')).toBe(0);
+  });
+
   test('rejects a parameter with the name of a flag', () => {
     engine.config.isSrgbTextureFormatEnabled = true;
     const Type = defineMaterialType({

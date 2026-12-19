@@ -592,9 +592,11 @@ Breaking: `material.params.<name>TransformScale` and the other members are no lo
   - Rejected: one GPU texture per color space use (WebGPU `viewFormats`, a second upload on WebGL2). It needs the image
     or the transcoded data kept for the second upload, doubles the memory of images used both ways on WebGL2, and does
     not cover formats without an sRGB variant, which still need the shader decode.
-- A material bound to a texture before its upload (an application that binds first and loads after) is told when the
-  texture is uploaded (`AbstractTexture._addSrgbFormatListener`); the listener is dropped when the texture is uploaded.
-  Re-uploading an uploaded texture in another format does not update the materials bound to it.
+- A material bound to a texture is told each time the texture is uploaded (`AbstractTexture._addSrgbFormatListener`):
+  its first upload when the material was bound before it (an application that binds first and loads after), and a
+  later upload in another format (`generateTextureFromImage` again after changing `colorSpace`), so the flag never
+  makes the shader decode an sRGB-format texture again. The listener holds the material weakly, and is removed when the
+  parameter binds another texture or when it finds that the material is gone or no longer binds the texture.
 - With the option, the glTF importer sets the `colorSpace` of each image before uploading it
   (`getGltfImageColorSpaces`; without the option it does not classify the images), from the
   `PbrUber` texture parameters whose glTF bindings use it: `'srgb'` when every use expects sRGB or declares no color
