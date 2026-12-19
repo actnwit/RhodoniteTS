@@ -13,8 +13,11 @@
 //   material.setBlendFuncFactor(src, dst)
 //     -> material.renderState.blendColor = material.renderState.blendAlpha = { srcFactor: src, dstFactor: dst }
 //
-// The render state is rewritten where the meaning stays the same; `cullFace = <not false>`, `cullFaceBack`,
-// in-place changes of `colorWriteMask` and `calcFingerPrint()` are listed for a manual change.
+// The render state is rewritten where the meaning stays the same. A blend call whose receiver is not a variable or
+// whose arguments may have side effects becomes a block that evaluates the receiver once and every argument before
+// setting either channel, as the method did. `cullFace = <not false>`, `cullFaceBack`, in-place changes of
+// `colorWriteMask`, a mask that is not a four-element tuple, destructuring writes and `calcFingerPrint()` are listed for
+// a manual change.
 //
 // It uses the TypeScript 7 API (`typescript/unstable/sync`) to read the types, so it needs `typescript` 7 in the
 // project. Rhodonite has removed these methods, and the codemod recognizes a call by the declaration of `Material`, so
@@ -78,8 +81,18 @@ const RENDER_STATE_FIELDS = new Map([
 ]);
 const RENDER_STATE_METHODS = new Set(['setBlendFuncFactor', 'setBlendFuncSeparateFactor', 'setBlendEquationMode']);
 const CULL_MODE_HELP = "set material.renderState.cullMode to 'back', 'front' or 'none'";
-/** A receiver that can be evaluated twice: a variable or a chain of property accesses. */
-const STABLE_RECEIVER = /^[A-Za-z_$][\w$]*(\.[A-Za-z_$][\w$]*)*$/;
+/** An argument without side effects in practice: a variable or a chain of property accesses (`Blend.One`). */
+const PROPERTY_CHAIN = /^[A-Za-z_$][\w$]*(\.[A-Za-z_$][\w$]*)*$/;
+const LITERALS = new Set([
+  SyntaxKind.NumericLiteral,
+  SyntaxKind.StringLiteral,
+  SyntaxKind.TrueKeyword,
+  SyntaxKind.FalseKeyword,
+  SyntaxKind.NullKeyword,
+]);
+/** The array methods that change the array in place. */
+const MUTATING_ARRAY_METHODS = new Set(['copyWithin', 'fill', 'pop', 'push', 'reverse', 'shift', 'sort', 'splice', 'unshift']);
+const isAssignmentOperator = kind => kind >= SyntaxKind.FirstAssignment && kind <= SyntaxKind.LastAssignment;
 
 /** `setTextureParameter` sets the alpha mode to Blend for a transparent texture of these parameters. */
 const ALPHA_TEXTURES = new Set(['baseColorTexture', 'diffuseColorTexture']);
@@ -210,13 +223,16 @@ function rewriteFile(checker, sourceFile, file, importFrom, cwd) {
     }
     const receiverText = node.expression.getText(sourceFile);
     const isOptional = node.questionDotToken != null;
+    // An optional access earlier in the chain makes the whole read undefined too.
+    const isInOptionalChain = isOptional || receiverText.includes('?.');
     const access = `${receiverText}${isOptional ? '?.' : '.'}renderState.`;
     const parent = node.parent;
+    if (isDestructuringTarget(node)) {
+      report(node, 'a render state field is written by a destructuring assignment, in parentheses or by a for-in/of loop: rewrite it by hand');
+      return;
+    }
     const isAssigned =
-      parent?.kind === SyntaxKind.BinaryExpression &&
-      parent.left === node &&
-      parent.operatorToken.kind >= SyntaxKind.FirstAssignment &&
-      parent.operatorToken.kind <= SyntaxKind.LastAssignment;
+      parent?.kind === SyntaxKind.BinaryExpression && parent.left === node && isAssignmentOperator(parent.operatorToken.kind);
     if (isAssigned) {
       if (parent.operatorToken.kind !== SyntaxKind.EqualsToken) {
         report(parent, 'compound assignment of a render state field: rewrite it by hand');
@@ -231,6 +247,10 @@ function rewriteFile(checker, sourceFile, file, importFrom, cwd) {
       const isLiteral = kind => value.kind === kind;
       const target = text => ({ start: node.getStart(sourceFile), end: node.end, text });
       const replaceValue = text => ({ start: value.getStart(sourceFile), end: value.end, text });
+      if (field.write === 'colorWriteMask' && !isFourTuple(checker, value)) {
+        report(parent, 'the mask must be a four-element tuple (ColorWriteMask): type it as one, then assign it to material.renderState.colorWriteMask');
+        return;
+      }
       if (field.write != null) {
         addEdit(parent, target(`${access}${field.write}`));
       } else if (field.writeCullFace) {
@@ -254,25 +274,27 @@ function rewriteFile(checker, sourceFile, file, importFrom, cwd) {
       }
       return;
     }
-    if (
-      (parent?.kind === SyntaxKind.PrefixUnaryExpression || parent?.kind === SyntaxKind.PostfixUnaryExpression) &&
-      (parent.operator === SyntaxKind.PlusPlusToken || parent.operator === SyntaxKind.MinusMinusToken)
-    ) {
-      report(parent, 'increment of a render state field: rewrite it by hand');
+    if (isUpdated(node)) {
+      report(parent, 'increment or deletion of a render state field: rewrite it by hand');
       return;
     }
-    const elementWrite =
-      parent?.kind === SyntaxKind.ElementAccessExpression &&
-      parent.parent?.kind === SyntaxKind.BinaryExpression &&
-      parent.parent.left === parent;
-    if (elementWrite) {
+    const changesInPlace =
+      (parent?.kind === SyntaxKind.ElementAccessExpression &&
+        parent.expression === node &&
+        (isWritten(parent) || isDestructuringTarget(parent))) ||
+      (parent?.kind === SyntaxKind.PropertyAccessExpression &&
+        parent.expression === node &&
+        MUTATING_ARRAY_METHODS.has(parent.name.text) &&
+        parent.parent?.kind === SyntaxKind.CallExpression &&
+        parent.parent.expression === parent);
+    if (changesInPlace) {
       report(parent.parent, 'changes the color write mask in place (it is now frozen): assign a new mask');
       return;
     }
     let replacement;
     if (field.read != null) {
       replacement = `${access}${field.read}`;
-    } else if (field.readExpression != null && !isOptional) {
+    } else if (field.readExpression != null && !isInOptionalChain) {
       replacement = field.readExpression(access);
     } else {
       report(
@@ -303,44 +325,82 @@ function rewriteFile(checker, sourceFile, file, importFrom, cwd) {
       return;
     }
     const receiverText = callee.expression.getText(sourceFile);
-    if (callee.questionDotToken != null || node.questionDotToken != null || !STABLE_RECEIVER.test(receiverText)) {
-      report(node, 'the receiver is not a variable or a property chain: store the material in a variable first');
+    if (callee.questionDotToken != null || node.questionDotToken != null || receiverText.includes('?.')) {
+      report(node, 'optional call: store the material in a variable and check it first');
       return;
     }
-    const arg = i => args[i].getText(sourceFile);
-    const color = `${receiverText}.renderState.blendColor`;
-    const alpha = `${receiverText}.renderState.blendAlpha`;
     const expected = { setBlendFuncFactor: [2], setBlendFuncSeparateFactor: [4], setBlendEquationMode: [1, 2] }[method];
     if (!expected.includes(args.length)) {
       report(node, 'unexpected arguments');
       return;
     }
-    let both;
-    let separate;
-    if (method === 'setBlendFuncFactor') {
-      both = `{ srcFactor: ${arg(0)}, dstFactor: ${arg(1)} }`;
-    } else if (method === 'setBlendEquationMode' && args.length === 1) {
-      both = `{ operation: ${arg(0)} }`;
-    } else if (method === 'setBlendEquationMode') {
-      separate = [`{ operation: ${arg(0)} }`, `{ operation: ${arg(1)} }`];
-    } else {
-      separate = [`{ srcFactor: ${arg(0)}, dstFactor: ${arg(1)} }`, `{ srcFactor: ${arg(2)}, dstFactor: ${arg(3)} }`];
-    }
-    if (both != null) {
-      addEdit(node, { start: node.getStart(sourceFile), end: node.end, text: `${color} = ${alpha} = ${both}` });
-      return;
-    }
-    // Two statements: the call must be a statement of its own in a block.
+    const arg = i => args[i].getText(sourceFile);
+    // setBlendEquationMode used the color operation for the alpha when the alpha one was undefined.
+    const alphaOperation = (alpha, color) => (mayBeNullish(checker, args[1]) ? `${alpha} ?? ${color}` : alpha);
+    const factors = (src, dst) => `{ srcFactor: ${src}, dstFactor: ${dst} }`;
+
+    // The method evaluated the receiver once and every argument before changing either channel. Without a variable
+    // receiver and arguments free of side effects, a block keeps that order.
+    const isVariable = kind => kind === SyntaxKind.Identifier || kind === SyntaxKind.ThisKeyword;
+    const isPure = node => LITERALS.has(node.kind) || PROPERTY_CHAIN.test(node.getText(sourceFile));
     const start = statement.getStart(sourceFile);
-    const indent = text.slice(text.lastIndexOf('\n', start - 1) + 1, start);
-    if (!STATEMENT_LISTS.has(statement.parent?.kind) || !/^[ \t]*$/.test(indent)) {
-      report(node, 'call that is not on its own line in a block: add braces first');
-      return;
+    const lineStart = text.lastIndexOf('\n', start - 1) + 1;
+    const indent = /^[ \t]*/.exec(text.slice(lineStart))[0];
+    const isOwnStatement = STATEMENT_LISTS.has(statement.parent?.kind) && lineStart + indent.length === start;
+    if (isVariable(callee.expression.kind) && args.every(isPure)) {
+      const color = `${receiverText}.renderState.blendColor`;
+      const alpha = `${receiverText}.renderState.blendAlpha`;
+      let lines;
+      if (method === 'setBlendFuncFactor') {
+        lines = [`${color} = ${alpha} = ${factors(arg(0), arg(1))}`];
+      } else if (method === 'setBlendEquationMode' && args.length === 1) {
+        lines = [`${color} = ${alpha} = { operation: ${arg(0)} }`];
+      } else if (method === 'setBlendEquationMode') {
+        lines = [`${color} = { operation: ${arg(0)} }`, `${alpha} = { operation: ${alphaOperation(arg(1), arg(0))} }`];
+      } else {
+        lines = [`${color} = ${factors(arg(0), arg(1))}`, `${alpha} = ${factors(arg(2), arg(3))}`];
+      }
+      if (lines.length === 1 || isOwnStatement) {
+        addEdit(node, { start: node.getStart(sourceFile), end: node.end, text: lines.join(`;\n${indent}`) });
+        return;
+      }
+    }
+    // Names that none of the original expressions use (they would see the constants of the block).
+    const used = [receiverText, ...args.map((_, i) => arg(i))].join(' ');
+    const free = base => {
+      let name = base;
+      for (let i = 2; new RegExp(`(^|[^\\w$.])${name.replace(/\$/g, '\\$')}($|[^\\w$])`).test(used); i++) {
+        name = `${base}${i}`;
+      }
+      return name;
+    };
+    const state = free('renderState');
+    const lines = [`const ${state} = ${receiverText}.renderState`];
+    if (method === 'setBlendFuncFactor') {
+      lines.push(`${state}.blendColor = ${state}.blendAlpha = ${factors(arg(0), arg(1))}`);
+    } else if (method === 'setBlendEquationMode' && args.length === 1) {
+      lines.push(`${state}.blendColor = ${state}.blendAlpha = { operation: ${arg(0)} }`);
+    } else if (method === 'setBlendEquationMode') {
+      const [color, alpha] = [free('operation'), free('alphaOperation')];
+      lines.push(
+        `const ${color} = ${arg(0)}`,
+        `const ${alpha} = ${arg(1)}`,
+        `${state}.blendColor = { operation: ${color} }`,
+        `${state}.blendAlpha = { operation: ${alphaOperation(alpha, color)} }`
+      );
+    } else {
+      const [color, alpha] = [free('blendColor'), free('blendAlpha')];
+      lines.push(
+        `const ${color} = ${factors(arg(0), arg(1))}`,
+        `const ${alpha} = ${factors(arg(2), arg(3))}`,
+        `${state}.blendColor = ${color}`,
+        `${state}.blendAlpha = ${alpha}`
+      );
     }
     addEdit(node, {
-      start: node.getStart(sourceFile),
-      end: node.end,
-      text: `${color} = ${separate[0]};\n${indent}${alpha} = ${separate[1]}`,
+      start,
+      end: statement.end,
+      text: `{\n${lines.map(line => `${indent}  ${line};\n`).join('')}${indent}}`,
     });
   };
 
@@ -480,6 +540,106 @@ function rewriteFile(checker, sourceFile, file, importFrom, cwd) {
     result = result.slice(0, edit.start) + edit.text + result.slice(edit.end);
   }
   return { text: result, count, manual };
+}
+
+/** Whether an expression is written by `++`, `--` or `delete`. */
+function isUpdated(node) {
+  const parent = node.parent;
+  return (
+    ((parent?.kind === SyntaxKind.PrefixUnaryExpression || parent?.kind === SyntaxKind.PostfixUnaryExpression) &&
+      (parent.operator === SyntaxKind.PlusPlusToken || parent.operator === SyntaxKind.MinusMinusToken)) ||
+    parent?.kind === SyntaxKind.DeleteExpression
+  );
+}
+
+/** Whether an expression is written: the target of an assignment, `++`, `--` or `delete`. */
+function isWritten(node) {
+  const parent = node.parent;
+  return (
+    (parent?.kind === SyntaxKind.BinaryExpression &&
+      parent.left === node &&
+      isAssignmentOperator(parent.operatorToken.kind)) ||
+    isUpdated(node)
+  );
+}
+
+/**
+ * Whether an expression is a target of a destructuring assignment (`[a.b] = ...`, `({ x: a.b } = ...)`, nested, with
+ * a default value or a rest element) or the variable of a for-in / for-of loop.
+ */
+function isDestructuringTarget(node) {
+  let child = node;
+  let parent = node.parent;
+  let isInPattern = false;
+  while (parent != null) {
+    const kind = parent.kind;
+    if (kind === SyntaxKind.ParenthesizedExpression) {
+      // (a.b) = ... is still a write.
+    } else if (
+      kind === SyntaxKind.BinaryExpression &&
+      parent.left === child &&
+      parent.operatorToken.kind === SyntaxKind.EqualsToken &&
+      isPatternElement(parent)
+    ) {
+      // A default value: [a.b = 1] = ...
+    } else if (
+      kind === SyntaxKind.ArrayLiteralExpression ||
+      kind === SyntaxKind.ObjectLiteralExpression ||
+      kind === SyntaxKind.SpreadElement ||
+      kind === SyntaxKind.SpreadAssignment ||
+      (kind === SyntaxKind.PropertyAssignment && parent.initializer === child)
+    ) {
+      isInPattern = true;
+    } else {
+      break;
+    }
+    child = parent;
+    parent = parent.parent;
+  }
+  if (parent == null) {
+    return false;
+  }
+  if ((parent.kind === SyntaxKind.ForOfStatement || parent.kind === SyntaxKind.ForInStatement) && parent.initializer === child) {
+    return true;
+  }
+  // A parenthesized target ((a.b) = ...) is a write too.
+  return (
+    (isInPattern || child !== node) &&
+    parent.kind === SyntaxKind.BinaryExpression &&
+    parent.left === child &&
+    (isInPattern ? parent.operatorToken.kind === SyntaxKind.EqualsToken : isAssignmentOperator(parent.operatorToken.kind))
+  );
+}
+
+/** Whether a node is an element of an array or object literal (a pattern, if the literal is assigned to). */
+function isPatternElement(node) {
+  const kind = node.parent?.kind;
+  return (
+    kind === SyntaxKind.ArrayLiteralExpression ||
+    (kind === SyntaxKind.PropertyAssignment && node.parent.initializer === node)
+  );
+}
+
+/** Whether a value can be assigned to a ColorWriteMask: an array literal of four elements or a four-element tuple. */
+function isFourTuple(checker, value) {
+  let node = value;
+  while (node.kind === SyntaxKind.ParenthesizedExpression) {
+    node = node.expression;
+  }
+  if (node.kind === SyntaxKind.ArrayLiteralExpression) {
+    return (
+      node.elements.length === 4 &&
+      node.elements.every(element => element.kind !== SyntaxKind.SpreadElement && element.kind !== SyntaxKind.OmittedExpression)
+    );
+  }
+  const type = checker.getTypeAtLocation(node);
+  return type != null && /^(readonly )?\[[^,[\]]+(, [^,[\]]+){3}\]$/.test(checker.typeToString(type));
+}
+
+/** Whether an argument may be null or undefined (or is not typed). */
+function mayBeNullish(checker, node) {
+  const type = checker.getTypeAtLocation(node);
+  return type == null || /\b(undefined|null|any|unknown|void)\b/.test(checker.typeToString(type));
 }
 
 /** The type of a parameter that a material always has, or undefined (an untyped material, an optional parameter). */

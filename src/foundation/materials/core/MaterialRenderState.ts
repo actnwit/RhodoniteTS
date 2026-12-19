@@ -56,12 +56,13 @@ function checkBlendComponent(name: string, current: BlendComponent, value: Parti
       throw new TypeError(`renderState.${name} has no field '${key}' (srcFactor, dstFactor, operation).`);
     }
   }
-  const operation = value.operation ?? current.operation;
+  // Only an omitted (undefined) field keeps its value: null is rejected like any other invalid value.
+  const operation = value.operation === undefined ? current.operation : value.operation;
   if (!BLEND_OPERATIONS.includes(operation)) {
     throw new TypeError(`renderState.${name}.operation must be Blend.EquationFuncAdd, Blend.Min or Blend.Max.`);
   }
-  let srcFactor = value.srcFactor ?? current.srcFactor;
-  let dstFactor = value.dstFactor ?? current.dstFactor;
+  let srcFactor = value.srcFactor === undefined ? current.srcFactor : value.srcFactor;
+  let dstFactor = value.dstFactor === undefined ? current.dstFactor : value.dstFactor;
   for (const factor of [srcFactor, dstFactor]) {
     if (!BLEND_FACTORS.includes(factor)) {
       throw new TypeError(
@@ -141,7 +142,8 @@ export class MaterialRenderState {
   }
 
   set colorWriteMask(value: ColorWriteMask) {
-    if (!Array.isArray(value) || value.length !== 4 || value.some(channel => typeof channel !== 'boolean')) {
+    // Every index is read, so that a hole of a sparse array (which `some` skips) is rejected too.
+    if (!Array.isArray(value) || value.length !== 4 || [0, 1, 2, 3].some(i => typeof value[i] !== 'boolean')) {
       throw new TypeError('renderState.colorWriteMask needs four booleans (R, G, B, A).');
     }
     const mask = this.__colorWriteMask;

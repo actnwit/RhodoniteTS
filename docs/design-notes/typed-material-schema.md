@@ -471,7 +471,12 @@ Breaking: `material.params.<name>TransformScale` and the other members are no lo
   `setBlendFuncSeparateFactor`, `setBlendEquationMode` and the six blend getters too). `scripts/codemods/material-params.mjs`
   rewrites what keeps its meaning (`colorWriteMask`, `zWriteWhenBlend`, `alphaToCoverage`, `cullFace = false`,
   `cullFrontFaceCCW`, the blend getters and setters) and lists the rest: `cullFace = <other>` and `cullFaceBack`
-  (the cull mode depends on both), in-place changes of the color write mask (now frozen), and `calcFingerPrint()`.
+  (the cull mode depends on both), in-place changes of the color write mask (now frozen), a mask that is not a
+  four-element tuple, writes through destructuring, and `calcFingerPrint()`. A blend call whose receiver is not a
+  variable or whose arguments may have side effects becomes a block that evaluates the receiver once and every
+  argument before setting either channel, as the method did.
+- The glTF importer turns culling off for a double-sided material and on for a single-sided one, keeping the face the
+  material's factory chose (a VRM 0.x MToon material can cull the front faces).
 - Not in this step: per-material depth test / compare, stencil, the primitive fingerprint.
 
 ## Next steps

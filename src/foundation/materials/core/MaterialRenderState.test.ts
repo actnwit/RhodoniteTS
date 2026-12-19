@@ -2,9 +2,11 @@ import { describe, expect, test } from 'vitest';
 import { AlphaMode } from '../../definitions/AlphaMode';
 import { Blend } from '../../definitions/Blend';
 import { RenderBackend } from '../../definitions/RenderBackend';
+import { ModelConverter } from '../../importer/ModelConverter';
 import { Engine } from '../../system/Engine';
 import { defineMaterialType } from '../schema/defineMaterialType';
 import { param } from '../schema/MaterialParams';
+import type { CullMode } from './MaterialRenderState';
 
 const engine = await Engine.init({
   backend: RenderBackend.None,
@@ -142,6 +144,16 @@ describe('Material.renderState', () => {
     expect(() => {
       state.alphaToCoverage = 1 as never;
     }).toThrow(TypeError);
+    // null is not an omitted field.
+    expect(() => {
+      state.blendAlpha = { srcFactor: null as never };
+    }).toThrow(TypeError);
+    // A hole of a sparse array is not a boolean.
+    const sparse = [true, true, true] as boolean[];
+    sparse.length = 4;
+    expect(() => {
+      state.colorWriteMask = sparse as never;
+    }).toThrow(TypeError);
     expect(material._renderStateKey).toBe(key);
   });
 
@@ -152,5 +164,39 @@ describe('Material.renderState', () => {
     mask[0] = true;
     expect(material.renderState.colorWriteMask).toEqual([false, true, true, true]);
     expect(Object.isFrozen(material.renderState.colorWriteMask)).toBe(true);
+  });
+});
+
+describe('the glTF doubleSided import', () => {
+  const importDoubleSided = (doubleSided: boolean | undefined, cullMode: CullMode, isOutline = false) => {
+    const material = RenderStateTest.create(engine);
+    material.renderState.cullMode = cullMode;
+    const gltfModel = { asset: { extras: { rnLoaderOptions: {} } } };
+    (ModelConverter as unknown as { setParametersToMaterial: (...args: unknown[]) => void }).setParametersToMaterial(
+      { doubleSided },
+      gltfModel,
+      material,
+      [],
+      [],
+      isOutline
+    );
+    return material.renderState.cullMode;
+  };
+
+  test('turns culling off for a double-sided material', () => {
+    expect(importDoubleSided(true, 'back')).toBe('none');
+    expect(importDoubleSided(true, 'front')).toBe('none');
+  });
+
+  test('keeps the culled face the factory chose for a single-sided material', () => {
+    // A VRM 0.x MToon material can cull the front faces.
+    expect(importDoubleSided(false, 'front')).toBe('front');
+    expect(importDoubleSided(false, 'back')).toBe('back');
+    expect(importDoubleSided(false, 'none')).toBe('back');
+  });
+
+  test('leaves the culling of an outline, or of a material without doubleSided, as it is', () => {
+    expect(importDoubleSided(true, 'front', true)).toBe('front');
+    expect(importDoubleSided(undefined, 'none')).toBe('none');
   });
 });

@@ -2538,7 +2538,12 @@ export class ModelConverter {
 
     const doubleSided = materialJson.doubleSided;
     if (doubleSided != null && !isOutline) {
-      material.renderState.cullMode = doubleSided ? 'none' : 'back';
+      // A single-sided material keeps the face its factory chose (a VRM 0.x MToon material can cull the front faces).
+      if (doubleSided) {
+        material.renderState.cullMode = 'none';
+      } else if (material.renderState.cullMode === 'none') {
+        material.renderState.cullMode = 'back';
+      }
     }
 
     // For Extension
