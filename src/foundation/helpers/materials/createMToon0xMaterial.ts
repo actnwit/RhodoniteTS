@@ -174,23 +174,23 @@ export function createMToon0xMaterial(
   if (blendMode !== 0) {
     material.alphaMode = blendMode === 1 ? AlphaMode.Mask : AlphaMode.Blend;
     const blendEquationModeAlpha = getUsableBlendEquationModeAlpha(engine);
-    material.setBlendEquationMode(Blend.from(FUNC_ADD), Blend.from(blendEquationModeAlpha));
-    material.setBlendFuncFactor(
-      Blend.from(MToon0xMaterialContent.unityBlendEnumCorrespondence(float('_SrcBlend'))),
-      Blend.from(MToon0xMaterialContent.unityBlendEnumCorrespondence(float('_DstBlend')))
-    );
+    // Factors without a Rhodonite counterpart (e.g. DST_COLOR) keep the default (premultiplied alpha).
+    const srcFactor = Blend.from(MToon0xMaterialContent.unityBlendEnumCorrespondence(float('_SrcBlend')));
+    const dstFactor = Blend.from(MToon0xMaterialContent.unityBlendEnumCorrespondence(float('_DstBlend')));
+    const factors = { ...(srcFactor != null ? { srcFactor } : {}), ...(dstFactor != null ? { dstFactor } : {}) };
+    material.renderState.blendColor = { operation: Blend.from(FUNC_ADD), ...factors };
+    material.renderState.blendAlpha = { operation: Blend.from(blendEquationModeAlpha), ...factors };
   }
 
   // Culling: 0 off, 1 front faces, 2 back faces
   const cullMode = float(isOutline ? '_OutlineCullMode' : '_CullMode');
   if (cullMode === 0) {
-    material.cullFace = false;
+    material.renderState.cullMode = 'none';
   } else if (cullMode === 1 || cullMode === 2) {
-    material.cullFace = true;
-    material.cullFaceBack = cullMode === 2;
+    material.renderState.cullMode = cullMode === 2 ? 'back' : 'front';
   }
 
-  material.zWriteWhenBlend = float('_ZWrite') === 1;
+  material.renderState.depthWriteWhenBlend = float('_ZWrite') === 1;
 
   return material;
 }

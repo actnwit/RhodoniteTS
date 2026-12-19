@@ -156,7 +156,7 @@ function createObjects() {
 
 function createBackground() {
   const material = Rn.MaterialHelper.createPbrUberMaterial(engine, { isShadow: true });
-  material.cullFaceBack = false;
+  material.renderState.cullMode = 'front';
   Rn.setParamByName(material, 'baseColorFactor', Rn.Vector4.fromCopyArray([1.0, 1.0, 1.0, 1]));
   const backgroundEntity = Rn.MeshHelper.createSphere(engine, {
     widthSegments: 50,

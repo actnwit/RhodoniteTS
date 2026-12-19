@@ -78,6 +78,11 @@ function glbToGltf(glb: ArrayBuffer) {
   return json;
 }
 
+/** The render state of a material, declared here because the tracked dist predates it. */
+function renderStateOf(material: Rn.Material): { cullMode: string } {
+  return (material as unknown as { renderState: { cullMode: string } }).renderState;
+}
+
 test('a PbrUber material survives a glTF export and import through its schema bindings', async () => {
   const engine = await Rn.Engine.init({
     backend: Rn.RenderBackend.None,
@@ -100,7 +105,8 @@ test('a PbrUber material survives a glTF export and import through its schema bi
     expect(setParamByName(material, name, toParameter(value)).isOk(), name).toBe(true);
   }
   material.alphaMode = Rn.AlphaMode.Mask;
-  material.cullFace = false;
+  // The tracked dist that CI type-checks against predates renderState (CI runs the tests against a fresh build).
+  renderStateOf(material).cullMode = 'none';
 
   const entity = Rn.MeshHelper.createPlane(engine, { material });
   const glb = await Rn.Gltf2Exporter.export(engine, 'MaterialRoundTrip', {
@@ -127,5 +133,5 @@ test('a PbrUber material survives a glTF export and import through its schema bi
     });
   }
   expect(imported.alphaMode).toBe(Rn.AlphaMode.Mask);
-  expect(imported.cullFace).toBe(false);
+  expect(renderStateOf(imported).cullMode).toBe('none');
 });

@@ -29,7 +29,7 @@ interface WebGLStateCache {
   lastFrontFaceCCW?: boolean;
   lastCullFaceBack?: boolean;
   lastAlphaToCoverage?: boolean;
-  lastColorWriteMask?: boolean[];
+  lastColorWriteMask?: readonly boolean[];
 }
 
 /** WebGL state caches managed per-Engine. Key is Engine.objectUID */
@@ -89,9 +89,11 @@ function setWebGLParameters(engine: Engine, material: Material, gl: WebGLRenderi
  * @param gl - The WebGL rendering context
  */
 function setCull(cache: WebGLStateCache, material: Material, gl: WebGLRenderingContext) {
-  const cullFace = material.cullFace;
-  const cullFrontFaceCCW = material.cullFrontFaceCCW;
-  const cullFaceBack = material.cullFaceBack;
+  const { cullMode, frontFace } = material.renderState;
+  const cullFace = cullMode !== 'none';
+  const cullFrontFaceCCW = frontFace === 'ccw';
+  // The culled face is kept when culling is off, as the previous fields did.
+  const cullFaceBack = cullMode === 'none' ? cache.lastCullFaceBack : cullMode === 'back';
   if (cache.lastCullFace !== cullFace) {
     if (cullFace) {
       gl.enable(gl.CULL_FACE);
@@ -140,13 +142,14 @@ function setBlendSettings(cache: WebGLStateCache, material: Material, gl: WebGLR
   }
 
   if (material.alphaMode === AlphaMode.Blend) {
-    setBlendEquationMode(cache, material.blendEquationMode.index, material.blendEquationModeAlpha.index, gl);
+    const { blendColor, blendAlpha } = material.renderState;
+    setBlendEquationMode(cache, blendColor.operation.index, blendAlpha.operation.index, gl);
     setBlendFuncSrcFactor(
       cache,
-      material.blendFuncSrcFactor.index,
-      material.blendFuncDstFactor.index,
-      material.blendFuncAlphaSrcFactor.index,
-      material.blendFuncAlphaDstFactor.index,
+      blendColor.srcFactor.index,
+      blendColor.dstFactor.index,
+      blendAlpha.srcFactor.index,
+      blendAlpha.dstFactor.index,
       gl
     );
   }
@@ -219,7 +222,7 @@ function setBlendFuncSrcFactor(
  * @param gl - The WebGL rendering context
  */
 function setAlphaToCoverage(cache: WebGLStateCache, material: Material, gl: WebGLRenderingContext) {
-  const alphaToCoverage = material.alphaToCoverage;
+  const alphaToCoverage = material.renderState.alphaToCoverage;
   if (alphaToCoverage !== cache.lastAlphaToCoverage) {
     if (alphaToCoverage) {
       gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE);
@@ -239,7 +242,7 @@ function setAlphaToCoverage(cache: WebGLStateCache, material: Material, gl: WebG
  * @param gl - The WebGL rendering context
  */
 function setColorWriteMask(cache: WebGLStateCache, material: Material, gl: WebGLRenderingContext) {
-  const colorWriteMask = material.colorWriteMask;
+  const colorWriteMask = material.renderState.colorWriteMask;
   if (
     cache.lastColorWriteMask == null ||
     colorWriteMask[0] !== cache.lastColorWriteMask[0] ||

@@ -89,9 +89,8 @@ export class WebGpuDraw {
     // same environment and the draws of a shared material keep one bind group.
     const environment = renderPass._getEffectiveEnvironment();
 
-    const renderPipelineId = `${primitive._getFingerPrint()} ${material._getFingerPrint()} ${material.__materialTypeName} ${
-      renderPass.renderPassUID
-    } ${zWrite}`;
+    // The material parts of the key (the shader program and the render state key) are added by the pipeline cache.
+    const renderPipelineId = `${primitive._getFingerPrint()} ${renderPass.renderPassUID} ${zWrite}`;
 
     const bindGroups = this.__resources
       .getBindGroups()

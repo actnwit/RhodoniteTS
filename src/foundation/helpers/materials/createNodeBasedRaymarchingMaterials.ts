@@ -587,12 +587,12 @@ export function createNodeBasedRaymarchingShadowMaterial(
   );
 
   if (kind === 'paraboloidFront') {
-    material.colorWriteMask = [true, true, false, false];
+    material.renderState.colorWriteMask = [true, true, false, false];
   } else if (kind === 'paraboloidBack') {
-    material.colorWriteMask = [false, false, true, true];
+    material.renderState.colorWriteMask = [false, false, true, true];
   } else {
     // The regular shadow target is RG16F (moments M1 and M2).
-    material.colorWriteMask = [true, true, false, false];
+    material.renderState.colorWriteMask = [true, true, false, false];
   }
 
   material.shaderNodeJson = shaderNodeJson;

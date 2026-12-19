@@ -72,15 +72,13 @@ export function createMToon1Material(
 
   // The outline pass draws the back faces.
   if (isOutline) {
-    material.cullFace = true;
-    material.cullFaceBack = false;
+    material.renderState.cullMode = 'front';
   } else if (materialJson.doubleSided) {
-    material.cullFace = false;
+    material.renderState.cullMode = 'none';
   } else {
-    material.cullFace = true;
-    material.cullFaceBack = true;
+    material.renderState.cullMode = 'back';
   }
-  material.zWriteWhenBlend = mToon.transparentWithZWrite ?? false;
+  material.renderState.depthWriteWhenBlend = mToon.transparentWithZWrite ?? false;
   material.params.makeOutputSrgb = makeOutputSrgb;
   const outlineWidthMode = OUTLINE_WIDTH_MODES[mToon.outlineWidthMode as keyof typeof OUTLINE_WIDTH_MODES];
   if (outlineWidthMode != null) {

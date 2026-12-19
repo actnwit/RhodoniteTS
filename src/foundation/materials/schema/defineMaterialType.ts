@@ -487,9 +487,7 @@ function setTextureParam(material: Material, name: string, binding: TextureBindi
           (binding as { texture?: unknown } | null | undefined)?.texture,
           (binding as { sampler?: unknown } | null | undefined)?.sampler
         );
-  if (material._setTextureBinding(name, texture, sampler)) {
-    material.calcFingerPrint();
-  }
+  material._setTextureBinding(name, texture, sampler);
 }
 
 /** The fields of a {@link TextureInfoPatch}. */
@@ -557,8 +555,8 @@ function setTextureInfo(material: Material, names: TextureInfoParamNames, value:
     const target = variable.value._v as Float32Array | Int32Array;
     writes.push([target, checkValue(target, kind, fieldValue)]);
   }
-  if (binding != null && material._setTextureBinding(names.texture, binding[0], binding[1])) {
-    material.calcFingerPrint();
+  if (binding != null) {
+    material._setTextureBinding(names.texture, binding[0], binding[1]);
   }
   let changed = false;
   for (const [target, elements] of writes) {

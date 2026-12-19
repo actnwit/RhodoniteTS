@@ -32,17 +32,18 @@ function setup({ messages = [] as { message: string }[] } = {}) {
   return { pipelines, device, resources, registerResource, engine };
 }
 
-const material = (overrides: Record<string, unknown> = {}) =>
+const material = ({
+  colorWriteMask = [true, true, true, true] as readonly boolean[],
+  renderStateKey = 1,
+  shaderProgramUid = 5,
+} = {}) =>
   ({
     materialTypeName: 'TestMaterial',
-    getShaderProgramUid: () => 5,
+    getShaderProgramUid: () => shaderProgramUid,
     isBlend: () => false,
     alphaMode: AlphaMode.Opaque,
-    cullFrontFaceCCW: true,
-    cullFace: false,
-    pipelineStateVersion: 1,
-    colorWriteMask: [true, true, true, true],
-    ...overrides,
+    renderState: { frontFace: 'ccw', cullMode: 'none', colorWriteMask },
+    _renderStateKey: renderStateKey,
   }) as any;
 
 const primitive = () =>
@@ -179,21 +180,29 @@ describe('WebGpuRenderPipelines.getOrCreateRenderPipeline', () => {
     expect(pipeline).toBe(context.device.createRenderPipeline.mock.results[0].value);
   });
 
-  test('caches the pipeline and recreates it when the material state changes', () => {
+  test('caches the pipeline per render state key and shader program, shared by materials', () => {
     const context = setup();
     addShaderModules(context.resources);
-    const sharedMaterial = material();
+    context.resources.set(6, { vsModule: { id: 'vs6' }, fsModule: { id: 'fs6' } });
 
-    const [first, firstCreated] = createPipeline(context, { material: sharedMaterial });
-    const [second, secondCreated] = createPipeline(context, { material: sharedMaterial });
-    const [third, thirdCreated] = createPipeline(context, { material: material({ pipelineStateVersion: 2 }) });
+    const [first, firstCreated] = createPipeline(context, { material: material() });
+    // Another material with the same render state and shader program shares the pipeline.
+    const [second, secondCreated] = createPipeline(context, { material: material() });
+    const [third, thirdCreated] = createPipeline(context, { material: material({ renderStateKey: 2 }) });
+    const [fourth, fourthCreated] = createPipeline(context, { material: material({ shaderProgramUid: 6 }) });
+    // Back to the first state: the cached pipeline is still there.
+    const [fifth, fifthCreated] = createPipeline(context, { material: material() });
 
     expect(firstCreated).toBe(true);
     expect(secondCreated).toBe(false);
     expect(second).toBe(first);
     expect(thirdCreated).toBe(true);
     expect(third).not.toBe(first);
-    expect(context.device.createRenderPipeline).toHaveBeenCalledTimes(2);
+    expect(fourthCreated).toBe(true);
+    expect(fourth).not.toBe(first);
+    expect(fifthCreated).toBe(false);
+    expect(fifth).toBe(first);
+    expect(context.device.createRenderPipeline).toHaveBeenCalledTimes(3);
   });
 
   test('uses the depth-only fragment module and masks the color writes with depthOnly', () => {

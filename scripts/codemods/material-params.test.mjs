@@ -124,6 +124,96 @@ describe('material-params codemod', () => {
     expect(fs.readdirSync(path.dirname(file))).toEqual(['a.ts']);
   });
 
+  test('rewrites the render state fields and methods whose meaning stays the same', () => {
+    const { text, count, manual } = rewrite('renderState.ts');
+    const body = text.slice(text.indexOf("material.renderState.cullMode = 'none'"));
+    expect(body.split('\n')).toEqual([
+      "material.renderState.cullMode = 'none';",
+      'material.cullFace = !doubleSided;',
+      'material.cullFaceBack = false;',
+      "material.renderState.frontFace = 'cw';",
+      "material.renderState.frontFace = (doubleSided) ? 'ccw' : 'cw';",
+      'material.renderState.colorWriteMask = [true, true, false, false];',
+      'holder.material.renderState.depthWriteWhenBlend = true;',
+      "material.renderState.alphaToCoverage = (material.renderState.cullMode !== 'none');",
+      'const src = material.renderState.blendColor.srcFactor + material.renderState.blendAlpha.operation;',
+      'const mask = maybe?.renderState.colorWriteMask;',
+      'material.colorWriteMask[0] = false;',
+      'material.renderState.blendColor = material.renderState.blendAlpha = { srcFactor: 1, dstFactor: 2 };',
+      // A receiver that is not a variable is evaluated once, and every argument before either channel changes.
+      '{',
+      '  const renderState = holder.material.renderState;',
+      '  const blendColor = { srcFactor: 1, dstFactor: 2 };',
+      '  const blendAlpha = { srcFactor: 3, dstFactor: 4 };',
+      '  renderState.blendColor = blendColor;',
+      '  renderState.blendAlpha = blendAlpha;',
+      '}',
+      'material.renderState.blendColor = material.renderState.blendAlpha = { operation: 5 };',
+      'material.renderState.blendColor = { operation: 5 };',
+      'material.renderState.blendAlpha = { operation: 6 };',
+      '{',
+      '  const renderState = getMaterial().renderState;',
+      '  renderState.blendColor = renderState.blendAlpha = { srcFactor: 1, dstFactor: 2 };',
+      '}',
+      'material.calcFingerPrint();',
+      'const back = material.cullFaceBack;',
+      '[material.cullFace] = [true];',
+      '({ a: material.cullFrontFaceCCW = false } = {});',
+      'const ccw = maybeHolder?.material.cullFrontFaceCCW;',
+      'material.colorWriteMask.fill(true);',
+      'const firstChannel = material.renderState.colorWriteMask[0] === true;',
+      'material.colorWriteMask = booleans;',
+      'material.renderState.colorWriteMask = tuple;',
+      // The alpha operation fell back to the color one when it was undefined.
+      'material.renderState.blendColor = { operation: 5 };',
+      'material.renderState.blendAlpha = { operation: alphaMode ?? 5 };',
+      // An argument with side effects is evaluated in order before either channel changes; the names of the block
+      // avoid the names the arguments use.
+      '{',
+      '  const renderState2 = material.renderState;',
+      '  const blendColor = { srcFactor: factor(), dstFactor: 2 };',
+      '  const blendAlpha = { srcFactor: renderState, dstFactor: 4 };',
+      '  renderState2.blendColor = blendColor;',
+      '  renderState2.blendAlpha = blendAlpha;',
+      '}',
+      '(material.colorWriteMask)[1] = false;',
+      'material.colorWriteMask.length = 0;',
+      "material.colorWriteMask['reverse']();",
+      'const red = (material.renderState.colorWriteMask)[0];',
+      // An escaped name is the name it spells.
+      '{',
+      '  const renderState2 = material.renderState;',
+      '  renderState2.blendColor = renderState2.blendAlpha = { srcFactor: renderSt\\u0061te, dstFactor: factor() };',
+      '}',
+      'material.renderState.blendColor = { operation: 5 };',
+      'material.renderState.blendAlpha = { operation: Blend.Max };',
+      '',
+    ]);
+    expect(count).toBe(22);
+    expect(manual).toEqual([
+      "17: cullFace also depends on cullFaceBack: set material.renderState.cullMode to 'back', 'front' or 'none'",
+      "18: cullFaceBack only applies while cullFace is true: set material.renderState.cullMode to 'back', 'front' or 'none'",
+      "26: changes the color write mask in place (it is now frozen): assign a new mask",
+      "32: calcFingerPrint was removed: the render state setters keep the render state key up to date; delete the call",
+      "33: cullFaceBack is ambiguous while culling is off: read material.renderState.cullMode",
+      "34: a render state field is written by a destructuring assignment, in parentheses or by a for-in/of loop: rewrite it by hand",
+      "35: a render state field is written by a destructuring assignment, in parentheses or by a for-in/of loop: rewrite it by hand",
+      "36: optional read of a culling field: read material.renderState.cullMode / frontFace by hand",
+      "37: changes the color write mask in place (it is now frozen): assign a new mask",
+      "39: the mask must be a four-element tuple (ColorWriteMask): type it as one, then assign it to material.renderState.colorWriteMask",
+      "43: changes the color write mask in place (it is now frozen): assign a new mask",
+      "44: changes the color write mask in place (it is now frozen): assign a new mask",
+      "45: changes the color write mask in place (it is now frozen): assign a new mask",
+    ]);
+  });
+
+  test('keeps the alpha operation fallback for every non-literal value without strict null checks', () => {
+    // Without strict null checks a value typed as a Blend value can still be undefined.
+    const { text } = rewrite('renderState.ts', '--project', 'tsconfig.loose.json');
+    expect(text).toContain('material.renderState.blendAlpha = { operation: Blend.Max ?? 5 };');
+    expect(text).toContain('material.renderState.blendAlpha = { operation: 6 };');
+  });
+
   test('parses the options', () => {
     expect(parseArgs(['--write', '--project', 'a.json', '--exclude', '.test.', '--exclude', '(', 'b.ts'])).toMatchObject({
       write: true,

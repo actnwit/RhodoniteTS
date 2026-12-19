@@ -27,7 +27,6 @@ function createMaterial({
   mask = false,
   typeName = 'TestMaterial',
   variantName = 'variant',
-  fingerPrint = 'fingerprint',
 } = {}) {
   return {
     __materialTypeName: typeName,
@@ -38,7 +37,6 @@ function createMaterial({
     getShaderDefines: () => new Set(shaderDefines),
     isBlend: () => blend,
     isMask: () => mask,
-    _getFingerPrint: () => fingerPrint,
   } as unknown as Material;
 }
 
@@ -119,16 +117,18 @@ describe('getShaderProgramCacheKeyPrefix', () => {
     // The two versions are numbers, so they are added before the strings are appended.
     const key = getShaderProgramCacheKeyPrefix(
       createEngine(3, 4),
-      createMaterial({ typeName: 'Pbr', variantName: '|v', fingerPrint: '|fp' }),
+      createMaterial({ typeName: 'Pbr', variantName: '|v' }),
       '|attr',
       '|defs'
     );
 
-    expect(key).toBe('7Pbr|v|attr|fp|defs');
+    // The render state is not part of it: the backends append the alpha mode definitions, the only render state
+    // the shaders read.
+    expect(key).toBe('7Pbr|v|attr|defs');
   });
 
   test('changes with every input that the shader depends on', () => {
-    const base = { typeName: 'Pbr', variantName: 'v', fingerPrint: 'fp' };
+    const base = { typeName: 'Pbr', variantName: 'v' };
     const key = (engine: Engine, material: Material, attributes = 'attr', definitions = 'defs') =>
       getShaderProgramCacheKeyPrefix(engine, material, attributes, definitions);
     const reference = key(createEngine(1, 0), createMaterial(base));
@@ -137,7 +137,6 @@ describe('getShaderProgramCacheKeyPrefix', () => {
       key(createEngine(2, 0), createMaterial(base)),
       key(createEngine(1, 0), createMaterial({ ...base, typeName: 'Unlit' })),
       key(createEngine(1, 0), createMaterial({ ...base, variantName: 'w' })),
-      key(createEngine(1, 0), createMaterial({ ...base, fingerPrint: 'fp2' })),
       key(createEngine(1, 0), createMaterial(base), 'attr2'),
       key(createEngine(1, 0), createMaterial(base), 'attr', 'defs2'),
     ];

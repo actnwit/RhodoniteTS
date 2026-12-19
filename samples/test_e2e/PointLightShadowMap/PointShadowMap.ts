@@ -17,10 +17,10 @@ export class PointShadowMap {
     });
 
     this.__shadowMomentFrontMaterial = Rn.MaterialHelper.createParaboloidDepthMomentEncodeMaterial(engine);
-    this.__shadowMomentFrontMaterial.colorWriteMask = [true, true, false, false];
+    this.__shadowMomentFrontMaterial.renderState.colorWriteMask = [true, true, false, false];
 
     this.__shadowMomentBackMaterial = Rn.MaterialHelper.createParaboloidDepthMomentEncodeMaterial(engine);
-    this.__shadowMomentBackMaterial.colorWriteMask = [false, false, true, true];
+    this.__shadowMomentBackMaterial.renderState.colorWriteMask = [false, false, true, true];
     Rn.setParamByName(this.__shadowMomentBackMaterial, 'frontHemisphere', false);
   }
 

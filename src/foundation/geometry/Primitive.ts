@@ -326,7 +326,7 @@ export class Primitive extends RnObject {
     if (mat.isTranslucentOpaque()) {
       translucencyType = 1; // translucent
     } else if (isBlend) {
-      translucencyType = mat.zWriteWhenBlend ? 2 : 3; // blend with/without ZWrite
+      translucencyType = mat.renderState.depthWriteWhenBlend ? 2 : 3; // blend with/without ZWrite
     }
     this.setSortKey(
       PrimitiveSortKey_BitOffset_TranslucencyType,

@@ -88,7 +88,6 @@ const asMaterial = (material: object) => material as unknown as Material;
 
 const bufferlessMaterial = () =>
   ({
-    _getFingerPrint: () => 'material',
     __materialTypeName: 'TestMaterial',
     getTextureParameter: () => undefined,
   }) as any;
@@ -115,7 +114,6 @@ function setupMeshPrimitive({ hasIndices = true, gpuCullable = false } = {} as a
   };
   const material = {
     _materialContent: { _setInternalSettingParametersToGpuWebGpu: vi.fn() },
-    _getFingerPrint: () => 'material',
     __materialTypeName: 'TestMaterial',
     getTextureParameter: () => undefined,
   };
@@ -148,7 +146,7 @@ describe('WebGpuDraw.draw', () => {
       environment.sheenCubeMap
     );
     expect(context.renderPipelines.getOrCreateRenderPipeline).toHaveBeenCalledWith(
-      'primitive material TestMaterial 1 true',
+      'primitive 1 true',
       'layoutKey',
       { id: 'layout' },
       primitive,
@@ -189,9 +187,7 @@ describe('WebGpuDraw.draw', () => {
       environment.specularCubeMap,
       environment.sheenCubeMap
     );
-    expect(context.renderPipelines.getOrCreateRenderPipeline.mock.calls[0][0]).toBe(
-      'primitive material TestMaterial 1 false'
-    );
+    expect(context.renderPipelines.getOrCreateRenderPipeline.mock.calls[0][0]).toBe('primitive 1 false');
 
     expect(context.renderBundles.setVertexBuffer.mock.calls).toEqual([
       [0, context.vertexBuffers._getVertexBufferRange(4)],

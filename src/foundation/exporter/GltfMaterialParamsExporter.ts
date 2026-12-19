@@ -269,7 +269,7 @@ export function exportGltfMaterialAlpha(material: Material, gltfMaterial: Gltf2M
       gltfMaterial.alphaCutoff = value;
     }
   }
-  if (!material.cullFace) {
+  if (material.renderState.cullMode === 'none') {
     gltfMaterial.doubleSided = true;
   }
 }

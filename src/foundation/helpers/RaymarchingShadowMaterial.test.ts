@@ -119,9 +119,9 @@ test('creates the shadow caster materials with the distance-only shader', async 
   }
 
   // The hemispheres write disjoint channels; the regular target is RG16F.
-  expect(regular!.colorWriteMask).toEqual([true, true, false, false]);
-  expect(paraboloidFront!.colorWriteMask).toEqual([true, true, false, false]);
-  expect(paraboloidBack!.colorWriteMask).toEqual([false, false, true, true]);
+  expect(regular!.renderState.colorWriteMask).toEqual([true, true, false, false]);
+  expect(paraboloidFront!.renderState.colorWriteMask).toEqual([true, true, false, false]);
+  expect(paraboloidBack!.renderState.colorWriteMask).toEqual([false, false, true, true]);
 
   const regularCode: string = (regular! as any)._materialContent.pixelShaderityObject.code;
   expect(regularCode).toContain('gl_FragDepth');
