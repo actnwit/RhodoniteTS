@@ -15,16 +15,23 @@ import type { Engine } from '../../system/Engine';
 import { AbstractTexture } from '../../textures/AbstractTexture';
 import { getSharedSampler, Sampler } from '../../textures/Sampler';
 import { CustomMaterialContent, type CustomMaterialContentInit } from '../contents/CustomMaterialContent';
-import type { Material, MaterialTypeRuntime } from '../core/Material';
+import type { Material, MaterialTypeRuntime, TextureInfoParamNames } from '../core/Material';
 import type { ShaderVariable } from '../core/MaterialTypes';
 import {
+  type GltfParamBinding,
   isTextureParamKind,
   type ParamBackend,
   type ParamDef,
   type ParamHandle,
   type ParamKind,
   type ParamValueOf,
+  param,
   type TextureBinding,
+  type TextureInfoParamHandle,
+  type TextureInfoValue,
+  type TextureInfoView,
+  type TextureParamDef,
+  type TextureParamKind,
 } from './MaterialParams';
 import { createShaderSemanticsInfo, isParamDeclaredFor } from './MaterialSemantics';
 
@@ -171,18 +178,24 @@ type MaterialParamName<S extends MaterialTypeSchema> = {
   [K in keyof S['params']]: S['params'][K] extends { readonly owner: 'engine' } ? never : K;
 }[keyof S['params']];
 
+/** The value type of a parameter definition in the typed API. */
+type ParamValueOfDef<D extends ParamDef> = D extends { readonly textureInfo: unknown }
+  ? TextureInfoValue
+  : ParamValueOf<D['kind']>;
+
 /**
  * The typed parameters of a material created with the feature options O. Parameters that exist in every material
  * of the variant are required; parameters that exist only for some engines or backends are optional; parameters of
- * disabled features are absent.
+ * disabled features are absent. The parameters of a texture's glTF `textureInfo` are not listed: they are set
+ * through the texture's value ({@link TextureInfoValue}).
  */
 export type MaterialParamsOf<S extends MaterialTypeSchema, O> = {
-  -readonly [K in MaterialParamName<S> as ParamPresence<S, O, S['params'][K]> extends 'on' ? K : never]: ParamValueOf<
-    S['params'][K]['kind']
-  >;
+  -readonly [K in MaterialParamName<S> as ParamPresence<S, O, S['params'][K]> extends 'on'
+    ? K
+    : never]: ParamValueOfDef<S['params'][K]>;
 } & {
   -readonly [K in MaterialParamName<S> as ParamPresence<S, O, S['params'][K]> extends 'maybe' ? K : never]?:
-    | ParamValueOf<S['params'][K]['kind']>
+    | ParamValueOfDef<S['params'][K]>
     | undefined;
 };
 
@@ -199,7 +212,9 @@ export type MaterialOfType<T extends { readonly schema: MaterialTypeSchema }> = 
 
 /** The handles of the parameters an application sets. */
 export type MaterialParamHandles<S extends MaterialTypeSchema> = {
-  readonly [K in MaterialParamName<S>]: ParamHandle<S['params'][K]['kind']>;
+  readonly [K in MaterialParamName<S>]: S['params'][K] extends { readonly textureInfo: unknown }
+    ? TextureInfoParamHandle<S['params'][K]['kind'] & TextureParamKind>
+    : ParamHandle<S['params'][K]['kind']>;
 };
 
 /** A material type declared with {@link defineMaterialType}. */
@@ -227,6 +242,8 @@ export type MaterialType<S extends MaterialTypeSchema> = {
 type HandleInternal = ParamHandle & {
   /** The material type the handle belongs to. */
   readonly _type: MaterialTypeRuntime;
+  /** Whether the handle is a texture with a glTF `textureInfo`. */
+  readonly textureInfo?: true;
 };
 
 /** The value read back from a parameter. */
@@ -349,6 +366,11 @@ function checkNumber(kind: ParamKind, element: unknown): number {
  * rounds to the stored one (e.g. a float64 written into a float32) does not count as a change.
  */
 function writeValue(target: Float32Array | Int32Array, kind: ParamKind, value: unknown): boolean {
+  return storeElements(target, checkValue(target, kind, value));
+}
+
+/** Validates a value for the memory of a parameter and returns the elements to store. */
+function checkValue(target: Float32Array | Int32Array, kind: ParamKind, value: unknown): ArrayLike<number> {
   let elements: ArrayLike<number>;
   if (kind === 'bool') {
     if (typeof value !== 'boolean') {
@@ -370,6 +392,11 @@ function writeValue(target: Float32Array | Int32Array, kind: ParamKind, value: u
     }
     elements = checked;
   }
+  return elements;
+}
+
+/** Stores validated elements into the memory of a parameter and returns whether a stored element changed. */
+function storeElements(target: Float32Array | Int32Array, elements: ArrayLike<number>): boolean {
   let changed = false;
   for (let i = 0; i < elements.length; i++) {
     const before = target[i];
@@ -385,7 +412,8 @@ function writeValue(target: Float32Array | Int32Array, kind: ParamKind, value: u
  * Sets a parameter of a material through its handle. This is the fast path of the typed API: the value is written
  * straight into the material's memory, without a lookup of the parameter definition by name or a pipeline state
  * update. Texture parameters bind the texture and the sampler (a bare texture uses a shared linear, repeating
- * sampler) and never change the alpha mode.
+ * sampler) and never change the alpha mode. A texture with a glTF `textureInfo` also takes the fields of its
+ * `textureInfo` to change ({@link TextureInfoValue}).
  *
  * @param material - A material of the handle's material type
  * @param handle - The parameter (e.g. `PbrUber.p.baseColorFactor`)
@@ -393,12 +421,18 @@ function writeValue(target: Float32Array | Int32Array, kind: ParamKind, value: u
  * @throws When the material is of another type, does not have the parameter (a disabled feature), or the value
  *   does not fit the parameter
  */
-export function setParam<K extends ParamKind>(
+export function setParam<K extends TextureParamKind>(
   material: Material,
-  handle: ParamHandle<K>,
-  value: ParamValueOf<K>
-): void {
+  handle: TextureInfoParamHandle<K>,
+  value: TextureInfoValue
+): void;
+export function setParam<K extends ParamKind>(material: Material, handle: ParamHandle<K>, value: ParamValueOf<K>): void;
+export function setParam(material: Material, handle: ParamHandle, value: unknown): void {
   checkHandle(material, handle);
+  if ((handle as HandleInternal).textureInfo) {
+    setTextureInfo(material, (handle as HandleInternal)._type._getTextureInfo(handle.name)!, value);
+    return;
+  }
   if (isTextureParamKind(handle.kind)) {
     setTextureParam(material, handle.name, value as TextureBinding);
     return;
@@ -412,19 +446,13 @@ export function setParam<K extends ParamKind>(
   }
 }
 
-function setTextureParam(material: Material, name: string, binding: TextureBinding): void {
-  if (!material._allFieldVariables.has(name)) {
-    throw missingParamError(material, name);
-  }
-  // Validated before anything is bound: an invalid binding must leave the previous one in place.
-  let texture: unknown;
-  let sampler: unknown;
-  if (binding instanceof AbstractTexture) {
-    texture = binding;
-  } else if (binding != null && typeof binding === 'object') {
-    texture = binding.texture;
-    sampler = binding.sampler;
-  }
+/** Validates a texture binding and returns the texture and the sampler to bind (a shared one when none is given). */
+function checkTextureBinding(
+  material: Material,
+  name: string,
+  texture: unknown,
+  sampler: unknown
+): [AbstractTexture, Sampler] {
   if (!(texture instanceof AbstractTexture)) {
     throw new TypeError(`The texture parameter '${name}' needs a texture or { texture, sampler? }.`);
   }
@@ -432,29 +460,176 @@ function setTextureParam(material: Material, name: string, binding: TextureBindi
     throw new TypeError(`The sampler of the texture parameter '${name}' must be a Sampler.`);
   }
   if (sampler == null) {
-    sampler = getSharedSampler(material._getEngine(), {
-      magFilter: TextureParameter.Linear,
-      minFilter: TextureParameter.Linear,
-      wrapS: TextureParameter.Repeat,
-      wrapT: TextureParameter.Repeat,
-    });
+    return [
+      texture,
+      getSharedSampler(material._getEngine(), {
+        magFilter: TextureParameter.Linear,
+        minFilter: TextureParameter.Linear,
+        wrapS: TextureParameter.Repeat,
+        wrapT: TextureParameter.Repeat,
+      }),
+    ];
   }
-  if (material._setTextureBinding(name, texture, sampler as Sampler)) {
+  return [texture, sampler];
+}
+
+function setTextureParam(material: Material, name: string, binding: TextureBinding): void {
+  if (!material._allFieldVariables.has(name)) {
+    throw missingParamError(material, name);
+  }
+  // Validated before anything is bound: an invalid binding must leave the previous one in place.
+  const [texture, sampler] =
+    binding instanceof AbstractTexture
+      ? checkTextureBinding(material, name, binding, undefined)
+      : checkTextureBinding(
+          material,
+          name,
+          (binding as { texture?: unknown } | null | undefined)?.texture,
+          (binding as { sampler?: unknown } | null | undefined)?.sampler
+        );
+  if (material._setTextureBinding(name, texture, sampler)) {
     material.calcFingerPrint();
   }
 }
 
+/** The fields of a {@link TextureInfoPatch}. */
+const TEXTURE_INFO_FIELDS = new Set(['texture', 'sampler', 'texCoord', 'offset', 'scale', 'rotation']);
+
+/** The member fields of a texture's glTF `textureInfo`, with their parameter kinds. */
+const TEXTURE_INFO_MEMBERS = [
+  ['texCoord', 'i32'],
+  ['offset', 'vec2'],
+  ['scale', 'vec2'],
+  ['rotation', 'f32'],
+] as const;
+
+/**
+ * Sets a texture with a glTF `textureInfo` from a {@link TextureInfoValue}: binds a given texture (with the given
+ * sampler, or a shared linear, repeating one), rebinds the current texture with a sampler given alone, and writes
+ * the given member fields. Everything is validated before anything is written.
+ */
+function setTextureInfo(material: Material, names: TextureInfoParamNames, value: unknown): void {
+  if (!material._allFieldVariables.has(names.texture)) {
+    throw missingParamError(material, names.texture);
+  }
+  if (value instanceof AbstractTexture) {
+    setTextureParam(material, names.texture, value);
+    return;
+  }
+  if (value == null || typeof value !== 'object') {
+    throw new TypeError(
+      `The texture parameter '${names.texture}' needs a texture or { texture?, sampler?, texCoord?, offset?, scale?, rotation? }.`
+    );
+  }
+  for (const key of Object.keys(value)) {
+    if (!TEXTURE_INFO_FIELDS.has(key)) {
+      throw new TypeError(
+        `The texture parameter '${names.texture}' has no field '${key}' (texture, sampler, texCoord, offset, scale, rotation).`
+      );
+    }
+  }
+  const patch = value as Record<string, unknown>;
+  let binding: [AbstractTexture, Sampler] | undefined;
+  if (patch.texture !== undefined) {
+    binding = checkTextureBinding(material, names.texture, patch.texture, patch.sampler);
+  } else if (patch.sampler !== undefined) {
+    const current = material._allFieldVariables.get(names.texture)!.value[1];
+    binding = checkTextureBinding(material, names.texture, current, patch.sampler);
+  }
+  const writes: [Float32Array | Int32Array, ArrayLike<number>][] = [];
+  for (const [field, kind] of TEXTURE_INFO_MEMBERS) {
+    const fieldValue = patch[field];
+    if (fieldValue === undefined) {
+      continue;
+    }
+    const variable = getVariable(material, names[field]);
+    if (variable == null) {
+      throw missingParamError(material, names[field]);
+    }
+    const target = variable.value._v as Float32Array | Int32Array;
+    writes.push([target, checkValue(target, kind, fieldValue)]);
+  }
+  if (binding != null && material._setTextureBinding(names.texture, binding[0], binding[1])) {
+    material.calcFingerPrint();
+  }
+  let changed = false;
+  for (const [target, elements] of writes) {
+    changed = storeElements(target, elements) || changed;
+  }
+  if (changed) {
+    material._notifyParameterValueChanged();
+  }
+}
+
+/** The implementation of {@link TextureInfoView}: accessors over the material's parameters, created on access. */
+class TextureInfoViewImpl {
+  declare readonly _material: Material;
+  declare readonly _names: TextureInfoParamNames;
+  constructor(material: Material, names: TextureInfoParamNames) {
+    // Not enumerable, so that the view has no own keys and can be given to setParam as a patch.
+    Object.defineProperty(this, '_material', { value: material });
+    Object.defineProperty(this, '_names', { value: names });
+    Object.freeze(this);
+  }
+  get texture() {
+    return getVariable(this._material, this._names.texture)?.value[1];
+  }
+  get sampler() {
+    return getVariable(this._material, this._names.texture)?.value[2];
+  }
+  get texCoord() {
+    return readParam(this._material, this._names.texCoord, 'i32');
+  }
+  set texCoord(value: unknown) {
+    setTextureInfo(this._material, this._names, { texCoord: value });
+  }
+  get offset() {
+    return readParam(this._material, this._names.offset, 'vec2');
+  }
+  set offset(value: unknown) {
+    setTextureInfo(this._material, this._names, { offset: value });
+  }
+  get scale() {
+    return readParam(this._material, this._names.scale, 'vec2');
+  }
+  set scale(value: unknown) {
+    setTextureInfo(this._material, this._names, { scale: value });
+  }
+  get rotation() {
+    return readParam(this._material, this._names.rotation, 'f32');
+  }
+  set rotation(value: unknown) {
+    setTextureInfo(this._material, this._names, { rotation: value });
+  }
+}
+
+function readTextureInfo(material: Material, names: TextureInfoParamNames): TextureInfoView | undefined {
+  if (!material._allFieldVariables.has(names.texture)) {
+    return undefined;
+  }
+  return new TextureInfoViewImpl(material, names) as unknown as TextureInfoView;
+}
+
 /**
  * Reads a parameter of a material through its handle. Vectors and matrices are returned as read-only views of the
- * material's memory; they change when the parameter is set.
+ * material's memory; they change when the parameter is set. A texture with a glTF `textureInfo` is returned as a
+ * live {@link TextureInfoView}.
  *
  * @param material - A material of the handle's material type
  * @param handle - The parameter
  * @returns The value, or undefined when the material does not have the parameter
  */
-export function getParam<K extends ParamKind>(material: Material, handle: ParamHandle<K>): ParamReadOf<K> | undefined {
+export function getParam<K extends TextureParamKind>(
+  material: Material,
+  handle: TextureInfoParamHandle<K>
+): TextureInfoView | undefined;
+export function getParam<K extends ParamKind>(material: Material, handle: ParamHandle<K>): ParamReadOf<K> | undefined;
+export function getParam(material: Material, handle: ParamHandle): unknown {
   checkHandle(material, handle);
-  return readParam(material, handle.name, handle.kind) as ParamReadOf<K> | undefined;
+  if ((handle as HandleInternal).textureInfo) {
+    return readTextureInfo(material, (handle as HandleInternal)._type._getTextureInfo(handle.name)!);
+  }
+  return readParam(material, handle.name, handle.kind);
 }
 
 function readParam(material: Material, name: string, kind: ParamKind): unknown {
@@ -503,8 +678,9 @@ export type SetParamError = {
  * - A `bool` parameter also takes a number (non-zero is true), and a number parameter a boolean (1 or 0) or a `Scalar`.
  * - A material without a schema (node-based materials), and a parameter the material has but its schema does not
  *   declare (a uniform of a shader chunk), are written as `setParameter` did, without the type checks.
- * - A texture parameter takes a texture or `{ texture, sampler }`; it does not change the alpha mode
- *   (`setTextureParameter` set `Blend` for a transparent base color texture).
+ * - A texture parameter takes a texture or `{ texture, sampler }` (a texture with a glTF `textureInfo` also the
+ *   fields of a {@link TextureInfoPatch}); it does not change the alpha mode (`setTextureParameter` set `Blend` for a
+ *   transparent base color texture).
  *
  * @param material - The material
  * @param name - The parameter name
@@ -529,7 +705,10 @@ export function setParamByName(material: Material, name: string, value: unknown)
     );
   }
   try {
-    if (CompositionType.isTexture(info.compositionType)) {
+    const textureInfo = type?._getTextureInfo(name);
+    if (textureInfo != null) {
+      setTextureInfo(material, textureInfo, value);
+    } else if (CompositionType.isTexture(info.compositionType)) {
       setTextureParam(material, name, value as TextureBinding);
     } else if (def == null) {
       material._setParameterValue(name, value);
@@ -555,7 +734,8 @@ export function setParamByName(material: Material, name: string, value: unknown)
  * - a number for a number parameter, a boolean for a bool parameter;
  * - a read-only view of the material's memory for a vector or matrix (the math object) and for an array (the typed
  *   array); it changes when the parameter is set;
- * - `{ texture, sampler }` for a texture parameter.
+ * - `{ texture, sampler }` for a texture parameter, and a live {@link TextureInfoView} for a texture with a glTF
+ *   `textureInfo`.
  *
  * A parameter the material's schema does not declare (a material without a schema, a uniform of a shader chunk) is
  * read from its value object: a scalar as a number (a boolean for a bool), the others as the value object.
@@ -570,6 +750,10 @@ export function getParamByName(material: Material, name: string): unknown {
     return undefined;
   }
   const type = material._materialType;
+  const textureInfo = type?._getTextureInfo(name);
+  if (textureInfo != null) {
+    return readTextureInfo(material, textureInfo);
+  }
   if (type != null && Object.hasOwn(type.schema.params, name)) {
     return readParam(material, name, type.schema.params[name].kind);
   }
@@ -654,9 +838,13 @@ function createParamsClass(handles: readonly HandleInternal[]) {
     }
   }
   for (const handle of handles) {
+    const textureInfo = handle.textureInfo ? handle._type._getTextureInfo(handle.name) : undefined;
     Object.defineProperty(MaterialParams.prototype, handle.name, {
       enumerable: true,
       get(this: MaterialParams) {
+        if (textureInfo != null) {
+          return readTextureInfo(this._material, textureInfo);
+        }
         return readParam(this._material, handle.name, handle.kind);
       },
       set(this: MaterialParams, value: unknown) {
@@ -691,13 +879,117 @@ function checkFixedTextureSlots(typeName: string, infos: readonly ShaderSemantic
   }
 }
 
+/** The material inspector ranges of the parameters of a texture's glTF `textureInfo`. */
+const TEXCOORD_RANGE = { min: 0, max: 7, step: 1 } as const;
+const TRANSFORM_SCALE_RANGE = { min: 0, max: 10, step: 0.001 } as const;
+const TRANSFORM_OFFSET_RANGE = { min: -10, max: 10, step: 0.001 } as const;
+const TRANSFORM_ROTATION_RANGE = { min: -6.2832, max: 6.2832, step: 0.001 } as const;
+
+/**
+ * The parameter records that {@link expandTextureInfos} returned: they already hold the parameters of the textures'
+ * `textureInfo` (a material type can be declared with the `schema.params` of another one).
+ */
+const expandedParamRecords = new WeakSet<object>();
+
+/**
+ * Returns the schema with the parameters of each texture's glTF `textureInfo` (`textureInfo` in
+ * `TextureParamOptions`) added after the texture, and the names of these parameters per texture.
+ */
+function expandTextureInfos(schema: MaterialTypeSchema): {
+  readonly schema: MaterialTypeSchema;
+  readonly textureInfos: ReadonlyMap<string, TextureInfoParamNames>;
+} {
+  const textureInfos = new Map<string, TextureInfoParamNames>();
+  const params: Record<string, SchemaParamDef> = {};
+  // A parameter of a texture's `textureInfo` must not have the name of another parameter, declared or added.
+  const add = (name: string, def: SchemaParamDef, isAdded: boolean) => {
+    if (Object.hasOwn(params, name) || (isAdded && Object.hasOwn(schema.params, name))) {
+      throw new Error(`Material type '${schema.name}': the parameter '${name}' is declared twice.`);
+    }
+    params[name] = def;
+  };
+  const isExpanded = expandedParamRecords.has(schema.params);
+  for (const [name, def] of Object.entries(schema.params)) {
+    add(name, def, false);
+    const textureInfo = (def as TextureParamDef).textureInfo;
+    if (textureInfo == null) {
+      continue;
+    }
+    if (!isTextureParamKind(def.kind) || def.owner === 'engine' || !name.endsWith('Texture') || name === 'Texture') {
+      throw new Error(
+        `Material type '${schema.name}': 'textureInfo' needs a texture parameter that the material owns and whose name ends with 'Texture' ('${name}').`
+      );
+    }
+    const names: TextureInfoParamNames = {
+      texture: name,
+      texCoord: `${name.slice(0, -'Texture'.length)}TexcoordIndex`,
+      scale: `${name}TransformScale`,
+      offset: `${name}TransformOffset`,
+      rotation: `${name}TransformRotation`,
+    };
+    textureInfos.set(name, names);
+    if (isExpanded) {
+      continue;
+    }
+    const when = textureInfo === true ? def.when : textureInfo.when === 'always' ? undefined : textureInfo.when;
+    const gltf = def.gltf == null ? undefined : typeof def.gltf === 'string' ? { pointer: def.gltf } : def.gltf;
+    const gltfFlags = {
+      ...(gltf?.import != null ? { import: gltf.import } : {}),
+      ...(gltf?.export != null ? { export: gltf.export } : {}),
+    };
+    const bind = (path: string, gltfDefault?: number | readonly number[]): { gltf?: GltfParamBinding } => {
+      if (gltf == null) {
+        return {};
+      }
+      const pointer = `${gltf.pointer}${path}`;
+      if (gltfDefault == null && Object.keys(gltfFlags).length === 0) {
+        return { gltf: pointer };
+      }
+      return { gltf: { pointer, ...(gltfDefault != null ? { default: gltfDefault } : {}), ...gltfFlags } };
+    };
+    const common = {
+      ...(when != null ? { when } : {}),
+      ...(def.stage != null ? { stage: def.stage } : {}),
+      ...(def.backends != null ? { backends: def.backends } : {}),
+    };
+    const transform = '/extensions/KHR_texture_transform';
+    add(
+      names.texCoord,
+      param.i32(0, { ...TEXCOORD_RANGE, webgpu: { kind: 'u32' }, ...common, ...bind('/texCoord') }),
+      true
+    );
+    add(
+      names.scale,
+      param.vec2([1, 1], { ...TRANSFORM_SCALE_RANGE, ...common, ...bind(`${transform}/scale`, [1, 1]) }),
+      true
+    );
+    add(
+      names.offset,
+      param.vec2([0, 0], { ...TRANSFORM_OFFSET_RANGE, ...common, ...bind(`${transform}/offset`, [0, 0]) }),
+      true
+    );
+    add(
+      names.rotation,
+      param.f32(0, { ...TRANSFORM_ROTATION_RANGE, ...common, ...bind(`${transform}/rotation`, 0) }),
+      true
+    );
+  }
+  if (textureInfos.size === 0 || isExpanded) {
+    return { schema, textureInfos };
+  }
+  expandedParamRecords.add(params);
+  return { schema: { ...schema, params }, textureInfos };
+}
+
 /**
  * Declares a material type. See the module documentation for an example.
  *
  * @param schema - The declaration of the material type
  * @returns The material type: its parameter handles and its `create` function
  */
-export function defineMaterialType<const S extends MaterialTypeSchema>(schema: S): MaterialType<S> {
+export function defineMaterialType<const S extends MaterialTypeSchema>(declaration: S): MaterialType<S> {
+  // The runtime schema: the declaration with the parameters of the textures' glTF `textureInfo`.
+  const { schema, textureInfos } = expandTextureInfos(declaration);
   validateSchema(schema);
 
   const paramEntries = Object.entries(schema.params);
@@ -716,13 +1008,23 @@ export function defineMaterialType<const S extends MaterialTypeSchema>(schema: S
     _getHandle(name: string) {
       return p[name];
     },
+    _getTextureInfo(name: string) {
+      return textureInfos.get(name);
+    },
   };
 
-  paramEntries.forEach(([name, def], index) => {
+  // Handles for the declared parameters only: the parameters of a texture's `textureInfo` are set through the texture.
+  Object.entries(declaration.params).forEach(([name, def], index) => {
     if (def.owner === 'engine') {
       return;
     }
-    const handle: HandleInternal = Object.freeze({ name, kind: def.kind, index, _type: runtime });
+    const handle: HandleInternal = Object.freeze({
+      name,
+      kind: def.kind,
+      index,
+      _type: runtime,
+      ...(textureInfos.has(name) ? { textureInfo: true as const } : {}),
+    });
     handles.push(handle);
     p[name] = handle;
   });

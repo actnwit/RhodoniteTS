@@ -50,7 +50,18 @@ export interface MaterialTypeRuntime {
   _createParams(material: Material): object;
   /** Returns the handle of an application-set parameter of this type by its name. */
   _getHandle(name: string): { readonly name: string; readonly kind: string; readonly index: number } | undefined;
+  /** Returns the parameters of a texture's glTF `textureInfo`, or undefined when the texture declares none. */
+  _getTextureInfo(name: string): TextureInfoParamNames | undefined;
 }
+
+/** The parameters that hold a texture's glTF `textureInfo` (see `textureInfo` in `TextureParamOptions`). */
+export type TextureInfoParamNames = {
+  readonly texture: string;
+  readonly texCoord: string;
+  readonly scale: string;
+  readonly offset: string;
+  readonly rotation: string;
+};
 
 /**
  * The Material class represents a material definition for 3D rendering in the Rhodonite engine.

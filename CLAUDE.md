@@ -203,6 +203,9 @@ src/xr/                 # WebXR support
 - The PBR uber material is declared with a TypeScript schema (`defineMaterialType` in `foundation/materials/schema/`,
   `foundation/helpers/materials/PbrUberMaterialType.ts`). Its parameters are declared there, not in the
   `PbrSingleShader` sources: add or change a parameter in the schema (with `when` for the feature that declares it).
+  A texture with a glTF `textureInfo` declares it with `textureInfo` (which adds its `<base>TexcoordIndex` and
+  `<name>Transform*` parameters); `material.params.<texture>` then takes a texture or the fields to change
+  (`{ texture, sampler, texCoord, offset, scale, rotation }`, omitted ones kept), and `getParam` returns a live view.
   `PbrUber.create(engine, { features })` returns a material with typed `params`; `createPbrUberMaterial` is an
   option-based wrapper that also returns a typed material. `ClassicUber`, `Flat`, `EnvConstant`, `EnvConstantScreenSpace`, the post-processing, shadow
   map, IBL baking and TAA materials, MatCap, MToon and the other former `MaterialContent` classes

@@ -385,7 +385,7 @@ export function addPbrIblSemanticInfo(engine: Engine, additionalShaderSemanticIn
  * The texture is the resolved scene color supplied by ForwardRenderPipeline on each
  * frame (see ForwardRenderPipeline.__setupRaymarchingExpression and
  * __setTransparentExpressionsForTransmission), so this is not an internal setting:
- * the pipeline assigns it through setTextureParameter and the material auto-binds it
+ * the pipeline assigns it through setParamByName and the material auto-binds it
  * on every draw.
  *
  * @param engine - The engine instance

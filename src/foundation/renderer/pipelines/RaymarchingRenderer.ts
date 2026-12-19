@@ -66,8 +66,8 @@ export interface RaymarchingRendererHost {
  * The pipeline decides where its expression runs in the frame.
  */
 /**
- * Copies a parameter value from one material to another, a texture with its sampler. A texture bound to a base color
- * parameter switches the target to Blend when it is transparent, as the deprecated `setTextureParameter` did.
+ * Copies a parameter value from one material to another, a texture with its sampler. Binding a texture does not
+ * change the target's alpha mode.
  */
 function copyParameter(
   source: Material,
@@ -797,7 +797,7 @@ export class RaymarchingRenderer {
    *
    * This runs once per frame BEFORE Engine.process: WebGPU uploads material values in the
    * prerender stage, so updating them only in a render pass hook would leave the shadow
-   * passes one frame behind. setParameter / setTextureParameter return early for identical
+   * passes one frame behind. setParamByName does not mark a material changed for identical
    * values, so the copy is cheap.
    */
   syncShadowMaterialParameters() {
