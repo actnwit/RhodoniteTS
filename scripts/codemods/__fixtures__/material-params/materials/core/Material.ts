@@ -18,6 +18,22 @@ export class Material {
   getParameter(_name: string): unknown {
     return undefined;
   }
+  cullFace = true;
+  cullFaceBack = true;
+  cullFrontFaceCCW = true;
+  colorWriteMask = [true, true, true, true];
+  zWriteWhenBlend = false;
+  alphaToCoverage = false;
+  get blendFuncSrcFactor(): number {
+    return 1;
+  }
+  get blendEquationModeAlpha(): number {
+    return 1;
+  }
+  setBlendFuncFactor(_src: number, _dst: number): void {}
+  setBlendFuncSeparateFactor(_src: number, _dst: number, _alphaSrc: number, _alphaDst: number): void {}
+  setBlendEquationMode(_mode: number, _modeAlpha?: number): void {}
+  calcFingerPrint(): void {}
 }
 
 export type TypedMaterial<P> = Material & { readonly params: P };

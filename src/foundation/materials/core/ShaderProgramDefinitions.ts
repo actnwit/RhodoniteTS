@@ -63,7 +63,6 @@ export function getShaderProgramCacheKeyPrefix(
     material.__materialTypeName +
     material._materialContent.getMaterialSemanticsVariantName() +
     vertexAttributeDefines +
-    material._getFingerPrint() +
     definitions
   );
 }

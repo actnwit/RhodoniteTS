@@ -435,7 +435,46 @@ Breaking: `material.params.<name>TransformScale` and the other members are no lo
 - Color space metadata (which textures the shaders decode from sRGB) and a check of sRGB texture formats.
 - Packing the transform into fewer GPU values (four reads per texture).
 
+## Render state
+
+### Problems (verified in code, 2026-12-19)
+
+- `cullFace`, `cullFaceBack`, `cullFrontFaceCCW`, `colorWriteMask`, `zWriteWhenBlend` and `isTranslucent` were plain
+  fields. Writing them did not recompute the string fingerprint or bump a version, but the WebGPU pipeline read the
+  cull state and the color write mask, and the WebGL multi-draw key read the fingerprint.
+- The glTF importer sets `cullFace` after `alphaMode`. A temporary unit test with that order: a double-sided and a
+  single-sided material of one type ended with the same fingerprint and the same `pipelineStateVersion`, so the
+  WebGPU pipeline key (`primitive fingerprint, material fingerprint, type, render pass, zWrite`) was the same for both
+  and they could share one cached pipeline with one cull mode. The color write mask was not in the fingerprint at all.
+- A cached WebGPU pipeline was valid when the drawing material's `pipelineStateVersion` equaled the version stored
+  for the key, so two materials with the same key and different versions recreated the pipeline in turn.
+
+### Design
+
+- `material.renderState` (`MaterialRenderState`, created on first access) holds the fixed-function state:
+  `cullMode: 'back' | 'front' | 'none'`, `frontFace: 'ccw' | 'cw'`, `colorWriteMask` (stored as a frozen copy),
+  `blendColor` / `blendAlpha` (`{ srcFactor, dstFactor, operation }`, a patch keeps the omitted fields; with `Min` /
+  `Max` the factors become `One`, the WebGPU rule the old setters applied), `depthWriteWhenBlend` and
+  `alphaToCoverage`. Every setter validates its value (a `TypeError` leaves the state unchanged).
+- `alphaMode` and `isTranslucent` stay on `Material` (glTF material properties that also choose the shader defines
+  and the render queue); both are accessors now.
+- Every change updates `Material._renderStateKey`, a number: the packed render state (27 bits), the alpha mode and the
+  translucency. The state version and the pipeline state version are bumped only when the key changes. It replaces
+  `calcFingerPrint` / `_getFingerPrint`.
+- The WebGPU pipeline cache key is `primitive fingerprint, render pass, zWrite, shader program handle, render state
+  key, pipeline layout, depth-only, depth compare`. The shader program handle changes when a program is recreated
+  (handles are never reused), so the per-material version check is gone and materials with the same state share
+  pipelines. The multi-draw key uses the render state key. The shader program key no longer contains the render
+  state: the only state the shaders read is the alpha mode, whose definitions the backends append.
+- WebGL keeps the culled face when culling is off (`cullMode: 'none'` does not touch `gl.cullFace`), as before.
+- Breaking: the fields and methods above are removed from `Material` (`setBlendFuncFactor`,
+  `setBlendFuncSeparateFactor`, `setBlendEquationMode` and the six blend getters too). `scripts/codemods/material-params.mjs`
+  rewrites what keeps its meaning (`colorWriteMask`, `zWriteWhenBlend`, `alphaToCoverage`, `cullFace = false`,
+  `cullFrontFaceCCW`, the blend getters and setters) and lists the rest: `cullFace = <other>` and `cullFaceBack`
+  (the cull mode depends on both), in-place changes of the color write mask (now frozen), and `calcFingerPrint()`.
+- Not in this step: per-material depth test / compare, stencil, the primitive fingerprint.
+
 ## Next steps
 
-The untyped API is removed and textures declare their glTF `textureInfo`. What is left of the plan: a numeric render
-pipeline key instead of the string fingerprint, and the items listed under "Not in this step" above.
+The untyped API is removed, textures declare their glTF `textureInfo`, and the render state has a numeric key. What
+is left of the plan: the items listed under "Not in this step" of the structured textures and of the render state.

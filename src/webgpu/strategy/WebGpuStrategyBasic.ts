@@ -427,7 +427,9 @@ export class WebGpuStrategyBasic implements CGAPIStrategy {
     }
     if (
       options.depthOnly &&
-      (material.alphaMode === AlphaMode.Mask || material.alphaToCoverage || material.isShaderDefine('RN_USE_WIREFRAME'))
+      (material.alphaMode === AlphaMode.Mask ||
+        material.renderState.alphaToCoverage ||
+        material.isShaderDefine('RN_USE_WIREFRAME'))
     ) {
       // The prepass cannot discard (or apply a per-sample coverage), so those primitives keep their normal draw
       // and depth write. Including them would occlude the surfaces behind the discarded fragments.

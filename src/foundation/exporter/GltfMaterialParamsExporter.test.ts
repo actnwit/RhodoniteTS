@@ -50,7 +50,7 @@ function material(params: Record<string, unknown>, options: Options = {}) {
       : { schema: options.schema ?? PbrUber.schema, _getTextureInfo: () => undefined },
     isLighting: options.isLighting ?? true,
     alphaMode: options.alphaMode ?? AlphaMode.Opaque,
-    cullFace: options.cullFace ?? true,
+    renderState: { cullMode: options.cullFace === false ? 'none' : 'back' },
   } as unknown as Material;
 }
 

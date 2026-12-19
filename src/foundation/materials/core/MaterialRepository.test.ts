@@ -68,7 +68,6 @@ test('uniform updates do not invalidate render pipelines', () => {
 
   engine.materialRepository.registerMaterial(engine, 'PipelineVersionTest', materialNode);
   const material = engine.materialRepository.createMaterial(engine, 'PipelineVersionTest', materialNode)!;
-  material.calcFingerPrint();
 
   const pipelineStateVersion = material.pipelineStateVersion;
   const bindingStateVersion = engine.materialRepository.bindingStateVersion;

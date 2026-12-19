@@ -38,10 +38,10 @@ export class PointShadowMap {
     });
     for (let i = 0; i < engine.config.maxLightNumber; i++) {
       const shadowMomentFrontMaterial = createParaboloidDepthMomentEncodeMaterial(engine);
-      shadowMomentFrontMaterial.colorWriteMask = [true, true, false, false];
+      shadowMomentFrontMaterial.renderState.colorWriteMask = [true, true, false, false];
       this.__shadowMomentFrontMaterials.push(shadowMomentFrontMaterial);
       const shadowMomentBackMaterial = createParaboloidDepthMomentEncodeMaterial(engine);
-      shadowMomentBackMaterial.colorWriteMask = [false, false, true, true];
+      shadowMomentBackMaterial.renderState.colorWriteMask = [false, false, true, true];
       shadowMomentBackMaterial.params.frontHemisphere = false;
       this.__shadowMomentBackMaterials.push(shadowMomentBackMaterial);
     }

@@ -1,11 +1,20 @@
 #!/usr/bin/env node
-// Rewrites the name-based material parameter calls to the typed material API.
+// Rewrites the name-based material parameter calls to the typed material API, and the render state fields and
+// methods of Material to material.renderState.
 //
 //   material.setParameter('roughness', 0.5)
 //     -> material.params.roughness = 0.5                when the material is typed and always has the parameter
 //     -> setParamByName(material, 'roughness', 0.5)     otherwise
 //   material.setTextureParameter('normalTexture', texture, sampler)
 //     -> material.params.normalTexture = { texture, sampler } / setParamByName(material, 'normalTexture', { ... })
+//   material.cullFace = false                     -> material.renderState.cullMode = 'none'
+//   material.colorWriteMask = mask                -> material.renderState.colorWriteMask = mask
+//   material.zWriteWhenBlend = true               -> material.renderState.depthWriteWhenBlend = true
+//   material.setBlendFuncFactor(src, dst)
+//     -> material.renderState.blendColor = material.renderState.blendAlpha = { srcFactor: src, dstFactor: dst }
+//
+// The render state is rewritten where the meaning stays the same; `cullFace = <not false>`, `cullFaceBack`,
+// in-place changes of `colorWriteMask` and `calcFingerPrint()` are listed for a manual change.
 //
 // It uses the TypeScript 7 API (`typescript/unstable/sync`) to read the types, so it needs `typescript` 7 in the
 // project. Rhodonite has removed these methods, and the codemod recognizes a call by the declaration of `Material`, so
@@ -49,6 +58,29 @@ const MANUAL = new Map([
     'sets a texture from a promise: await it and set the parameter with the sampler it needs (it bound none, so WebGL2 sampled a 2D texture with linear clamp-to-edge; a texture without a sampler now gets linear repeat)',
   ],
 ]);
+/**
+ * The render state fields of Material: the path under `renderState` when read and when written, or a reason to
+ * change it by hand. `read` / `write` may be functions of the receiver access and the value.
+ */
+const RENDER_STATE_FIELDS = new Map([
+  ['colorWriteMask', { read: 'colorWriteMask', write: 'colorWriteMask' }],
+  ['zWriteWhenBlend', { read: 'depthWriteWhenBlend', write: 'depthWriteWhenBlend' }],
+  ['alphaToCoverage', { read: 'alphaToCoverage', write: 'alphaToCoverage' }],
+  ['blendFuncSrcFactor', { read: 'blendColor.srcFactor' }],
+  ['blendFuncDstFactor', { read: 'blendColor.dstFactor' }],
+  ['blendFuncAlphaSrcFactor', { read: 'blendAlpha.srcFactor' }],
+  ['blendFuncAlphaDstFactor', { read: 'blendAlpha.dstFactor' }],
+  ['blendEquationMode', { read: 'blendColor.operation' }],
+  ['blendEquationModeAlpha', { read: 'blendAlpha.operation' }],
+  ['cullFace', { readExpression: access => `(${access}cullMode !== 'none')`, writeCullFace: true }],
+  ['cullFrontFaceCCW', { readExpression: access => `(${access}frontFace === 'ccw')`, writeFrontFace: true }],
+  ['cullFaceBack', {}],
+]);
+const RENDER_STATE_METHODS = new Set(['setBlendFuncFactor', 'setBlendFuncSeparateFactor', 'setBlendEquationMode']);
+const CULL_MODE_HELP = "set material.renderState.cullMode to 'back', 'front' or 'none'";
+/** A receiver that can be evaluated twice: a variable or a chain of property accesses. */
+const STABLE_RECEIVER = /^[A-Za-z_$][\w$]*(\.[A-Za-z_$][\w$]*)*$/;
+
 /** `setTextureParameter` sets the alpha mode to Blend for a transparent texture of these parameters. */
 const ALPHA_TEXTURES = new Set(['baseColorTexture', 'diffuseColorTexture']);
 const MATERIAL_DECLARATION = /[/\\]materials[/\\]core[/\\]Material\.(d\.)?ts$/i; // Paths can be lower-cased.
@@ -149,22 +181,192 @@ function rewriteFile(checker, sourceFile, file, importFrom, cwd) {
     manual.push({ line, column, call: call.length > 100 ? `${call.slice(0, 97)}...` : call, reason });
   };
 
+  /** Whether a property access names a member that Rhodonite's Material declares (not another class's). */
+  const isMaterialMember = access => {
+    const receiverType = checker.getTypeAtLocation(access.expression);
+    const materialType = receiverType && checker.getNonNullableType(receiverType);
+    const symbol = materialType && checker.getPropertyOfType(materialType, access.name.text);
+    const declaration = symbol?.declarations?.[0];
+    return declaration != null && MATERIAL_DECLARATION.test(declaration.path ?? '') ? materialType : undefined;
+  };
+
+  /** Adds the edits of one rewrite. */
+  const addEdit = (node, ...rewrite) => {
+    // The children are visited first, so an edit inside this node is already there; one that copies the original
+    // text over it would undo or corrupt it.
+    if (rewrite.some(edit => edits.some(other => other.start < edit.end && edit.start < other.end))) {
+      report(node, 'another rewritten call is nested in its arguments: rewrite it by hand');
+      return;
+    }
+    edits.push(...rewrite);
+    count++;
+  };
+
+  /** Rewrites a read or a write of a render state field of Material. */
+  const visitRenderStateField = node => {
+    const field = RENDER_STATE_FIELDS.get(node.name.text);
+    if (field == null || !isMaterialMember(node)) {
+      return;
+    }
+    const receiverText = node.expression.getText(sourceFile);
+    const isOptional = node.questionDotToken != null;
+    const access = `${receiverText}${isOptional ? '?.' : '.'}renderState.`;
+    const parent = node.parent;
+    const isAssigned =
+      parent?.kind === SyntaxKind.BinaryExpression &&
+      parent.left === node &&
+      parent.operatorToken.kind >= SyntaxKind.FirstAssignment &&
+      parent.operatorToken.kind <= SyntaxKind.LastAssignment;
+    if (isAssigned) {
+      if (parent.operatorToken.kind !== SyntaxKind.EqualsToken) {
+        report(parent, 'compound assignment of a render state field: rewrite it by hand');
+        return;
+      }
+      if (parent.parent?.kind !== SyntaxKind.ExpressionStatement) {
+        report(parent, 'the assignment is used as a value: rewrite it by hand');
+        return;
+      }
+      // The target and the value are edited separately, so that rewrites inside the value stay.
+      const value = parent.right;
+      const isLiteral = kind => value.kind === kind;
+      const target = text => ({ start: node.getStart(sourceFile), end: node.end, text });
+      const replaceValue = text => ({ start: value.getStart(sourceFile), end: value.end, text });
+      if (field.write != null) {
+        addEdit(parent, target(`${access}${field.write}`));
+      } else if (field.writeCullFace) {
+        if (!isLiteral(SyntaxKind.FalseKeyword)) {
+          report(parent, `cullFace also depends on cullFaceBack: ${CULL_MODE_HELP}`);
+          return;
+        }
+        addEdit(parent, target(`${access}cullMode`), replaceValue("'none'"));
+      } else if (field.writeFrontFace) {
+        const valueEdits = isLiteral(SyntaxKind.TrueKeyword)
+          ? [replaceValue("'ccw'")]
+          : isLiteral(SyntaxKind.FalseKeyword)
+            ? [replaceValue("'cw'")]
+            : [
+                { start: value.getStart(sourceFile), end: value.getStart(sourceFile), text: '(' },
+                { start: value.end, end: value.end, text: ") ? 'ccw' : 'cw'" },
+              ];
+        addEdit(parent, target(`${access}frontFace`), ...valueEdits);
+      } else {
+        report(parent, `cullFaceBack only applies while cullFace is true: ${CULL_MODE_HELP}`);
+      }
+      return;
+    }
+    if (
+      (parent?.kind === SyntaxKind.PrefixUnaryExpression || parent?.kind === SyntaxKind.PostfixUnaryExpression) &&
+      (parent.operator === SyntaxKind.PlusPlusToken || parent.operator === SyntaxKind.MinusMinusToken)
+    ) {
+      report(parent, 'increment of a render state field: rewrite it by hand');
+      return;
+    }
+    const elementWrite =
+      parent?.kind === SyntaxKind.ElementAccessExpression &&
+      parent.parent?.kind === SyntaxKind.BinaryExpression &&
+      parent.parent.left === parent;
+    if (elementWrite) {
+      report(parent.parent, 'changes the color write mask in place (it is now frozen): assign a new mask');
+      return;
+    }
+    let replacement;
+    if (field.read != null) {
+      replacement = `${access}${field.read}`;
+    } else if (field.readExpression != null && !isOptional) {
+      replacement = field.readExpression(access);
+    } else {
+      report(
+        node,
+        field.readExpression != null
+          ? 'optional read of a culling field: read material.renderState.cullMode / frontFace by hand'
+          : `cullFaceBack is ambiguous while culling is off: read material.renderState.cullMode`
+      );
+      return;
+    }
+    addEdit(node, { start: node.getStart(sourceFile), end: node.end, text: replacement });
+  };
+
+  /** Rewrites a blend method call of Material, or lists calcFingerPrint. */
+  const visitRenderStateMethod = (node, callee, method) => {
+    if (method === 'calcFingerPrint') {
+      report(node, 'calcFingerPrint was removed: the render state setters keep the render state key up to date; delete the call');
+      return;
+    }
+    const args = node.arguments;
+    const statement = node.parent;
+    if (args.some(arg => arg.kind === SyntaxKind.SpreadElement)) {
+      report(node, 'spread arguments: set material.renderState.blendColor / blendAlpha by hand');
+      return;
+    }
+    if (statement?.kind !== SyntaxKind.ExpressionStatement) {
+      report(node, 'the call is used as a value');
+      return;
+    }
+    const receiverText = callee.expression.getText(sourceFile);
+    if (callee.questionDotToken != null || node.questionDotToken != null || !STABLE_RECEIVER.test(receiverText)) {
+      report(node, 'the receiver is not a variable or a property chain: store the material in a variable first');
+      return;
+    }
+    const arg = i => args[i].getText(sourceFile);
+    const color = `${receiverText}.renderState.blendColor`;
+    const alpha = `${receiverText}.renderState.blendAlpha`;
+    const expected = { setBlendFuncFactor: [2], setBlendFuncSeparateFactor: [4], setBlendEquationMode: [1, 2] }[method];
+    if (!expected.includes(args.length)) {
+      report(node, 'unexpected arguments');
+      return;
+    }
+    let both;
+    let separate;
+    if (method === 'setBlendFuncFactor') {
+      both = `{ srcFactor: ${arg(0)}, dstFactor: ${arg(1)} }`;
+    } else if (method === 'setBlendEquationMode' && args.length === 1) {
+      both = `{ operation: ${arg(0)} }`;
+    } else if (method === 'setBlendEquationMode') {
+      separate = [`{ operation: ${arg(0)} }`, `{ operation: ${arg(1)} }`];
+    } else {
+      separate = [`{ srcFactor: ${arg(0)}, dstFactor: ${arg(1)} }`, `{ srcFactor: ${arg(2)}, dstFactor: ${arg(3)} }`];
+    }
+    if (both != null) {
+      addEdit(node, { start: node.getStart(sourceFile), end: node.end, text: `${color} = ${alpha} = ${both}` });
+      return;
+    }
+    // Two statements: the call must be a statement of its own in a block.
+    const start = statement.getStart(sourceFile);
+    const indent = text.slice(text.lastIndexOf('\n', start - 1) + 1, start);
+    if (!STATEMENT_LISTS.has(statement.parent?.kind) || !/^[ \t]*$/.test(indent)) {
+      report(node, 'call that is not on its own line in a block: add braces first');
+      return;
+    }
+    addEdit(node, {
+      start: node.getStart(sourceFile),
+      end: node.end,
+      text: `${color} = ${separate[0]};\n${indent}${alpha} = ${separate[1]}`,
+    });
+  };
+
   const visit = node => {
     node.forEachChild(visit);
+    if (node.kind === SyntaxKind.PropertyAccessExpression && RENDER_STATE_FIELDS.has(node.name.text)) {
+      visitRenderStateField(node);
+      return;
+    }
     if (node.kind !== SyntaxKind.CallExpression || node.expression.kind !== SyntaxKind.PropertyAccessExpression) {
       return;
     }
     const callee = node.expression;
     const method = callee.name.text;
+    if (RENDER_STATE_METHODS.has(method) || method === 'calcFingerPrint') {
+      if (isMaterialMember(callee)) {
+        visitRenderStateMethod(node, callee, method);
+      }
+      return;
+    }
     if (!SETTERS.has(method) && !MANUAL.has(method)) {
       return;
     }
     const receiver = callee.expression;
-    const receiverType = checker.getTypeAtLocation(receiver);
-    const materialType = receiverType && checker.getNonNullableType(receiverType);
-    const methodSymbol = materialType && checker.getPropertyOfType(materialType, method);
-    const declaration = methodSymbol?.declarations?.[0];
-    if (declaration == null || !MATERIAL_DECLARATION.test(declaration.path ?? '')) {
+    const materialType = isMaterialMember(callee);
+    if (materialType == null) {
       // Another class's method of the same name (e.g. WebGL2RenderingContext.getParameter).
       return;
     }
@@ -258,14 +460,7 @@ function rewriteFile(checker, sourceFile, file, importFrom, cwd) {
           text: `if (${receiverText}) {\n${guardIndent}  ${replacement};\n${guardIndent}}`,
         }
       : { start: node.getStart(sourceFile), end: node.end, text: replacement };
-    // The children are visited first, so a call rewritten inside this call's arguments (e.g. in a callback) is
-    // already an edit; the replacement copies the original argument text, which would undo or corrupt it.
-    if (edits.some(other => other.start < edit.end && edit.start < other.end)) {
-      report(node, 'another rewritten call is nested in its arguments: rewrite it by hand');
-      return;
-    }
-    edits.push(edit);
-    count++;
+    addEdit(node, edit);
   };
   sourceFile.forEachChild(visit);
 
@@ -280,7 +475,8 @@ function rewriteFile(checker, sourceFile, file, importFrom, cwd) {
   }
   // Every edit is in the coordinates of the original text, so they are applied from the end.
   let result = text;
-  for (const edit of edits.sort((a, b) => b.start - a.start)) {
+  // At the same start, a replacement goes before an insertion, so that the insertion lands in front of its text.
+  for (const edit of edits.sort((a, b) => b.start - a.start || b.end - a.end)) {
     result = result.slice(0, edit.start) + edit.text + result.slice(edit.end);
   }
   return { text: result, count, manual };

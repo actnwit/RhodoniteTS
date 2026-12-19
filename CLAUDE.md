@@ -215,7 +215,9 @@ src/xr/                 # WebXR support
   features chosen by run-time options optional); set a parameter with `material.params.<name>`, or with
   `setParamByName` when the material's type is not known statically; read one with `material.params.<name>` or
   `getParamByName`, and bind an animated value with `bindAnimatedValue`. Binding a texture never changes the alpha
-  mode. `setParameter`, `getParameter`, `setTextureParameter`, `getTextureParameter` and
+  mode. The fixed-function state (culling, color write mask, blending, depth writes of blended materials, alpha to
+  coverage) is `material.renderState`; its setters keep the numeric `Material._renderStateKey` up to date, which the
+  WebGPU pipeline cache and the multi-draw key use (there is no fingerprint to recompute). `setParameter`, `getParameter`, `setTextureParameter`, `getTextureParameter` and
   `setTextureParameterAsPromise` have been removed (`scripts/codemods/material-params.mjs` rewrites an application's
   calls; renderer code that needs a texture's slot uses the internal `Material._getTextureBinding`). Tests that import
   `dist` must not use API newer than the tracked `dist`, which CI type-checks them against: declare such functions

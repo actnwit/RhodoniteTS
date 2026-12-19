@@ -39,7 +39,6 @@ export interface WebGpuRenderPipelineResources {
 export class WebGpuRenderPipelines {
   private __resources: WebGpuRenderPipelineResources;
   private __webGpuRenderPipelineMap: Map<RenderPipelineId, GPURenderPipeline> = new Map();
-  private __materialStateVersionMap: Map<RenderPipelineId, number> = new Map();
   private __depthOnlyFragmentModule?: GPUShaderModule;
 
   constructor(resources: WebGpuRenderPipelineResources) {
@@ -59,11 +58,10 @@ export class WebGpuRenderPipelines {
   }
 
   /**
-   * Clears the cached render pipelines and their material state versions.
+   * Clears the cached render pipelines.
    */
   clearCache(): void {
     this.__webGpuRenderPipelineMap.clear();
-    this.__materialStateVersionMap.clear();
   }
 
   /**
@@ -163,13 +161,16 @@ export class WebGpuRenderPipelines {
   ): [GPURenderPipeline, boolean] {
     const depthOnly = options.depthOnly ?? false;
     const allowEqualDepth = options.allowEqualDepth ?? false;
-    // The pipeline layout is part of the key: pipelines are independent of bind group objects and only
-    // depend on their layouts, which are shared by every bind group with the same layout.
-    const pipelineKey = `${renderPipelineId}|${pipelineLayoutKey}|${depthOnly ? 'depthOnly' : 'color'}|${
-      allowEqualDepth ? 'equal' : 'less'
-    }`;
+    // The key holds everything the pipeline is made of: the shader program (a new program gets a new handle), the
+    // material's render state key, the primitive and render pass parts (renderPipelineId) and the pipeline layout.
+    // Pipelines are independent of bind group objects and only depend on their layouts, which are shared by every
+    // bind group with the same layout. Materials with the same key share the pipeline.
+    const shaderProgramUid = material.getShaderProgramUid(primitive);
+    const pipelineKey = `${renderPipelineId}|${shaderProgramUid}|${material._renderStateKey}|${pipelineLayoutKey}|${
+      depthOnly ? 'depthOnly' : 'color'
+    }|${allowEqualDepth ? 'equal' : 'less'}`;
     const cachedPipeline = this.__webGpuRenderPipelineMap.get(pipelineKey);
-    if (cachedPipeline != null && this.__materialStateVersionMap.get(pipelineKey) === material.pipelineStateVersion) {
+    if (cachedPipeline != null) {
       return [cachedPipeline, false];
     }
 
@@ -185,7 +186,7 @@ export class WebGpuRenderPipelines {
     const gpuDevice = this.__webGpuDeviceWrapper!.gpuDevice;
     const presentationFormat = navigator.gpu.getPreferredCanvasFormat();
 
-    const modules = this.__getResource(material.getShaderProgramUid(primitive)) as {
+    const modules = this.__getResource(shaderProgramUid) as {
       vsModule: GPUShaderModule;
       fsModule: GPUShaderModule;
     };
@@ -222,19 +223,21 @@ export class WebGpuRenderPipelines {
       });
     });
 
+    const renderState = material.renderState;
     let blend: GPUBlendState | undefined;
     if (material.isBlend()) {
       if (material.alphaMode === AlphaMode.Blend) {
+        const { blendColor, blendAlpha } = renderState;
         blend = {
           color: {
-            srcFactor: material.blendFuncSrcFactor.webgpu as GPUBlendFactor,
-            dstFactor: material.blendFuncDstFactor.webgpu as GPUBlendFactor,
-            operation: material.blendEquationMode.webgpu as GPUBlendOperation,
+            srcFactor: blendColor.srcFactor.webgpu as GPUBlendFactor,
+            dstFactor: blendColor.dstFactor.webgpu as GPUBlendFactor,
+            operation: blendColor.operation.webgpu as GPUBlendOperation,
           },
           alpha: {
-            srcFactor: material.blendFuncAlphaSrcFactor.webgpu as GPUBlendFactor,
-            dstFactor: material.blendFuncAlphaDstFactor.webgpu as GPUBlendFactor,
-            operation: material.blendEquationModeAlpha.webgpu as GPUBlendOperation,
+            srcFactor: blendAlpha.srcFactor.webgpu as GPUBlendFactor,
+            dstFactor: blendAlpha.dstFactor.webgpu as GPUBlendFactor,
+            operation: blendAlpha.operation.webgpu as GPUBlendOperation,
           },
         };
       }
@@ -290,8 +293,8 @@ export class WebGpuRenderPipelines {
       primitive: {
         topology: topology as GPUPrimitiveTopology,
         stripIndexFormat: stripIndexFormat,
-        frontFace: material.cullFrontFaceCCW ? 'ccw' : 'cw',
-        cullMode: material.cullFace ? (material.cullFaceBack ? 'back' : 'front') : 'none',
+        frontFace: renderState.frontFace,
+        cullMode: renderState.cullMode,
       },
       depthStencil:
         depthStencilFormat == null
@@ -310,7 +313,6 @@ export class WebGpuRenderPipelines {
     });
 
     this.__webGpuRenderPipelineMap.set(pipelineKey, pipeline);
-    this.__materialStateVersionMap.set(pipelineKey, material.pipelineStateVersion);
 
     return [pipeline, true];
   }
@@ -326,17 +328,18 @@ export class WebGpuRenderPipelines {
   }
 
   setColorWriteMask(material: Material): GPUColorWriteFlags {
+    const mask = material.renderState.colorWriteMask;
     let flags = 0;
-    if (material.colorWriteMask[0]) {
+    if (mask[0]) {
       flags |= 0x01;
     }
-    if (material.colorWriteMask[1]) {
+    if (mask[1]) {
       flags |= 0x02;
     }
-    if (material.colorWriteMask[2]) {
+    if (mask[2]) {
       flags |= 0x04;
     }
-    if (material.colorWriteMask[3]) {
+    if (mask[3]) {
       flags |= 0x08;
     }
     return flags;

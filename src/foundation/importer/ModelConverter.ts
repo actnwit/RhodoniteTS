@@ -2538,7 +2538,7 @@ export class ModelConverter {
 
     const doubleSided = materialJson.doubleSided;
     if (doubleSided != null && !isOutline) {
-      material.cullFace = !doubleSided;
+      material.renderState.cullMode = doubleSided ? 'none' : 'back';
     }
 
     // For Extension

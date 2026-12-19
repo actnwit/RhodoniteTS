@@ -10,7 +10,6 @@ import { Component } from '../../core/Component';
 import { RnObject } from '../../core/RnObject';
 import type { ShaderSemanticsInfo } from '../../definitions';
 import { AlphaMode, type AlphaModeEnum } from '../../definitions/AlphaMode';
-import { Blend, type BlendEnum } from '../../definitions/Blend';
 import { CompositionType } from '../../definitions/CompositionType';
 import type {
   getShaderPropertyFuncOfGlobalDataRepository,
@@ -27,12 +26,12 @@ import { AnimatedVector4 } from '../../math/AnimatedVector4';
 import { AnimatedVectorN } from '../../math/AnimatedVectorN';
 import type { IAnimatedValue } from '../../math/IAnimatedValue';
 import { MathClassUtil } from '../../math/MathClassUtil';
-import { Logger } from '../../misc/Logger';
 import type { Engine } from '../../system/Engine';
 import type { AbstractTexture } from '../../textures/AbstractTexture';
 import type { Sampler } from '../../textures/Sampler';
 import type { MaterialTypeSchema } from '../schema/defineMaterialType';
 import type { AbstractMaterialContent } from './AbstractMaterialContent';
+import { _getDefaultRenderStateBits, MaterialRenderState } from './MaterialRenderState';
 import type { MaterialTypeName, ShaderVariable } from './MaterialTypes';
 
 type PrimitiveFingerPrint = string;
@@ -78,7 +77,7 @@ export type TextureInfoParamNames = {
  * - **Texture Handling**: Manages texture bindings with customizable samplers
  * - **Blending Control**: Fine-grained control over alpha blending operations
  * - **Multi-API Support**: Compatible with both WebGL and WebGPU rendering backends
- * - **Performance Optimization**: Fingerprint-based caching and state versioning
+ * - **Performance Optimization**: A numeric render state key and state versioning
  *
  * ## Material Types:
  * Materials are categorized by type (e.g., PBR, Phong, Custom) and can support:
@@ -98,9 +97,10 @@ export type TextureInfoParamNames = {
  * const sampler = new Sampler(engine, { magFilter: TextureParameter.Linear, minFilter: TextureParameter.Linear });
  * setParamByName(material, 'baseColorTexture', { texture, sampler });
  *
- * // Configure blending for transparency
+ * // Configure blending for transparency, and draw both faces
  * material.alphaMode = AlphaMode.Blend;
- * material.setBlendFuncFactor(Blend.SrcAlpha, Blend.OneMinusSrcAlpha);
+ * material.renderState.blendColor = { srcFactor: Blend.SrcAlpha, dstFactor: Blend.OneMinusSrcAlpha };
+ * material.renderState.cullMode = 'none';
  * ```
  *
  * ## State Management:
@@ -133,19 +133,10 @@ export class Material extends RnObject {
 
   // Common Rendering States
   private __alphaMode = AlphaMode.Opaque;
-  public zWriteWhenBlend = false;
-  public colorWriteMask = [true, true, true, true];
-  public isTranslucent = false;
-  public cullFace = true; // If true, enable gl.CULL_FACE
-  public cullFrontFaceCCW = true;
-  public cullFaceBack = true; // if true, cull back face. if false, cull front face
-  private __alphaToCoverage = false;
-  private __blendEquationMode = Blend.EquationFuncAdd; // gl.FUNC_ADD
-  private __blendEquationModeAlpha = Blend.EquationFuncAdd; // gl.FUNC_ADD
-  private __blendFuncSrcFactor = Blend.One; // Not SrcAlpha. Because In Rhodonite, premultiplied alpha is used
-  private __blendFuncDstFactor = Blend.OneMinusSrcAlpha; // gl.ONE_MINUS_SRC_ALPHA
-  private __blendFuncAlphaSrcFactor = Blend.One; // gl.ONE
-  private __blendFuncAlphaDstFactor = Blend.OneMinusSrcAlpha; // gl.ONE_MINUS_SRC_ALPHA
+  private __isTranslucent = false;
+  private __renderState: MaterialRenderState | undefined = undefined;
+  // The key of the default state (the alpha mode Opaque has index 0).
+  private __renderStateKey = _getDefaultRenderStateBits();
 
   private __stateVersion = 0;
   // Incremented only when the render pipeline configuration changes (shader
@@ -156,7 +147,6 @@ export class Material extends RnObject {
   // must be recreated for these changes, while uniform updates are written to
   // the storage buffer and leave the bind groups untouched.
   private __textureStateVersion = 0;
-  private __fingerPrint = '';
 
   private __shaderDefines: Set<string> = new Set();
 
@@ -236,50 +226,44 @@ export class Material extends RnObject {
   }
 
   /**
-   * Calculates and updates the material's fingerprint based on current state.
-   * The fingerprint is used for shader program caching and state comparison.
-   * @internal
+   * The fixed-function state the material draws with: culling, color write mask, blending, depth writes of blended
+   * materials and alpha to coverage. See {@link MaterialRenderState}.
    */
-  calcFingerPrint() {
-    let str = '';
-    str += this.alphaMode.index;
-    str += this.blendFuncSrcFactor.webgpu;
-    str += this.blendFuncDstFactor.webgpu;
-    str += this.blendFuncAlphaSrcFactor.webgpu;
-    str += this.blendFuncAlphaDstFactor.webgpu;
-    str += this.blendEquationMode.webgpu;
-    str += this.blendEquationModeAlpha.webgpu;
-    str += this.cullFace ? '1' : '0';
-    str += this.cullFrontFaceCCW ? '1' : '0';
-    str += this.cullFaceBack ? '1' : '0';
+  get renderState(): MaterialRenderState {
+    // Created on first access, so that materials that keep the defaults do not hold one.
+    this.__renderState ??= new MaterialRenderState(this);
+    return this.__renderState;
+  }
 
-    // for (const [key, value] of this._autoFieldVariablesOnly) {
-    //   if (CompositionType.isTexture(value.info.compositionType)) {
-    //     str += value.info.semantic.str;
-    //     str += value.value[0];
-    //     str += value.value[1];
-    //     str += value.value[2];
-    //   }
-    // }
-
-    if (str !== this.__fingerPrint) {
-      this.__fingerPrint = str;
+  /**
+   * Updates the render state key after a change of the render state, the alpha mode or the translucency.
+   * @internal Called by {@link MaterialRenderState}
+   */
+  _onRenderStateChanged(): void {
+    const key =
+      (this.__renderState?._pack() ?? _getDefaultRenderStateBits()) |
+      (this.__alphaMode.index << 27) |
+      ((this.__isTranslucent ? 1 : 0) << 29);
+    if (key !== this.__renderStateKey) {
+      this.__renderStateKey = key;
+      this.__stateVersion++;
+      this.__engine.materialRepository._incrementStateVersion();
       this.__incrementPipelineStateVersion();
     }
+  }
+
+  /**
+   * A number that identifies the render state of the material (its {@link renderState}, alpha mode and translucency):
+   * materials with the same key and the same shader program can share a render pipeline.
+   * @internal For the renderers
+   */
+  get _renderStateKey(): number {
+    return this.__renderStateKey;
   }
 
   private __incrementPipelineStateVersion() {
     this.__pipelineStateVersion++;
     this.__engine.materialRepository._incrementBindingStateVersion();
-  }
-
-  /**
-   * Gets the current fingerprint of the material.
-   * @returns The material's fingerprint string
-   * @internal
-   */
-  _getFingerPrint() {
-    return this.__fingerPrint;
   }
 
   private __textureBindingSignature = '';
@@ -314,7 +298,7 @@ export class Material extends RnObject {
 
   /**
    * Key of the material state that must be identical for a multi-draw batch:
-   * material type, shader semantics variant, shader defines, pipeline fingerprint,
+   * material type, shader semantics variant, shader defines, render state key,
    * texture bindings and true-uniform values.
    * @internal
    */
@@ -326,7 +310,7 @@ export class Material extends RnObject {
       ...this.__shaderDefines,
     ]
       .sort()
-      .join(',')}|${this.__fingerPrint}|${this._getTextureBindingSignature()}`;
+      .join(',')}|${this.__renderStateKey}|${this._getTextureBindingSignature()}`;
     this.__multiDrawStateKeyVersion = this.__stateVersion;
     return this.__multiDrawStateKey;
   }
@@ -376,7 +360,6 @@ export class Material extends RnObject {
         if (updated) {
           this.__stateVersion++;
           this.__engine.materialRepository._incrementStateVersion();
-          this.calcFingerPrint();
         }
       }
     }
@@ -419,7 +402,6 @@ export class Material extends RnObject {
     valueObj.value = value;
     this.__stateVersion++;
     this.__engine.materialRepository._incrementStateVersion();
-    this.calcFingerPrint();
   }
 
   /**
@@ -469,7 +451,7 @@ export class Material extends RnObject {
 
   /**
    * Records that the value of a non-texture parameter was written in place (into the memory of its value object).
-   * It does not recompute the fingerprint: values are not part of the pipeline state.
+   * Values are not part of the render state, so the pipelines are kept.
    * @internal Called from the typed parameter API (`setParam`)
    */
   _notifyParameterValueChanged(): void {
@@ -639,84 +621,6 @@ export class Material extends RnObject {
     return { vertexPropertiesStr, pixelPropertiesStr };
   }
 
-  /**
-   * Sets the blend equation mode for blending operations.
-   * This method only works if the alpha mode is set to blend.
-   * @param blendEquationMode - The blend equation mode (e.g., gl.FUNC_ADD)
-   * @param blendEquationModeAlpha - Optional separate blend equation mode for alpha channel
-   */
-  public setBlendEquationMode(blendEquationMode: BlendEnum, blendEquationModeAlpha?: BlendEnum) {
-    this.__blendEquationMode = blendEquationMode;
-    this.__blendEquationModeAlpha = blendEquationModeAlpha ?? blendEquationMode;
-
-    this.__treatForMinMax();
-
-    this.__stateVersion++;
-    this.__engine.materialRepository._incrementStateVersion();
-    this.calcFingerPrint();
-  }
-
-  /**
-   * Handles special cases for Min/Max blend equations due to WebGPU limitations.
-   * @private
-   */
-  private __treatForMinMax() {
-    // due to the limitation of WebGPU, See the last part of https://www.w3.org/TR/webgpu/#fragment-state
-    if (this.__blendEquationMode === Blend.Min || this.__blendEquationMode === Blend.Max) {
-      this.__blendFuncDstFactor = Blend.One;
-      this.__blendFuncSrcFactor = Blend.One;
-    }
-    if (this.__blendEquationModeAlpha === Blend.Min || this.__blendEquationModeAlpha === Blend.Max) {
-      this.__blendFuncAlphaDstFactor = Blend.One;
-      this.__blendFuncAlphaSrcFactor = Blend.One;
-    }
-  }
-
-  /**
-   * Sets separate blend function factors for RGB and alpha channels.
-   * This method only works if the alpha mode is set to blend.
-   * @param blendFuncSrcFactor - Source blend factor for RGB
-   * @param blendFuncDstFactor - Destination blend factor for RGB
-   * @param blendFuncAlphaSrcFactor - Source blend factor for alpha
-   * @param blendFuncAlphaDstFactor - Destination blend factor for alpha
-   */
-  public setBlendFuncSeparateFactor(
-    blendFuncSrcFactor: BlendEnum,
-    blendFuncDstFactor: BlendEnum,
-    blendFuncAlphaSrcFactor: BlendEnum,
-    blendFuncAlphaDstFactor: BlendEnum
-  ) {
-    this.__blendFuncSrcFactor = blendFuncSrcFactor;
-    this.__blendFuncDstFactor = blendFuncDstFactor;
-    this.__blendFuncAlphaSrcFactor = blendFuncAlphaSrcFactor;
-    this.__blendFuncAlphaDstFactor = blendFuncAlphaDstFactor;
-
-    this.__treatForMinMax();
-
-    this.__stateVersion++;
-    this.__engine.materialRepository._incrementStateVersion();
-    this.calcFingerPrint();
-  }
-
-  /**
-   * Sets blend function factors for both RGB and alpha channels.
-   * This method only works if the alpha mode is set to blend.
-   * @param blendFuncSrcFactor - Source blend factor
-   * @param blendFuncDstFactor - Destination blend factor
-   */
-  public setBlendFuncFactor(blendFuncSrcFactor: BlendEnum, blendFuncDstFactor: BlendEnum) {
-    this.__blendFuncSrcFactor = blendFuncSrcFactor;
-    this.__blendFuncDstFactor = blendFuncDstFactor;
-    this.__blendFuncAlphaSrcFactor = blendFuncSrcFactor;
-    this.__blendFuncAlphaDstFactor = blendFuncDstFactor;
-
-    this.__treatForMinMax();
-
-    this.__stateVersion++;
-    this.__engine.materialRepository._incrementStateVersion();
-    this.calcFingerPrint();
-  }
-
   // setMaterialNode(materialNode: AbstractMaterialNode) {
   //   this.__materialNode = materialNode;
   // }
@@ -775,32 +679,6 @@ export class Material extends RnObject {
   }
 
   /**
-   * Sets whether alpha-to-coverage is enabled for this material.
-   * NOTE: To apply alpha-to-coverage, the output alpha value must not be fixed to a constant value.
-   * However, some shaders in Rhodonite fix the output alpha value to 1 by setAlphaIfNotInAlphaBlendMode.
-   * The shader needs to be improved to properly use alpha-to-coverage.
-   * @param alphaToCoverage - Whether to apply alpha-to-coverage to this material
-   */
-  set alphaToCoverage(alphaToCoverage: boolean) {
-    if (alphaToCoverage && this.alphaMode === AlphaMode.Blend) {
-      Logger.default.warn(
-        'If you set alphaToCoverage = true on a material whose AlphaMode is Translucent, you may get drawing problems.'
-      );
-    }
-    this.__alphaToCoverage = alphaToCoverage;
-    this.makeShadersInvalidate();
-    this.calcFingerPrint();
-  }
-
-  /**
-   * Gets whether alpha-to-coverage is enabled for this material.
-   * @returns True if alpha-to-coverage is enabled, false otherwise
-   */
-  get alphaToCoverage(): boolean {
-    return this.__alphaToCoverage;
-  }
-
-  /**
    * Gets the material type ID.
    * @returns The material type ID
    */
@@ -817,54 +695,6 @@ export class Material extends RnObject {
   }
 
   /**
-   * Gets the blend equation mode for RGB channels.
-   * @returns The blend equation mode
-   */
-  get blendEquationMode() {
-    return this.__blendEquationMode;
-  }
-
-  /**
-   * Gets the blend equation mode for the alpha channel.
-   * @returns The alpha blend equation mode
-   */
-  get blendEquationModeAlpha() {
-    return this.__blendEquationModeAlpha;
-  }
-
-  /**
-   * Gets the source blend factor for RGB channels.
-   * @returns The source blend factor
-   */
-  get blendFuncSrcFactor() {
-    return this.__blendFuncSrcFactor;
-  }
-
-  /**
-   * Gets the destination blend factor for RGB channels.
-   * @returns The destination blend factor
-   */
-  get blendFuncDstFactor() {
-    return this.__blendFuncDstFactor;
-  }
-
-  /**
-   * Gets the source blend factor for the alpha channel.
-   * @returns The alpha source blend factor
-   */
-  get blendFuncAlphaSrcFactor() {
-    return this.__blendFuncAlphaSrcFactor;
-  }
-
-  /**
-   * Gets the destination blend factor for the alpha channel.
-   * @returns The alpha destination blend factor
-   */
-  get blendFuncAlphaDstFactor() {
-    return this.__blendFuncAlphaDstFactor;
-  }
-
-  /**
    * Gets the current alpha mode of the material.
    * @returns The alpha mode
    */
@@ -874,13 +704,32 @@ export class Material extends RnObject {
 
   /**
    * Sets the alpha mode of the material.
-   * This will invalidate shaders and recalculate the fingerprint.
+   * This will invalidate shaders and update the render state key.
    * @param mode - The alpha mode to set
    */
   set alphaMode(mode: AlphaModeEnum) {
+    if (mode === this.__alphaMode) {
+      return;
+    }
     this.__alphaMode = mode;
-    this.calcFingerPrint();
+    this._onRenderStateChanged();
+    // The alpha mode chooses shader defines (RN_IS_ALPHA_MODE_*).
     this.makeShadersInvalidate();
+  }
+
+  /**
+   * Whether the material is translucent (`KHR_materials_transmission`): it is drawn after the opaque materials and
+   * reads the back buffer.
+   */
+  get isTranslucent(): boolean {
+    return this.__isTranslucent;
+  }
+
+  set isTranslucent(value: boolean) {
+    if (value !== this.__isTranslucent) {
+      this.__isTranslucent = value;
+      this._onRenderStateChanged();
+    }
   }
 
   /**

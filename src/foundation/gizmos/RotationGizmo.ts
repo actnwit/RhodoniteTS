@@ -842,7 +842,7 @@ export class RotationGizmo extends Gizmo {
   private static __createRingMaterial(engine: Engine, color: Vector4): Material {
     const material = createClassicUberMaterial(engine);
     material.alphaMode = AlphaMode.Blend;
-    material.cullFace = false;
+    material.renderState.cullMode = 'none';
     setParamByName(material, 'diffuseColorFactor', color);
     return material;
   }
