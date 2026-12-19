@@ -161,8 +161,9 @@ fn main (
   let worldViewY = cross(viewDirection, worldViewX);
   let matcapUv = vec2f( dot(worldViewX, normal_inWorld), dot(worldViewY, normal_inWorld)) * 0.495 + 0.5;
   let epsilon = 0.00001;
-  let matcapFactor = srgbToLinear(get_matcapFactor(materialSID, 0));
-  rim = matcapFactor * textureSample(matcapTexture, matcapSampler, matcapUv).rgb;
+  // VRMC_materials_mtoon: matcapFactor is linear and matcapTexture is sRGB encoded.
+  let matcapFactor = get_matcapFactor(materialSID, 0);
+  rim = matcapFactor * srgbToLinear(textureSample(matcapTexture, matcapSampler, matcapUv).rgb);
   let parametricRimLiftFactor = get_parametricRimLiftFactor(materialSID, 0);
   var parametricRim = clamp( 1.0 - dot(normal_inWorld, viewVector) + parametricRimLiftFactor, 0.0, 1.0);
   let parametricRimFresnelPowerFactor = get_parametricRimFresnelPowerFactor(materialSID, 0);

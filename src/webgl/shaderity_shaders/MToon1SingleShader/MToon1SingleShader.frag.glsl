@@ -181,8 +181,9 @@ void main() {
   vec3 worldViewY = cross(viewDirection, worldViewX);
   vec2 matcapUv = vec2( dot(worldViewX, normal_inWorld), dot(worldViewY, normal_inWorld)) * 0.495 + 0.5;
   float epsilon = 0.00001;
-  vec3 matcapFactor = srgbToLinear(get_matcapFactor(materialSID, 0u));
-  rim = matcapFactor * texture(u_matcapTexture, matcapUv).rgb;
+  // VRMC_materials_mtoon: matcapFactor is linear and matcapTexture is sRGB encoded.
+  vec3 matcapFactor = get_matcapFactor(materialSID, 0u);
+  rim = matcapFactor * srgbToLinear(texture(u_matcapTexture, matcapUv).rgb);
   float parametricRimLiftFactor = get_parametricRimLiftFactor(materialSID, 0u);
   float parametricRim = clamp( 1.0 - dot(normal_inWorld, viewVector) + parametricRimLiftFactor, 0.0, 1.0);
   float parametricRimFresnelPowerFactor = get_parametricRimFresnelPowerFactor(materialSID, 0u);
