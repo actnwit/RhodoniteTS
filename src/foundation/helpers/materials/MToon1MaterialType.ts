@@ -4,15 +4,7 @@ import mToon1SingleShaderFragmentWebGpu_ from '../../../webgpu/shaderity_shaders
 import mToon1SingleShaderVertexWebGpu_ from '../../../webgpu/shaderity_shaders/MToon1SingleShader/MToon1SingleShader.vert.wgsl';
 import { defineMaterialType } from '../../materials/schema/defineMaterialType';
 import { param } from '../../materials/schema/MaterialParams';
-import {
-  gltfAlphaCutoff,
-  gltfTextureInfo,
-  iblEnvironmentTextureParams,
-  transformOffsetRange,
-  transformRotationRange,
-  transformScaleRange,
-  unitRange,
-} from './commonMaterialParams';
+import { gltfAlphaCutoff, gltfTextureInfo, iblEnvironmentTextureParams, unitRange } from './commonMaterialParams';
 
 // Shaders of a backend excluded at build time (see src/backendFlags.d.ts) are dropped by the bundler.
 const mToon1SingleShaderFragment =
@@ -102,18 +94,10 @@ export const MToon1 = /* @__PURE__ */ defineMaterialType({
 
     // Base color
     baseColorFactor: param.vec4([1, 1, 1, 1], { ...unitRange, gltf: '/pbrMetallicRoughness/baseColorFactor' }),
-    baseColorTexture: param.texture2d('white', { slot: 2, gltf: baseColorTex.texture }),
-    baseColorTexcoordIndex: param.i32(0, { ...texcoordIndex, gltf: baseColorTex.texCoord }),
-    baseColorTextureTransformScale: param.vec2([1, 1], { ...transformScaleRange, gltf: baseColorTex.scale }),
-    baseColorTextureTransformOffset: param.vec2([0, 0], { ...transformOffsetRange, gltf: baseColorTex.offset }),
-    baseColorTextureTransformRotation: param.f32(0, { ...transformRotationRange, gltf: baseColorTex.rotation }),
+    baseColorTexture: param.texture2d('white', { slot: 2, gltf: baseColorTex.texture, textureInfo: true }),
 
     // Normal
-    normalTexture: param.texture2d('black', { slot: 3, gltf: normalTex.texture }),
-    normalTextureTransformScale: param.vec2([1, 1], { ...transformScaleRange, gltf: normalTex.scale }),
-    normalTextureTransformOffset: param.vec2([0, 0], { ...transformOffsetRange, gltf: normalTex.offset }),
-    normalTextureTransformRotation: param.f32(0, { ...transformRotationRange, gltf: normalTex.rotation }),
-    normalTexcoordIndex: param.i32(0, { ...texcoordIndex, gltf: normalTex.texCoord }),
+    normalTexture: param.texture2d('black', { slot: 3, gltf: normalTex.texture, textureInfo: true }),
     normalScale: param.f32(1, { min: 0, max: 2, step: 0.01, gltf: `${normalTex.texture}/scale` }),
 
     // Shading

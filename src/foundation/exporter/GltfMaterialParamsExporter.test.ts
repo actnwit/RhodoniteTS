@@ -45,7 +45,9 @@ function material(params: Record<string, unknown>, options: Options = {}) {
   return {
     _allFieldsInfo: fieldsInfo,
     _allFieldVariables: fieldVariables,
-    _materialType: options.schemaLess ? undefined : { schema: options.schema ?? PbrUber.schema },
+    _materialType: options.schemaLess
+      ? undefined
+      : { schema: options.schema ?? PbrUber.schema, _getTextureInfo: () => undefined },
     isLighting: options.isLighting ?? true,
     alphaMode: options.alphaMode ?? AlphaMode.Opaque,
     cullFace: options.cullFace ?? true,

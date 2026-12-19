@@ -55,6 +55,9 @@ import {
   type ArrayParamLike,
   type Mat4Like,
   param,
+  type TextureBinding,
+  type TextureInfoValue,
+  type TextureInfoView,
   type Vec2Like,
   type Vec3Like,
   type Vec4Like,
@@ -796,5 +799,271 @@ describe('bindAnimatedValue', () => {
     expect(unknown.isErr() && unknown.getRnError().error.kind).toBe('UnknownParam');
     const absent = bindAnimatedValue(material, 'unavailableValue', createAnimatedScalar());
     expect(absent.isErr() && absent.getRnError().error.kind).toBe('Absent');
+  });
+});
+
+describe('textureInfo', () => {
+  /** A material type with textures that declare their glTF textureInfo. */
+  function defineTextureInfoType() {
+    return defineMaterialType({
+      name: `TextureInfoTest${typeCounter++}`,
+      shaders,
+      features: {
+        detail: { define: 'RN_USE_DETAIL', default: false },
+        extra: { define: 'RN_USE_EXTRA', default: false },
+      },
+      params: {
+        baseColorTexture: param.texture2d('white', {
+          slot: 1,
+          textureInfo: true,
+          gltf: '/pbrMetallicRoughness/baseColorTexture',
+        }),
+        detailTexture: param.texture2d('white', { when: 'detail', textureInfo: true }),
+        normalTexture: param.texture2d('black', {
+          when: 'detail',
+          textureInfo: { when: 'always' },
+          gltf: { pointer: '/normalTexture', export: false },
+        }),
+        thicknessTexture: param.texture2d('white', { when: 'detail', textureInfo: { when: ['detail', 'extra'] } }),
+        plainTexture: param.texture2d('white'),
+      },
+    });
+  }
+
+  test('declares the texture coordinate set and the KHR_texture_transform values after the texture', () => {
+    const Type = defineTextureInfoType();
+    expect(Object.keys(Type.schema.params).slice(0, 5)).toEqual([
+      'baseColorTexture',
+      'baseColorTexcoordIndex',
+      'baseColorTextureTransformScale',
+      'baseColorTextureTransformOffset',
+      'baseColorTextureTransformRotation',
+    ]);
+    const params = Type.schema.params as Record<string, Record<string, unknown>>;
+    expect(params.baseColorTexcoordIndex).toEqual({
+      kind: 'i32',
+      initial: 0,
+      min: 0,
+      max: 7,
+      step: 1,
+      webgpu: { kind: 'u32' },
+      gltf: '/pbrMetallicRoughness/baseColorTexture/texCoord',
+    });
+    expect(params.baseColorTextureTransformScale).toEqual({
+      kind: 'vec2',
+      initial: [1, 1],
+      min: 0,
+      max: 10,
+      step: 0.001,
+      gltf: {
+        pointer: '/pbrMetallicRoughness/baseColorTexture/extensions/KHR_texture_transform/scale',
+        default: [1, 1],
+      },
+    });
+    // The members follow the texture's feature unless textureInfo gives others; the glTF flags carry over.
+    expect(params.detailTextureTransformOffset.when).toBe('detail');
+    expect(params.detailTextureTransformOffset.gltf).toBeUndefined();
+    expect(params.normalTexcoordIndex.when).toBeUndefined();
+    expect(params.normalTexcoordIndex.gltf).toEqual({ pointer: '/normalTexture/texCoord', export: false });
+    expect(params.thicknessTextureTransformRotation.when).toEqual(['detail', 'extra']);
+    expect(params.plainTextureTransformScale).toBeUndefined();
+
+    const bindings = getGltfMaterialBindings(Type.schema);
+    expect(bindings.byParam('baseColorTextureTransformOffset')?.textureInfoPointer).toBe(
+      '/pbrMetallicRoughness/baseColorTexture'
+    );
+
+    // Only the declared parameters have handles; the members are set through the texture.
+    expect(Type.p.baseColorTexture.textureInfo).toBe(true);
+    // A handle's index is its position in the schema, members included.
+    expect(Type.p.detailTexture.index).toBe(Object.keys(Type.schema.params).indexOf('detailTexture'));
+    expect(Type.p.detailTexture.index).toBe(5);
+    expect((Type.p as Record<string, unknown>).baseColorTextureTransformScale).toBeUndefined();
+    const material = Type.create(engine);
+    expect(infoOf(material, 'normalTexcoordIndex')).toBeDefined();
+    expect(infoOf(material, 'normalTexture')).toBeUndefined();
+  });
+
+  test('can be declared again from the schema of a material type', () => {
+    const Type = defineTextureInfoType();
+    const Copy = defineMaterialType({
+      name: `TextureInfoCopy${typeCounter++}`,
+      shaders,
+      features: Type.schema.features,
+      params: Type.schema.params,
+    });
+    expect(Object.keys(Copy.schema.params)).toEqual(Object.keys(Type.schema.params));
+    expect(Copy.p.baseColorTexture.textureInfo).toBe(true);
+
+    // A spread of the schema's parameters, with a parameter added: the members are added again, not declared twice.
+    const Extended = defineMaterialType({
+      name: `TextureInfoExtended${typeCounter++}`,
+      shaders,
+      features: Type.schema.features,
+      params: { ...Type.schema.params, extraFactor: param.f32(1) },
+    });
+    expect(Object.keys(Extended.schema.params)).toEqual([...Object.keys(Type.schema.params), 'extraFactor']);
+    expect((Extended.p as Record<string, unknown>).baseColorTextureTransformScale).toBeUndefined();
+    expect(Extended.p.baseColorTexture.index).toBe(Type.p.baseColorTexture.index);
+
+    // A parameter of the application with a member's name is still declared twice.
+    expect(() =>
+      defineMaterialType({
+        name: `TextureInfoConflict${typeCounter++}`,
+        shaders,
+        features: Type.schema.features,
+        params: { ...Type.schema.params, baseColorTextureTransformScale: param.vec2([1, 1]) },
+      })
+    ).toThrow(/'baseColorTextureTransformScale' is declared twice/);
+  });
+
+  test('rejects textureInfo on a parameter that cannot have one, and member names declared twice', () => {
+    const declare = (params: Record<string, ReturnType<typeof param.texture2d> | ReturnType<typeof param.f32>>) => () =>
+      defineMaterialType({ name: `TextureInfoInvalid${typeCounter++}`, shaders, features: {}, params });
+    expect(declare({ baseColorMap: param.texture2d('white', { textureInfo: true }) })).toThrow(/ends with 'Texture'/);
+    expect(declare({ envTexture: param.texture2d('white', { textureInfo: true, owner: 'engine' }) })).toThrow(
+      /material owns/
+    );
+    expect(
+      declare({
+        baseColorTexture: param.texture2d('white', { textureInfo: true }),
+        baseColorTexcoordIndex: param.f32(0),
+      })
+    ).toThrow(/'baseColorTexcoordIndex' is declared twice/);
+
+    // The parameters must exist whenever the texture does.
+    const declareWithFeatures = (
+      textureWhen: string | undefined,
+      textureInfo: { readonly when: string | readonly string[] }
+    ) =>
+      defineMaterialType({
+        name: `TextureInfoWhen${typeCounter++}`,
+        shaders,
+        features: { a: { default: false }, b: { default: false } },
+        params: {
+          baseColorTexture: param.texture2d('white', {
+            ...(textureWhen != null ? { when: textureWhen } : {}),
+            textureInfo,
+          }),
+        },
+      });
+    expect(() => declareWithFeatures(undefined, { when: 'a' })).toThrow(/must include the texture's features/);
+    expect(() => declareWithFeatures('a', { when: 'b' })).toThrow(/must include the texture's features/);
+    expect(() => declareWithFeatures('a', { when: ['a', 'b'] })).not.toThrow();
+    expect(() => declareWithFeatures('a', { when: 'always' })).not.toThrow();
+  });
+
+  test('takes a texture or the fields to change, and keeps the omitted ones', () => {
+    const Type = defineTextureInfoType();
+    const material = Type.create(engine);
+    const texture = new Texture(engine);
+    const sampler = new Sampler(engine, {
+      magFilter: TextureParameter.Nearest,
+      minFilter: TextureParameter.Nearest,
+      wrapS: TextureParameter.ClampToEdge,
+      wrapT: TextureParameter.ClampToEdge,
+    });
+
+    material.params.baseColorTexture = { texCoord: 1, offset: [0.5, 0.25], scale: [2, 2], rotation: 0.5 };
+    material.params.baseColorTexture = texture;
+    let view = getParam(material, Type.p.baseColorTexture)!;
+    expect(view.texture).toBe(texture);
+    expect(view.sampler).toBeDefined();
+    expect(view.sampler).not.toBe(sampler);
+    expect(view.texCoord).toBe(1);
+    expect(Array.from(view.offset._v)).toEqual([0.5, 0.25]);
+    expect(Array.from(view.scale._v)).toEqual([2, 2]);
+    expect(view.rotation).toBeCloseTo(0.5);
+
+    // A sampler alone rebinds the current texture.
+    material.params.baseColorTexture = { sampler };
+    view = getParam(material, Type.p.baseColorTexture)!;
+    expect(view.texture).toBe(texture);
+    expect(view.sampler).toBe(sampler);
+
+    // The member parameters are still set and read by name.
+    expect(setParamByName(material, 'baseColorTextureTransformScale', [3, 4]).isOk()).toBe(true);
+    expect(Array.from((getParamByName(material, 'baseColorTextureTransformScale') as { _v: Float32Array })._v)).toEqual(
+      [3, 4]
+    );
+  });
+
+  test('validates every field before writing any of them', () => {
+    const Type = defineTextureInfoType();
+    const material = Type.create(engine);
+    const before = getParam(material, Type.p.baseColorTexture)!.texture;
+    const texture = new Texture(engine);
+    const version = material.stateVersion;
+    expect(() => setParam(material, Type.p.baseColorTexture, { texture, texCoord: 1.5 })).toThrow(TypeError);
+    expect(() => setParam(material, Type.p.baseColorTexture, { offset: [1] as never })).toThrow(TypeError);
+    expect(() => setParam(material, Type.p.baseColorTexture, { texture: {} as never })).toThrow(TypeError);
+    expect(() => setParam(material, Type.p.baseColorTexture, { uv: 1 } as never)).toThrow(/no field 'uv'/);
+    expect(() => setParam(material, Type.p.baseColorTexture, 1 as never)).toThrow(TypeError);
+    // An empty patch, such as a spread view (no own properties), is rejected instead of doing nothing.
+    expect(() => setParam(material, Type.p.baseColorTexture, {})).toThrow(/no field to change/);
+    expect(() =>
+      setParam(material, Type.p.baseColorTexture, { ...getParam(material, Type.p.baseColorTexture)! })
+    ).toThrow(/no field to change/);
+    const view = getParam(material, Type.p.baseColorTexture)!;
+    expect(view.texture).toBe(before);
+    expect(view.texCoord).toBe(0);
+    expect(Array.from(view.offset._v)).toEqual([0, 0]);
+    expect(material.stateVersion).toBe(version);
+
+    const result = setParamByName(material, 'baseColorTexture', { rotation: 'a' });
+    expect(result.isErr() && result.getRnError().error.kind).toBe('TypeMismatch');
+    expect(setParamByName(material, 'detailTexture', { rotation: 1 }).isErr()).toBe(true);
+  });
+
+  test('reads a live view that writes its fields and copies to another material', () => {
+    const Type = defineTextureInfoType();
+    const material = Type.create(engine);
+    const other = Type.create(engine);
+    const texture = new Texture(engine);
+    const view = getParamByName(material, 'baseColorTexture') as ReturnType<typeof getParam<'texture2d'>> &
+      Record<string, unknown>;
+    expect(view).toBe(view);
+    material.params.baseColorTexture = { texture, offset: [0.25, 0.5] };
+    expect(view.texture).toBe(texture);
+    expect(Array.from((view.offset as { _v: Float32Array })._v)).toEqual([0.25, 0.5]);
+
+    const live = getParam(material, Type.p.baseColorTexture)!;
+    live.rotation = 1;
+    live.scale = [2, 3];
+    live.texCoord = 2;
+    expect(getParamByName(material, 'baseColorTextureTransformRotation')).toBeCloseTo(1);
+    expect(Object.keys(live)).toEqual([]);
+
+    other.params.baseColorTexture = material.params.baseColorTexture;
+    const copy = getParam(other, Type.p.baseColorTexture)!;
+    expect(copy.texture).toBe(texture);
+    expect(copy.sampler).toBe(live.sampler);
+    expect(copy.texCoord).toBe(2);
+    expect(Array.from(copy.scale._v)).toEqual([2, 3]);
+    expect(Array.from(copy.offset._v)).toEqual([0.25, 0.5]);
+    expect(getParam(Type.create(engine), Type.p.detailTexture)).toBeUndefined();
+  });
+
+  test('is typed by what it takes', () => {
+    const Type = defineTextureInfoType();
+    const material = Type.create(engine, { features: { detail: true } });
+    expectTypeOf(material.params.baseColorTexture).toEqualTypeOf<TextureInfoValue>();
+    expectTypeOf(material.params.plainTexture).toEqualTypeOf<TextureBinding>();
+    expectTypeOf(getParam(material, Type.p.baseColorTexture)).toEqualTypeOf<TextureInfoView | undefined>();
+    expect(() => {
+      // @ts-expect-error The members are set through the texture.
+      material.params.baseColorTextureTransformScale = [1, 1];
+    }).toThrow(TypeError);
+  });
+
+  test('declares the textureInfo of the PbrUber and MToon1 textures', () => {
+    const pbr = PbrUber.schema.params as Record<string, { kind: string; when?: unknown; webgpu?: unknown }>;
+    expect(pbr.baseColorTexcoordIndex.webgpu).toEqual({ kind: 'u32' });
+    expect(pbr.normalTextureTransformScale.when).toBeUndefined();
+    expect(pbr.thicknessTexcoordIndex.when).toEqual(['volume', 'transmission']);
+    expect(pbr.sheenColorTextureTransformOffset.when).toBe('sheen');
+    expect(PbrUber.p.baseColorTexture.textureInfo).toBe(true);
+    expect(MToon1.p.normalTexture.textureInfo).toBe(true);
+    expect((MToon1.p as Record<string, { textureInfo?: true }>).shadingShiftTexture.textureInfo).toBeUndefined();
   });
 });

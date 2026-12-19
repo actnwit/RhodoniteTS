@@ -6,7 +6,7 @@ import type { Material } from '../../materials/core/Material';
 import { defineMaterialType } from '../../materials/schema/defineMaterialType';
 import { type GltfMaterialBindings, getGltfMaterialBindings } from '../../materials/schema/GltfMaterialBindings';
 import { param } from '../../materials/schema/MaterialParams';
-import { gltfAlphaCutoff, gltfTextureInfo, iblEnvironmentTextureParams, shadowMapParams } from './commonMaterialParams';
+import { gltfAlphaCutoff, iblEnvironmentTextureParams, shadowMapParams } from './commonMaterialParams';
 
 // Shaders of a backend excluded at build time (see src/backendFlags.d.ts) are dropped by the bundler.
 const pbrSingleShaderFragment =
@@ -19,10 +19,6 @@ const pbrSingleShaderVertexWebGpu =
 
 /** The ranges of the material inspector shared by many parameters. */
 const unit = { min: 0, max: 1, step: 0.001 } as const;
-const texcoordIndex = { min: 0, max: 7, step: 1 } as const;
-const transformScale = { min: 0, max: 10, step: 0.001 } as const;
-const transformOffset = { min: -10, max: 10, step: 0.001 } as const;
-const transformRotation = { min: -6.2832, max: 6.2832, step: 0.001 } as const;
 
 /** The textures added by the glTF extensions start with the clamping shared sampler and a free slot. */
 const extensionTexture = { min: 0, sampler: 'clamp' } as const;
@@ -31,9 +27,6 @@ const coreTexture = (slot: number) => ({ slot, webgpu: { sampler: 'repeat' } }) 
 
 // glTF bindings: where each parameter is stored in a glTF material (see GltfParamBinding). The importer, the exporter
 // and KHR_animation_pointer read them from here.
-
-/** The bindings of a textureInfo object: the texture, its texture coordinate set and its KHR_texture_transform. */
-const gltfTexture = gltfTextureInfo;
 
 /** The path of a KHR_materials_* extension object. */
 const extension = (name: string) => `/extensions/KHR_materials_${name}`;
@@ -56,25 +49,27 @@ const extensionFactor = (
 /** The infinite attenuation distance of KHR_materials_volume, as a large finite value. */
 const GLTF_INFINITE_DISTANCE = 1e20;
 
-const baseColorTex = gltfTexture('/pbrMetallicRoughness/baseColorTexture');
-const metallicRoughnessTex = gltfTexture('/pbrMetallicRoughness/metallicRoughnessTexture');
-const normalTex = gltfTexture('/normalTexture');
-const occlusionTex = gltfTexture('/occlusionTexture');
-const emissiveTex = gltfTexture('/emissiveTexture');
-const clearcoatTex = gltfTexture(`${extension('clearcoat')}/clearcoatTexture`);
-const clearcoatRoughnessTex = gltfTexture(`${extension('clearcoat')}/clearcoatRoughnessTexture`);
-const clearcoatNormalTex = gltfTexture(`${extension('clearcoat')}/clearcoatNormalTexture`);
-const transmissionTex = gltfTexture(`${extension('transmission')}/transmissionTexture`);
-const thicknessTex = gltfTexture(`${extension('volume')}/thicknessTexture`);
-const sheenColorTex = gltfTexture(`${extension('sheen')}/sheenColorTexture`);
-const sheenRoughnessTex = gltfTexture(`${extension('sheen')}/sheenRoughnessTexture`);
-const specularTex = gltfTexture(`${extension('specular')}/specularTexture`);
-const specularColorTex = gltfTexture(`${extension('specular')}/specularColorTexture`);
-const iridescenceTex = gltfTexture(`${extension('iridescence')}/iridescenceTexture`);
-const iridescenceThicknessTex = gltfTexture(`${extension('iridescence')}/iridescenceThicknessTexture`);
-const anisotropyTex = gltfTexture(`${extension('anisotropy')}/anisotropyTexture`);
-const diffuseTransmissionTex = gltfTexture(`${extension('diffuse_transmission')}/diffuseTransmissionTexture`);
-const diffuseTransmissionColorTex = gltfTexture(`${extension('diffuse_transmission')}/diffuseTransmissionColorTexture`);
+// The glTF paths of the textureInfo objects. A texture declares the bindings of its texture coordinate set and its
+// KHR_texture_transform with `textureInfo`.
+const baseColorTex = '/pbrMetallicRoughness/baseColorTexture';
+const metallicRoughnessTex = '/pbrMetallicRoughness/metallicRoughnessTexture';
+const normalTex = '/normalTexture';
+const occlusionTex = '/occlusionTexture';
+const emissiveTex = '/emissiveTexture';
+const clearcoatTex = `${extension('clearcoat')}/clearcoatTexture`;
+const clearcoatRoughnessTex = `${extension('clearcoat')}/clearcoatRoughnessTexture`;
+const clearcoatNormalTex = `${extension('clearcoat')}/clearcoatNormalTexture`;
+const transmissionTex = `${extension('transmission')}/transmissionTexture`;
+const thicknessTex = `${extension('volume')}/thicknessTexture`;
+const sheenColorTex = `${extension('sheen')}/sheenColorTexture`;
+const sheenRoughnessTex = `${extension('sheen')}/sheenRoughnessTexture`;
+const specularTex = `${extension('specular')}/specularTexture`;
+const specularColorTex = `${extension('specular')}/specularColorTexture`;
+const iridescenceTex = `${extension('iridescence')}/iridescenceTexture`;
+const iridescenceThicknessTex = `${extension('iridescence')}/iridescenceThicknessTexture`;
+const anisotropyTex = `${extension('anisotropy')}/anisotropyTexture`;
+const diffuseTransmissionTex = `${extension('diffuse_transmission')}/diffuseTransmissionTexture`;
+const diffuseTransmissionColorTex = `${extension('diffuse_transmission')}/diffuseTransmissionColorTexture`;
 
 /**
  * The PBR uber material type: glTF metallic-roughness PBR with the `KHR_materials_*` extensions as features.
@@ -155,29 +150,15 @@ export const PbrUber = /* @__PURE__ */ defineMaterialType({
 
     // Base color
     baseColorFactor: param.vec4([1, 1, 1, 1], { ...unit, gltf: '/pbrMetallicRoughness/baseColorFactor' }),
-    baseColorTexture: param.texture2d('white', { ...coreTexture(1), gltf: baseColorTex.texture }),
-    baseColorTextureTransformScale: param.vec2([1, 1], { ...transformScale, gltf: baseColorTex.scale }),
-    baseColorTextureTransformOffset: param.vec2([0, 0], { ...transformOffset, gltf: baseColorTex.offset }),
-    baseColorTextureTransformRotation: param.f32(0, { ...transformRotation, gltf: baseColorTex.rotation }),
-    baseColorTexcoordIndex: param.i32(0, { ...texcoordIndex, webgpu: { kind: 'f32' }, gltf: baseColorTex.texCoord }),
+    baseColorTexture: param.texture2d('white', { ...coreTexture(1), gltf: baseColorTex, textureInfo: true }),
 
     // Metallic roughness
     metallicFactor: param.f32(1, { ...unit, gltf: { pointer: '/pbrMetallicRoughness/metallicFactor', default: 1 } }),
     roughnessFactor: param.f32(1, { ...unit, gltf: { pointer: '/pbrMetallicRoughness/roughnessFactor', default: 1 } }),
-    metallicRoughnessTexture: param.texture2d('white', { ...coreTexture(2), gltf: metallicRoughnessTex.texture }),
-    metallicRoughnessTextureTransformScale: param.vec2([1, 1], { ...transformScale, gltf: metallicRoughnessTex.scale }),
-    metallicRoughnessTextureTransformOffset: param.vec2([0, 0], {
-      ...transformOffset,
-      gltf: metallicRoughnessTex.offset,
-    }),
-    metallicRoughnessTextureTransformRotation: param.f32(0, {
-      ...transformRotation,
-      gltf: metallicRoughnessTex.rotation,
-    }),
-    metallicRoughnessTexcoordIndex: param.i32(0, {
-      ...texcoordIndex,
-      webgpu: { kind: 'f32' },
-      gltf: metallicRoughnessTex.texCoord,
+    metallicRoughnessTexture: param.texture2d('white', {
+      ...coreTexture(2),
+      gltf: metallicRoughnessTex,
+      textureInfo: true,
     }),
 
     // Image-based lighting: the environment of the render pass
@@ -186,62 +167,35 @@ export const PbrUber = /* @__PURE__ */ defineMaterialType({
     ior: param.f32(1.5, { min: 1, max: 2.5, step: 0.001, gltf: extensionFactor('ior', 'ior', 1.5, { minimum: 1 }) }),
 
     // Normal
-    normalTexture: param.texture2d('black', { ...coreTexture(3), when: 'normalTexture', gltf: normalTex.texture }),
+    normalTexture: param.texture2d('black', {
+      ...coreTexture(3),
+      when: 'normalTexture',
+      gltf: normalTex,
+      textureInfo: { when: 'always' },
+    }),
     normalScale: param.f32(1, {
       when: 'normalTexture',
       min: 0,
       max: 2,
       step: 0.01,
-      gltf: `${normalTex.texture}/scale`,
+      gltf: `${normalTex}/scale`,
     }),
-    normalTextureTransformScale: param.vec2([1, 1], { ...transformScale, gltf: normalTex.scale }),
-    normalTextureTransformOffset: param.vec2([0, 0], { ...transformOffset, gltf: normalTex.offset }),
-    normalTextureTransformRotation: param.f32(0, { ...transformRotation, gltf: normalTex.rotation }),
-    normalTexcoordIndex: param.i32(0, { ...texcoordIndex, webgpu: { kind: 'f32' }, gltf: normalTex.texCoord }),
 
     // Occlusion
-    occlusionTexture: param.texture2d('white', { ...coreTexture(4), when: 'occlusion', gltf: occlusionTex.texture }),
-    occlusionTexcoordIndex: param.i32(0, {
-      ...texcoordIndex,
+    occlusionTexture: param.texture2d('white', {
+      ...coreTexture(4),
       when: 'occlusion',
-      webgpu: { kind: 'u32' },
-      gltf: occlusionTex.texCoord,
+      gltf: occlusionTex,
+      textureInfo: true,
     }),
-    occlusionTextureTransformScale: param.vec2([1, 1], {
-      ...transformScale,
-      when: 'occlusion',
-      gltf: occlusionTex.scale,
-    }),
-    occlusionTextureTransformOffset: param.vec2([0, 0], {
-      ...transformOffset,
-      when: 'occlusion',
-      gltf: occlusionTex.offset,
-    }),
-    occlusionTextureTransformRotation: param.f32(0, {
-      ...transformRotation,
-      when: 'occlusion',
-      gltf: occlusionTex.rotation,
-    }),
-    occlusionStrength: param.f32(1, { ...unit, when: 'occlusion', gltf: `${occlusionTex.texture}/strength` }),
+    occlusionStrength: param.f32(1, { ...unit, when: 'occlusion', gltf: `${occlusionTex}/strength` }),
 
     // Emissive
-    emissiveTexture: param.texture2d('white', { ...coreTexture(5), when: 'emissive', gltf: emissiveTex.texture }),
-    emissiveTexcoordIndex: param.i32(0, {
-      ...texcoordIndex,
+    emissiveTexture: param.texture2d('white', {
+      ...coreTexture(5),
       when: 'emissive',
-      webgpu: { kind: 'u32' },
-      gltf: emissiveTex.texCoord,
-    }),
-    emissiveTextureTransformScale: param.vec2([1, 1], { ...transformScale, when: 'emissive', gltf: emissiveTex.scale }),
-    emissiveTextureTransformOffset: param.vec2([0, 0], {
-      ...transformOffset,
-      when: 'emissive',
-      gltf: emissiveTex.offset,
-    }),
-    emissiveTextureTransformRotation: param.f32(0, {
-      ...transformRotation,
-      when: 'emissive',
-      gltf: emissiveTex.rotation,
+      gltf: emissiveTex,
+      textureInfo: true,
     }),
     emissiveFactor: param.vec3([0, 0, 0], { ...unit, gltf: '/emissiveFactor' }),
     emissiveStrength: param.f32(1, {
@@ -263,79 +217,23 @@ export const PbrUber = /* @__PURE__ */ defineMaterialType({
       when: 'clearcoat',
       gltf: extensionFactor('clearcoat', 'clearcoatRoughnessFactor', 0),
     }),
-    clearcoatTexture: param.texture2d('white', { ...extensionTexture, when: 'clearcoat', gltf: clearcoatTex.texture }),
+    clearcoatTexture: param.texture2d('white', {
+      ...extensionTexture,
+      when: 'clearcoat',
+      gltf: clearcoatTex,
+      textureInfo: true,
+    }),
     clearcoatRoughnessTexture: param.texture2d('white', {
       ...extensionTexture,
       when: 'clearcoat',
-      gltf: clearcoatRoughnessTex.texture,
+      gltf: clearcoatRoughnessTex,
+      textureInfo: true,
     }),
     clearcoatNormalTexture: param.texture2d('blue', {
       ...extensionTexture,
       when: 'clearcoat',
-      gltf: clearcoatNormalTex.texture,
-    }),
-    clearcoatTextureTransformScale: param.vec2([1, 1], {
-      ...transformScale,
-      when: 'clearcoat',
-      gltf: clearcoatTex.scale,
-    }),
-    clearcoatTextureTransformOffset: param.vec2([0, 0], {
-      ...transformOffset,
-      when: 'clearcoat',
-      gltf: clearcoatTex.offset,
-    }),
-    clearcoatTextureTransformRotation: param.f32(0, {
-      ...transformRotation,
-      when: 'clearcoat',
-      gltf: clearcoatTex.rotation,
-    }),
-    clearcoatRoughnessTextureTransformScale: param.vec2([1, 1], {
-      ...transformScale,
-      when: 'clearcoat',
-      gltf: clearcoatRoughnessTex.scale,
-    }),
-    clearcoatRoughnessTextureTransformOffset: param.vec2([0, 0], {
-      ...transformOffset,
-      when: 'clearcoat',
-      gltf: clearcoatRoughnessTex.offset,
-    }),
-    clearcoatRoughnessTextureTransformRotation: param.f32(0, {
-      ...transformRotation,
-      when: 'clearcoat',
-      gltf: clearcoatRoughnessTex.rotation,
-    }),
-    clearcoatNormalTextureTransformScale: param.vec2([1, 1], {
-      ...transformScale,
-      when: 'clearcoat',
-      gltf: clearcoatNormalTex.scale,
-    }),
-    clearcoatNormalTextureTransformOffset: param.vec2([0, 0], {
-      ...transformOffset,
-      when: 'clearcoat',
-      gltf: clearcoatNormalTex.offset,
-    }),
-    clearcoatNormalTextureTransformRotation: param.f32(0, {
-      ...transformRotation,
-      when: 'clearcoat',
-      gltf: clearcoatNormalTex.rotation,
-    }),
-    clearcoatTexcoordIndex: param.i32(0, {
-      ...texcoordIndex,
-      when: 'clearcoat',
-      webgpu: { kind: 'u32' },
-      gltf: clearcoatTex.texCoord,
-    }),
-    clearcoatRoughnessTexcoordIndex: param.i32(0, {
-      ...texcoordIndex,
-      when: 'clearcoat',
-      webgpu: { kind: 'u32' },
-      gltf: clearcoatRoughnessTex.texCoord,
-    }),
-    clearcoatNormalTexcoordIndex: param.i32(0, {
-      ...texcoordIndex,
-      when: 'clearcoat',
-      webgpu: { kind: 'u32' },
-      gltf: clearcoatNormalTex.texCoord,
+      gltf: clearcoatNormalTex,
+      textureInfo: true,
     }),
 
     // KHR_materials_transmission
@@ -347,30 +245,10 @@ export const PbrUber = /* @__PURE__ */ defineMaterialType({
     transmissionTexture: param.texture2d('white', {
       ...extensionTexture,
       when: 'transmission',
-      gltf: transmissionTex.texture,
+      gltf: transmissionTex,
+      textureInfo: true,
     }),
     backBufferTexture: param.texture2d('black', { ...extensionTexture, when: 'transmission', owner: 'engine' }),
-    transmissionTextureTransformScale: param.vec2([1, 1], {
-      ...transformScale,
-      when: 'transmission',
-      gltf: transmissionTex.scale,
-    }),
-    transmissionTextureTransformOffset: param.vec2([0, 0], {
-      ...transformOffset,
-      when: 'transmission',
-      gltf: transmissionTex.offset,
-    }),
-    transmissionTextureTransformRotation: param.f32(0, {
-      ...transformRotation,
-      when: 'transmission',
-      gltf: transmissionTex.rotation,
-    }),
-    transmissionTexcoordIndex: param.i32(0, {
-      ...texcoordIndex,
-      when: 'transmission',
-      webgpu: { kind: 'u32' },
-      gltf: transmissionTex.texCoord,
-    }),
 
     // KHR_materials_volume (the transmission shading reads the thickness as well)
     thicknessFactor: param.f32(0, {
@@ -380,7 +258,12 @@ export const PbrUber = /* @__PURE__ */ defineMaterialType({
       step: 0.001,
       gltf: extensionFactor('volume', 'thicknessFactor', 0),
     }),
-    thicknessTexture: param.texture2d('white', { ...extensionTexture, when: 'volume', gltf: thicknessTex.texture }),
+    thicknessTexture: param.texture2d('white', {
+      ...extensionTexture,
+      when: 'volume',
+      gltf: thicknessTex,
+      textureInfo: { when: ['volume', 'transmission'] },
+    }),
     attenuationDistance: param.f32(0.000001, {
       when: ['volume', 'transmission'],
       min: 0,
@@ -392,27 +275,6 @@ export const PbrUber = /* @__PURE__ */ defineMaterialType({
       ...unit,
       when: ['volume', 'transmission'],
       gltf: extensionFactor('volume', 'attenuationColor', [1, 1, 1]),
-    }),
-    thicknessTextureTransformScale: param.vec2([1, 1], {
-      ...transformScale,
-      when: ['volume', 'transmission'],
-      gltf: thicknessTex.scale,
-    }),
-    thicknessTextureTransformOffset: param.vec2([0, 0], {
-      ...transformOffset,
-      when: ['volume', 'transmission'],
-      gltf: thicknessTex.offset,
-    }),
-    thicknessTextureTransformRotation: param.f32(0, {
-      ...transformRotation,
-      when: ['volume', 'transmission'],
-      gltf: thicknessTex.rotation,
-    }),
-    thicknessTexcoordIndex: param.i32(0, {
-      ...texcoordIndex,
-      when: ['volume', 'transmission'],
-      webgpu: { kind: 'u32' },
-      gltf: thicknessTex.texCoord,
     }),
 
     // KHR_materials_sheen
@@ -426,11 +288,17 @@ export const PbrUber = /* @__PURE__ */ defineMaterialType({
       when: 'sheen',
       gltf: extensionFactor('sheen', 'sheenRoughnessFactor', 0),
     }),
-    sheenColorTexture: param.texture2d('white', { ...extensionTexture, when: 'sheen', gltf: sheenColorTex.texture }),
+    sheenColorTexture: param.texture2d('white', {
+      ...extensionTexture,
+      when: 'sheen',
+      gltf: sheenColorTex,
+      textureInfo: true,
+    }),
     sheenRoughnessTexture: param.texture2d('white', {
       ...extensionTexture,
       when: 'sheen',
-      gltf: sheenRoughnessTex.texture,
+      gltf: sheenRoughnessTex,
+      textureInfo: true,
     }),
     sheenLutTexture: param.texture2d('sheenLut', { ...extensionTexture, when: 'sheen', owner: 'engine' }),
     sheenEnvTexture: param.textureCube('blackCube', {
@@ -438,48 +306,6 @@ export const PbrUber = /* @__PURE__ */ defineMaterialType({
       when: 'sheen',
       owner: 'engine',
       internal: true,
-    }),
-    sheenColorTextureTransformScale: param.vec2([1, 1], {
-      ...transformScale,
-      when: 'sheen',
-      gltf: sheenColorTex.scale,
-    }),
-    sheenColorTextureTransformOffset: param.vec2([0, 0], {
-      ...transformOffset,
-      when: 'sheen',
-      gltf: sheenColorTex.offset,
-    }),
-    sheenColorTextureTransformRotation: param.f32(0, {
-      ...transformRotation,
-      when: 'sheen',
-      gltf: sheenColorTex.rotation,
-    }),
-    sheenColorTexcoordIndex: param.i32(0, {
-      ...texcoordIndex,
-      when: 'sheen',
-      webgpu: { kind: 'u32' },
-      gltf: sheenColorTex.texCoord,
-    }),
-    sheenRoughnessTextureTransformScale: param.vec2([1, 1], {
-      ...transformScale,
-      when: 'sheen',
-      gltf: sheenRoughnessTex.scale,
-    }),
-    sheenRoughnessTextureTransformOffset: param.vec2([0, 0], {
-      ...transformOffset,
-      when: 'sheen',
-      gltf: sheenRoughnessTex.offset,
-    }),
-    sheenRoughnessTextureTransformRotation: param.f32(0, {
-      ...transformRotation,
-      when: 'sheen',
-      gltf: sheenRoughnessTex.rotation,
-    }),
-    sheenRoughnessTexcoordIndex: param.i32(0, {
-      ...texcoordIndex,
-      when: 'sheen',
-      webgpu: { kind: 'u32' },
-      gltf: sheenRoughnessTex.texCoord,
     }),
 
     // KHR_materials_specular
@@ -491,49 +317,17 @@ export const PbrUber = /* @__PURE__ */ defineMaterialType({
       step: 0.001,
       gltf: extensionFactor('specular', 'specularColorFactor', [1, 1, 1]),
     }),
-    specularTexture: param.texture2d('white', { ...extensionTexture, when: 'specular', gltf: specularTex.texture }),
+    specularTexture: param.texture2d('white', {
+      ...extensionTexture,
+      when: 'specular',
+      gltf: specularTex,
+      textureInfo: true,
+    }),
     specularColorTexture: param.texture2d('white', {
       ...extensionTexture,
       when: 'specular',
-      gltf: specularColorTex.texture,
-    }),
-    specularTextureTransformScale: param.vec2([1, 1], { ...transformScale, when: 'specular', gltf: specularTex.scale }),
-    specularTextureTransformOffset: param.vec2([0, 0], {
-      ...transformOffset,
-      when: 'specular',
-      gltf: specularTex.offset,
-    }),
-    specularTextureTransformRotation: param.f32(0, {
-      ...transformRotation,
-      when: 'specular',
-      gltf: specularTex.rotation,
-    }),
-    specularTexcoordIndex: param.i32(0, {
-      ...texcoordIndex,
-      when: 'specular',
-      webgpu: { kind: 'u32' },
-      gltf: specularTex.texCoord,
-    }),
-    specularColorTextureTransformScale: param.vec2([1, 1], {
-      ...transformScale,
-      when: 'specular',
-      gltf: specularColorTex.scale,
-    }),
-    specularColorTextureTransformOffset: param.vec2([0, 0], {
-      ...transformOffset,
-      when: 'specular',
-      gltf: specularColorTex.offset,
-    }),
-    specularColorTextureTransformRotation: param.f32(0, {
-      ...transformRotation,
-      when: 'specular',
-      gltf: specularColorTex.rotation,
-    }),
-    specularColorTexcoordIndex: param.i32(0, {
-      ...texcoordIndex,
-      when: 'specular',
-      webgpu: { kind: 'u32' },
-      gltf: specularColorTex.texCoord,
+      gltf: specularColorTex,
+      textureInfo: true,
     }),
 
     // KHR_materials_iridescence
@@ -566,54 +360,14 @@ export const PbrUber = /* @__PURE__ */ defineMaterialType({
     iridescenceTexture: param.texture2d('white', {
       ...extensionTexture,
       when: 'iridescence',
-      gltf: iridescenceTex.texture,
+      gltf: iridescenceTex,
+      textureInfo: true,
     }),
     iridescenceThicknessTexture: param.texture2d('white', {
       ...extensionTexture,
       when: 'iridescence',
-      gltf: iridescenceThicknessTex.texture,
-    }),
-    iridescenceTextureTransformScale: param.vec2([1, 1], {
-      ...transformScale,
-      when: 'iridescence',
-      gltf: iridescenceTex.scale,
-    }),
-    iridescenceTextureTransformOffset: param.vec2([0, 0], {
-      ...transformOffset,
-      when: 'iridescence',
-      gltf: iridescenceTex.offset,
-    }),
-    iridescenceTextureTransformRotation: param.f32(0, {
-      ...transformRotation,
-      when: 'iridescence',
-      gltf: iridescenceTex.rotation,
-    }),
-    iridescenceTexcoordIndex: param.i32(0, {
-      ...texcoordIndex,
-      when: 'iridescence',
-      webgpu: { kind: 'u32' },
-      gltf: iridescenceTex.texCoord,
-    }),
-    iridescenceThicknessTextureTransformScale: param.vec2([1, 1], {
-      ...transformScale,
-      when: 'iridescence',
-      gltf: iridescenceThicknessTex.scale,
-    }),
-    iridescenceThicknessTextureTransformOffset: param.vec2([0, 0], {
-      ...transformOffset,
-      when: 'iridescence',
-      gltf: iridescenceThicknessTex.offset,
-    }),
-    iridescenceThicknessTextureTransformRotation: param.f32(0, {
-      ...transformRotation,
-      when: 'iridescence',
-      gltf: iridescenceThicknessTex.rotation,
-    }),
-    iridescenceThicknessTexcoordIndex: param.i32(0, {
-      ...texcoordIndex,
-      when: 'iridescence',
-      webgpu: { kind: 'u32' },
-      gltf: iridescenceThicknessTex.texCoord,
+      gltf: iridescenceThicknessTex,
+      textureInfo: true,
     }),
 
     // KHR_materials_anisotropy
@@ -632,28 +386,8 @@ export const PbrUber = /* @__PURE__ */ defineMaterialType({
     anisotropyTexture: param.texture2d('anisotropy', {
       ...extensionTexture,
       when: 'anisotropy',
-      gltf: anisotropyTex.texture,
-    }),
-    anisotropyTextureTransformScale: param.vec2([1, 1], {
-      ...transformScale,
-      when: 'anisotropy',
-      gltf: anisotropyTex.scale,
-    }),
-    anisotropyTextureTransformOffset: param.vec2([0, 0], {
-      ...transformOffset,
-      when: 'anisotropy',
-      gltf: anisotropyTex.offset,
-    }),
-    anisotropyTextureTransformRotation: param.f32(0, {
-      ...transformRotation,
-      when: 'anisotropy',
-      gltf: anisotropyTex.rotation,
-    }),
-    anisotropyTexcoordIndex: param.i32(0, {
-      ...texcoordIndex,
-      when: 'anisotropy',
-      webgpu: { kind: 'u32' },
-      gltf: anisotropyTex.texCoord,
+      gltf: anisotropyTex,
+      textureInfo: true,
     }),
 
     // KHR_materials_diffuse_transmission
@@ -670,54 +404,14 @@ export const PbrUber = /* @__PURE__ */ defineMaterialType({
     diffuseTransmissionTexture: param.texture2d('white', {
       ...extensionTexture,
       when: 'diffuseTransmission',
-      gltf: diffuseTransmissionTex.texture,
+      gltf: diffuseTransmissionTex,
+      textureInfo: true,
     }),
     diffuseTransmissionColorTexture: param.texture2d('white', {
       ...extensionTexture,
       when: 'diffuseTransmission',
-      gltf: diffuseTransmissionColorTex.texture,
-    }),
-    diffuseTransmissionTextureTransformScale: param.vec2([1, 1], {
-      ...transformScale,
-      when: 'diffuseTransmission',
-      gltf: diffuseTransmissionTex.scale,
-    }),
-    diffuseTransmissionTextureTransformOffset: param.vec2([0, 0], {
-      ...transformOffset,
-      when: 'diffuseTransmission',
-      gltf: diffuseTransmissionTex.offset,
-    }),
-    diffuseTransmissionTextureTransformRotation: param.f32(0, {
-      ...transformRotation,
-      when: 'diffuseTransmission',
-      gltf: diffuseTransmissionTex.rotation,
-    }),
-    diffuseTransmissionTexcoordIndex: param.i32(0, {
-      ...texcoordIndex,
-      when: 'diffuseTransmission',
-      webgpu: { kind: 'u32' },
-      gltf: diffuseTransmissionTex.texCoord,
-    }),
-    diffuseTransmissionColorTextureTransformScale: param.vec2([1, 1], {
-      ...transformScale,
-      when: 'diffuseTransmission',
-      gltf: diffuseTransmissionColorTex.scale,
-    }),
-    diffuseTransmissionColorTextureTransformOffset: param.vec2([0, 0], {
-      ...transformOffset,
-      when: 'diffuseTransmission',
-      gltf: diffuseTransmissionColorTex.offset,
-    }),
-    diffuseTransmissionColorTextureTransformRotation: param.f32(0, {
-      ...transformRotation,
-      when: 'diffuseTransmission',
-      gltf: diffuseTransmissionColorTex.rotation,
-    }),
-    diffuseTransmissionColorTexcoordIndex: param.i32(0, {
-      ...texcoordIndex,
-      when: 'diffuseTransmission',
-      webgpu: { kind: 'u32' },
-      gltf: diffuseTransmissionColorTex.texCoord,
+      gltf: diffuseTransmissionColorTex,
+      textureInfo: true,
     }),
 
     // KHR_materials_dispersion

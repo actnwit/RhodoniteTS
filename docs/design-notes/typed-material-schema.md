@@ -353,8 +353,89 @@ Step 1 must be invisible: `createPbrUberMaterial` became a wrapper over `PbrUber
 - Omitting defaults makes `KHR_animation_pointer` targets disappear from the material body; the exporter's
   `__ensureMaterialAnimationTarget` writes them back for animated parameters.
 
+## Structured texture parameters
+
+A material-owned texture was declared as five parameters: the texture, `<base>TexcoordIndex` and
+`<name>TransformScale` / `Offset` / `Rotation`. In `PbrUber`, 76 of the 133 parameters were these members of 19
+textures; each texture repeated the same four entries with the same ranges and glTF pointers, and a caller set five
+properties for what glTF calls one `textureInfo`.
+
+### Schema
+
+A texture declares its members with one option, and its glTF binding with the `textureInfo` path:
+
+```ts
+baseColorTexture: param.texture2d('white', {
+  slot: 1,
+  textureInfo: true, // adds the texture coordinate set and the KHR_texture_transform values
+  gltf: '/pbrMetallicRoughness/baseColorTexture',
+}),
+```
+
+`defineMaterialType` adds the member parameters after the texture (`expandTextureInfos`), with the names, kinds,
+initial values, inspector ranges and glTF pointers (`<path>/texCoord`, `<path>/extensions/KHR_texture_transform/
+{offset,scale,rotation}` with their glTF defaults, and the texture's `import` / `export` flags) the hand-written ones
+had. `MaterialType.schema` is the expanded schema, so the glTF bindings, `setParamByName` and `getParamByName`, the
+shader declarations, `KHR_animation_pointer` and the editor's rows see the members as before. The members follow the
+texture's `when`; `textureInfo: { when }` gives them other features (`'always'` for none), which `normalTexture`
+(the shader reads its texture coordinates for the tangent frame either way) and `thicknessTexture` (also read for
+`transmission`) need. These features must include the texture's (checked when the type is declared): a texture
+without its members would make a patch, or a view copied from another variant, fail on a missing member. A schema can be
+declared again from the `schema.params` of another type, or a spread of it with
+parameters added: the added definitions are recognized by identity (`generatedParamDefs`) and added again after their
+texture, while a parameter of the application with a member's name is still an error. Handles exist for the declared
+parameters only, but their `index` is the position in the expanded schema.
+
+The 19 `PbrUber` textures and the `MToon1` base color and normal textures use it. A dump of the parameter definitions
+before and after showed the same 141 / 48 parameters with the same options, except:
+
+- WebGPU declares the texture coordinate set as `u32` for all of them; the three oldest `PbrUber` textures and the two
+  `MToon1` ones used `f32`, and their WGSL reads were already wrapped in `u32(...)`.
+- The members now follow their texture in the memory layout (the generated offsets follow).
+
+The textures with only some of the members keep explicit parameters: the `MToon1` `VRMC_materials_mtoon` textures and
+the emissive texture (a texture coordinate set only), and the `Flat` diffuse texture (scale and offset only).
+
+### Typed API
+
+`material.params.<texture>` takes a texture or the fields to change, flat and named as in glTF:
+
+```ts
+material.params.baseColorTexture = texture;                           // bound with a linear, repeating sampler
+material.params.baseColorTexture = { texture, sampler, texCoord: 1 };
+material.params.baseColorTexture = { offset: [0.5, 0] };              // the other fields keep their values
+const view = getParam(material, PbrUber.p.baseColorTexture)!;          // a live TextureInfoView
+view.rotation = 0.5;
+```
+
+- Omitted fields keep their values: the editor and the importer replace a texture without touching its transform, and
+  resetting it would make a swap of the image move the mapping. The sampler is the exception: a texture given without
+  a sampler gets a linear, repeating one, as a bare texture always did; a sampler given alone rebinds the current
+  texture.
+- Every field is validated before anything is written, and an unknown field is rejected (a misspelled `texcoord`
+  would otherwise do nothing).
+- Reading returns a `TextureInfoView`, created on access (no per-material object for the 10k-material case). Its
+  getters read the current values; setting `texCoord`, `offset`, `scale` or `rotation` writes them. It has no own
+  keys, so it can be given to another material as the fields to copy. A patch without any field is rejected
+  (`TypeError`): spreading a view (`{ ...view }`) gives an empty object, and code that spread the
+  `{ texture, sampler }` record the getter returned before must fail instead of silently keeping the old binding.
+- `setParam` / `getParam` with the texture's handle (`TextureInfoParamHandle`, `textureInfo: true`) and
+  `setParamByName` / `getParamByName` with its name do the same. The member names stay valid by name; they have no
+  handles and are not properties of `params`.
+- A TypeScript mapped type cannot give a property a read type and a different write type (accessor pairs with
+  different types exist only in explicit declarations), so `params.<texture>` is typed by what it takes
+  (`TextureInfoValue`). Typed reads go through `getParam`, which returns `TextureInfoView`.
+
+Breaking: `material.params.<name>TransformScale` and the other members are no longer properties of `params`; set
+`params.<texture> = { scale }` (or use `setParamByName` with the member name).
+
+### Not in this step
+
+- Assigning slots to the core textures automatically (they keep slots 1-5).
+- Color space metadata (which textures the shaders decode from sRGB) and a check of sRGB texture formats.
+- Packing the transform into fewer GPU values (four reads per texture).
+
 ## Next steps
 
-The untyped API is removed. What is left of the plan: texture parameters as one structured value (texture,
-sampler, texture coordinate set, transform) instead of separate `*Texture*` / `*TexcoordIndex` / `*Transform*`
-parameters, and a numeric render pipeline key instead of the string fingerprint.
+The untyped API is removed and textures declare their glTF `textureInfo`. What is left of the plan: a numeric render
+pipeline key instead of the string fingerprint, and the items listed under "Not in this step" above.

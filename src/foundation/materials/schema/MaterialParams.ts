@@ -1,3 +1,4 @@
+import type { IVector2 } from '../../math/IVector';
 import type { Engine } from '../../system/Engine';
 import type { AbstractTexture } from '../../textures/AbstractTexture';
 import type { Sampler } from '../../textures/Sampler';
@@ -148,6 +149,18 @@ export type TextureParamOptions = CommonParamOptions & {
   readonly sampler?: InitialSamplerName;
   readonly webgl?: TextureParamBackendOverride;
   readonly webgpu?: TextureParamBackendOverride;
+  /**
+   * Declares the glTF `textureInfo` of the texture with it: the texture coordinate set and the `KHR_texture_transform`
+   * values, as the parameters `<base>TexcoordIndex` and `<name>TransformScale` / `Offset` / `Rotation` (`<name>` is
+   * the texture's name and must end with `Texture`; `<base>` is the name without it). Their glTF bindings are derived
+   * from the texture's `gltf` pointer. The texture's value in `material.params` then also takes these values (see
+   * {@link TextureInfoValue}).
+   *
+   * The parameters exist when the texture does; `when` gives them other features (`'always'` for no feature), for a
+   * shader that reads them when the texture is absent. These features must include the texture's, so that the
+   * parameters exist whenever the texture does.
+   */
+  readonly textureInfo?: true | { readonly when: string | readonly string[] };
 };
 
 /** The initial value of a value parameter, or a function that computes it from the engine (e.g. its config). */
@@ -268,6 +281,59 @@ export type ArrayParamLike = ArrayLike<number> | { readonly _v: ArrayLike<number
 /** A texture with an optional sampler. A bare texture uses a linear, repeating sampler. */
 export type TextureBinding = AbstractTexture | { readonly texture: AbstractTexture; readonly sampler?: Sampler };
 
+/**
+ * The fields of a texture with a glTF `textureInfo` (see `textureInfo` in {@link TextureParamOptions}) to change,
+ * named as in glTF. Omitted fields keep their values, except the sampler: a texture given without a sampler is bound
+ * with a linear, repeating sampler, as a bare texture is.
+ */
+export type TextureInfoPatch = {
+  readonly texture?: AbstractTexture;
+  readonly sampler?: Sampler;
+  /** The texture coordinate set. */
+  readonly texCoord?: number;
+  /** The `KHR_texture_transform` offset. */
+  readonly offset?: Vec2Like;
+  /** The `KHR_texture_transform` scale. */
+  readonly scale?: Vec2Like;
+  /** The `KHR_texture_transform` rotation in radians. */
+  readonly rotation?: number;
+};
+
+/**
+ * The value of a texture with a glTF `textureInfo` in the typed API: a texture (bound with a linear, repeating
+ * sampler, the other fields unchanged) or the fields to change.
+ *
+ * ```ts
+ * material.params.baseColorTexture = texture;
+ * material.params.baseColorTexture = { texture, sampler, texCoord: 1 };
+ * material.params.baseColorTexture = { offset: [0.5, 0] }; // the other fields keep their values
+ * ```
+ */
+export type TextureInfoValue = AbstractTexture | TextureInfoPatch;
+
+/**
+ * A live view of a texture with a glTF `textureInfo`, as reading `material.params.<texture>`, {@link getParam} and
+ * {@link getParamByName} return it: its properties read the material's current values, and setting `texCoord`,
+ * `offset`, `scale` or `rotation` writes them. It can be given to another material as a {@link TextureInfoPatch}.
+ *
+ * It has no own properties, so spreading it (`{ ...view }`) gives an empty object, which the setter rejects. To keep
+ * the current values, copy the fields: `{ texture: view.texture, sampler: view.sampler, offset: view.offset.clone() }`.
+ */
+export interface TextureInfoView {
+  readonly texture: AbstractTexture;
+  readonly sampler: Sampler | undefined;
+  get texCoord(): number;
+  set texCoord(value: number);
+  /** A read-only view of the material's memory. */
+  get offset(): IVector2;
+  set offset(value: Vec2Like);
+  /** A read-only view of the material's memory. */
+  get scale(): IVector2;
+  set scale(value: Vec2Like);
+  get rotation(): number;
+  set rotation(value: number);
+}
+
 /** The value type of a parameter kind in the typed API. */
 export type ParamValueOf<K extends ParamKind> = K extends 'f32' | 'i32' | 'u32'
   ? number
@@ -297,4 +363,9 @@ export type ParamHandle<K extends ParamKind = ParamKind> = {
   readonly kind: K;
   /** The index of the parameter in its material type (stable across the variants of the type). */
   readonly index: number;
+};
+
+/** The handle of a texture with a glTF `textureInfo` (see `textureInfo` in {@link TextureParamOptions}). */
+export type TextureInfoParamHandle<K extends TextureParamKind = TextureParamKind> = ParamHandle<K> & {
+  readonly textureInfo: true;
 };
