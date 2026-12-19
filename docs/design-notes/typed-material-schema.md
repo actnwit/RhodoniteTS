@@ -490,8 +490,8 @@ Breaking: `material.params.<name>TransformScale` and the other members are no lo
   uniform to the slot (`uniform1i`) and WebGPU builds the bind group entries from it, both reading the material's
   slot. The only engine-reserved unit is WebGL2 unit 0 (the data texture). Unit 15, which the texture uploads and the
   multiview blit use, needs no reservation: `WebGLTextureUnitState` tracks those binds, so the next draw binds its
-  texture again. (The multiview blit used to bind its source on the raw context, which left the tracker stale; it
-  binds through the context wrapper now.)
+  texture again. (The multiview blit binds its source on the raw context, which left the tracker stale; its caller
+  now makes the tracker forget that unit first.)
 
 ### Design
 
@@ -504,7 +504,8 @@ Breaking: `material.params.<name>TransformScale` and the other members are no lo
   It also moves a texture whose slot an earlier texture uses to a free slot: a material type numbers its textures
   without knowing the textures reflected from its shaders (merged before them), so a custom shader that declares a
   texture at slot 1 would otherwise share it with the schema's first texture. Only that mixed case loses the equal
-  slots on both backends.
+  slots on both backends. The reflected infos are cached and shared, so a texture whose slot changes gets a copy of
+  its info.
 - The duplicate fixed slot check of `defineMaterialType` is gone with the fixed slots.
 
 ### Verification

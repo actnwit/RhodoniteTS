@@ -185,8 +185,10 @@ export class WebGLStereoUtil {
    * modifying various WebGL state settings like depth testing, stencil testing, etc.
    * This can be useful for debugging or when the calling code manages state externally.
    *
-   * @param _source_texture - The source texture array containing stereo image data, which the caller has bound to
-   *   {@link WebGLStereoUtil.SourceTextureUnit} through the context wrapper
+   * @param source_texture - The source texture array containing stereo image data, bound to
+   *   {@link WebGLStereoUtil.SourceTextureUnit} on the raw context. A caller that draws with Rhodonite's context
+   *   wrapper afterwards must make the wrapper forget that unit first (`unbindTexture2DArray`), as
+   *   `WebGLResourceRepository.blitToTexture2dFromTexture2dArrayFake` does.
    * @param source_rect_uv_x - The U coordinate offset in normalized texture space (0-1)
    * @param source_rect_uv_y - The V coordinate offset in normalized texture space (0-1)
    * @param source_rect_uv_width - The width of the source rectangle in normalized texture space
@@ -195,7 +197,7 @@ export class WebGLStereoUtil {
    * @param dest_surface_height - The height of the destination surface in pixels
    */
   public blitFake(
-    _source_texture: WebGLTexture,
+    source_texture: WebGLTexture,
     source_rect_uv_x: number,
     source_rect_uv_y: number,
     source_rect_uv_width: number,
@@ -206,9 +208,9 @@ export class WebGLStereoUtil {
     const gl = this.__gl;
     const program = this.__program!;
 
-    // The caller binds the source texture to SourceTextureUnit through the context wrapper, whose texture unit tracker
-    // must see every binding: a raw bind here would leave the tracker believing that a material's texture (or another
-    // active unit) is still bound, and the next draw would skip its bind.
+    gl.activeTexture(gl.TEXTURE0 + WebGLStereoUtil.SourceTextureUnit);
+    gl.bindTexture(gl.TEXTURE_2D_ARRAY, source_texture);
+
     gl.useProgram(program);
 
     // const depthTestEnabled = gl.getParameter(gl.DEPTH_TEST);

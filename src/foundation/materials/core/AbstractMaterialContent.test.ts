@@ -88,6 +88,25 @@ describe('AbstractMaterialContent.setShaderSemanticsInfoArray', () => {
     expect(slots).toEqual({ reflectedTexture: 1, schemaTexture: 3, otherSchemaTexture: 2, freeTexture: 4 });
   });
 
+  test('copies an info whose slot changes, so that shared infos stay unchanged', () => {
+    // Reflected infos are cached and shared by the material contents of a shader variant.
+    const texture = {};
+    const reflected = textureInfo('reflectedTexture', 1);
+    const unslotted = { ...textureInfo('unslottedTexture', -1), initialValue: [-1, texture] };
+    const schema = textureInfo('schemaTexture', 1);
+    for (const name of ['first', 'second']) {
+      const content = new TestMaterialContent(name);
+      content.setShaderSemanticsInfoArray([reflected, unslotted, schema]);
+      const [first, second, third] = content._semanticsInfoArray;
+      expect(first).toBe(reflected);
+      expect(second.initialValue).toEqual([2, texture]);
+      expect(second.initialValue[1]).toBe(texture);
+      expect(third.initialValue[0]).toBe(3);
+    }
+    expect(unslotted.initialValue[0]).toBe(-1);
+    expect(schema.initialValue[0]).toBe(1);
+  });
+
   test('keeps the later definition of a semantic, at its slot', () => {
     const content = new TestMaterialContent('redeclared');
     content.setShaderSemanticsInfoArray([textureInfo('baseColorTexture', 1), textureInfo('baseColorTexture', 1)]);
