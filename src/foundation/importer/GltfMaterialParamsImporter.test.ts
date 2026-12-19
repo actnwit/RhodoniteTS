@@ -349,4 +349,41 @@ describe('getGltfImageColorSpaces', () => {
       undefined,
     ]);
   });
+
+  test('counts a node uniform named texture, but not the texture the loader links into a reference', () => {
+    const linkedTexture = { source: 1 };
+    const materials = [
+      { pbrMetallicRoughness: { baseColorTexture: { index: 0 } }, emissiveTexture: { index: 1 } },
+      {
+        name: 'node',
+        extensions: { RHODONITE_materials_node: { uniforms: { texture: { index: 0 } } } },
+        // A reference to image 2 whose linked texture names another image: only the index counts.
+        occlusionTexture: { index: 2, texture: linkedTexture },
+      },
+    ] as unknown as RnM2Material[];
+
+    expect(getGltfImageColorSpaces(materials, 3, textures, material => material.name == null)).toEqual([
+      undefined,
+      'srgb',
+      undefined,
+    ]);
+  });
+
+  test('walks deep and cyclic material data without exhausting the call stack', () => {
+    let deep: Record<string, unknown> = { index: 0 };
+    for (let i = 0; i < 100000; i++) {
+      deep = { child: deep };
+    }
+    const cyclic: Record<string, unknown> = { index: 1 };
+    cyclic.self = cyclic;
+    const materials = [
+      { pbrMetallicRoughness: { baseColorTexture: { index: 0 } }, emissiveTexture: { index: 1 } },
+      { name: 'other', extras: { deep, cyclic } },
+    ] as unknown as RnM2Material[];
+
+    expect(getGltfImageColorSpaces(materials, 2, textures, material => material.name == null)).toEqual([
+      undefined,
+      undefined,
+    ]);
+  });
 });

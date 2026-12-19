@@ -294,14 +294,17 @@ export class ModelConverter {
   private static async __setupTextures(engine: Engine, gltfModel: RnM2) {
     const rnTextures: Texture[] = [];
     if (gltfModel.images != null) {
-      // The color space of each image comes from the material slots that use it, and is set before the upload:
-      // with Config.isSrgbTextureFormatEnabled, the sRGB images are stored in an sRGB format.
-      const colorSpaces = getGltfImageColorSpaces(
-        gltfModel.materials ?? [],
-        gltfModel.images.length,
-        gltfModel.textures,
-        materialJson => this.__isPbrUberMaterial(gltfModel, materialJson)
-      );
+      // With Config.isSrgbTextureFormatEnabled, the color space of each image comes from the material slots that use
+      // it, and is set before the upload so that the sRGB images are stored in an sRGB format. Without it, the images
+      // are left unclassified, as before the option.
+      const colorSpaces = engine.config.isSrgbTextureFormatEnabled
+        ? getGltfImageColorSpaces(
+            gltfModel.materials ?? [],
+            gltfModel.images.length,
+            gltfModel.textures,
+            materialJson => this.__isPbrUberMaterial(gltfModel, materialJson)
+          )
+        : [];
       for (let i = 0; i < gltfModel.images.length; i++) {
         const rnTexture = await this._createTexture(engine, gltfModel.images[i], gltfModel, {
           colorSpace: colorSpaces[i],

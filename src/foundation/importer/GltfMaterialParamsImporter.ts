@@ -86,32 +86,44 @@ function getTextureOf(info: unknown, gltfTextures: readonly RnM2Texture[] | unde
 /**
  * Calls `callback` with the image of every texture reference (an object with a numeric `index`, as glTF texture infos
  * and the texture uniforms of `RHODONITE_materials_node`) found anywhere in a glTF material, extensions included.
- * Only plain objects and arrays are walked (not the objects the loader links, such as `texture`).
+ *
+ * Only plain objects and arrays are walked, each once (the loader links shared objects into the JSON), with an
+ * explicit stack so that deep data cannot exhaust the call stack. The `texture` that the loader links into a texture
+ * reference is not walked: the reference's `index` already names it. A `texture` property of anything else (e.g. a
+ * node uniform named `texture`) is.
  */
 function forEachReferencedImage(
-  value: unknown,
+  root: unknown,
   gltfTextures: readonly RnM2Texture[] | undefined,
   callback: (image: number) => void
 ): void {
-  if (Array.isArray(value)) {
-    for (const item of value) {
-      forEachReferencedImage(item, gltfTextures, callback);
+  const visited = new Set<object>();
+  const stack: unknown[] = [root];
+  while (stack.length > 0) {
+    const value = stack.pop();
+    if (value == null || typeof value !== 'object' || visited.has(value)) {
+      continue;
     }
-    return;
-  }
-  if (value == null || typeof value !== 'object' || Object.getPrototypeOf(value) !== Object.prototype) {
-    return;
-  }
-  const record = value as Record<string, unknown>;
-  if (typeof record.index === 'number') {
-    const image = gltfTextures?.[record.index]?.source;
-    if (image != null) {
-      callback(image);
+    visited.add(value);
+    if (Array.isArray(value)) {
+      stack.push(...value);
+      continue;
     }
-  }
-  for (const [key, child] of Object.entries(record)) {
-    if (key !== 'texture') {
-      forEachReferencedImage(child, gltfTextures, callback);
+    if (Object.getPrototypeOf(value) !== Object.prototype) {
+      continue;
+    }
+    const record = value as Record<string, unknown>;
+    const isTextureReference = typeof record.index === 'number';
+    if (isTextureReference) {
+      const image = gltfTextures?.[record.index as number]?.source;
+      if (image != null) {
+        callback(image);
+      }
+    }
+    for (const [key, child] of Object.entries(record)) {
+      if (!(isTextureReference && key === 'texture')) {
+        stack.push(child);
+      }
     }
   }
 }

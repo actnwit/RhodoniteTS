@@ -541,9 +541,9 @@ Breaking: `material.params.<name>TransformScale` and the other members are no lo
   inputs, engine-owned textures) declare none.
 - `AbstractTexture.colorSpace` is the color space a texture is stored in, or undefined when it is not known. The KTX2
   loader sets it from the transfer function (`srgb` / `linear`, undefined for the others); applications set it for
-  other textures. PNG / JPEG images carry no reliable marker. (Since the sRGB texture formats below, the glTF importer
-  sets it for PNG / JPEG images from the slots that use them, so the check finds nothing in an imported glTF image;
-  it still checks KTX2 textures, whose descriptor overrides the slots, and application textures.)
+  other textures. PNG / JPEG images carry no reliable marker. (With the sRGB texture formats option below, the glTF
+  importer sets it for PNG / JPEG images from the slots that use them, so the check finds nothing in an imported glTF
+  image; it still checks KTX2 textures, whose descriptor overrides the slots, and application textures.)
 - `Material._setTextureBinding`, which every binding goes through, logs a warning when both are known and differ,
   once per texture and parameter name (a model binds the same texture to many materials). It does not throw, and it
   changes neither the upload nor the sampling: an asset with a mis-tagged texture still loads.
@@ -592,13 +592,15 @@ Breaking: `material.params.<name>TransformScale` and the other members are no lo
 - A material bound to a texture before its upload (an application that binds first and loads after) is told when the
   texture is uploaded (`AbstractTexture._addSrgbFormatListener`); the listener is dropped when the texture is uploaded.
   Re-uploading an uploaded texture in another format does not update the materials bound to it.
-- The glTF importer sets the `colorSpace` of each image before uploading it (`getGltfImageColorSpaces`), from the
+- With the option, the glTF importer sets the `colorSpace` of each image before uploading it
+  (`getGltfImageColorSpaces`; without the option it does not classify the images), from the
   `PbrUber` texture parameters whose glTF bindings use it: `'srgb'` when every use expects sRGB or declares no color
   space (alpha-only parameters: an sRGB format keeps alpha linear), `'linear'` when every use expects linear, unknown
   when it is used both ways or by a material the importer does not create as `PbrUber` (MToon, node-based, a default
   material helper, glTF 1). For such a material every texture reference in its JSON counts (any object with a numeric
   `index`, as the `RHODONITE_materials_node` texture uniforms and the MToon extension textures), not only the `PbrUber`
-  pointers. An unknown image keeps the linear format and the shader decode.
+  pointers; the walk uses an explicit stack and visits each object once, and skips only the `texture` that the loader
+  links into such a reference. An unknown image keeps the linear format and the shader decode.
 - A parameter that declares no color space reads the decoded values of an sRGB-format texture. The importer gives no
   sRGB format to the images such materials use; an application that sets `colorSpace = 'srgb'` on a texture it binds to
   such a material (`ClassicUber`, node-based materials) changes what the material reads.
