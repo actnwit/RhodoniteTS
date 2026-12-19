@@ -32,6 +32,12 @@ const RGBA8: TextureFormatEnum = new TextureFormatClass({
   str: 'RGBA8',
   webgpu: 'rgba8unorm',
 });
+/** 8-bit RGBA whose RGB is sRGB-encoded: sampling decodes it to linear values (before filtering); alpha is linear. */
+const SRGB8_ALPHA8: TextureFormatEnum = new TextureFormatClass({
+  index: 0x8c43,
+  str: 'SRGB8_ALPHA8',
+  webgpu: 'rgba8unorm-srgb',
+});
 const RGB10_A2: TextureFormatEnum = new TextureFormatClass({
   index: 0x8059,
   str: 'RGB10_A2',
@@ -104,6 +110,8 @@ function getPixelFormatFromTextureFormat(textureFormat: TextureFormatEnum): Pixe
       return PixelFormat.RGB;
     case RGBA8:
       return PixelFormat.RGBA;
+    case SRGB8_ALPHA8:
+      return PixelFormat.RGBA;
     case RGB10_A2:
       return PixelFormat.RGBA;
     case RG16F:
@@ -141,7 +149,7 @@ function getPixelFormatAndComponentTypeFromTextureFormat(internalFormat: Texture
   if (internalFormat === TextureFormat.RGB8) {
     format = PixelFormat.RGB;
     type = ComponentType.UnsignedByte;
-  } else if (internalFormat === TextureFormat.RGBA8) {
+  } else if (internalFormat === TextureFormat.RGBA8 || internalFormat === TextureFormat.SRGB8_ALPHA8) {
     format = PixelFormat.RGBA;
     type = ComponentType.UnsignedByte;
   } else if (internalFormat === TextureFormat.RGB10_A2) {
@@ -185,6 +193,7 @@ function getPixelFormatAndComponentTypeFromTextureFormat(internalFormat: Texture
 const typeList = [
   RGB8,
   RGBA8,
+  SRGB8_ALPHA8,
   RGB10_A2,
   RG16F,
   RG32F,
@@ -207,6 +216,7 @@ function from(index: number): TextureFormatEnum {
 export const TextureFormat = Object.freeze({
   RGB8,
   RGBA8,
+  SRGB8_ALPHA8,
   RGB10_A2,
   RG16F,
   RG32F,

@@ -418,6 +418,12 @@ fn srgbToLinear(srgbColor: vec3f) -> vec3f {
   return pow(srgbColor, vec3f(2.2));
 }
 
+// Decodes a texel of a texture that holds sRGB data, unless the texture is stored in an sRGB format
+// (isSrgbFormat is 1.0), whose sampler has decoded it already.
+fn srgbTexelToLinear(texel: vec3f, isSrgbFormat: f32) -> vec3f {
+  return select(srgbToLinear(texel), texel, isSrgbFormat > 0.5);
+}
+
 fn linearToSrgb(linearColor: vec3f) -> vec3f {
   return pow(linearColor, vec3f(1.0/2.2));
 }

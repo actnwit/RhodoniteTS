@@ -116,6 +116,10 @@ const MultiDraw: WebGLExtensionEnum = new WebGLExtensionClass({
   index: 27,
   str: 'WEBGL_multi_draw',
 });
+const CompressedTextureS3tcSrgb: WebGLExtensionEnum = new WebGLExtensionClass({
+  index: 28,
+  str: 'WEBGL_compressed_texture_s3tc_srgb',
+});
 
 const typeList = [
   VertexArrayObject,
@@ -145,6 +149,7 @@ const typeList = [
   GMAN_WEBGL_MEMORY,
   ClipControl,
   MultiDraw,
+  CompressedTextureS3tcSrgb,
 ];
 
 function from({ index }: { index: number }): WebGLExtensionEnum {
@@ -179,5 +184,6 @@ export const WebGLExtension = Object.freeze({
   GMAN_WEBGL_MEMORY,
   ClipControl,
   MultiDraw,
+  CompressedTextureS3tcSrgb,
   from,
 });

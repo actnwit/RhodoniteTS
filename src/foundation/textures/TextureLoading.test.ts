@@ -11,7 +11,7 @@ import { VideoTexture } from './VideoTexture';
  * Creates an engine whose repositories record the texture creation calls.
  * Every created resource and view gets its own handle.
  */
-function createEngine() {
+function createEngine({ isSrgbTextureFormatEnabled = false } = {}) {
   const repository = {
     createTextureFromHTMLImageElement: vi.fn(async () => 21),
     createTextureFromImageBitmapData: vi.fn(async () => 22),
@@ -19,7 +19,11 @@ function createEngine() {
     allocateTexture: vi.fn(() => 24),
     createTextureView2d: vi.fn(() => 101),
   };
-  const engine = { cgApiResourceRepository: repository, webglResourceRepository: repository } as unknown as Engine;
+  const engine = {
+    config: { isSrgbTextureFormatEnabled },
+    cgApiResourceRepository: repository,
+    webglResourceRepository: repository,
+  } as unknown as Engine;
   return { engine, repository };
 }
 
@@ -188,5 +192,80 @@ describe('VideoTexture resource setup', () => {
     // mutedAutoPlay defaults to true.
     expect(video.autoplay).toBe(true);
     expect(video.muted).toBe(true);
+  });
+});
+
+describe('Texture sRGB formats', () => {
+  test.each<[string, 'srgb' | 'linear' | undefined, boolean, boolean]>([
+    ['an sRGB image when the engine enables sRGB formats', 'srgb', true, true],
+    ['an sRGB image when the engine does not', 'srgb', false, false],
+    ['a linear image', 'linear', true, false],
+    ['an image of unknown color space', undefined, true, false],
+  ])('stores %s accordingly', async (_name, colorSpace, isSrgbTextureFormatEnabled, isSrgbFormat) => {
+    const { engine, repository } = createEngine({ isSrgbTextureFormatEnabled });
+    const texture = new Texture(engine);
+    texture.colorSpace = colorSpace;
+
+    await texture.generateTextureFromImage(createLoadedImage(4, 2), { generateMipmap: false });
+
+    expect(repository.createTextureFromHTMLImageElement).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ internalFormat: isSrgbFormat ? TextureFormat.SRGB8_ALPHA8 : TextureFormat.RGBA8 })
+    );
+    expect(texture.isSrgbFormat).toBe(isSrgbFormat);
+  });
+
+  test('records an sRGB format that the caller requests', async () => {
+    const { engine, repository } = createEngine();
+    const texture = new Texture(engine);
+
+    await texture.generateTextureFromImage(createLoadedImage(4, 2), {
+      internalFormat: TextureFormat.SRGB8_ALPHA8,
+      generateMipmap: false,
+    });
+
+    expect(repository.createTextureFromHTMLImageElement).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ internalFormat: TextureFormat.SRGB8_ALPHA8 })
+    );
+    expect(texture.isSrgbFormat).toBe(true);
+  });
+
+  test('records the sRGB format of compressed and allocated textures', async () => {
+    const { engine } = createEngine();
+    const compressed = new Texture(engine);
+    await compressed.generateCompressedTextureWithMipmapFromTypedArray(
+      [{ level: 0, width: 4, height: 4, buffer: new Uint8Array(16) }],
+      CompressionTextureType.ASTC_SRGB_4x4
+    );
+    expect(compressed.isSrgbFormat).toBe(true);
+
+    const linear = new Texture(engine);
+    await linear.generateCompressedTextureWithMipmapFromTypedArray(
+      [{ level: 0, width: 4, height: 4, buffer: new Uint8Array(16) }],
+      CompressionTextureType.ASTC_RGBA_4x4
+    );
+    expect(linear.isSrgbFormat).toBe(false);
+
+    const allocated = new Texture(engine);
+    allocated.allocate({ width: 4, height: 4, format: TextureFormat.SRGB8_ALPHA8 });
+    expect(allocated.isSrgbFormat).toBe(true);
+  });
+
+  test('tells the listeners added before the upload, once', async () => {
+    const { engine } = createEngine();
+    const texture = new Texture(engine);
+    const listener = vi.fn(() => {
+      expect(texture.isSrgbFormat).toBe(true);
+    });
+    expect(texture._addSrgbFormatListener('a', listener)).toBe(true);
+
+    texture.allocate({ width: 4, height: 4, format: TextureFormat.SRGB8_ALPHA8 });
+    expect(listener).toHaveBeenCalledTimes(1);
+
+    // Once uploaded, the texture takes no listener (its format is known).
+    expect(texture._addSrgbFormatListener('b', listener)).toBe(false);
+    texture._setIsSrgbFormat(false);
+    expect(listener).toHaveBeenCalledTimes(1);
   });
 });

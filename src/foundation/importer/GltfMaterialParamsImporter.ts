@@ -1,15 +1,17 @@
 import type { RnM2Material, RnM2Texture, RnM2TextureInfo } from '../../types/RnM2';
-import { getGltfMaterialBindingsOf } from '../helpers/materials/PbrUberMaterialType';
+import type { TextureColorSpace } from '../definitions/TextureColorSpace';
+import { getGltfMaterialBindingsOf, PbrUber } from '../helpers/materials/PbrUberMaterialType';
 import type { Material } from '../materials/core/Material';
 import { setParamByName } from '../materials/schema/defineMaterialType';
 import {
   decodeGltfValue,
   GLTF_UNLIT_VALUES,
   type GltfMaterialBinding,
+  getGltfMaterialBindings,
   isUnusedWhenUnlit,
   resolveJsonPointer,
 } from '../materials/schema/GltfMaterialBindings';
-import { isTextureParamKind } from '../materials/schema/MaterialParams';
+import { isTextureParamKind, type TextureParamDef } from '../materials/schema/MaterialParams';
 import { Vector2 } from '../math/Vector2';
 import { Vector3 } from '../math/Vector3';
 import { Vector4 } from '../math/Vector4';
@@ -79,6 +81,51 @@ function getTextureOf(info: unknown, gltfTextures: readonly RnM2Texture[] | unde
   }
   // Texture infos of extensions the loader does not know are not linked; resolve their index.
   return typeof textureInfo.index === 'number' ? gltfTextures?.[textureInfo.index] : undefined;
+}
+
+/**
+ * Calls `callback` with the image of every texture reference (an object with a numeric `index`, as glTF texture infos
+ * and the texture uniforms of `RHODONITE_materials_node`) found anywhere in a glTF material, extensions included.
+ *
+ * Only plain objects and arrays are walked, each once (the loader links shared objects into the JSON), with an
+ * explicit stack so that deep data cannot exhaust the call stack. The texture that the loader links into a texture
+ * reference (the object at `gltfTextures[index]`) is not walked: the reference's `index` already names it. Any other
+ * `texture` property (e.g. a node uniform named `texture`) is.
+ */
+function forEachReferencedImage(
+  root: unknown,
+  gltfTextures: readonly RnM2Texture[] | undefined,
+  callback: (image: number) => void
+): void {
+  const visited = new Set<object>();
+  const stack: unknown[] = [root];
+  while (stack.length > 0) {
+    const value = stack.pop();
+    if (value == null || typeof value !== 'object' || visited.has(value)) {
+      continue;
+    }
+    visited.add(value);
+    if (Array.isArray(value)) {
+      // Pushed one by one: spreading a large array into push() can exceed the engine's argument count limit.
+      for (const item of value) {
+        stack.push(item);
+      }
+      continue;
+    }
+    if (Object.getPrototypeOf(value) !== Object.prototype) {
+      continue;
+    }
+    const record = value as Record<string, unknown>;
+    const referencedTexture = typeof record.index === 'number' ? gltfTextures?.[record.index] : undefined;
+    if (referencedTexture?.source != null) {
+      callback(referencedTexture.source);
+    }
+    for (const [key, child] of Object.entries(record)) {
+      if (!(key === 'texture' && child === referencedTexture)) {
+        stack.push(child);
+      }
+    }
+  }
 }
 
 /**
@@ -155,4 +202,66 @@ export function importGltfMaterialParams(
       setParamByName(material, binding.param, toParameterValue(decodeGltfValue(binding, value)));
     }
   }
+}
+
+/**
+ * Returns the color space of the images of a glTF model, by image index, from the `PbrUber` texture parameters whose
+ * glTF bindings use them (`colorSpace` in `TextureParamOptions`):
+ *
+ * - `'srgb'` when the image is used by parameters that expect sRGB data (e.g. `baseColorTexture`), and otherwise only
+ *   by parameters that declare no color space (they read only alpha, which an sRGB format keeps linear);
+ * - `'linear'` when it is used only by parameters that expect linear data (and by ones that declare none);
+ * - undefined when it is used both ways, by a material that is not a `PbrUber` material (through any reference in
+ *   the material, e.g. a `RHODONITE_materials_node` texture uniform or an MToon texture), or not at all.
+ *
+ * The importer sets the result as the textures' `colorSpace` before uploading them, so that with
+ * `Config.isSrgbTextureFormatEnabled` the sRGB images are stored in an sRGB format.
+ *
+ * @param materials - The glTF materials
+ * @param imageCount - The number of images
+ * @param gltfTextures - The textures of the glTF model, to resolve the texture infos
+ * @param isPbrUberMaterial - Whether the importer creates a `PbrUber` material for a glTF material
+ */
+export function getGltfImageColorSpaces(
+  materials: readonly RnM2Material[],
+  imageCount: number,
+  gltfTextures: readonly RnM2Texture[] | undefined,
+  isPbrUberMaterial: (materialJson: RnM2Material) => boolean
+): (TextureColorSpace | undefined)[] {
+  // Per image: whether a use expects sRGB, linear, or something unknown (another material type).
+  const uses: { srgb: boolean; linear: boolean; unknown: boolean }[] = [];
+  for (let i = 0; i < imageCount; i++) {
+    uses.push({ srgb: false, linear: false, unknown: false });
+  }
+  const bindings = getGltfMaterialBindings(PbrUber.schema).list.filter(binding => isTextureParamKind(binding.kind));
+  for (const materialJson of materials) {
+    if (!isPbrUberMaterial(materialJson)) {
+      // The material may sample any texture it references without knowing whether it is stored in an sRGB format.
+      forEachReferencedImage(materialJson, gltfTextures, image => {
+        if (uses[image] != null) {
+          uses[image].unknown = true;
+        }
+      });
+      continue;
+    }
+    for (const binding of bindings) {
+      const image = getTextureOf(resolveJsonPointer(materialJson, binding.pointer), gltfTextures)?.source;
+      if (image == null || uses[image] == null) {
+        continue;
+      }
+      const colorSpace = (PbrUber.schema.params[binding.param as keyof typeof PbrUber.schema.params] as TextureParamDef)
+        .colorSpace;
+      if (colorSpace === 'srgb') {
+        uses[image].srgb = true;
+      } else if (colorSpace === 'linear') {
+        uses[image].linear = true;
+      }
+    }
+  }
+  return uses.map(use => {
+    if (use.unknown || use.srgb === use.linear) {
+      return undefined;
+    }
+    return use.srgb ? 'srgb' : 'linear';
+  });
 }

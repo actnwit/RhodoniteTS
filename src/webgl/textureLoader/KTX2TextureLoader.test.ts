@@ -6,10 +6,11 @@ import {
   write,
 } from 'ktx-parse';
 import { afterEach, describe, expect, test, vi } from 'vitest';
+import { CompressionTextureType } from '../../foundation/definitions/CompressionTextureType';
 import { RenderBackend } from '../../foundation/definitions/RenderBackend';
 import { Logger } from '../../foundation/misc/Logger';
 import type { Engine } from '../../foundation/system/Engine';
-import { KTX2TextureLoader } from './KTX2TextureLoader';
+import { KTX2TextureLoader, ktx2SrgbCompressionTextureType } from './KTX2TextureLoader';
 
 const KHR_DF_MODEL_UASTC = 166;
 const UASTC_BLOCK_BYTE_LENGTH = 16;
@@ -103,8 +104,9 @@ function createUastcKtx2(
   return write(container);
 }
 
-function createEngine() {
+function createEngine({ isSrgbTextureFormatEnabled = false } = {}) {
   return {
+    config: { isSrgbTextureFormatEnabled },
     engineState: { currentRenderBackend: RenderBackend.WebGPU },
     webGpuResourceRepository: {
       getWebGpuDeviceWrapper: () => ({ gpuAdapter: { features: new Set(['texture-compression-astc']) } }),
@@ -205,5 +207,67 @@ describe('KTX2TextureLoader.transcode color space', () => {
     );
 
     expect(result.colorSpace).toBe(colorSpace);
+  });
+});
+
+describe('KTX2TextureLoader.transcode with sRGB texture formats', () => {
+  test('uploads an sRGB texture in the sRGB variant of its format when the engine enables sRGB formats', async () => {
+    const { loader } = setup();
+
+    const result = await loader.transcode(
+      createEngine({ isSrgbTextureFormatEnabled: true }),
+      createUastcKtx2(4, 4, 1, KHR_SUPERCOMPRESSION_NONE, 2),
+      { isSrgbFormatAllowed: true }
+    );
+
+    expect(result.compressionTextureType).toBe(CompressionTextureType.ASTC_SRGB_4x4);
+    expect(result.isSrgbFormat).toBe(true);
+  });
+
+  test.each<[string, number, boolean, boolean]>([
+    ['a linear texture', 1, true, true],
+    ['an sRGB texture when the engine does not enable sRGB formats', 2, false, true],
+    ['an sRGB texture when the caller does not allow sRGB formats', 2, true, false],
+  ])('keeps the format of %s', async (_name, transferFunction, isSrgbTextureFormatEnabled, isSrgbFormatAllowed) => {
+    const { loader } = setup();
+
+    const result = await loader.transcode(
+      createEngine({ isSrgbTextureFormatEnabled }),
+      createUastcKtx2(4, 4, 1, KHR_SUPERCOMPRESSION_NONE, transferFunction),
+      { isSrgbFormatAllowed }
+    );
+
+    expect(result.compressionTextureType).toBe(CompressionTextureType.ASTC_RGBA_4x4);
+    expect(result.isSrgbFormat).toBe(false);
+  });
+});
+
+describe('ktx2SrgbCompressionTextureType', () => {
+  test.each([
+    [CompressionTextureType.ASTC_RGBA_4x4, CompressionTextureType.ASTC_SRGB_4x4],
+    [CompressionTextureType.BPTC_RGBA, CompressionTextureType.BPTC_SRGB_ALPHA],
+    [CompressionTextureType.S3TC_RGBA_DXT5, CompressionTextureType.S3TC_SRGB_ALPHA_DXT5],
+    [CompressionTextureType.S3TC_RGB_DXT1, CompressionTextureType.S3TC_SRGB_DXT1],
+    [CompressionTextureType.ETC2_RGBA8_EAC, CompressionTextureType.ETC2_SRGB8_ALPHA8_EAC],
+    [CompressionTextureType.ETC2_RGB8, CompressionTextureType.ETC2_SRGB8],
+  ])('maps %s to its sRGB variant', (type, variant) => {
+    expect(ktx2SrgbCompressionTextureType(type, true)).toBe(variant);
+    expect(variant.webgpu?.endsWith('-srgb')).toBe(true);
+  });
+
+  test('needs the sRGB S3TC extension for the S3TC formats only', () => {
+    expect(ktx2SrgbCompressionTextureType(CompressionTextureType.S3TC_RGBA_DXT5, false)).toBeUndefined();
+    expect(ktx2SrgbCompressionTextureType(CompressionTextureType.S3TC_RGB_DXT1, false)).toBeUndefined();
+    expect(ktx2SrgbCompressionTextureType(CompressionTextureType.BPTC_RGBA, false)).toBe(
+      CompressionTextureType.BPTC_SRGB_ALPHA
+    );
+  });
+
+  test.each([
+    CompressionTextureType.PVRTC_RGBA_4BPPV1,
+    CompressionTextureType.ETC1_RGB,
+    CompressionTextureType.RGBA8_EXT,
+  ])('keeps %s, which has no sRGB variant', type => {
+    expect(ktx2SrgbCompressionTextureType(type, true)).toBeUndefined();
   });
 });

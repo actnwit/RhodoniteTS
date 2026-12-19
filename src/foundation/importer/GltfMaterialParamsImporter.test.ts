@@ -10,7 +10,7 @@ import { Logger } from '../misc/Logger';
 import { Engine } from '../system/Engine';
 import { Sampler } from '../textures/Sampler';
 import { Texture } from '../textures/Texture';
-import { importGltfMaterialParams } from './GltfMaterialParamsImporter';
+import { getGltfImageColorSpaces, importGltfMaterialParams } from './GltfMaterialParamsImporter';
 
 const engine = await Engine.init({
   backend: RenderBackend.None,
@@ -287,5 +287,125 @@ describe('importGltfMaterialParams', () => {
     // Omitted properties keep their values, and the string outline width mode is left to createMToon1Material.
     expect(getParam(material, Type.p.giEqualizationFactor)).toBeCloseTo(0.9);
     expect(getParam(material, Type.p.outlineWidthMode)).toBe(0);
+  });
+});
+
+describe('getGltfImageColorSpaces', () => {
+  // Texture i uses image i.
+  const textures = [0, 1, 2, 3, 4, 5].map(source => ({ source }));
+
+  test('derives the color space of each image from the PbrUber slots that use it', () => {
+    const materials: RnM2Material[] = [
+      {
+        pbrMetallicRoughness: { baseColorTexture: { index: 0 }, metallicRoughnessTexture: { index: 1 } },
+        emissiveTexture: { index: 2 },
+        normalTexture: { index: 3 },
+      },
+      {
+        // The sheen color (sRGB) and roughness (alpha only, no color space) share an image.
+        extensions: { KHR_materials_sheen: { sheenColorTexture: { index: 4 }, sheenRoughnessTexture: { index: 4 } } },
+        // Used both ways: the color space is unknown.
+        pbrMetallicRoughness: { baseColorTexture: { index: 5 } },
+        occlusionTexture: { index: 5 },
+      },
+    ] as unknown as RnM2Material[];
+
+    expect(getGltfImageColorSpaces(materials, 7, textures, () => true)).toEqual([
+      'srgb',
+      'linear',
+      'srgb',
+      'linear',
+      'srgb',
+      undefined,
+      undefined, // not used
+    ]);
+  });
+
+  test('leaves the images that another material type uses unknown', () => {
+    const materials = [
+      { pbrMetallicRoughness: { baseColorTexture: { index: 0 } } },
+      { name: 'node', pbrMetallicRoughness: { baseColorTexture: { index: 1 } } },
+      { pbrMetallicRoughness: { baseColorTexture: { index: 1 } } },
+    ] as unknown as RnM2Material[];
+
+    expect(getGltfImageColorSpaces(materials, 2, textures, material => material.name !== 'node')).toEqual([
+      'srgb',
+      undefined,
+    ]);
+  });
+
+  test('leaves the images that another material type references anywhere unknown', () => {
+    const materials = [
+      { pbrMetallicRoughness: { baseColorTexture: { index: 0 } }, emissiveTexture: { index: 1 } },
+      {
+        name: 'node',
+        extensions: { RHODONITE_materials_node: { uniforms: { u_albedo: { index: 0 }, u_scale: 2 } } },
+      },
+      { name: 'mtoon', extensions: { VRMC_materials_mtoon: { shadeMultiplyTexture: { index: 1 } } } },
+    ] as unknown as RnM2Material[];
+
+    expect(getGltfImageColorSpaces(materials, 2, textures, material => material.name == null)).toEqual([
+      undefined,
+      undefined,
+    ]);
+  });
+
+  test('counts a node uniform named texture, but not the texture the loader links into a reference', () => {
+    const linkedTexture = { source: 1 };
+    const materials = [
+      { pbrMetallicRoughness: { baseColorTexture: { index: 0 } }, emissiveTexture: { index: 1 } },
+      {
+        name: 'node',
+        extensions: { RHODONITE_materials_node: { uniforms: { texture: { index: 0 } } } },
+        // A reference to image 2 whose linked texture names another image: only the index counts.
+        occlusionTexture: { index: 2, texture: linkedTexture },
+      },
+    ] as unknown as RnM2Material[];
+
+    expect(getGltfImageColorSpaces(materials, 3, textures, material => material.name == null)).toEqual([
+      undefined,
+      'srgb',
+      undefined,
+    ]);
+  });
+
+  test('counts a texture property that is not the texture the loader linked', () => {
+    const materials = [
+      { pbrMetallicRoughness: { baseColorTexture: { index: 0 } } },
+      // Texture 99 does not exist; its texture property is another reference.
+      {
+        name: 'node',
+        extensions: { RHODONITE_materials_node: { uniforms: { u: { index: 99, texture: { index: 0 } } } } },
+      },
+    ] as unknown as RnM2Material[];
+
+    expect(getGltfImageColorSpaces(materials, 1, textures, material => material.name == null)).toEqual([undefined]);
+  });
+
+  test('walks large arrays', () => {
+    const materials = [
+      { pbrMetallicRoughness: { baseColorTexture: { index: 0 } } },
+      { name: 'other', extras: { values: [...new Array(500000).fill(0), { index: 0 }] } },
+    ] as unknown as RnM2Material[];
+
+    expect(getGltfImageColorSpaces(materials, 1, textures, material => material.name == null)).toEqual([undefined]);
+  });
+
+  test('walks deep and cyclic material data without exhausting the call stack', () => {
+    let deep: Record<string, unknown> = { index: 0 };
+    for (let i = 0; i < 100000; i++) {
+      deep = { child: deep };
+    }
+    const cyclic: Record<string, unknown> = { index: 1 };
+    cyclic.self = cyclic;
+    const materials = [
+      { pbrMetallicRoughness: { baseColorTexture: { index: 0 } }, emissiveTexture: { index: 1 } },
+      { name: 'other', extras: { deep, cyclic } },
+    ] as unknown as RnM2Material[];
+
+    expect(getGltfImageColorSpaces(materials, 2, textures, material => material.name == null)).toEqual([
+      undefined,
+      undefined,
+    ]);
   });
 });

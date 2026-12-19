@@ -90,6 +90,7 @@ export class WebGLContextWrapper {
   public readonly webgl2ExtCBHF?: EXT_color_buffer_half_float;
   public readonly webgl2ExtCTAstc?: WEBGL_compressed_texture_astc;
   public readonly webgl2ExtCTS3tc?: WEBGL_compressed_texture_s3tc;
+  public readonly webgl2ExtCTS3tcSrgb?: WEBGL_compressed_texture_s3tc_srgb;
   public readonly webgl2ExtCTPvrtc?: WEBKIT_WEBGL_compressed_texture_pvrtc;
   public readonly webgl2ExtCTAtc?: WEBGL_compressed_texture_atc;
   public readonly webgl2ExtCTEtc?: WEBGL_compressed_texture_etc;
@@ -153,6 +154,7 @@ export class WebGLContextWrapper {
       this.webgl2ExtCBHF = this.__getExtension(config, WebGLExtension.ColorBufferHalfFloatWebGL2);
       this.webgl2ExtCTAstc = this.__getCompressedTextureExtension(config, WebGLExtension.CompressedTextureAstc);
       this.webgl2ExtCTS3tc = this.__getCompressedTextureExtension(config, WebGLExtension.CompressedTextureS3tc);
+      this.webgl2ExtCTS3tcSrgb = this.__getCompressedTextureExtension(config, WebGLExtension.CompressedTextureS3tcSrgb);
       this.webgl2ExtCTPvrtc = this.__getCompressedTextureExtension(config, WebGLExtension.CompressedTexturePvrtc);
       this.webgl2ExtCTAtc = this.__getCompressedTextureExtension(config, WebGLExtension.CompressedTextureAtc);
       this.webgl2ExtCTEtc = this.__getCompressedTextureExtension(config, WebGLExtension.CompressedTextureEtc);

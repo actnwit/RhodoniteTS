@@ -17,6 +17,11 @@ import { AbstractTexture } from './AbstractTexture';
 
 declare const BASIS: BASIS_TYPE;
 
+/** Whether a compressed format is an sRGB one (its RGB is decoded by the sampler). */
+function isSrgbCompressionTextureType(type: CompressionTextureTypeEnum): boolean {
+  return type.str.includes('SRGB');
+}
+
 /**
  * Descriptor for loading image data to a specific mip level of a texture.
  */
@@ -102,19 +107,22 @@ export class Texture extends AbstractTexture implements Disposable {
    * Sets the texture resource UID and registers it for automatic cleanup.
    * @param textureResourceUid - The texture resource handle from the graphics API
    * @param uniqueName - Unique name for debugging and logging purposes
+   * @param isSrgbFormat - Whether the texture is stored in an sRGB format (see `isSrgbFormat`)
    */
-  private __setTextureResourceUid(textureResourceUid: CGAPIResourceHandle, uniqueName: string) {
+  private __setTextureResourceUid(textureResourceUid: CGAPIResourceHandle, uniqueName: string, isSrgbFormat = false) {
     this._textureResourceUid = textureResourceUid;
     Texture.managedRegistry.register(this, { textureResourceUid, engine: this.__engine, uniqueName }, this);
+    this._setIsSrgbFormat(isSrgbFormat);
   }
 
   /**
    * Sets the texture resource UID and creates the sampling view of the texture.
    * @param textureResourceUid - The texture resource handle from the graphics API
+   * @param isSrgbFormat - Whether the texture is stored in an sRGB format (see `isSrgbFormat`)
    */
-  private __setTextureResourceUidAndView(textureResourceUid: CGAPIResourceHandle) {
-    this.__setTextureResourceUid(textureResourceUid, this.uniqueName);
-    this._textureViewResourceUid = this.__engine.cgApiResourceRepository.createTextureView2d(this._textureResourceUid);
+  private __setTextureResourceUidAndView(textureResourceUid: CGAPIResourceHandle, isSrgbFormat = false) {
+    this._textureViewResourceUid = this.__engine.cgApiResourceRepository.createTextureView2d(textureResourceUid);
+    this.__setTextureResourceUid(textureResourceUid, this.uniqueName, isSrgbFormat);
   }
 
   /**
@@ -148,10 +156,20 @@ export class Texture extends AbstractTexture implements Disposable {
     this.__width = img.width;
     this.__height = img.height;
 
+    // An sRGB image is stored in an sRGB format when the engine is configured so, so that the sampler decodes it.
+    const resolvedInternalFormat =
+      this.colorSpace === 'srgb' &&
+      internalFormat === TextureFormat.RGBA8 &&
+      this.__engine.config.isSrgbTextureFormatEnabled
+        ? TextureFormat.SRGB8_ALPHA8
+        : internalFormat;
+    // Also true when the caller requests the sRGB format itself.
+    const isSrgbFormat = resolvedInternalFormat === TextureFormat.SRGB8_ALPHA8;
+
     const cgApiResourceRepository = this.__engine.cgApiResourceRepository;
     const texture = await cgApiResourceRepository.createTextureFromHTMLImageElement(img, {
       level,
-      internalFormat,
+      internalFormat: resolvedInternalFormat,
       width: this.__width,
       height: this.__height,
       border: 0,
@@ -160,7 +178,7 @@ export class Texture extends AbstractTexture implements Disposable {
       generateMipmap,
     });
 
-    this.__setTextureResourceUidAndView(texture);
+    this.__setTextureResourceUidAndView(texture, isSrgbFormat);
     this.__isTextureReady = true;
   }
 
@@ -270,7 +288,11 @@ export class Texture extends AbstractTexture implements Disposable {
   /**
    * Generates a texture from KTX2 compressed data.
    * KTX2 is a container format for GPU textures that supports various compression formats.
-   * Sets {@link colorSpace} from the transfer function of the file's data format descriptor.
+   * Sets {@link colorSpace} from the transfer function of the file's data format descriptor. With
+   * `Config.isSrgbTextureFormatEnabled`, sRGB data is stored in the sRGB variant of its compressed format only when
+   * {@link colorSpace} is already `'srgb'` before the call (as for images: the importer sets it when every material
+   * that uses the image accounts for the format), so that materials that sample it without knowing the format keep
+   * reading the encoded values.
    *
    * @param uint8Array - The KTX2 compressed data
    * @returns Promise that resolves when texture is ready
@@ -288,7 +310,9 @@ export class Texture extends AbstractTexture implements Disposable {
     // Loaded on demand: the KTX2 loader bundles the Zstandard decoder and ktx-parse, which applications
     // that do not use KTX2 textures should not pay for.
     const { KTX2TextureLoader } = await import('../../webgl/textureLoader/KTX2TextureLoader');
-    const transcodedData = await KTX2TextureLoader.getInstance().transcode(this.__engine, uint8Array);
+    const transcodedData = await KTX2TextureLoader.getInstance().transcode(this.__engine, uint8Array, {
+      isSrgbFormatAllowed: this.colorSpace === 'srgb',
+    });
     this.__width = transcodedData.width;
     this.__height = transcodedData.height;
     await this.generateCompressedTextureWithMipmapFromTypedArray(
@@ -514,11 +538,11 @@ export class Texture extends AbstractTexture implements Disposable {
       format: desc.format,
     });
 
-    this.__setTextureResourceUidAndView(texture);
     this.__width = desc.width;
     this.__height = desc.height;
     this.__mipLevelCount = desc.mipLevelCount;
     this.__internalFormat = desc.format;
+    this.__setTextureResourceUidAndView(texture, desc.format === TextureFormat.SRGB8_ALPHA8);
   }
 
   /**
@@ -602,7 +626,7 @@ export class Texture extends AbstractTexture implements Disposable {
     const cgApiResourceRepository = this.__engine.cgApiResourceRepository;
     const textureHandle = await cgApiResourceRepository.createCompressedTexture([textureData], compressionTextureType);
 
-    this.__setTextureResourceUidAndView(textureHandle);
+    this.__setTextureResourceUidAndView(textureHandle, isSrgbCompressionTextureType(compressionTextureType));
     this.__isTextureReady = true;
   }
 
@@ -647,7 +671,7 @@ export class Texture extends AbstractTexture implements Disposable {
       compressionTextureType
     );
 
-    this.__setTextureResourceUidAndView(textureHandle);
+    this.__setTextureResourceUidAndView(textureHandle, isSrgbCompressionTextureType(compressionTextureType));
     this.__isTextureReady = true;
   }
 

@@ -68,6 +68,25 @@ export function colorSpaceOfKtx2TransferFunction(transferFunction: number): Text
   return undefined;
 }
 
+/**
+ * Returns the sRGB variant of the compressed format that a KTX2 texture is transcoded to, or undefined when the
+ * device cannot sample it. The sRGB S3TC (BC1/BC3) formats need their own WebGL extension
+ * (`WEBGL_compressed_texture_s3tc_srgb`); the other variants come with the extension of their format, and with the
+ * WebGPU feature of their format.
+ */
+export function ktx2SrgbCompressionTextureType(
+  type: CompressionTextureTypeEnum,
+  isS3tcSrgbAvailable: boolean
+): CompressionTextureTypeEnum | undefined {
+  const variant = CompressionTextureType.getSrgbVariant(type);
+  const isS3tc =
+    variant === CompressionTextureType.S3TC_SRGB_DXT1 || variant === CompressionTextureType.S3TC_SRGB_ALPHA_DXT5;
+  if (isS3tc && !isS3tcSrgbAvailable) {
+    return undefined;
+  }
+  return variant;
+}
+
 /** Bytes per 4x4 block of UASTC. */
 const UASTC_BLOCK_BYTE_LENGTH = 16;
 
@@ -166,6 +185,9 @@ export class KTX2TextureLoader {
    * and transcodes the texture data to a format suitable for the current GPU.
    *
    * @param uint8Array - The KTX2 texture data as a Uint8Array
+   * @param options - Transcoding options
+   * @param options.isSrgbFormatAllowed - Whether sRGB data may be uploaded in an sRGB format (with
+   *   `Config.isSrgbTextureFormatEnabled`); false keeps the format the sampler returns the encoded values from
    * @returns A promise that resolves to the transcoded texture data
    * @throws Error if the texture format is not supported (3D textures, array textures, or cube textures)
    *
@@ -175,7 +197,11 @@ export class KTX2TextureLoader {
    * const textureData = await loader.transcode(ktx2Data);
    * ```
    */
-  transcode(engine: Engine, uint8Array: Uint8Array) {
+  transcode(
+    engine: Engine,
+    uint8Array: Uint8Array,
+    { isSrgbFormatAllowed = false }: { isSrgbFormatAllowed?: boolean } = {}
+  ) {
     const ktx2Container = this.__parse(uint8Array);
 
     if (ktx2Container.pixelDepth > 0) {
@@ -197,12 +223,12 @@ export class KTX2TextureLoader {
 
       return KTX2TextureLoader.__zstdDecoder.init().then(() => {
         return this.__mscTranscoderPromise.then(() => {
-          return this.__transcodeData(engine, ktx2Container);
+          return this.__transcodeData(engine, ktx2Container, isSrgbFormatAllowed);
         });
       });
     }
     return this.__mscTranscoderPromise.then(() => {
-      return this.__transcodeData(engine, ktx2Container);
+      return this.__transcodeData(engine, ktx2Container, isSrgbFormatAllowed);
     });
   }
 
@@ -368,10 +394,11 @@ export class KTX2TextureLoader {
    * - Managing Basis Universal palette and table data for ETC1S
    *
    * @param ktx2Container - The parsed KTX2 container
+   * @param isSrgbFormatAllowed - Whether sRGB data may be uploaded in an sRGB format
    * @returns The transcoded texture data with all mipmap levels
    * @private
    */
-  private __transcodeData(engine: Engine, ktx2Container: KTX2Container) {
+  private __transcodeData(engine: Engine, ktx2Container: KTX2Container, isSrgbFormatAllowed: boolean) {
     const width = ktx2Container.pixelWidth;
     const height = ktx2Container.pixelHeight;
     const faceCount = ktx2Container.faceCount; // faceCount is 6 if the transcoded data is a cube map (not support yet)
@@ -402,14 +429,29 @@ export class KTX2TextureLoader {
 
     const transcodeTarget = transcoderModule.TranscodeTarget[transcodeTargetStr];
 
+    // An sRGB texture is uploaded in the sRGB variant of its format (the same blocks) when the engine stores sRGB
+    // textures in sRGB formats and the caller allows it, so that the sampler decodes it.
+    const colorSpace = colorSpaceOfKtx2TransferFunction(dfd.transferFunction);
+    const srgbCompressionTextureType =
+      colorSpace === 'srgb' && isSrgbFormatAllowed && engine.config.isSrgbTextureFormatEnabled
+        ? ktx2SrgbCompressionTextureType(
+            compressionTextureType,
+            engine.engineState.currentRenderBackend === RenderBackend.WebGPU ||
+              (engine.webglResourceRepository.currentWebGLContextWrapper as WebGLContextWrapper | undefined)
+                ?.webgl2ExtCTS3tcSrgb != null
+          )
+        : undefined;
+
     const mipmapData: TextureData[] = [];
     const transcodedData = {
       width,
       height,
-      compressionTextureType,
+      compressionTextureType: srgbCompressionTextureType ?? compressionTextureType,
       mipmapData,
       needGammaCorrection: dfd.transferFunction !== KHR_DF_TRANSFER_SRGB,
-      colorSpace: colorSpaceOfKtx2TransferFunction(dfd.transferFunction),
+      colorSpace,
+      /** Whether the data is uploaded in an sRGB format, which the sampler decodes. */
+      isSrgbFormat: srgbCompressionTextureType != null,
     };
 
     for (let level = 0; level < ktx2Container.levels.length; level++) {
