@@ -32,7 +32,7 @@ export const PrefilterIBL = /* @__PURE__ */ defineMaterialType({
   }),
   features: {},
   params: {
-    baseColorTexture: param.textureCube('blackCube', { slot: 1 }),
+    baseColorTexture: param.textureCube('blackCube'),
     cubeMapFaceId: param.i32(0, { hidden: true, min: 0, max: 5, step: 1 }),
     // 0: Lambertian, 1: GGX, 2: Charlie
     distributionType: param.i32(0, { hidden: true, min: 0, max: 2, step: 1 }),

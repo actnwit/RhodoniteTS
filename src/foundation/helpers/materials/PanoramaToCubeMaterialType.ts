@@ -32,7 +32,7 @@ export const PanoramaToCube = /* @__PURE__ */ defineMaterialType({
   }),
   features: {},
   params: {
-    baseColorTexture: param.texture2d('white', { slot: 1 }),
+    baseColorTexture: param.texture2d('white'),
     cubeMapFaceId: param.i32(0, { hidden: true, min: 0, max: 5, step: 1 }),
   },
 });

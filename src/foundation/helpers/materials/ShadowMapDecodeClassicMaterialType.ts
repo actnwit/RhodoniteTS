@@ -43,8 +43,8 @@ export const ShadowMapDecodeClassic = /* @__PURE__ */ defineMaterialType({
     isPointLight: param.bool(true, { min: 0, max: 1, step: 1 }),
     wireframe: param.vec3([0, 0, 1], unitRange),
     // The encoded depth from the light.
-    depthTexture: param.texture2d('black', { slot: 1 }),
-    diffuseColorTexture: param.texture2d('white', { slot: 2 }),
+    depthTexture: param.texture2d('black'),
+    diffuseColorTexture: param.texture2d('white'),
     ...depthCameraPlaneParams,
     ...pointCloudParams,
     debugColorFactor: param.vec4([1, 0, 0, 1], { when: 'debugging', ...unitRange }),

@@ -32,7 +32,7 @@ export const GammaCorrection = /* @__PURE__ */ defineMaterialType({
   }),
   features: {},
   params: {
-    baseColorTexture: param.texture2d('white', { slot: 1 }),
+    baseColorTexture: param.texture2d('white'),
     enableLinearToSrgb: param.bool(true, { min: 0, max: 1, step: 1 }),
   },
 });

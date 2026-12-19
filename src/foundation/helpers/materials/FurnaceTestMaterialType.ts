@@ -35,7 +35,7 @@ export const FurnaceTest = /* @__PURE__ */ defineMaterialType({
     mode: param.i32(0, { min: 0, max: 1, step: 1 }),
     screenInfo: param.vec2([0, 0], { hidden: true, min: 0, max: Number.MAX_SAFE_INTEGER, step: 0.001 }),
     metallicRoughnessFactor: param.vec2([1, 1], { min: 0, max: 2, step: 0.001 }),
-    metallicRoughnessTexture: param.texture2d('white', { slot: 1 }),
+    metallicRoughnessTexture: param.texture2d('white'),
   },
 });
 

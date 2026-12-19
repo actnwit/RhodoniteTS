@@ -198,11 +198,12 @@ function createTextureParamInfo(
   engine: Engine,
   name: string,
   def: TextureParamDef,
-  backend: ParamBackend
+  backend: ParamBackend,
+  slot: number
 ): ShaderSemanticsInfo {
   const override = def[backend];
   const [compositionType, componentType] = COMPOSITION_AND_COMPONENT[def.kind];
-  const initialValue: unknown[] = [override?.slot ?? def.slot ?? -1, getFallbackTexture(engine, def.fallback)];
+  const initialValue: unknown[] = [slot, getFallbackTexture(engine, def.fallback)];
   // WebGPU bind groups bind a sampler for every texture, so a WebGPU texture never starts without one.
   const defaultSampler: InitialSamplerName = backend === 'webgpu' ? 'repeat' : 'none';
   const sampler = createInitialSampler(engine, override?.sampler ?? def.sampler ?? defaultSampler);
@@ -225,17 +226,18 @@ function createTextureParamInfo(
 /**
  * Creates the `ShaderSemanticsInfo` of a parameter for the backend.
  *
- * Texture parameters without a fixed slot get the slot -1, which `AbstractMaterialContent.setShaderSemanticsInfoArray`
- * replaces with a free slot of the material type variant.
+ * @param textureSlot - The slot of a texture parameter (WebGL2 texture unit, WebGPU binding), which the material type
+ *   variant assigns. -1 lets `AbstractMaterialContent.setShaderSemanticsInfoArray` pick a free slot.
  */
 export function createShaderSemanticsInfo(
   engine: Engine,
   name: string,
   def: ParamDef,
-  backend: ParamBackend
+  backend: ParamBackend,
+  textureSlot = -1
 ): ShaderSemanticsInfo {
   if (isTextureParamKind(def.kind)) {
-    return createTextureParamInfo(engine, name, def as TextureParamDef, backend);
+    return createTextureParamInfo(engine, name, def as TextureParamDef, backend, textureSlot);
   }
   return createValueParamInfo(engine, name, def as ValueParamDef, backend);
 }

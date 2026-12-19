@@ -26,7 +26,7 @@ export const FXAA3Quality = /* @__PURE__ */ defineMaterialType({
   }),
   features: {},
   params: {
-    baseColorTexture: param.texture2d('white', { slot: 1 }),
+    baseColorTexture: param.texture2d('white'),
   },
 });
 

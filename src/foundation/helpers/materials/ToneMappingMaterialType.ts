@@ -34,7 +34,7 @@ export const ToneMapping = /* @__PURE__ */ defineMaterialType({
   defines: ['RN_USE_GT_TONEMAP'],
   features: {},
   params: {
-    baseColorTexture: param.texture2d('white', { slot: 1 }),
+    baseColorTexture: param.texture2d('white'),
     enableLinearToSrgb: param.bool(true, { min: 0, max: 1, step: 1 }),
   },
 });

@@ -42,20 +42,17 @@ export const gltfTextureInfo = (path: string) =>
     rotation: { pointer: `${path}${KHR_TEXTURE_TRANSFORM}/rotation`, default: 0 },
   }) as const;
 
-/**
- * The image-based lighting cube maps, bound from the environment of the render pass. WebGL2 and WebGPU declare them in
- * different slots.
- */
+/** The image-based lighting cube maps, bound from the environment of the render pass. */
 export const iblEnvironmentTextureParams = {
   diffuseEnvTexture: param.textureCube('blackCube', {
     owner: 'engine',
-    webgl: { slot: 6, internal: true },
-    webgpu: { slot: 17, sampler: 'repeat' },
+    webgl: { internal: true },
+    webgpu: { sampler: 'repeat' },
   }),
   specularEnvTexture: param.textureCube('blackCube', {
     owner: 'engine',
-    webgl: { slot: 7, internal: true },
-    webgpu: { slot: 18, sampler: 'repeat' },
+    webgl: { internal: true },
+    webgpu: { sampler: 'repeat' },
   }),
 } as const;
 
@@ -106,7 +103,7 @@ export const environmentBackgroundParams = {
   envHdriFormat: param.i32(0, { min: 0, max: 5, step: 1 }),
   envRotation: param.f32(0, transformRotationRange),
   diffuseColorFactor: param.vec4([1, 1, 1, 1], { ...unitRange, gltf: '/pbrMetallicRoughness/baseColorFactor' }),
-  colorEnvTexture: param.textureCube('blackCube', { slot: 1 }),
+  colorEnvTexture: param.textureCube('blackCube'),
   makeOutputSrgb: param.bool(true, { min: 0, max: 1, step: 1 }),
   inverseEnvironment: param.bool(false, { min: 0, max: 1, step: 1 }),
 } as const;

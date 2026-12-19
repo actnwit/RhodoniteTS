@@ -40,7 +40,7 @@ export const DetectHighLuminance = /* @__PURE__ */ defineMaterialType({
   features: {},
   params: {
     luminanceCriterion: param.f32(2, { min: 0, max: 10, step: 0.01 }),
-    baseColorTexture: param.texture2d('white', { slot: 1, sampler: 'clamp' }),
+    baseColorTexture: param.texture2d('white', { sampler: 'clamp' }),
   },
 });
 
