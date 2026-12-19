@@ -570,6 +570,19 @@ describe('sRGB texture formats', () => {
     expect(flagOf(material, 'colorTexture')).toBe(0);
   });
 
+  test('invalidates the WebGPU bindings when the bound texture is uploaded again', () => {
+    engine.config.isSrgbTextureFormatEnabled = true;
+    const material = defineSrgbFormatType().create(engine);
+    const texture = uploadedTexture(false);
+    material.params.colorTexture = texture;
+    const bindingStateVersion = engine.materialRepository.bindingStateVersion;
+    const textureStateVersion = material.textureStateVersion;
+
+    texture._setIsSrgbFormat(true);
+    expect(engine.materialRepository.bindingStateVersion).toBeGreaterThan(bindingStateVersion);
+    expect(material.textureStateVersion).toBeGreaterThan(textureStateVersion);
+  });
+
   test('stops following a texture once another one is bound', () => {
     engine.config.isSrgbTextureFormatEnabled = true;
     const material = defineSrgbFormatType().create(engine);

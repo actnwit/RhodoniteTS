@@ -539,6 +539,10 @@ export class Material extends RnObject {
         return;
       }
       material._setParameterValue(flagName, texture.isSrgbFormat ? 1 : 0);
+      // The upload replaced the texture's view: WebGPU must rebuild the bind groups and re-record the render bundles
+      // that bind the former one, so that the view and the flag change together.
+      material.__textureStateVersion++;
+      material.__engine.materialRepository._incrementBindingStateVersion();
     });
   }
 

@@ -595,7 +595,9 @@ Breaking: `material.params.<name>TransformScale` and the other members are no lo
 - A material bound to a texture is told each time the texture is uploaded (`AbstractTexture._addSrgbFormatListener`):
   its first upload when the material was bound before it (an application that binds first and loads after), and a
   later upload in another format (`generateTextureFromImage` again after changing `colorSpace`), so the flag never
-  makes the shader decode an sRGB-format texture again. The listener holds the material weakly, and is removed when the
+  makes the shader decode an sRGB-format texture again. Each such upload also advances the binding state version, so
+  WebGPU rebuilds the bind groups and re-records the render bundles that bound the former view: the flag and the view
+  change together. The listener holds the material weakly, and is removed when the
   parameter binds another texture or when it finds that the material is gone or no longer binds the texture.
 - With the option, the glTF importer sets the `colorSpace` of each image before uploading it
   (`getGltfImageColorSpaces`; without the option it does not classify the images), from the
