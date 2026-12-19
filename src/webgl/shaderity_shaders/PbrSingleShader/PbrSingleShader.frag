@@ -286,7 +286,8 @@ void main ()
     int sheenColorTexcoordIndex = get_sheenColorTexcoordIndex(materialSID, 0u);
     vec2 sheenColorTexcoord = getTexcoord(sheenColorTexcoordIndex);
     vec2 sheenColorTexUv = uvTransform(sheenColorTextureTransformScale, sheenColorTextureTransformOffset, sheenColorTextureTransformRotation, sheenColorTexcoord);
-    vec3 sheenColorTexture = texture(u_sheenColorTexture, sheenColorTexUv).rgb;
+    // KHR_materials_sheen: the sheen color texture is sRGB encoded.
+    vec3 sheenColorTexture = srgbToLinear(texture(u_sheenColorTexture, sheenColorTexUv).rgb);
 
     float sheenRoughnessFactor = get_sheenRoughnessFactor(materialSID, 0u);
     vec2 sheenRoughnessTextureTransformScale = get_sheenRoughnessTextureTransformScale(materialSID, 0u);
@@ -323,7 +324,8 @@ void main ()
     int diffuseTransmissionColorTexcoordIndex = get_diffuseTransmissionColorTexcoordIndex(materialSID, 0u);
     vec2 diffuseTransmissionColorTexcoord = getTexcoord(diffuseTransmissionColorTexcoordIndex);
     vec2 diffuseTransmissionColorTexUv = uvTransform(diffuseTransmissionColorTextureTransformScale, diffuseTransmissionColorTextureTransformOffset, diffuseTransmissionColorTextureTransformRotation, diffuseTransmissionColorTexcoord);
-    vec3 diffuseTransmissionColorTexture = texture(u_diffuseTransmissionColorTexture, diffuseTransmissionColorTexUv).rgb;
+    // KHR_materials_diffuse_transmission: the color texture is sRGB encoded.
+    vec3 diffuseTransmissionColorTexture = srgbToLinear(texture(u_diffuseTransmissionColorTexture, diffuseTransmissionColorTexUv).rgb);
     diffuseTransmissionProps.diffuseTransmissionColor = diffuseTransmissionColorFactor * diffuseTransmissionColorTexture;
 
     diffuseTransmissionProps.diffuseTransmissionThickness = 1.0;

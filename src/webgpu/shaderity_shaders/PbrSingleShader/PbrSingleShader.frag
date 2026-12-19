@@ -271,7 +271,8 @@ var specularProps: SpecularProps;
   let sheenColorTexcoordIndex = get_sheenColorTexcoordIndex(materialSID, 0);
   let sheenColorTexcoord = getTexcoord(sheenColorTexcoordIndex, input);
   let sheenColorTexUv = uvTransform(sheenColorTextureTransformScale, sheenColorTextureTransformOffset, sheenColorTextureTransformRotation, sheenColorTexcoord);
-  let sheenColorTexture: vec3f = textureSample(sheenColorTexture, sheenColorSampler, sheenColorTexUv).rgb;
+  // KHR_materials_sheen: the sheen color texture is sRGB encoded.
+  let sheenColorTexture: vec3f = srgbToLinear(textureSample(sheenColorTexture, sheenColorSampler, sheenColorTexUv).rgb);
 
   let sheenRoughnessFactor: f32 = get_sheenRoughnessFactor(materialSID, 0);
   let sheenRoughnessTextureTransformScale: vec2f = get_sheenRoughnessTextureTransformScale(materialSID, 0);
@@ -310,7 +311,8 @@ var diffuseTransmissionProps: DiffuseTransmissionProps;
   let diffuseTransmissionColorTexcoordIndex = get_diffuseTransmissionColorTexcoordIndex(materialSID, 0);
   let diffuseTransmissionColorTexcoord = getTexcoord(diffuseTransmissionColorTexcoordIndex, input);
   let diffuseTransmissionColorTexUv = uvTransform(diffuseTransmissionColorTextureTransformScale, diffuseTransmissionColorTextureTransformOffset, diffuseTransmissionColorTextureTransformRotation, diffuseTransmissionColorTexcoord);
-  let diffuseTransmissionColorTexture = textureSample(diffuseTransmissionColorTexture, diffuseTransmissionColorSampler, diffuseTransmissionColorTexUv).rgb;
+  // KHR_materials_diffuse_transmission: the color texture is sRGB encoded.
+  let diffuseTransmissionColorTexture = srgbToLinear(textureSample(diffuseTransmissionColorTexture, diffuseTransmissionColorSampler, diffuseTransmissionColorTexUv).rgb);
   let diffuseTransmissionColor = diffuseTransmissionColorFactor * diffuseTransmissionColorTexture;
   var diffuseTransmissionThickness = 1.0;
 
