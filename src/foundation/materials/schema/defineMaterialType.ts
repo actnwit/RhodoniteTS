@@ -493,7 +493,8 @@ function setTextureParam(material: Material, name: string, binding: TextureBindi
 }
 
 /** The fields of a {@link TextureInfoPatch}. */
-const TEXTURE_INFO_FIELDS = new Set(['texture', 'sampler', 'texCoord', 'offset', 'scale', 'rotation']);
+const TEXTURE_INFO_FIELDS_LIST = ['texture', 'sampler', 'texCoord', 'offset', 'scale', 'rotation'] as const;
+const TEXTURE_INFO_FIELDS = new Set<string>(TEXTURE_INFO_FIELDS_LIST);
 
 /** The member fields of a texture's glTF `textureInfo`, with their parameter kinds. */
 const TEXTURE_INFO_MEMBERS = [
@@ -529,6 +530,13 @@ function setTextureInfo(material: Material, names: TextureInfoParamNames, value:
     }
   }
   const patch = value as Record<string, unknown>;
+  // Fields are read through property access, so that a TextureInfoView (prototype accessors) is a patch too. An
+  // empty patch is rejected: it is almost always a spread TextureInfoView, which has no own properties.
+  if (TEXTURE_INFO_FIELDS_LIST.every(field => patch[field] === undefined)) {
+    throw new TypeError(
+      `The texture parameter '${names.texture}' was given no field to change; a TextureInfoView has no own properties, so copy its fields instead of spreading it.`
+    );
+  }
   let binding: [AbstractTexture, Sampler] | undefined;
   if (patch.texture !== undefined) {
     binding = checkTextureBinding(material, names.texture, patch.texture, patch.sampler);
@@ -886,33 +894,24 @@ const TRANSFORM_OFFSET_RANGE = { min: -10, max: 10, step: 0.001 } as const;
 const TRANSFORM_ROTATION_RANGE = { min: -6.2832, max: 6.2832, step: 0.001 } as const;
 
 /**
- * The parameter records that {@link expandTextureInfos} returned: they already hold the parameters of the textures'
- * `textureInfo` (a material type can be declared with the `schema.params` of another one).
+ * The parameter definitions that {@link expandTextureInfos} added for a texture's `textureInfo`. A material type can be
+ * declared with (a spread of) the `schema.params` of another one: these definitions are then added again after their
+ * texture, not taken as declared parameters.
  */
-const expandedParamRecords = new WeakSet<object>();
+const generatedParamDefs = new WeakSet<SchemaParamDef>();
 
 /**
  * Returns the schema with the parameters of each texture's glTF `textureInfo` (`textureInfo` in
- * `TextureParamOptions`) added after the texture, and the names of these parameters per texture.
+ * `TextureParamOptions`) added after the texture, the names of these parameters per texture, and all their names.
  */
 function expandTextureInfos(schema: MaterialTypeSchema): {
   readonly schema: MaterialTypeSchema;
   readonly textureInfos: ReadonlyMap<string, TextureInfoParamNames>;
+  readonly memberNames: ReadonlySet<string>;
 } {
   const textureInfos = new Map<string, TextureInfoParamNames>();
-  const params: Record<string, SchemaParamDef> = {};
-  // A parameter of a texture's `textureInfo` must not have the name of another parameter, declared or added.
-  const add = (name: string, def: SchemaParamDef, isAdded: boolean) => {
-    if (Object.hasOwn(params, name) || (isAdded && Object.hasOwn(schema.params, name))) {
-      throw new Error(`Material type '${schema.name}': the parameter '${name}' is declared twice.`);
-    }
-    params[name] = def;
-  };
-  const isExpanded = expandedParamRecords.has(schema.params);
   for (const [name, def] of Object.entries(schema.params)) {
-    add(name, def, false);
-    const textureInfo = (def as TextureParamDef).textureInfo;
-    if (textureInfo == null) {
+    if ((def as TextureParamDef).textureInfo == null) {
       continue;
     }
     if (!isTextureParamKind(def.kind) || def.owner === 'engine' || !name.endsWith('Texture') || name === 'Texture') {
@@ -920,17 +919,48 @@ function expandTextureInfos(schema: MaterialTypeSchema): {
         `Material type '${schema.name}': 'textureInfo' needs a texture parameter that the material owns and whose name ends with 'Texture' ('${name}').`
       );
     }
-    const names: TextureInfoParamNames = {
+    textureInfos.set(name, {
       texture: name,
       texCoord: `${name.slice(0, -'Texture'.length)}TexcoordIndex`,
       scale: `${name}TransformScale`,
       offset: `${name}TransformOffset`,
       rotation: `${name}TransformRotation`,
-    };
-    textureInfos.set(name, names);
-    if (isExpanded) {
+    });
+  }
+  const memberNames = new Set<string>();
+  for (const names of textureInfos.values()) {
+    memberNames.add(names.texCoord).add(names.scale).add(names.offset).add(names.rotation);
+  }
+  if (textureInfos.size === 0) {
+    return { schema, textureInfos, memberNames };
+  }
+  // A parameter added for a texture's `textureInfo` in an earlier expansion: it is added again after its texture.
+  const isRegenerated = (name: string, def: SchemaParamDef) => generatedParamDefs.has(def) && memberNames.has(name);
+
+  const params: Record<string, SchemaParamDef> = {};
+  // A parameter of a texture's `textureInfo` must not have the name of another parameter, declared or added.
+  const add = (name: string, def: SchemaParamDef, isAdded: boolean) => {
+    const isConflict =
+      Object.hasOwn(params, name) ||
+      (isAdded && Object.hasOwn(schema.params, name) && !isRegenerated(name, schema.params[name]));
+    if (isConflict) {
+      throw new Error(`Material type '${schema.name}': the parameter '${name}' is declared twice.`);
+    }
+    if (isAdded) {
+      generatedParamDefs.add(def);
+    }
+    params[name] = def;
+  };
+  for (const [name, def] of Object.entries(schema.params)) {
+    if (isRegenerated(name, def)) {
       continue;
     }
+    add(name, def, false);
+    const names = textureInfos.get(name);
+    if (names == null) {
+      continue;
+    }
+    const textureInfo = (def as TextureParamDef).textureInfo!;
     const when = textureInfo === true ? def.when : textureInfo.when === 'always' ? undefined : textureInfo.when;
     const gltf = def.gltf == null ? undefined : typeof def.gltf === 'string' ? { pointer: def.gltf } : def.gltf;
     const gltfFlags = {
@@ -974,11 +1004,7 @@ function expandTextureInfos(schema: MaterialTypeSchema): {
       true
     );
   }
-  if (textureInfos.size === 0 || isExpanded) {
-    return { schema, textureInfos };
-  }
-  expandedParamRecords.add(params);
-  return { schema: { ...schema, params }, textureInfos };
+  return { schema: { ...schema, params }, textureInfos, memberNames };
 }
 
 /**
@@ -989,7 +1015,7 @@ function expandTextureInfos(schema: MaterialTypeSchema): {
  */
 export function defineMaterialType<const S extends MaterialTypeSchema>(declaration: S): MaterialType<S> {
   // The runtime schema: the declaration with the parameters of the textures' glTF `textureInfo`.
-  const { schema, textureInfos } = expandTextureInfos(declaration);
+  const { schema, textureInfos, memberNames } = expandTextureInfos(declaration);
   validateSchema(schema);
 
   const paramEntries = Object.entries(schema.params);
@@ -1013,9 +1039,10 @@ export function defineMaterialType<const S extends MaterialTypeSchema>(declarati
     },
   };
 
-  // Handles for the declared parameters only: the parameters of a texture's `textureInfo` are set through the texture.
-  Object.entries(declaration.params).forEach(([name, def], index) => {
-    if (def.owner === 'engine') {
+  // Handles for the declared parameters only (the parameters of a texture's `textureInfo` are set through the
+  // texture), with their index in the expanded schema.
+  paramEntries.forEach(([name, def], index) => {
+    if (def.owner === 'engine' || memberNames.has(name)) {
       return;
     }
     const handle: HandleInternal = Object.freeze({

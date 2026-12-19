@@ -875,6 +875,9 @@ describe('textureInfo', () => {
 
     // Only the declared parameters have handles; the members are set through the texture.
     expect(Type.p.baseColorTexture.textureInfo).toBe(true);
+    // A handle's index is its position in the schema, members included.
+    expect(Type.p.detailTexture.index).toBe(Object.keys(Type.schema.params).indexOf('detailTexture'));
+    expect(Type.p.detailTexture.index).toBe(5);
     expect((Type.p as Record<string, unknown>).baseColorTextureTransformScale).toBeUndefined();
     const material = Type.create(engine);
     expect(infoOf(material, 'normalTexcoordIndex')).toBeDefined();
@@ -891,6 +894,27 @@ describe('textureInfo', () => {
     });
     expect(Object.keys(Copy.schema.params)).toEqual(Object.keys(Type.schema.params));
     expect(Copy.p.baseColorTexture.textureInfo).toBe(true);
+
+    // A spread of the schema's parameters, with a parameter added: the members are added again, not declared twice.
+    const Extended = defineMaterialType({
+      name: `TextureInfoExtended${typeCounter++}`,
+      shaders,
+      features: Type.schema.features,
+      params: { ...Type.schema.params, extraFactor: param.f32(1) },
+    });
+    expect(Object.keys(Extended.schema.params)).toEqual([...Object.keys(Type.schema.params), 'extraFactor']);
+    expect((Extended.p as Record<string, unknown>).baseColorTextureTransformScale).toBeUndefined();
+    expect(Extended.p.baseColorTexture.index).toBe(Type.p.baseColorTexture.index);
+
+    // A parameter of the application with a member's name is still declared twice.
+    expect(() =>
+      defineMaterialType({
+        name: `TextureInfoConflict${typeCounter++}`,
+        shaders,
+        features: Type.schema.features,
+        params: { ...Type.schema.params, baseColorTextureTransformScale: param.vec2([1, 1]) },
+      })
+    ).toThrow(/'baseColorTextureTransformScale' is declared twice/);
   });
 
   test('rejects textureInfo on a parameter that cannot have one, and member names declared twice', () => {
@@ -954,6 +978,11 @@ describe('textureInfo', () => {
     expect(() => setParam(material, Type.p.baseColorTexture, { texture: {} as never })).toThrow(TypeError);
     expect(() => setParam(material, Type.p.baseColorTexture, { uv: 1 } as never)).toThrow(/no field 'uv'/);
     expect(() => setParam(material, Type.p.baseColorTexture, 1 as never)).toThrow(TypeError);
+    // An empty patch, such as a spread view (no own properties), is rejected instead of doing nothing.
+    expect(() => setParam(material, Type.p.baseColorTexture, {})).toThrow(/no field to change/);
+    expect(() =>
+      setParam(material, Type.p.baseColorTexture, { ...getParam(material, Type.p.baseColorTexture)! })
+    ).toThrow(/no field to change/);
     const view = getParam(material, Type.p.baseColorTexture)!;
     expect(view.texture).toBe(before);
     expect(view.texCoord).toBe(0);

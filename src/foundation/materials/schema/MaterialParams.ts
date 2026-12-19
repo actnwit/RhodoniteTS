@@ -314,6 +314,9 @@ export type TextureInfoValue = AbstractTexture | TextureInfoPatch;
  * A live view of a texture with a glTF `textureInfo`, as reading `material.params.<texture>`, {@link getParam} and
  * {@link getParamByName} return it: its properties read the material's current values, and setting `texCoord`,
  * `offset`, `scale` or `rotation` writes them. It can be given to another material as a {@link TextureInfoPatch}.
+ *
+ * It has no own properties, so spreading it (`{ ...view }`) gives an empty object, which the setter rejects. To keep
+ * the current values, copy the fields: `{ texture: view.texture, sampler: view.sampler, offset: view.offset.clone() }`.
  */
 export interface TextureInfoView {
   readonly texture: AbstractTexture;
