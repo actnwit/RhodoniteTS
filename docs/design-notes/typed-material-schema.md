@@ -599,8 +599,8 @@ Breaking: `material.params.<name>TransformScale` and the other members are no lo
   when it is used both ways or by a material the importer does not create as `PbrUber` (MToon, node-based, a default
   material helper, glTF 1). For such a material every texture reference in its JSON counts (any object with a numeric
   `index`, as the `RHODONITE_materials_node` texture uniforms and the MToon extension textures), not only the `PbrUber`
-  pointers; the walk uses an explicit stack and visits each object once, and skips only the `texture` that the loader
-  links into such a reference. An unknown image keeps the linear format and the shader decode.
+  pointers; the walk uses an explicit stack and visits each object once, and skips only the texture that the loader
+  links into such a reference (the object at `textures[index]`). An unknown image keeps the linear format and the shader decode.
 - A parameter that declares no color space reads the decoded values of an sRGB-format texture. The importer gives no
   sRGB format to the images such materials use; an application that sets `colorSpace = 'srgb'` on a texture it binds to
   such a material (`ClassicUber`, node-based materials) changes what the material reads.

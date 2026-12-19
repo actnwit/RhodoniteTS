@@ -88,9 +88,9 @@ function getTextureOf(info: unknown, gltfTextures: readonly RnM2Texture[] | unde
  * and the texture uniforms of `RHODONITE_materials_node`) found anywhere in a glTF material, extensions included.
  *
  * Only plain objects and arrays are walked, each once (the loader links shared objects into the JSON), with an
- * explicit stack so that deep data cannot exhaust the call stack. The `texture` that the loader links into a texture
- * reference is not walked: the reference's `index` already names it. A `texture` property of anything else (e.g. a
- * node uniform named `texture`) is.
+ * explicit stack so that deep data cannot exhaust the call stack. The texture that the loader links into a texture
+ * reference (the object at `gltfTextures[index]`) is not walked: the reference's `index` already names it. Any other
+ * `texture` property (e.g. a node uniform named `texture`) is.
  */
 function forEachReferencedImage(
   root: unknown,
@@ -106,22 +106,22 @@ function forEachReferencedImage(
     }
     visited.add(value);
     if (Array.isArray(value)) {
-      stack.push(...value);
+      // Pushed one by one: spreading a large array into push() can exceed the engine's argument count limit.
+      for (const item of value) {
+        stack.push(item);
+      }
       continue;
     }
     if (Object.getPrototypeOf(value) !== Object.prototype) {
       continue;
     }
     const record = value as Record<string, unknown>;
-    const isTextureReference = typeof record.index === 'number';
-    if (isTextureReference) {
-      const image = gltfTextures?.[record.index as number]?.source;
-      if (image != null) {
-        callback(image);
-      }
+    const referencedTexture = typeof record.index === 'number' ? gltfTextures?.[record.index] : undefined;
+    if (referencedTexture?.source != null) {
+      callback(referencedTexture.source);
     }
     for (const [key, child] of Object.entries(record)) {
-      if (!(isTextureReference && key === 'texture')) {
+      if (!(key === 'texture' && child === referencedTexture)) {
         stack.push(child);
       }
     }

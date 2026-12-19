@@ -369,6 +369,28 @@ describe('getGltfImageColorSpaces', () => {
     ]);
   });
 
+  test('counts a texture property that is not the texture the loader linked', () => {
+    const materials = [
+      { pbrMetallicRoughness: { baseColorTexture: { index: 0 } } },
+      // Texture 99 does not exist; its texture property is another reference.
+      {
+        name: 'node',
+        extensions: { RHODONITE_materials_node: { uniforms: { u: { index: 99, texture: { index: 0 } } } } },
+      },
+    ] as unknown as RnM2Material[];
+
+    expect(getGltfImageColorSpaces(materials, 1, textures, material => material.name == null)).toEqual([undefined]);
+  });
+
+  test('walks large arrays', () => {
+    const materials = [
+      { pbrMetallicRoughness: { baseColorTexture: { index: 0 } } },
+      { name: 'other', extras: { values: [...new Array(500000).fill(0), { index: 0 }] } },
+    ] as unknown as RnM2Material[];
+
+    expect(getGltfImageColorSpaces(materials, 1, textures, material => material.name == null)).toEqual([undefined]);
+  });
+
   test('walks deep and cyclic material data without exhausting the call stack', () => {
     let deep: Record<string, unknown> = { index: 0 };
     for (let i = 0; i < 100000; i++) {
