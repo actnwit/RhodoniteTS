@@ -150,7 +150,12 @@ export const PbrUber = /* @__PURE__ */ defineMaterialType({
 
     // Base color
     baseColorFactor: param.vec4([1, 1, 1, 1], { ...unit, gltf: '/pbrMetallicRoughness/baseColorFactor' }),
-    baseColorTexture: param.texture2d('white', { ...coreTexture, gltf: baseColorTex, textureInfo: true }),
+    baseColorTexture: param.texture2d('white', {
+      ...coreTexture,
+      gltf: baseColorTex,
+      textureInfo: true,
+      colorSpace: 'srgb',
+    }),
 
     // Metallic roughness
     metallicFactor: param.f32(1, { ...unit, gltf: { pointer: '/pbrMetallicRoughness/metallicFactor', default: 1 } }),
@@ -159,6 +164,7 @@ export const PbrUber = /* @__PURE__ */ defineMaterialType({
       ...coreTexture,
       gltf: metallicRoughnessTex,
       textureInfo: true,
+      colorSpace: 'linear',
     }),
 
     // Image-based lighting: the environment of the render pass
@@ -172,6 +178,7 @@ export const PbrUber = /* @__PURE__ */ defineMaterialType({
       when: 'normalTexture',
       gltf: normalTex,
       textureInfo: { when: 'always' },
+      colorSpace: 'linear',
     }),
     normalScale: param.f32(1, {
       when: 'normalTexture',
@@ -187,6 +194,7 @@ export const PbrUber = /* @__PURE__ */ defineMaterialType({
       when: 'occlusion',
       gltf: occlusionTex,
       textureInfo: true,
+      colorSpace: 'linear',
     }),
     occlusionStrength: param.f32(1, { ...unit, when: 'occlusion', gltf: `${occlusionTex}/strength` }),
 
@@ -196,6 +204,7 @@ export const PbrUber = /* @__PURE__ */ defineMaterialType({
       when: 'emissive',
       gltf: emissiveTex,
       textureInfo: true,
+      colorSpace: 'srgb',
     }),
     emissiveFactor: param.vec3([0, 0, 0], { ...unit, gltf: '/emissiveFactor' }),
     emissiveStrength: param.f32(1, {
@@ -222,18 +231,21 @@ export const PbrUber = /* @__PURE__ */ defineMaterialType({
       when: 'clearcoat',
       gltf: clearcoatTex,
       textureInfo: true,
+      colorSpace: 'linear',
     }),
     clearcoatRoughnessTexture: param.texture2d('white', {
       ...extensionTexture,
       when: 'clearcoat',
       gltf: clearcoatRoughnessTex,
       textureInfo: true,
+      colorSpace: 'linear',
     }),
     clearcoatNormalTexture: param.texture2d('blue', {
       ...extensionTexture,
       when: 'clearcoat',
       gltf: clearcoatNormalTex,
       textureInfo: true,
+      colorSpace: 'linear',
     }),
 
     // KHR_materials_transmission
@@ -247,6 +259,7 @@ export const PbrUber = /* @__PURE__ */ defineMaterialType({
       when: 'transmission',
       gltf: transmissionTex,
       textureInfo: true,
+      colorSpace: 'linear',
     }),
     backBufferTexture: param.texture2d('black', { ...extensionTexture, when: 'transmission', owner: 'engine' }),
 
@@ -263,6 +276,7 @@ export const PbrUber = /* @__PURE__ */ defineMaterialType({
       when: 'volume',
       gltf: thicknessTex,
       textureInfo: { when: ['volume', 'transmission'] },
+      colorSpace: 'linear',
     }),
     attenuationDistance: param.f32(0.000001, {
       when: ['volume', 'transmission'],
@@ -293,6 +307,7 @@ export const PbrUber = /* @__PURE__ */ defineMaterialType({
       when: 'sheen',
       gltf: sheenColorTex,
       textureInfo: true,
+      colorSpace: 'srgb',
     }),
     sheenRoughnessTexture: param.texture2d('white', {
       ...extensionTexture,
@@ -328,6 +343,7 @@ export const PbrUber = /* @__PURE__ */ defineMaterialType({
       when: 'specular',
       gltf: specularColorTex,
       textureInfo: true,
+      colorSpace: 'srgb',
     }),
 
     // KHR_materials_iridescence
@@ -362,12 +378,14 @@ export const PbrUber = /* @__PURE__ */ defineMaterialType({
       when: 'iridescence',
       gltf: iridescenceTex,
       textureInfo: true,
+      colorSpace: 'linear',
     }),
     iridescenceThicknessTexture: param.texture2d('white', {
       ...extensionTexture,
       when: 'iridescence',
       gltf: iridescenceThicknessTex,
       textureInfo: true,
+      colorSpace: 'linear',
     }),
 
     // KHR_materials_anisotropy
@@ -388,6 +406,7 @@ export const PbrUber = /* @__PURE__ */ defineMaterialType({
       when: 'anisotropy',
       gltf: anisotropyTex,
       textureInfo: true,
+      colorSpace: 'linear',
     }),
 
     // KHR_materials_diffuse_transmission
@@ -412,6 +431,7 @@ export const PbrUber = /* @__PURE__ */ defineMaterialType({
       when: 'diffuseTransmission',
       gltf: diffuseTransmissionColorTex,
       textureInfo: true,
+      colorSpace: 'srgb',
     }),
 
     // KHR_materials_dispersion

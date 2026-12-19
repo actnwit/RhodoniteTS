@@ -4,6 +4,7 @@ import type { ComponentTypeEnum } from './ComponentType';
 import { CompositionType, type CompositionTypeEnum } from './CompositionType';
 import type { ShaderSemanticsName } from './ShaderSemantics';
 import type { ShaderTypeEnum } from './ShaderType';
+import type { TextureColorSpace } from './TextureColorSpace';
 
 export type ShaderSemanticsInfo = {
   semantic: ShaderSemanticsName;
@@ -18,6 +19,7 @@ export type ShaderSemanticsInfo = {
   arrayLength?: Count; // the array length of the array type shader variable
   soloDatum?: boolean; // is the shader variable's value unique (one resource) in the material
   needUniformInDataTextureMode?: boolean;
+  colorSpace?: TextureColorSpace; // the color space a texture parameter expects (see TextureColorSpace)
   valueStep?: number;
   xName?: string;
   yName?: string;

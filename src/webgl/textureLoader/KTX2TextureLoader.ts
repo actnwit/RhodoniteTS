@@ -1,5 +1,6 @@
 import {
   KHR_DF_MODEL_UASTC,
+  KHR_DF_TRANSFER_LINEAR,
   KHR_DF_TRANSFER_SRGB,
   KHR_SUPERCOMPRESSION_BASISLZ,
   KHR_SUPERCOMPRESSION_ZSTD,
@@ -15,6 +16,7 @@ import {
   type CompressionTextureTypeEnum,
 } from '../../foundation/definitions/CompressionTextureType';
 import { RenderBackend } from '../../foundation/definitions/RenderBackend';
+import type { TextureColorSpace } from '../../foundation/definitions/TextureColorSpace';
 import { Logger } from '../../foundation/misc/Logger';
 import type { TextureData } from '../../foundation/renderer/CGAPIResourceRepository';
 import type { Engine } from '../../foundation/system/Engine';
@@ -51,6 +53,20 @@ const CompressedTextureFormat = {
   UASTC4x4: 1,
 } as const;
 type CompressedTextureFormat = (typeof CompressedTextureFormat)[keyof typeof CompressedTextureFormat];
+
+/**
+ * Returns the color space of a KTX2 data format descriptor's transfer function: `srgb` for KHR_DF_TRANSFER_SRGB,
+ * `linear` for KHR_DF_TRANSFER_LINEAR, undefined for the others (which this engine does not decode).
+ */
+export function colorSpaceOfKtx2TransferFunction(transferFunction: number): TextureColorSpace | undefined {
+  if (transferFunction === KHR_DF_TRANSFER_SRGB) {
+    return 'srgb';
+  }
+  if (transferFunction === KHR_DF_TRANSFER_LINEAR) {
+    return 'linear';
+  }
+  return undefined;
+}
 
 /** Bytes per 4x4 block of UASTC. */
 const UASTC_BLOCK_BYTE_LENGTH = 16;
@@ -393,6 +409,7 @@ export class KTX2TextureLoader {
       compressionTextureType,
       mipmapData,
       needGammaCorrection: dfd.transferFunction !== KHR_DF_TRANSFER_SRGB,
+      colorSpace: colorSpaceOfKtx2TransferFunction(dfd.transferFunction),
     };
 
     for (let level = 0; level < ktx2Container.levels.length; level++) {

@@ -1,4 +1,4 @@
-import { describe, expect, expectTypeOf, test } from 'vitest';
+import { afterEach, describe, expect, expectTypeOf, test, vi } from 'vitest';
 import { AlphaMode } from '../../definitions/AlphaMode';
 import { AnimationInterpolation } from '../../definitions/AnimationInterpolation';
 import { CompositionType } from '../../definitions/CompositionType';
@@ -34,6 +34,7 @@ import { AnimatedScalar } from '../../math/AnimatedScalar';
 import { Matrix44 } from '../../math/Matrix44';
 import { Scalar } from '../../math/Scalar';
 import { Vector3 } from '../../math/Vector3';
+import { Logger } from '../../misc/Logger';
 import { Engine } from '../../system/Engine';
 import { Sampler } from '../../textures/Sampler';
 import { Texture } from '../../textures/Texture';
@@ -369,6 +370,77 @@ describe('setParam / getParam', () => {
   });
 });
 
+describe('texture color spaces', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  let colorSpaceTypeCounter = 0;
+  function defineColorSpaceType() {
+    return defineMaterialType({
+      name: `ColorSpaceTest${colorSpaceTypeCounter++}`,
+      shaders,
+      features: {},
+      params: {
+        colorTexture: param.texture2d('white', { colorSpace: 'srgb' }),
+        dataTexture: param.texture2d('white', { colorSpace: 'linear' }),
+        alphaTexture: param.texture2d('white'),
+      },
+    });
+  }
+
+  function textureIn(colorSpace: 'srgb' | 'linear' | undefined, name: string) {
+    const texture = new Texture(engine);
+    texture.name = name;
+    texture.colorSpace = colorSpace;
+    return texture;
+  }
+
+  test('carries the declared color space into the shader semantics', () => {
+    const material = defineColorSpaceType().create(engine);
+    expect(infoOf(material, 'colorTexture')!.colorSpace).toBe('srgb');
+    expect(infoOf(material, 'dataTexture')!.colorSpace).toBe('linear');
+    expect(infoOf(material, 'alphaTexture')!.colorSpace).toBeUndefined();
+  });
+
+  test('warns once per texture and parameter when the color spaces differ', () => {
+    const warn = vi.spyOn(Logger.default, 'warn').mockImplementation(() => undefined);
+    const Type = defineColorSpaceType();
+    const first = Type.create(engine);
+    const second = Type.create(engine);
+    const normalMap = textureIn('srgb', 'normalMap');
+
+    first.params.dataTexture = normalMap;
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn.mock.calls[0][0]).toBe(
+      `Material '${first.materialTypeName}': the texture 'normalMap' bound to 'dataTexture' has the color space 'srgb', but the parameter expects 'linear', so it renders with wrong colors or values.`
+    );
+    // The binding is made anyway.
+    expect(getParam(first, Type.p.dataTexture)!.texture).toBe(normalMap);
+
+    // The same texture and parameter on another material: not reported again.
+    second.params.dataTexture = normalMap;
+    expect(warn).toHaveBeenCalledTimes(1);
+
+    // The same texture on another parameter that expects the other color space: reported.
+    first.params.colorTexture = textureIn('linear', 'albedo');
+    expect(warn).toHaveBeenCalledTimes(2);
+  });
+
+  test('does not warn when the color spaces match or one of them is unknown', () => {
+    const warn = vi.spyOn(Logger.default, 'warn').mockImplementation(() => undefined);
+    const material = defineColorSpaceType().create(engine);
+
+    material.params.colorTexture = textureIn('srgb', 'albedo');
+    material.params.dataTexture = textureIn('linear', 'normal');
+    material.params.colorTexture = textureIn(undefined, 'unknown');
+    material.params.alphaTexture = textureIn('srgb', 'alpha');
+    material.params.alphaTexture = textureIn('linear', 'alpha2');
+
+    expect(warn).not.toHaveBeenCalled();
+  });
+});
+
 describe('material.params', () => {
   test('reads and writes the parameters by property', () => {
     const Type = defineTestType();
@@ -422,6 +494,36 @@ describe('material.params', () => {
 });
 
 describe('PbrUber', () => {
+  test('declares the glTF color space of its textures', () => {
+    const params = PbrUber.schema.params as Record<string, { colorSpace?: string }>;
+    const colorSpaces = Object.fromEntries(
+      Object.entries(params)
+        .filter(([, def]) => 'colorSpace' in def)
+        .map(([name, def]) => [name, def.colorSpace])
+    );
+    // The glTF color textures are sRGB encoded; the other textures hold linear data. The specular, sheen roughness
+    // and diffuse transmission textures are read from the alpha channel only, which is linear in both, so they often
+    // share an sRGB texture with a color texture and declare none.
+    expect(colorSpaces).toEqual({
+      baseColorTexture: 'srgb',
+      emissiveTexture: 'srgb',
+      sheenColorTexture: 'srgb',
+      specularColorTexture: 'srgb',
+      diffuseTransmissionColorTexture: 'srgb',
+      metallicRoughnessTexture: 'linear',
+      normalTexture: 'linear',
+      occlusionTexture: 'linear',
+      clearcoatTexture: 'linear',
+      clearcoatRoughnessTexture: 'linear',
+      clearcoatNormalTexture: 'linear',
+      transmissionTexture: 'linear',
+      thicknessTexture: 'linear',
+      iridescenceTexture: 'linear',
+      iridescenceThicknessTexture: 'linear',
+      anisotropyTexture: 'linear',
+    });
+  });
+
   test('types the parameters of the enabled glTF extensions', () => {
     type Schema = (typeof PbrUber)['schema'];
     type Defaults = MaterialParamsOf<Schema, {}>;

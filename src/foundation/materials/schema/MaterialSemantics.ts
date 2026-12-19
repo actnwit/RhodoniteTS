@@ -210,7 +210,7 @@ function createTextureParamInfo(
   if (sampler != null) {
     initialValue.push(sampler);
   }
-  return {
+  const info: ShaderSemanticsInfo = {
     semantic: name,
     compositionType,
     componentType,
@@ -221,6 +221,10 @@ function createTextureParamInfo(
     isHiddenInEditor: def.hidden ?? false,
     initialValue,
   };
+  if (def.colorSpace != null) {
+    info.colorSpace = def.colorSpace;
+  }
+  return info;
 }
 
 /**

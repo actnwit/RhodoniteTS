@@ -216,7 +216,8 @@ src/xr/                 # WebXR support
   `setParamByName` when the material's type is not known statically; read one with `material.params.<name>` or
   `getParamByName`, and bind an animated value with `bindAnimatedValue`. Binding a texture never changes the alpha
   mode. Texture slots are not declared: `create` numbers the textures of each variant from 1 in declaration order,
-  the same on both backends. The fixed-function state (culling, color write mask, blending, depth writes of blended materials, alpha to
+  the same on both backends. A texture parameter declares the color space its shader expects (`colorSpace: 'srgb' | 'linear'`;
+  none when only alpha is read); binding a texture whose `AbstractTexture.colorSpace` differs logs a warning once. The fixed-function state (culling, color write mask, blending, depth writes of blended materials, alpha to
   coverage) is `material.renderState`; its setters keep the numeric `Material._renderStateKey` up to date, which the
   WebGPU pipeline cache and the multi-draw key use (there is no fingerprint to recompute). `setParameter`, `getParameter`, `setTextureParameter`, `getTextureParameter` and
   `setTextureParameterAsPromise` have been removed (`scripts/codemods/material-params.mjs` rewrites an application's

@@ -3,6 +3,7 @@ import { RnObject } from '../core/RnObject';
 import { ComponentType, type ComponentTypeEnum } from '../definitions/ComponentType';
 import { CompositionType, type CompositionTypeEnum } from '../definitions/CompositionType';
 import { PixelFormat, type PixelFormatEnum } from '../definitions/PixelFormat';
+import type { TextureColorSpace } from '../definitions/TextureColorSpace';
 import { TextureFormat, type TextureFormatEnum } from '../definitions/TextureFormat';
 import type { ColorRgb } from '../math/ColorRgb';
 import type { ColorRgba } from '../math/ColorRgba';
@@ -52,6 +53,13 @@ export abstract class AbstractTexture extends RnObject {
   public _textureViewResourceUid: CGAPIResourceHandle = -1;
   public _textureViewAsRenderTargetResourceUid: CGAPIResourceHandle = -1;
   public _recommendedTextureSampler?: Sampler;
+  /**
+   * The transfer function the RGB channels of the texture are stored with, or undefined when it is not known. The
+   * KTX2 loader sets it from the file's data format descriptor; set it for other textures when it is known. Binding
+   * the texture to a texture parameter that declares another color space logs a warning (once per texture and
+   * parameter). It does not change how the texture is uploaded or sampled.
+   */
+  public colorSpace: TextureColorSpace | undefined = undefined;
 
   /**
    * Creates a new AbstractTexture instance.

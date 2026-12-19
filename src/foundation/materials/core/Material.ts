@@ -17,6 +17,7 @@ import type {
   ShaderSemanticsName,
 } from '../../definitions/ShaderSemantics';
 import { ShaderType } from '../../definitions/ShaderType';
+import type { TextureColorSpace } from '../../definitions/TextureColorSpace';
 import type { Primitive } from '../../geometry/Primitive';
 import { AnimatedQuaternion } from '../../math/AnimatedQuaternion';
 import { AnimatedScalar } from '../../math/AnimatedScalar';
@@ -26,6 +27,7 @@ import { AnimatedVector4 } from '../../math/AnimatedVector4';
 import { AnimatedVectorN } from '../../math/AnimatedVectorN';
 import type { IAnimatedValue } from '../../math/IAnimatedValue';
 import { MathClassUtil } from '../../math/MathClassUtil';
+import { Logger } from '../../misc/Logger';
 import type { Engine } from '../../system/Engine';
 import type { AbstractTexture } from '../../textures/AbstractTexture';
 import type { Sampler } from '../../textures/Sampler';
@@ -35,6 +37,33 @@ import { _getDefaultRenderStateBits, MaterialRenderState } from './MaterialRende
 import type { MaterialTypeName, ShaderVariable } from './MaterialTypes';
 
 type PrimitiveFingerPrint = string;
+
+/** The texture parameters each texture has been reported for, so that a mismatch is reported once. */
+const colorSpaceWarnings = new WeakMap<AbstractTexture, Set<ShaderSemanticsName>>();
+
+/**
+ * Warns that a texture stored in one color space is bound to a texture parameter whose shader expects the other one.
+ * Reported once per texture and parameter name, since a model usually binds the same texture to many materials.
+ */
+function warnColorSpaceMismatch(
+  materialTypeName: MaterialTypeName,
+  shaderSemantic: ShaderSemanticsName,
+  expected: TextureColorSpace,
+  texture: AbstractTexture
+) {
+  let reported = colorSpaceWarnings.get(texture);
+  if (reported == null) {
+    reported = new Set();
+    colorSpaceWarnings.set(texture, reported);
+  }
+  if (reported.has(shaderSemantic)) {
+    return;
+  }
+  reported.add(shaderSemantic);
+  Logger.default.warn(
+    `Material '${materialTypeName}': the texture '${texture.name}' bound to '${shaderSemantic}' has the color space '${texture.colorSpace}', but the parameter expects '${expected}', so it renders with wrong colors or values.`
+  );
+}
 
 /**
  * What a material keeps of the material type schema that created it (see `defineMaterialType`).
@@ -430,6 +459,9 @@ export class Material extends RnObject {
     // every frame and render bundles can never be reused.
     if (array.value[1] === texture && array.value[2] === sampler) {
       return false;
+    }
+    if (array.info.colorSpace != null && texture.colorSpace != null && texture.colorSpace !== array.info.colorSpace) {
+      warnColorSpaceMismatch(this.__materialTypeName, shaderSemantic, array.info.colorSpace, texture);
     }
     const shaderVariable = {
       value: [array.value[0], texture, sampler],

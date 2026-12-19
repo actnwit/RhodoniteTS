@@ -58,7 +58,13 @@ function createTranscoderModule(failingLevels: number[] = []) {
 }
 
 /** A 2D UASTC KTX2 file whose level `n` holds `width >> n` x `height >> n` pixels of numbered blocks. */
-function createUastcKtx2(width: number, height: number, levelCount: number, supercompressionScheme: Supercompression) {
+function createUastcKtx2(
+  width: number,
+  height: number,
+  levelCount: number,
+  supercompressionScheme: Supercompression,
+  transferFunction = 1
+) {
   const container = createDefaultContainer();
   container.pixelWidth = width;
   container.pixelHeight = height;
@@ -66,7 +72,7 @@ function createUastcKtx2(width: number, height: number, levelCount: number, supe
   container.levelCount = levelCount;
   const dfd = container.dataFormatDescriptor[0];
   dfd.colorModel = KHR_DF_MODEL_UASTC;
-  dfd.transferFunction = 1;
+  dfd.transferFunction = transferFunction;
   dfd.texelBlockDimension = [3, 3, 0, 0];
   // The KTX2 specification requires bytesPlane to be 0 for supercompressed data.
   dfd.bytesPlane = [
@@ -181,5 +187,23 @@ describe('KTX2TextureLoader.transcode for UASTC', () => {
     await loader.transcode(createEngine(), createUastcKtx2(20, 8, 3, KHR_SUPERCOMPRESSION_ZSTD));
 
     expect(warn).not.toHaveBeenCalled();
+  });
+});
+
+describe('KTX2TextureLoader.transcode color space', () => {
+  test.each<[number, 'srgb' | 'linear' | undefined]>([
+    [2, 'srgb'], // KHR_DF_TRANSFER_SRGB
+    [1, 'linear'], // KHR_DF_TRANSFER_LINEAR
+    [0, undefined], // KHR_DF_TRANSFER_UNSPECIFIED
+    [7, undefined], // KHR_DF_TRANSFER_BT1886
+  ])('reports the color space of the transfer function %i as %s', async (transferFunction, colorSpace) => {
+    const { loader } = setup();
+
+    const result = await loader.transcode(
+      createEngine(),
+      createUastcKtx2(4, 4, 1, KHR_SUPERCOMPRESSION_NONE, transferFunction)
+    );
+
+    expect(result.colorSpace).toBe(colorSpace);
   });
 });
