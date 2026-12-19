@@ -57,9 +57,14 @@ export abstract class AbstractTexture extends RnObject {
    * The transfer function the RGB channels of the texture are stored with, or undefined when it is not known. The
    * KTX2 loader sets it from the file's data format descriptor; set it for other textures when it is known. Binding
    * the texture to a texture parameter that declares another color space logs a warning (once per texture and
-   * parameter). It does not change how the texture is uploaded or sampled.
+   * parameter). When `Config.isSrgbTextureFormatEnabled` is on, an image texture whose color space is `'srgb'` when
+   * it is uploaded is stored in an sRGB format (see {@link isSrgbFormat}); otherwise it does not change how the
+   * texture is uploaded or sampled.
    */
   public colorSpace: TextureColorSpace | undefined = undefined;
+  private __isSrgbFormat = false;
+  /** Called when the texture is uploaded, keyed by material and parameter: materials bound to it before that. */
+  private __srgbFormatListeners: Map<string, () => void> | undefined = undefined;
 
   /**
    * Creates a new AbstractTexture instance.
@@ -78,6 +83,46 @@ export abstract class AbstractTexture extends RnObject {
    */
   get textureUID() {
     return this.__textureUid;
+  }
+
+  /**
+   * Whether the texture is stored in an sRGB format (such as `SRGB8_ALPHA8` / `rgba8unorm-srgb`): sampling it returns
+   * its RGB decoded to linear values, decoded before filtering. False until the texture is uploaded.
+   * See `Config.isSrgbTextureFormatEnabled`.
+   */
+  get isSrgbFormat(): boolean {
+    return this.__isSrgbFormat;
+  }
+
+  /**
+   * Records whether the uploaded data is stored in an sRGB format, and tells the materials that were bound to the
+   * texture before the upload.
+   * @internal Called by the texture classes when they upload the texture
+   */
+  _setIsSrgbFormat(isSrgbFormat: boolean): void {
+    this.__isSrgbFormat = isSrgbFormat;
+    const listeners = this.__srgbFormatListeners;
+    if (listeners != null) {
+      this.__srgbFormatListeners = undefined;
+      for (const listener of listeners.values()) {
+        listener();
+      }
+    }
+  }
+
+  /**
+   * Calls a function once the texture is uploaded (when it has no GPU resource yet), so that a material bound to the
+   * texture before learns whether it is stored in an sRGB format. A listener with the same key replaces the former one.
+   * @internal Called by `Material`
+   * @returns Whether the listener was added (false when the texture is already uploaded)
+   */
+  _addSrgbFormatListener(key: string, listener: () => void): boolean {
+    if (this._textureResourceUid !== -1) {
+      return false;
+    }
+    this.__srgbFormatListeners ??= new Map();
+    this.__srgbFormatListeners.set(key, listener);
+    return true;
   }
 
   /**

@@ -472,6 +472,12 @@ float srgbToLinear(float value) {
   return pow(value, 2.2);
 }
 
+// Decodes a texel of a texture that holds sRGB data, unless the texture is stored in an sRGB format
+// (isSrgbFormat is 1.0), whose sampler has decoded it already.
+vec3 srgbTexelToLinear(vec3 texel, float isSrgbFormat) {
+  return isSrgbFormat > 0.5 ? texel : srgbToLinear(texel);
+}
+
 vec3 linearToSrgb(vec3 linearColor) {
   return pow(linearColor, vec3(1.0/2.2));
 }

@@ -119,9 +119,17 @@ void main (){
   float lightColorAttenuation = get_lightColorAttenuation(materialSID, 0u);
 
   vec3 shadeColorFactor = get_shadeColor(materialSID, 0u);
+#ifdef RN_USE_SRGB_TEXTURE_FORMATS
+  vec3 shadeColor = shadeColorFactor * srgbTexelToLinear(texture(u_shadeColorTexture, mainUv).xyz, get_shadeColorTextureIsSrgbFormat(materialSID, 0u));
+#else
   vec3 shadeColor = shadeColorFactor * srgbToLinear(texture(u_shadeColorTexture, mainUv).xyz);
+#endif
 
+#ifdef RN_USE_SRGB_TEXTURE_FORMATS
+  vec3 litColor = litColorFactor.xyz * srgbTexelToLinear(litTextureColor.xyz, get_litColorTextureIsSrgbFormat(materialSID, 0u));
+#else
   vec3 litColor = litColorFactor.xyz * srgbToLinear(litTextureColor.xyz);
+#endif
 
   float shadeShift = get_shadeShift(materialSID, 0u);
   float shadeToony = get_shadeToony(materialSID, 0u);
@@ -222,7 +230,11 @@ void main (){
     float rimLift = get_rimLift(materialSID, 0u);
     vec3 rimColorFactor = get_rimColor(materialSID, 0u);
     vec3 rimTextureColor = texture(u_rimTexture, mainUv).xyz;
+#ifdef RN_USE_SRGB_TEXTURE_FORMATS
+    vec3 rimColor = rimColorFactor * srgbTexelToLinear(rimTextureColor, get_rimTextureIsSrgbFormat(materialSID, 0u));
+#else
     vec3 rimColor = rimColorFactor * srgbToLinear(rimTextureColor);
+#endif
     vec3 rim = pow(clamp(1.0 - dot(normal_inWorld, viewDirection) + rimLift, 0.0, 1.0), rimFresnelPower) * rimColor;
 
     float staticRimLighting = 1.0;
@@ -242,12 +254,20 @@ void main (){
     vec3 worldViewUp = normalize(cameraUp - viewDirection * dot(viewDirection, cameraUp));
     vec3 worldViewRight = normalize(cross(viewDirection, worldViewUp));
     vec2 matcapUv = vec2(dot(worldViewRight, normal_inWorld), dot(worldViewUp, normal_inWorld)) * 0.5 + 0.5;
+#ifdef RN_USE_SRGB_TEXTURE_FORMATS
+    vec3 matCapColor = srgbTexelToLinear(texture(u_matCapTexture, matcapUv).xyz, get_matCapTextureIsSrgbFormat(materialSID, 0u));
+#else
     vec3 matCapColor = srgbToLinear(texture(u_matCapTexture, matcapUv).xyz);
+#endif
     rt0.xyz += matCapColor;
 
     // Emission
     vec3 emissionColor = get_emissionColor(materialSID, 0u);
+#ifdef RN_USE_SRGB_TEXTURE_FORMATS
+    vec3 emission = srgbTexelToLinear(texture(u_emissionTexture, mainUv).xyz, get_emissionTextureIsSrgbFormat(materialSID, 0u)) * emissionColor;
+#else
     vec3 emission = srgbToLinear(texture(u_emissionTexture, mainUv).xyz) * emissionColor;
+#endif
     rt0.xyz += emission;
   #endif
 

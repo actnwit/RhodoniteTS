@@ -42,6 +42,16 @@ type PrimitiveFingerPrint = string;
 const colorSpaceWarnings = new WeakMap<AbstractTexture, Set<ShaderSemanticsName>>();
 
 /**
+ * Returns the name of the hidden flag parameter that records whether the texture bound to a texture parameter that
+ * expects sRGB data is stored in an sRGB format, so that the shader decodes it only when it is not (it exists when
+ * `Config.isSrgbTextureFormatEnabled` is on).
+ * @internal
+ */
+export function _srgbFormatFlagName(textureParamName: string): string {
+  return `${textureParamName}IsSrgbFormat`;
+}
+
+/**
  * Shortens a texture name for a log message. The glTF importer names a texture after its image URI, which for an
  * embedded image is a data URI holding the whole encoded image: only its media type is kept.
  * @internal Exported for tests
@@ -494,7 +504,28 @@ export class Material extends RnObject {
     this.__textureStateVersion++;
     this.__engine.materialRepository._incrementStateVersion();
     this.__engine.materialRepository._incrementBindingStateVersion();
+    if (array.info.colorSpace === 'srgb') {
+      this.__updateSrgbFormatFlag(shaderSemantic, texture);
+    }
     return true;
+  }
+
+  /**
+   * Sets the flag that tells the shader whether the texture bound to a parameter that expects sRGB data is stored in
+   * an sRGB format (decoded by the sampler) or must be decoded by the shader. When the texture is not uploaded yet,
+   * the flag is set again once it is.
+   */
+  private __updateSrgbFormatFlag(shaderSemantic: ShaderSemanticsName, texture: AbstractTexture) {
+    const flagName = _srgbFormatFlagName(shaderSemantic);
+    if (!this._allFieldVariables.has(flagName)) {
+      return;
+    }
+    this._setParameterValue(flagName, texture.isSrgbFormat ? 1 : 0);
+    texture._addSrgbFormatListener(`${this.__materialUid}:${shaderSemantic}`, () => {
+      if (this._allFieldVariables.get(shaderSemantic)?.value[1] === texture) {
+        this._setParameterValue(flagName, texture.isSrgbFormat ? 1 : 0);
+      }
+    });
   }
 
   /**

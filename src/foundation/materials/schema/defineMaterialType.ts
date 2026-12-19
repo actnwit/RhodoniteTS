@@ -14,7 +14,12 @@ import type { Engine } from '../../system/Engine';
 import { AbstractTexture } from '../../textures/AbstractTexture';
 import { getSharedSampler, Sampler } from '../../textures/Sampler';
 import { CustomMaterialContent, type CustomMaterialContentInit } from '../contents/CustomMaterialContent';
-import type { Material, MaterialTypeRuntime, TextureInfoParamNames } from '../core/Material';
+import {
+  _srgbFormatFlagName,
+  type Material,
+  type MaterialTypeRuntime,
+  type TextureInfoParamNames,
+} from '../core/Material';
 import type { ShaderVariable } from '../core/MaterialTypes';
 import {
   type GltfParamBinding,
@@ -860,6 +865,12 @@ function createParamsClass(handles: readonly HandleInternal[]) {
   return MaterialParams;
 }
 
+/**
+ * The shader define of the variants that decode their sRGB textures per binding (`Config.isSrgbTextureFormatEnabled`):
+ * the shader reads `<texture>IsSrgbFormat` and decodes the texture only when it is false.
+ */
+const SRGB_TEXTURE_FORMATS_DEFINE = 'RN_USE_SRGB_TEXTURE_FORMATS';
+
 /** The first texture slot of a material type variant; slot 0 is the WebGL2 data texture. */
 const FIRST_TEXTURE_SLOT = 1;
 /** The last texture slot: WebGL2 guarantees 32 combined texture units (0..31). */
@@ -1076,6 +1087,7 @@ export function defineMaterialType<const S extends MaterialTypeSchema>(declarati
     // The textures of the variant take the slots 1, 2, ... in declaration order (slot 0 is the WebGL2 data texture).
     // Textures that only the other backend declares are counted too, so a texture has the same slot on both backends.
     const infos = [];
+    let hasSrgbFormatFlags = false;
     let nextTextureSlot = FIRST_TEXTURE_SLOT;
     for (const [name, def] of paramEntries) {
       const when = getWhenList(def);
@@ -1094,7 +1106,36 @@ export function defineMaterialType<const S extends MaterialTypeSchema>(declarati
       if (!isParamDeclaredFor(def, backend)) {
         continue;
       }
-      infos.push(createShaderSemanticsInfo(engine, name, def, backend, textureSlot));
+      const info = createShaderSemanticsInfo(engine, name, def, backend, textureSlot);
+      infos.push(info);
+      // With sRGB texture formats, a texture parameter that expects sRGB data is decoded per binding: by the sampler
+      // when the bound texture is stored in an sRGB format, by the shader otherwise. The material records which one
+      // in a flag that it sets when a texture is bound (see Material._setTextureBinding).
+      if (info.colorSpace === 'srgb' && engine.config.isSrgbTextureFormatEnabled) {
+        const flagName = _srgbFormatFlagName(name);
+        if (Object.hasOwn(schema.params, flagName)) {
+          throw new Error(`Material type '${schema.name}': the parameter '${flagName}' is reserved for '${name}'.`);
+        }
+        infos.push(
+          createShaderSemanticsInfo(
+            engine,
+            flagName,
+            param.f32(0, {
+              min: 0,
+              max: 1,
+              step: 1,
+              hidden: true,
+              uniform: true,
+              ...(def.stage != null ? { stage: def.stage } : {}),
+            }),
+            backend
+          )
+        );
+        hasSrgbFormatFlags = true;
+      }
+    }
+    if (hasSrgbFormatFlags) {
+      definitions.push(SRGB_TEXTURE_FORMATS_DEFINE);
     }
 
     const flags = schema.flags ?? {};

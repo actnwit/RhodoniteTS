@@ -464,6 +464,108 @@ describe('texture color spaces', () => {
   });
 });
 
+describe('sRGB texture formats', () => {
+  afterEach(() => {
+    engine.config.isSrgbTextureFormatEnabled = false;
+  });
+
+  let srgbFormatTypeCounter = 0;
+  function defineSrgbFormatType() {
+    return defineMaterialType({
+      name: `SrgbFormatTest${srgbFormatTypeCounter++}`,
+      shaders,
+      features: {},
+      params: {
+        colorTexture: param.texture2d('white', { colorSpace: 'srgb' }),
+        dataTexture: param.texture2d('white', { colorSpace: 'linear' }),
+        alphaTexture: param.texture2d('white'),
+      },
+    });
+  }
+
+  /** A texture that is uploaded (stored in an sRGB format or not), or not uploaded yet. */
+  function uploadedTexture(isSrgbFormat: boolean | undefined) {
+    const texture = new Texture(engine);
+    if (isSrgbFormat != null) {
+      texture._textureResourceUid = 1000;
+      texture._setIsSrgbFormat(isSrgbFormat);
+    }
+    return texture;
+  }
+
+  const flagOf = (material: Material, name: string) => material._getParameterValue(`${name}IsSrgbFormat`)._v[0];
+
+  test('adds a hidden uniform flag per sRGB texture parameter and the shader define when enabled', () => {
+    engine.config.isSrgbTextureFormatEnabled = true;
+    const material = defineSrgbFormatType().create(engine);
+
+    const flag = infoOf(material, 'colorTextureIsSrgbFormat')!;
+    expect(flag.isHiddenInEditor).toBe(true);
+    expect(flag.needUniformInDataTextureMode).toBe(true);
+    expect(infoOf(material, 'dataTextureIsSrgbFormat')).toBeUndefined();
+    expect(infoOf(material, 'alphaTextureIsSrgbFormat')).toBeUndefined();
+    expect(material.isShaderDefine('RN_USE_SRGB_TEXTURE_FORMATS')).toBe(true);
+    expect(flagOf(material, 'colorTexture')).toBe(0);
+  });
+
+  test('adds neither when disabled', () => {
+    const material = defineSrgbFormatType().create(engine);
+
+    expect(infoOf(material, 'colorTextureIsSrgbFormat')).toBeUndefined();
+    expect(material.isShaderDefine('RN_USE_SRGB_TEXTURE_FORMATS')).toBe(false);
+  });
+
+  test('sets the flag from the format of the bound texture', () => {
+    engine.config.isSrgbTextureFormatEnabled = true;
+    const material = defineSrgbFormatType().create(engine);
+
+    material.params.colorTexture = uploadedTexture(true);
+    expect(flagOf(material, 'colorTexture')).toBe(1);
+    material.params.colorTexture = uploadedTexture(false);
+    expect(flagOf(material, 'colorTexture')).toBe(0);
+  });
+
+  test('sets the flag once a texture bound before its upload is uploaded', () => {
+    engine.config.isSrgbTextureFormatEnabled = true;
+    const material = defineSrgbFormatType().create(engine);
+    const texture = uploadedTexture(undefined);
+
+    material.params.colorTexture = texture;
+    expect(flagOf(material, 'colorTexture')).toBe(0);
+    texture._textureResourceUid = 1001;
+    texture._setIsSrgbFormat(true);
+    expect(flagOf(material, 'colorTexture')).toBe(1);
+  });
+
+  test('ignores the upload of a texture that is no longer bound', () => {
+    engine.config.isSrgbTextureFormatEnabled = true;
+    const material = defineSrgbFormatType().create(engine);
+    const texture = uploadedTexture(undefined);
+
+    material.params.colorTexture = texture;
+    material.params.colorTexture = uploadedTexture(false);
+    texture._textureResourceUid = 1002;
+    texture._setIsSrgbFormat(true);
+    expect(flagOf(material, 'colorTexture')).toBe(0);
+  });
+
+  test('rejects a parameter with the name of a flag', () => {
+    engine.config.isSrgbTextureFormatEnabled = true;
+    const Type = defineMaterialType({
+      name: `SrgbFormatTest${srgbFormatTypeCounter++}`,
+      shaders,
+      features: {},
+      params: {
+        colorTexture: param.texture2d('white', { colorSpace: 'srgb' }),
+        colorTextureIsSrgbFormat: param.f32(0),
+      },
+    });
+    expect(() => Type.create(engine)).toThrow(
+      `Material type '${Type.name}': the parameter 'colorTextureIsSrgbFormat' is reserved for 'colorTexture'.`
+    );
+  });
+});
+
 describe('material.params', () => {
   test('reads and writes the parameters by property', () => {
     const Type = defineTestType();

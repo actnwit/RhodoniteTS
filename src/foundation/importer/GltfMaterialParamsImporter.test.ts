@@ -10,7 +10,7 @@ import { Logger } from '../misc/Logger';
 import { Engine } from '../system/Engine';
 import { Sampler } from '../textures/Sampler';
 import { Texture } from '../textures/Texture';
-import { importGltfMaterialParams } from './GltfMaterialParamsImporter';
+import { getGltfImageColorSpaces, importGltfMaterialParams } from './GltfMaterialParamsImporter';
 
 const engine = await Engine.init({
   backend: RenderBackend.None,
@@ -287,5 +287,50 @@ describe('importGltfMaterialParams', () => {
     // Omitted properties keep their values, and the string outline width mode is left to createMToon1Material.
     expect(getParam(material, Type.p.giEqualizationFactor)).toBeCloseTo(0.9);
     expect(getParam(material, Type.p.outlineWidthMode)).toBe(0);
+  });
+});
+
+describe('getGltfImageColorSpaces', () => {
+  // Texture i uses image i.
+  const textures = [0, 1, 2, 3, 4, 5].map(source => ({ source }));
+
+  test('derives the color space of each image from the PbrUber slots that use it', () => {
+    const materials: RnM2Material[] = [
+      {
+        pbrMetallicRoughness: { baseColorTexture: { index: 0 }, metallicRoughnessTexture: { index: 1 } },
+        emissiveTexture: { index: 2 },
+        normalTexture: { index: 3 },
+      },
+      {
+        // The sheen color (sRGB) and roughness (alpha only, no color space) share an image.
+        extensions: { KHR_materials_sheen: { sheenColorTexture: { index: 4 }, sheenRoughnessTexture: { index: 4 } } },
+        // Used both ways: the color space is unknown.
+        pbrMetallicRoughness: { baseColorTexture: { index: 5 } },
+        occlusionTexture: { index: 5 },
+      },
+    ] as unknown as RnM2Material[];
+
+    expect(getGltfImageColorSpaces(materials, 7, textures, () => true)).toEqual([
+      'srgb',
+      'linear',
+      'srgb',
+      'linear',
+      'srgb',
+      undefined,
+      undefined, // not used
+    ]);
+  });
+
+  test('leaves the images that another material type uses unknown', () => {
+    const materials = [
+      { pbrMetallicRoughness: { baseColorTexture: { index: 0 } } },
+      { name: 'node', pbrMetallicRoughness: { baseColorTexture: { index: 1 } } },
+      { pbrMetallicRoughness: { baseColorTexture: { index: 1 } } },
+    ] as unknown as RnM2Material[];
+
+    expect(getGltfImageColorSpaces(materials, 2, textures, material => material.name !== 'node')).toEqual([
+      'srgb',
+      undefined,
+    ]);
   });
 });

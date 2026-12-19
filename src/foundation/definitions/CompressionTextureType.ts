@@ -279,6 +279,56 @@ const ETC2_RGB8: CompressionTextureTypeEnum = new CompressionTextureTypeClass({
     height: 4,
   },
 });
+const S3TC_SRGB_DXT1: CompressionTextureTypeEnum = new CompressionTextureTypeClass({
+  index: 35916,
+  str: 'COMPRESSED_SRGB_S3TC_DXT1_EXT',
+  webgpu: 'bc1-rgba-unorm-srgb',
+  blockInfo: {
+    byteSize: 8,
+    width: 4,
+    height: 4,
+  },
+});
+const S3TC_SRGB_ALPHA_DXT5: CompressionTextureTypeEnum = new CompressionTextureTypeClass({
+  index: 35919,
+  str: 'COMPRESSED_SRGB_ALPHA_S3TC_DXT5_EXT',
+  webgpu: 'bc3-rgba-unorm-srgb',
+  blockInfo: {
+    byteSize: 16,
+    width: 4,
+    height: 4,
+  },
+});
+const BPTC_SRGB_ALPHA: CompressionTextureTypeEnum = new CompressionTextureTypeClass({
+  index: 36493,
+  str: 'COMPRESSED_SRGB_ALPHA_BPTC_UNORM_EXT',
+  webgpu: 'bc7-rgba-unorm-srgb',
+  blockInfo: {
+    byteSize: 16,
+    width: 4,
+    height: 4,
+  },
+});
+const ETC2_SRGB8_ALPHA8_EAC: CompressionTextureTypeEnum = new CompressionTextureTypeClass({
+  index: 37497,
+  str: 'COMPRESSED_SRGB8_ALPHA8_ETC2_EAC',
+  webgpu: 'etc2-rgba8unorm-srgb',
+  blockInfo: {
+    byteSize: 16,
+    width: 4,
+    height: 4,
+  },
+});
+const ETC2_SRGB8: CompressionTextureTypeEnum = new CompressionTextureTypeClass({
+  index: 37493,
+  str: 'COMPRESSED_SRGB8_ETC2',
+  webgpu: 'etc2-rgb8unorm-srgb',
+  blockInfo: {
+    byteSize: 8,
+    width: 4,
+    height: 4,
+  },
+});
 const ETC1_RGB: CompressionTextureTypeEnum = new CompressionTextureTypeClass({
   index: 36196,
   str: 'COMPRESSED_RGB_ETC1_WEBGL',
@@ -333,6 +383,11 @@ const typeList = [
   ETC2_RGB8,
   ETC1_RGB,
   RGBA8_EXT,
+  S3TC_SRGB_DXT1,
+  S3TC_SRGB_ALPHA_DXT5,
+  BPTC_SRGB_ALPHA,
+  ETC2_SRGB8_ALPHA8_EAC,
+  ETC2_SRGB8,
 ];
 
 function from(index: number): CompressionTextureTypeEnum {
@@ -341,6 +396,29 @@ function from(index: number): CompressionTextureTypeEnum {
 
 function fromString(str: string): CompressionTextureTypeEnum {
   return _fromString({ typeList, str }) as CompressionTextureTypeEnum;
+}
+
+/**
+ * Returns the sRGB variant of a compressed format (the same blocks, whose RGB the sampler decodes from sRGB), or
+ * undefined when the format has none or is an sRGB format itself. Covers the formats that the KTX2 loader transcodes to.
+ */
+function getSrgbVariant(type: CompressionTextureTypeEnum): CompressionTextureTypeEnum | undefined {
+  switch (type) {
+    case ASTC_RGBA_4x4:
+      return ASTC_SRGB_4x4;
+    case S3TC_RGB_DXT1:
+      return S3TC_SRGB_DXT1;
+    case S3TC_RGBA_DXT5:
+      return S3TC_SRGB_ALPHA_DXT5;
+    case BPTC_RGBA:
+      return BPTC_SRGB_ALPHA;
+    case ETC2_RGBA8_EAC:
+      return ETC2_SRGB8_ALPHA8_EAC;
+    case ETC2_RGB8:
+      return ETC2_SRGB8;
+    default:
+      return undefined;
+  }
 }
 
 export const CompressionTextureType = Object.freeze({
@@ -383,6 +461,12 @@ export const CompressionTextureType = Object.freeze({
   ETC2_RGB8,
   ETC1_RGB,
   RGBA8_EXT,
+  S3TC_SRGB_DXT1,
+  S3TC_SRGB_ALPHA_DXT5,
+  BPTC_SRGB_ALPHA,
+  ETC2_SRGB8_ALPHA8_EAC,
+  ETC2_SRGB8,
   from,
   fromString,
+  getSrgbVariant,
 });

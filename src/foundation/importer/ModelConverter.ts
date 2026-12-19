@@ -52,6 +52,7 @@ import { PrimitiveMode } from '../definitions/PrimitiveMode';
 import { SdfShapeType } from '../definitions/SdfShapeType';
 import type { ShaderSemanticsName } from '../definitions/ShaderSemantics';
 import { ShadingModel } from '../definitions/ShadingModel';
+import type { TextureColorSpace } from '../definitions/TextureColorSpace';
 import { TextureParameter } from '../definitions/TextureParameter';
 import { VertexAttribute, type VertexAttributeSemanticsJoinedString } from '../definitions/VertexAttribute';
 import { Mesh } from '../geometry/Mesh';
@@ -94,7 +95,7 @@ import type { Engine } from '../system/Engine';
 import { Sampler } from '../textures/Sampler';
 import { Texture } from '../textures/Texture';
 import { detectBoneDataTypeForSkin } from './BoneDataTypeDetector';
-import { importGltfMaterialParams } from './GltfMaterialParamsImporter';
+import { getGltfImageColorSpaces, importGltfMaterialParams } from './GltfMaterialParamsImporter';
 import { preloadKhrPhysicsSupport, setupKhrStaticColliders } from './KhrPhysicsImporter';
 import { RhodoniteImportExtension } from './RhodoniteImportExtension';
 
@@ -293,12 +294,45 @@ export class ModelConverter {
   private static async __setupTextures(engine: Engine, gltfModel: RnM2) {
     const rnTextures: Texture[] = [];
     if (gltfModel.images != null) {
-      for (const image of gltfModel.images) {
-        const rnTexture = await this._createTexture(engine, image, gltfModel);
+      // The color space of each image comes from the material slots that use it, and is set before the upload:
+      // with Config.isSrgbTextureFormatEnabled, the sRGB images are stored in an sRGB format.
+      const colorSpaces = getGltfImageColorSpaces(
+        gltfModel.materials ?? [],
+        gltfModel.images.length,
+        gltfModel.textures,
+        materialJson => this.__isPbrUberMaterial(gltfModel, materialJson)
+      );
+      for (let i = 0; i < gltfModel.images.length; i++) {
+        const rnTexture = await this._createTexture(engine, gltfModel.images[i], gltfModel, {
+          colorSpace: colorSpaces[i],
+        });
         rnTextures.push(rnTexture);
       }
     }
     return rnTextures;
+  }
+
+  /**
+   * Whether {@link __generateAppropriateMaterial} creates a `PbrUber` material for a glTF material (and not a material
+   * of a loader extension, a default material helper, MToon, a node-based material or a glTF 1 material).
+   */
+  private static __isPbrUberMaterial(gltfModel: RnM2, materialJson: RnM2Material): boolean {
+    const rnLoaderOptions = gltfModel.asset.extras?.rnLoaderOptions;
+    if (rnLoaderOptions != null) {
+      if (rnLoaderOptions.loaderExtension?.isNeededToUseThisMaterial?.(gltfModel)) {
+        return false;
+      }
+      if (rnLoaderOptions.__isImportVRM0x || rnLoaderOptions.defaultMaterialHelper != null) {
+        return false;
+      }
+    }
+    if (materialJson.extensions?.VRMC_materials_mtoon != null) {
+      return false;
+    }
+    if (RhodoniteImportExtension.hasNodeBasedMaterialExtension(materialJson)) {
+      return false;
+    }
+    return Number.parseFloat(gltfModel.asset?.version) >= 2;
   }
 
   /**
@@ -2571,12 +2605,18 @@ export class ModelConverter {
     engine: Engine,
     image: RnM2Image,
     gltfModel: RnM2,
-    { autoDetectTransparency = false } = {}
+    {
+      autoDetectTransparency = false,
+      colorSpace = undefined,
+    }: { autoDetectTransparency?: boolean; colorSpace?: TextureColorSpace } = {}
   ) {
     const _options = gltfModel.asset.extras?.rnLoaderOptions;
 
     const rnTexture = new Texture(engine);
     rnTexture.autoDetectTransparency = autoDetectTransparency;
+    // Set before the upload: it chooses an sRGB format (see Config.isSrgbTextureFormatEnabled). A KTX2 texture takes
+    // the color space of its data format descriptor instead.
+    rnTexture.colorSpace = colorSpace;
 
     if (image.image) {
       const imageElem = image.image as HTMLImageElement;
