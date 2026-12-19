@@ -2,20 +2,18 @@ import Rn from '../../../dist/esmdev/index.js';
 
 declare const window: any;
 
-// Renders DamagedHelmet with Config.isSrgbTextureFormatEnabled: its base color and emissive images are stored in an
-// sRGB format (decoded by the sampler), its normal and metallic-roughness images in a linear one.
-// ?srgb=off renders it with the shader decoding instead, for comparison.
+// Renders DamagedHelmet: its base color and emissive images are stored in an sRGB format (decoded by the sampler),
+// its normal and metallic-roughness images in a linear one.
 const params = new URLSearchParams(window.location.search);
 const mode = params.get('mode') ?? 'webgl2';
-const isSrgbTextureFormatEnabled = params.get('srgb') !== 'off';
 
 const info = document.getElementById('info') as HTMLParagraphElement;
-info.textContent = `mode=${mode} srgb=${isSrgbTextureFormatEnabled ? 'on' : 'off'}`;
+info.textContent = `mode=${mode}`;
 
 const engine = await Rn.Engine.init({
   backend: mode === 'webgpu' ? Rn.RenderBackend.WebGPU : Rn.RenderBackend.WebGL2,
   canvas: document.getElementById('world') as HTMLCanvasElement,
-  config: new Rn.Config({ cgApiDebugConsoleOutput: true, logLevel: Rn.LogLevel.Info, isSrgbTextureFormatEnabled }),
+  config: new Rn.Config({ cgApiDebugConsoleOutput: true, logLevel: Rn.LogLevel.Info }),
 });
 
 const gltfModel = await Rn.Gltf2Importer.importFromUrl(

@@ -569,8 +569,8 @@ Breaking: `material.params.<name>TransformScale` and the other members are no lo
 
 ### Design
 
-- `Config.isSrgbTextureFormatEnabled` (on by default since the second step; it was off in the first) makes the uploads choose
-  an sRGB format for sRGB data: an image whose `colorSpace` is `'srgb'` when it is uploaded becomes `SRGB8_ALPHA8`; a
+- The uploads choose an sRGB format for sRGB data (`Config.isSrgbTextureFormatEnabled` turned this on in the first
+  step, by default in the second; the third removed the option and the shader paths without the flags): an image whose `colorSpace` is `'srgb'` when it is uploaded becomes `SRGB8_ALPHA8`; a
   KTX2 texture whose `colorSpace` is `'srgb'` when it is uploaded and whose descriptor also says sRGB is transcoded to
   the same format as before and uploaded as its sRGB variant
   (`CompressionTextureType.getSrgbVariant`: ASTC 4x4, BC1, BC3, BC7, ETC2; WebGL2 needs
@@ -583,12 +583,11 @@ Breaking: `material.params.<name>TransformScale` and the other members are no lo
     node-based materials) read what they read before.
 - A texture is uploaded once, in one format. The decode is chosen per binding instead of per texture: for each texture
   parameter that declares `colorSpace: 'srgb'`, the material type adds a hidden `<texture>IsSrgbFormat` flag (an `f32`
-  WebGL2 uniform, so it costs no data texture fetch) and the `RN_USE_SRGB_TEXTURE_FORMATS` define, and
+  WebGL2 uniform, so it costs no data texture fetch), and
   `Material._setTextureBinding` sets the flag from the bound texture. The shaders call
   `srgbTexelToLinear(texel, flag)`, which decodes only when the flag is 0. So a texture stored in a linear format (an
   application texture of unknown color space, a format without an sRGB variant, an image used both ways) keeps being
-  decoded by the shader, and the result is right either way. Without the option the materials have neither the flags
-  nor the define, and the shaders are those of before.
+  decoded by the shader, and the result is right either way.
   - Rejected: one GPU texture per color space use (WebGPU `viewFormats`, a second upload on WebGL2). It needs the image
     or the transcoded data kept for the second upload, doubles the memory of images used both ways on WebGL2, and does
     not cover formats without an sRGB variant, which still need the shader decode.
@@ -599,23 +598,32 @@ Breaking: `material.params.<name>TransformScale` and the other members are no lo
   WebGPU rebuilds the bind groups and re-records the render bundles that bound the former view: the flag and the view
   change together. The listener holds the material weakly, and is removed when the
   parameter binds another texture or when it finds that the material is gone or no longer binds the texture.
-- With the option, the glTF importer sets the `colorSpace` of each image before uploading it
-  (`getGltfImageColorSpaces`; without the option it does not classify the images), from the
-  `PbrUber` texture parameters whose glTF bindings use it: `'srgb'` when every use expects sRGB or declares no color
-  space (alpha-only parameters: an sRGB format keeps alpha linear), `'linear'` when every use expects linear, unknown
-  when it is used both ways or by a material the importer does not create as `PbrUber` (MToon, node-based, a default
-  material helper, glTF 1). For such a material every texture reference in its JSON counts (any object with a numeric
-  `index`, as the `RHODONITE_materials_node` texture uniforms and the MToon extension textures), not only the `PbrUber`
-  pointers; the walk uses an explicit stack and visits each object once, and skips only the texture that the loader
-  links into such a reference (the object at `textures[index]`). An unknown image keeps the linear format and the shader decode.
+- The glTF importer sets the `colorSpace` of each image before uploading it (`getGltfImageColorSpaces`), from the
+  texture parameters whose glTF bindings use it in the material type that it creates for each material (`PbrUber`, or
+  `MToon1` for a `VRMC_materials_mtoon` material; the MToon module is loaded before the images for its schema):
+  `'srgb'` when every use expects sRGB or declares no color space (alpha-only parameters: an sRGB format keeps alpha
+  linear), `'linear'` when every use expects linear, unknown when it is used both ways or by a material whose type the
+  importer does not know from its glTF bindings (node-based, a default material helper, VRM 0.x, glTF 1). For such a
+  material every texture reference in its JSON counts (any object with a numeric `index`, as the
+  `RHODONITE_materials_node` texture uniforms), not only the schema pointers; the walk uses an explicit stack and visits
+  each object once, and skips only the texture that the loader links into such a reference (the object at
+  `textures[index]`). An unknown image keeps the linear format and the shader decode.
+- VRM 0.x MToon binds the textures that `Vrm0xImporter._createTextures` creates per glTF texture, by the slots of
+  `textureProperties`. Their color space comes from those slots (`getVrm0xMToonTextureColorSpaces`, with a table that
+  a unit test keeps equal to the `colorSpace` of the `MToon0x` parameters), so that the importer does not load the MToon
+  material type.
+- The `colorSpace` of an application texture stays undefined by default (stored as requested, decoded in the shader by
+  the materials that expect sRGB data): a default of `'srgb'` would store normal and data maps in sRGB formats unless
+  every application marked them `'linear'`, and would change what `ClassicUber` and node-based materials read. An
+  application sets `'srgb'` on its color images for the sampler decode.
 - A parameter that declares no color space reads the decoded values of an sRGB-format texture. The importer gives no
   sRGB format to the images such materials use; an application that sets `colorSpace = 'srgb'` on a texture it binds to
   such a material (`ClassicUber`, node-based materials) changes what the material reads.
 
 ### Verification
 
-- `samples/test_e2e/SrgbTextureFormats` renders DamagedHelmet with the option on, on both backends (`?srgb=off` renders
-  it with the shader decode). Measured in Chrome on macOS: about 9-10% of the pixels change by more than 2/255, the mean
+- `samples/test_e2e/SrgbTextureFormats` renders DamagedHelmet on both backends (in the first step, `?srgb=off`
+  rendered it with the shader decode). Measured in Chrome on macOS: about 9-10% of the pixels change by more than 2/255, the mean
   difference is 0.6-0.9/255 and the image is slightly brighter, as expected from the exact curve and from filtering
   linear values; a double decode would darken it by far more.
 - First step: the other E2E references did not change (the option was off).
@@ -628,16 +636,20 @@ Breaking: `material.params.<name>TransformScale` and the other members are no lo
   from the stale references, not from this step: the double-sided cell of texture-settings, whose old reference shows the
   back face culled (an earlier bug; the current code renders the check mark with the option either on or off), and the
   tree panels of AnimationPointerUVs.
+- Third step (option removed, MToon images classified): only the five references of the samples that load
+  `assets/vrm/test.vrm` (VRM 0.x, 15 MToon materials) changed: VRMImporter, VRMAnimation, GltfImporter and the two of
+  MultiEngines, 0.21-0.26% of the pixels, mean channel difference +0.01 to +0.04/255, no pixel by more than 40/255 (the
+  MToon color textures are now filtered as linear values). No E2E asset is VRM 1.0; a `VRMC_materials_mtoon` glTF
+  built in the browser imports as `MToon1` with its base color and shade images in an sRGB format (flags 1) and its
+  normal and shading shift images linear.
 
 ### Not in this step
 
-- Removing the option and the shader decode where an sRGB format is always available.
-- The image color spaces of MToon (VRM) materials, and the default `colorSpace` of application textures.
 - Cube maps (`CubeTexture.hdriFormat`).
 
 ## Next steps
 
 The untyped API is removed, textures declare their glTF `textureInfo`, the render state has a numeric key, texture
 slots are assigned by the schema, and texture parameters declare their color space. sRGB textures are stored in sRGB
-formats (`Config.isSrgbTextureFormatEnabled`, on by default) and the sRGB transfer functions are exact. What is left of the plan: the items listed under "Not in this step"
+formats (the importers classify the images of `PbrUber` and MToon materials) and the sRGB transfer functions are exact. What is left of the plan: the items listed under "Not in this step"
 of the structured textures, the render state, the texture slots and the sRGB texture formats.

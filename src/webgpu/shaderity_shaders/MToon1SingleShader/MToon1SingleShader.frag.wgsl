@@ -52,11 +52,7 @@ fn main (
   baseColorTexcoord = uvAnimation(baseColorTexcoord, time, uvAnimMask, uvAnimationScrollXSpeedFactor, uvAnimationScrollYSpeedFactor, uvAnimationRotationSpeedFactor);
   let baseColorTexUv = uvTransform(baseColorTextureTransformScale, baseColorTextureTransformOffset, baseColorTextureTransformRotation, baseColorTexcoord);
   var baseColorTexture = textureSample(baseColorTexture, baseColorSampler, baseColorTexUv);
-#ifdef RN_USE_SRGB_TEXTURE_FORMATS
   baseColorTexture = vec4(srgbTexelToLinear(baseColorTexture.rgb, get_baseColorTextureIsSrgbFormat(materialSID, 0u)), baseColorTexture.a);
-#else
-  baseColorTexture = vec4(srgbToLinear(baseColorTexture.rgb), baseColorTexture.a);
-#endif
   let baseColorFactor = get_baseColorFactor(materialSID, 0);
   let baseColorTerm = baseColorTexture.rgb * baseColorFactor.rgb;
 
@@ -66,11 +62,7 @@ fn main (
   var shadeMultiplyTexcoord = getTexcoord(shadeMultiplyTexcoordIndex, input);
   shadeMultiplyTexcoord = uvAnimation(shadeMultiplyTexcoord, time, uvAnimMask, uvAnimationScrollXSpeedFactor, uvAnimationScrollYSpeedFactor, uvAnimationRotationSpeedFactor);
   var shadeMultiplyTexture = textureSample(shadeMultiplyTexture, shadeMultiplySampler, shadeMultiplyTexcoord);
-#ifdef RN_USE_SRGB_TEXTURE_FORMATS
   shadeMultiplyTexture = vec4(srgbTexelToLinear(shadeMultiplyTexture.rgb, get_shadeMultiplyTextureIsSrgbFormat(materialSID, 0u)), shadeMultiplyTexture.a);
-#else
-  shadeMultiplyTexture = vec4(srgbToLinear(shadeMultiplyTexture.rgb), shadeMultiplyTexture.a);
-#endif
   let shadeColorTerm = shadeColorFactor * shadeMultiplyTexture.rgb;
 
   // shading shift
@@ -86,11 +78,7 @@ fn main (
   var emissiveTexcoord = getTexcoord(emissiveTexcoordIndex, input);
   emissiveTexcoord = uvAnimation(emissiveTexcoord, time, uvAnimMask, uvAnimationScrollXSpeedFactor, uvAnimationScrollYSpeedFactor, uvAnimationRotationSpeedFactor);
   var emissiveTexture = textureSample(emissiveTexture, emissiveSampler, emissiveTexcoord);
-#ifdef RN_USE_SRGB_TEXTURE_FORMATS
   emissiveTexture = vec4(srgbTexelToLinear(emissiveTexture.rgb, get_emissiveTextureIsSrgbFormat(materialSID, 0u)), emissiveTexture.a);
-#else
-  emissiveTexture = vec4(srgbToLinear(emissiveTexture.rgb), emissiveTexture.a);
-#endif
   let emissive = emissiveFactor * emissiveTexture.rgb;
 
   // alpha
@@ -175,11 +163,7 @@ fn main (
   let epsilon = 0.00001;
   // VRMC_materials_mtoon: matcapFactor is linear and matcapTexture is sRGB encoded.
   let matcapFactor = get_matcapFactor(materialSID, 0);
-#ifdef RN_USE_SRGB_TEXTURE_FORMATS
   rim = matcapFactor * srgbTexelToLinear(textureSample(matcapTexture, matcapSampler, matcapUv).rgb, get_matcapTextureIsSrgbFormat(materialSID, 0u));
-#else
-  rim = matcapFactor * srgbToLinear(textureSample(matcapTexture, matcapSampler, matcapUv).rgb);
-#endif
   let parametricRimLiftFactor = get_parametricRimLiftFactor(materialSID, 0);
   var parametricRim = clamp( 1.0 - dot(normal_inWorld, viewVector) + parametricRimLiftFactor, 0.0, 1.0);
   let parametricRimFresnelPowerFactor = get_parametricRimFresnelPowerFactor(materialSID, 0);
@@ -189,11 +173,7 @@ fn main (
   let rimMultiplyTexcoordIndex = u32(get_rimMultiplyTexcoordIndex(materialSID, 0));
   var rimMultiplyTexcoord = getTexcoord(rimMultiplyTexcoordIndex, input);
   rimMultiplyTexcoord = uvAnimation(rimMultiplyTexcoord, time, uvAnimMask, uvAnimationScrollXSpeedFactor, uvAnimationScrollYSpeedFactor, uvAnimationRotationSpeedFactor);
-#ifdef RN_USE_SRGB_TEXTURE_FORMATS
   rim *= srgbTexelToLinear(textureSample(rimMultiplyTexture, rimMultiplySampler, rimMultiplyTexcoord).rgb, get_rimMultiplyTextureIsSrgbFormat(materialSID, 0u));
-#else
-  rim *= srgbToLinear(textureSample(rimMultiplyTexture, rimMultiplySampler, rimMultiplyTexcoord).rgb);
-#endif
   let rimLightingMixFactor = get_rimLightingMixFactor(materialSID, 0);
   rim *= mix(vec3(1.0), directLighting + gi, rimLightingMixFactor);
   rt0 += vec4f(rim, rt0.a);

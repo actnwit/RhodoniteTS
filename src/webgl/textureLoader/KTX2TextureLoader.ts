@@ -186,8 +186,8 @@ export class KTX2TextureLoader {
    *
    * @param uint8Array - The KTX2 texture data as a Uint8Array
    * @param options - Transcoding options
-   * @param options.isSrgbFormatAllowed - Whether sRGB data may be uploaded in an sRGB format (with
-   *   `Config.isSrgbTextureFormatEnabled`); false keeps the format the sampler returns the encoded values from
+   * @param options.isSrgbFormatAllowed - Whether sRGB data may be uploaded in an sRGB format; false keeps the format
+   *   the sampler returns the encoded values from
    * @returns A promise that resolves to the transcoded texture data
    * @throws Error if the texture format is not supported (3D textures, array textures, or cube textures)
    *
@@ -429,11 +429,11 @@ export class KTX2TextureLoader {
 
     const transcodeTarget = transcoderModule.TranscodeTarget[transcodeTargetStr];
 
-    // An sRGB texture is uploaded in the sRGB variant of its format (the same blocks) when the engine stores sRGB
-    // textures in sRGB formats and the caller allows it, so that the sampler decodes it.
+    // An sRGB texture is uploaded in the sRGB variant of its format (the same blocks) when the caller allows it, so
+    // that the sampler decodes it.
     const colorSpace = colorSpaceOfKtx2TransferFunction(dfd.transferFunction);
     const srgbCompressionTextureType =
-      colorSpace === 'srgb' && isSrgbFormatAllowed && engine.config.isSrgbTextureFormatEnabled
+      colorSpace === 'srgb' && isSrgbFormatAllowed
         ? ktx2SrgbCompressionTextureType(
             compressionTextureType,
             engine.engineState.currentRenderBackend === RenderBackend.WebGPU ||

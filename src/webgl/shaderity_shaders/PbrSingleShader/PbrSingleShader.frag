@@ -66,11 +66,7 @@ void main ()
   vec2 baseColorTexcoord = getTexcoord(baseColorTexcoordIndex);
   vec2 baseColorTexUv = uvTransform(baseColorTextureTransformScale, baseColorTextureTransformOffset, baseColorTextureTransformRotation, baseColorTexcoord);
   vec4 textureColor = texture(u_baseColorTexture, baseColorTexUv);
-#ifdef RN_USE_SRGB_TEXTURE_FORMATS
   baseColor.rgb *= srgbTexelToLinear(textureColor.rgb, get_baseColorTextureIsSrgbFormat(materialSID, 0u));
-#else
-  baseColor.rgb *= srgbToLinear(textureColor.rgb);
-#endif
   baseColor.a *= textureColor.a;
 
   float alpha = baseColor.a;
@@ -171,11 +167,7 @@ void main ()
     int specularColorTexcoordIndex = get_specularColorTexcoordIndex(materialSID, 0u);
     vec2 specularColorTexcoord = getTexcoord(specularColorTexcoordIndex);
     vec2 specularColorTexUv = uvTransform(specularColorTextureTransformScale, specularColorTextureTransformOffset, specularColorTextureTransformRotation, specularColorTexcoord);
-#ifdef RN_USE_SRGB_TEXTURE_FORMATS
     vec3 specularColorTexture = srgbTexelToLinear(texture(u_specularColorTexture, specularColorTexUv).rgb, get_specularColorTextureIsSrgbFormat(materialSID, 0u));
-#else
-    vec3 specularColorTexture = srgbToLinear(texture(u_specularColorTexture, specularColorTexUv).rgb);
-#endif
     vec3 specularColor = get_specularColorFactor(materialSID, 0u) * specularColorTexture;
     specularProps.specularWeight = specularWeight;
     specularProps.specularColor = specularColor;
@@ -295,11 +287,7 @@ void main ()
     vec2 sheenColorTexcoord = getTexcoord(sheenColorTexcoordIndex);
     vec2 sheenColorTexUv = uvTransform(sheenColorTextureTransformScale, sheenColorTextureTransformOffset, sheenColorTextureTransformRotation, sheenColorTexcoord);
     // KHR_materials_sheen: the sheen color texture is sRGB encoded.
-#ifdef RN_USE_SRGB_TEXTURE_FORMATS
     vec3 sheenColorTexture = srgbTexelToLinear(texture(u_sheenColorTexture, sheenColorTexUv).rgb, get_sheenColorTextureIsSrgbFormat(materialSID, 0u));
-#else
-    vec3 sheenColorTexture = srgbToLinear(texture(u_sheenColorTexture, sheenColorTexUv).rgb);
-#endif
 
     float sheenRoughnessFactor = get_sheenRoughnessFactor(materialSID, 0u);
     vec2 sheenRoughnessTextureTransformScale = get_sheenRoughnessTextureTransformScale(materialSID, 0u);
@@ -337,11 +325,7 @@ void main ()
     vec2 diffuseTransmissionColorTexcoord = getTexcoord(diffuseTransmissionColorTexcoordIndex);
     vec2 diffuseTransmissionColorTexUv = uvTransform(diffuseTransmissionColorTextureTransformScale, diffuseTransmissionColorTextureTransformOffset, diffuseTransmissionColorTextureTransformRotation, diffuseTransmissionColorTexcoord);
     // KHR_materials_diffuse_transmission: the color texture is sRGB encoded.
-#ifdef RN_USE_SRGB_TEXTURE_FORMATS
     vec3 diffuseTransmissionColorTexture = srgbTexelToLinear(texture(u_diffuseTransmissionColorTexture, diffuseTransmissionColorTexUv).rgb, get_diffuseTransmissionColorTextureIsSrgbFormat(materialSID, 0u));
-#else
-    vec3 diffuseTransmissionColorTexture = srgbToLinear(texture(u_diffuseTransmissionColorTexture, diffuseTransmissionColorTexUv).rgb);
-#endif
     diffuseTransmissionProps.diffuseTransmissionColor = diffuseTransmissionColorFactor * diffuseTransmissionColorTexture;
 
     diffuseTransmissionProps.diffuseTransmissionThickness = 1.0;
@@ -386,11 +370,7 @@ vec3 emissiveFactor = get_emissiveFactor(materialSID, 0u);
   vec2 emissiveTextureTransformOffset = get_emissiveTextureTransformOffset(materialSID, 0u);
   float emissiveTextureTransformRotation = get_emissiveTextureTransformRotation(materialSID, 0u);
   vec2 emissiveTexUv = uvTransform(emissiveTextureTransformScale, emissiveTextureTransformOffset, emissiveTextureTransformRotation, emissiveTexcoord);
-#ifdef RN_USE_SRGB_TEXTURE_FORMATS
   vec3 emissive = emissiveFactor * srgbTexelToLinear(texture(u_emissiveTexture, emissiveTexUv).xyz, get_emissiveTextureIsSrgbFormat(materialSID, 0u));
-#else
-  vec3 emissive = emissiveFactor * srgbToLinear(texture(u_emissiveTexture, emissiveTexUv).xyz);
-#endif
 #else
   vec3 emissive = emissiveFactor;
 #endif

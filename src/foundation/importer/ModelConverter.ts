@@ -68,9 +68,9 @@ import type {
 import { attachLightShadowCamera } from '../helpers/EntityHelper';
 import { createClassicUberMaterial } from '../helpers/materials/createClassicUberMaterial';
 import { createPbrUberMaterial } from '../helpers/materials/createPbrUberMaterial';
-import { getGltfMaterialBindingsOf } from '../helpers/materials/PbrUberMaterialType';
+import { getGltfMaterialBindingsOf, PbrUber } from '../helpers/materials/PbrUberMaterialType';
 import type { Material } from '../materials/core/Material';
-import { bindAnimatedValue, setParamByName } from '../materials/schema/defineMaterialType';
+import { bindAnimatedValue, type MaterialTypeSchema, setParamByName } from '../materials/schema/defineMaterialType';
 import { AnimatedQuaternion } from '../math/AnimatedQuaternion';
 import { AnimatedScalar } from '../math/AnimatedScalar';
 import { AnimatedVector2 } from '../math/AnimatedVector2';
@@ -111,6 +111,8 @@ type CreateMToon1Material = typeof import('../helpers/materials/createMToon1Mate
  */
 let createMToon0xMaterialImpl: CreateMToon0xMaterial | undefined;
 let createMToon1MaterialImpl: CreateMToon1Material | undefined;
+/** The schema of `MToon1`, loaded with `createMToon1Material`, to classify the images of its glTF textures. */
+let mToon1SchemaImpl: MaterialTypeSchema | undefined;
 
 type RaymarchingComponentClass = typeof import('../components/Raymarching/RaymarchingComponent').RaymarchingComponent;
 
@@ -226,8 +228,12 @@ export class ModelConverter {
     const loads: Promise<void>[] = [];
     if (needsMToon1 && createMToon1MaterialImpl == null) {
       loads.push(
-        import('../helpers/materials/createMToon1Material').then(module => {
-          createMToon1MaterialImpl = module.createMToon1Material;
+        Promise.all([
+          import('../helpers/materials/createMToon1Material'),
+          import('../helpers/materials/MToon1MaterialType'),
+        ]).then(([factoryModule, typeModule]) => {
+          createMToon1MaterialImpl = factoryModule.createMToon1Material;
+          mToon1SchemaImpl = typeModule.MToon1.schema;
         })
       );
     }
@@ -294,17 +300,14 @@ export class ModelConverter {
   private static async __setupTextures(engine: Engine, gltfModel: RnM2) {
     const rnTextures: Texture[] = [];
     if (gltfModel.images != null) {
-      // With Config.isSrgbTextureFormatEnabled, the color space of each image comes from the material slots that use
-      // it, and is set before the upload so that the sRGB images are stored in an sRGB format. Without it, the images
-      // are left unclassified, as before the option.
-      const colorSpaces = engine.config.isSrgbTextureFormatEnabled
-        ? getGltfImageColorSpaces(
-            gltfModel.materials ?? [],
-            gltfModel.images.length,
-            gltfModel.textures,
-            materialJson => this.__isPbrUberMaterial(gltfModel, materialJson)
-          )
-        : [];
+      // The color space of each image comes from the material slots that use it, and is set before the upload so
+      // that the sRGB images are stored in an sRGB format.
+      const colorSpaces = getGltfImageColorSpaces(
+        gltfModel.materials ?? [],
+        gltfModel.images.length,
+        gltfModel.textures,
+        materialJson => this.__materialSchemaOf(gltfModel, materialJson)
+      );
       for (let i = 0; i < gltfModel.images.length; i++) {
         const rnTexture = await this._createTexture(engine, gltfModel.images[i], gltfModel, {
           colorSpace: colorSpaces[i],
@@ -316,26 +319,29 @@ export class ModelConverter {
   }
 
   /**
-   * Whether {@link __generateAppropriateMaterial} creates a `PbrUber` material for a glTF material (and not a material
-   * of a loader extension, a default material helper, MToon, a node-based material or a glTF 1 material).
+   * The schema of the material type that {@link __generateAppropriateMaterial} creates for a glTF material and binds
+   * its glTF textures with: `PbrUber`, or `MToon1` for a `VRMC_materials_mtoon` material. Undefined for a material of
+   * a loader extension, a default material helper, VRM 0.x (its MToon textures are classified by `Vrm0xImporter`), a
+   * node-based material or a glTF 1 material.
    */
-  private static __isPbrUberMaterial(gltfModel: RnM2, materialJson: RnM2Material): boolean {
+  private static __materialSchemaOf(gltfModel: RnM2, materialJson: RnM2Material): MaterialTypeSchema | undefined {
     const rnLoaderOptions = gltfModel.asset.extras?.rnLoaderOptions;
     if (rnLoaderOptions != null) {
       if (rnLoaderOptions.loaderExtension?.isNeededToUseThisMaterial?.(gltfModel)) {
-        return false;
+        return undefined;
       }
       if (rnLoaderOptions.__isImportVRM0x || rnLoaderOptions.defaultMaterialHelper != null) {
-        return false;
+        return undefined;
       }
     }
     if (materialJson.extensions?.VRMC_materials_mtoon != null) {
-      return false;
+      // Undefined when MToon is not loaded: the material then falls back to another type.
+      return createMToon1MaterialImpl != null ? mToon1SchemaImpl : undefined;
     }
     if (RhodoniteImportExtension.hasNodeBasedMaterialExtension(materialJson)) {
-      return false;
+      return undefined;
     }
-    return Number.parseFloat(gltfModel.asset?.version) >= 2;
+    return Number.parseFloat(gltfModel.asset?.version) >= 2 ? PbrUber.schema : undefined;
   }
 
   /**
@@ -428,11 +434,13 @@ export class ModelConverter {
     const rnBuffers = this.__createRnBuffer(gltfModel);
     gltfModel.asset.extras!.rnMaterials = {};
 
+    // Optional material implementations and the raymarching component stay out of applications that do not use them.
+    // MToon is loaded before the textures: its schema classifies the color space of the images that it binds.
+    await this.__preloadMToonMaterialSupport(gltfModel);
+
     const rnTextures = await this.__setupTextures(engine, gltfModel);
     const rnSamplers = this.__createSamplers(engine, gltfModel);
 
-    // Optional material implementations and the raymarching component stay out of applications that do not use them.
-    await this.__preloadMToonMaterialSupport(gltfModel);
     await RhodoniteImportExtension.preloadNodeBasedMaterialSupport(gltfModel);
     await this.preloadRaymarchingSupport(gltfModel);
     await this.__preloadSheenLutTexture(engine, gltfModel);
@@ -2617,7 +2625,7 @@ export class ModelConverter {
 
     const rnTexture = new Texture(engine);
     rnTexture.autoDetectTransparency = autoDetectTransparency;
-    // Set before the upload: it chooses an sRGB format (see Config.isSrgbTextureFormatEnabled). A KTX2 texture is
+    // Set before the upload: it chooses an sRGB format. A KTX2 texture is
     // stored in an sRGB format only when its data format descriptor also says sRGB, and takes the descriptor's color
     // space after the upload.
     rnTexture.colorSpace = colorSpace;

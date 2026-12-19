@@ -1,9 +1,10 @@
 import type { GltfLoadOption, RnM2 } from '../../types';
-import type { Vrm0x, Vrm0xBoneGroup } from '../../types/VRM0x';
+import type { Vrm0x, Vrm0xBoneGroup, Vrm0xMaterialProperty } from '../../types/VRM0x';
 import { PhysicsComponent } from '../components/Physics/PhysicsComponent';
 import type { SceneGraphComponent } from '../components/SceneGraph/SceneGraphComponent';
 import { VrmComponent, type VrmExpression } from '../components/Vrm/VrmComponent';
 import { TextureParameter } from '../definitions';
+import type { TextureColorSpace } from '../definitions/TextureColorSpace';
 import type { ISceneGraphEntity } from '../helpers/EntityHelper';
 import { Vector3 } from '../math/Vector3';
 import { Is } from '../misc/Is';
@@ -343,9 +344,17 @@ export class Vrm0xImporter {
     if (!gltfModel.textures) gltfModel.textures = [];
 
     const gltfTextures = gltfModel.textures;
+    // These textures are bound only to the MToon materials (ModelConverter.setMToonTextures), so their color space
+    // comes from the MToon slots that use them: an sRGB one is stored in an sRGB format.
+    const colorSpaces = getVrm0xMToonTextureColorSpaces(
+      gltfModel.extensions?.VRM?.materialProperties ?? [],
+      gltfTextures.length
+    );
     const rnTextures: Texture[] = [];
     for (let i = 0; i < gltfTextures.length; i++) {
-      const rnTexture = await ModelConverter._createTexture(engine, gltfTextures[i].sourceObject!, gltfModel);
+      const rnTexture = await ModelConverter._createTexture(engine, gltfTextures[i].sourceObject!, gltfModel, {
+        colorSpace: colorSpaces[i],
+      });
       rnTextures[i] = rnTexture;
     }
 
@@ -579,4 +588,65 @@ export class Vrm0xImporter {
 
     return options;
   }
+}
+
+/**
+ * The color space each `textureProperties` slot of a VRM 0.x MToon material expects, the same as the `colorSpace` of the
+ * `MToon0x` texture parameter that `ModelConverter.setMToonTextures` binds it to (kept here so that the importer does
+ * not load the MToon material type).
+ * @internal
+ */
+export const VRM0X_MTOON_TEXTURE_COLOR_SPACES: Readonly<Record<string, TextureColorSpace>> = {
+  _MainTex: 'srgb', // litColorTexture
+  _ShadeTexture: 'srgb', // shadeColorTexture
+  _RimTexture: 'srgb', // rimTexture
+  _SphereAdd: 'srgb', // matCapTexture
+  _EmissionMap: 'srgb', // emissionTexture
+  _BumpMap: 'linear', // normalTexture
+  _ReceiveShadowTexture: 'linear', // receiveShadowTexture
+  _ShadingGradeTexture: 'linear', // shadingGradeTexture
+  _OutlineWidthTexture: 'linear', // outlineWidthTexture
+  _UvAnimMaskTexture: 'linear', // uvAnimationMaskTexture
+};
+
+/**
+ * Returns the color space of the glTF textures of a VRM 0.x model, by texture index, from the MToon slots
+ * (`textureProperties`) that use them: `'srgb'` or `'linear'` when every use expects it, undefined when a texture is
+ * used both ways, by a material that is not MToon, or not at all.
+ *
+ * @param materialProperties - The `materialProperties` of the VRM extension
+ * @param textureCount - The number of glTF textures
+ * @internal
+ */
+export function getVrm0xMToonTextureColorSpaces(
+  materialProperties: readonly Vrm0xMaterialProperty[],
+  textureCount: number
+): (TextureColorSpace | undefined)[] {
+  const uses: { srgb: boolean; linear: boolean; unknown: boolean }[] = [];
+  for (let i = 0; i < textureCount; i++) {
+    uses.push({ srgb: false, linear: false, unknown: false });
+  }
+  for (const materialProperty of materialProperties) {
+    const textureProperties = (materialProperty.textureProperties ?? {}) as Record<string, number | undefined>;
+    const isMToon = materialProperty.shader === 'VRM/MToon';
+    for (const [slot, index] of Object.entries(textureProperties)) {
+      if (index == null || uses[index] == null) {
+        continue;
+      }
+      const colorSpace = isMToon ? VRM0X_MTOON_TEXTURE_COLOR_SPACES[slot] : undefined;
+      if (colorSpace === 'srgb') {
+        uses[index].srgb = true;
+      } else if (colorSpace === 'linear') {
+        uses[index].linear = true;
+      } else {
+        uses[index].unknown = true;
+      }
+    }
+  }
+  return uses.map(use => {
+    if (use.unknown || use.srgb === use.linear) {
+      return undefined;
+    }
+    return use.srgb ? 'srgb' : 'linear';
+  });
 }

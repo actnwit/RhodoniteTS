@@ -57,9 +57,11 @@ export abstract class AbstractTexture extends RnObject {
    * The transfer function the RGB channels of the texture are stored with, or undefined when it is not known. The
    * KTX2 loader sets it from the file's data format descriptor; set it for other textures when it is known. Binding
    * the texture to a texture parameter that declares another color space logs a warning (once per texture and
-   * parameter). When `Config.isSrgbTextureFormatEnabled` is on, an image texture whose color space is `'srgb'` when
-   * it is uploaded is stored in an sRGB format (see {@link isSrgbFormat}); otherwise it does not change how the
-   * texture is uploaded or sampled.
+   * parameter). An image texture whose color space is `'srgb'` when it is uploaded is stored in an sRGB format (see
+   * {@link isSrgbFormat}), and so is a KTX2 texture whose descriptor also says sRGB; otherwise it does not change how
+   * the texture is uploaded or sampled. It is undefined by default: set it to `'srgb'` before loading an image that
+   * holds colors (base color, emissive and so on) so that the sampler decodes it before filtering. A texture of unknown
+   * color space is stored as it is requested, and the materials that expect sRGB data decode it in the shader.
    */
   public colorSpace: TextureColorSpace | undefined = undefined;
   private __isSrgbFormat = false;
@@ -88,7 +90,6 @@ export abstract class AbstractTexture extends RnObject {
   /**
    * Whether the texture is stored in an sRGB format (such as `SRGB8_ALPHA8` / `rgba8unorm-srgb`): sampling it returns
    * its RGB decoded to linear values, decoded before filtering. False until the texture is uploaded.
-   * See `Config.isSrgbTextureFormatEnabled`.
    */
   get isSrgbFormat(): boolean {
     return this.__isSrgbFormat;

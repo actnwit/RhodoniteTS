@@ -29,7 +29,6 @@ type ConfigInitDescription = {
   isGpuCullingEnabled?: boolean;
   isComputeSkinningEnabled?: boolean;
   isComputeSkinningWorkaroundEnabled?: boolean;
-  isSrgbTextureFormatEnabled?: boolean;
   isClusteredForwardEnabled?: boolean;
   clusteredForwardBuildMode?: ClusteredForwardBuildMode;
   clusteredForwardGridSize?: [number, number, number];
@@ -348,25 +347,6 @@ export class Config {
    * `EngineState.computeSkinningWorkaroundGpu`. Set this to false to keep the compute deformation everywhere.
    */
   isComputeSkinningWorkaroundEnabled = true;
-  /**
-   * Whether textures whose `AbstractTexture.colorSpace` is `'srgb'` are stored in an sRGB GPU format, so that the
-   * sampler decodes them to linear values before filtering (instead of the shader decoding the filtered values).
-   *
-   * @remarks
-   * Applies to the 2D textures uploaded after the engine is created whose `colorSpace` is set to `'srgb'` before the
-   * upload: images (`Texture.generateTextureFromImage`, `generateTextureFromUrl`, `loadFromUrl`), and KTX2 textures
-   * whose data format descriptor also says sRGB. The glTF importer sets `colorSpace` for the images that only its sRGB
-   * `PbrUber` slots use (for example `baseColorTexture` and `emissiveTexture`); images that another material type
-   * references keep their format. A texture whose format has no sRGB variant on the device keeps its format.
-   *
-   * The material types decode a texture parameter declared `colorSpace: 'srgb'` per binding: in the shader when the
-   * bound texture's format is not sRGB (`AbstractTexture.isSrgbFormat`), by the sampler otherwise; both use the exact
-   * sRGB curve. A parameter that declares no color space (node-based materials, `ClassicUber`, application materials)
-   * reads the decoded, linear values of an sRGB-format texture. The default is on; it is read when a material is
-   * created and when a texture is uploaded, so set it at engine creation. Set it to false to store every texture in
-   * the format it was requested in and decode in the shaders.
-   */
-  isSrgbTextureFormatEnabled = true;
 
   constructor(initDescription: ConfigInitDescription = {}) {
     if (initDescription.scenegraphComponentCountPerBufferView !== undefined) {
@@ -435,9 +415,6 @@ export class Config {
     }
     if (initDescription.isComputeSkinningWorkaroundEnabled !== undefined) {
       this.isComputeSkinningWorkaroundEnabled = initDescription.isComputeSkinningWorkaroundEnabled;
-    }
-    if (initDescription.isSrgbTextureFormatEnabled !== undefined) {
-      this.isSrgbTextureFormatEnabled = initDescription.isSrgbTextureFormatEnabled;
     }
     if (initDescription.isClusteredForwardEnabled !== undefined) {
       this.isClusteredForwardEnabled = initDescription.isClusteredForwardEnabled;

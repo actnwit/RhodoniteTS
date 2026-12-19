@@ -1,8 +1,8 @@
 import type { RnM2Material, RnM2Texture, RnM2TextureInfo } from '../../types/RnM2';
 import type { TextureColorSpace } from '../definitions/TextureColorSpace';
-import { getGltfMaterialBindingsOf, PbrUber } from '../helpers/materials/PbrUberMaterialType';
+import { getGltfMaterialBindingsOf } from '../helpers/materials/PbrUberMaterialType';
 import type { Material } from '../materials/core/Material';
-import { setParamByName } from '../materials/schema/defineMaterialType';
+import { type MaterialTypeSchema, setParamByName } from '../materials/schema/defineMaterialType';
 import {
   decodeGltfValue,
   GLTF_UNLIT_VALUES,
@@ -205,37 +205,39 @@ export function importGltfMaterialParams(
 }
 
 /**
- * Returns the color space of the images of a glTF model, by image index, from the `PbrUber` texture parameters whose
- * glTF bindings use them (`colorSpace` in `TextureParamOptions`):
+ * Returns the color space of the images of a glTF model, by image index, from the texture parameters whose glTF
+ * bindings use them (`colorSpace` in `TextureParamOptions`), in the material type that the importer creates for each
+ * material (`PbrUber`, `MToon1`):
  *
  * - `'srgb'` when the image is used by parameters that expect sRGB data (e.g. `baseColorTexture`), and otherwise only
  *   by parameters that declare no color space (they read only alpha, which an sRGB format keeps linear);
  * - `'linear'` when it is used only by parameters that expect linear data (and by ones that declare none);
- * - undefined when it is used both ways, by a material that is not a `PbrUber` material (through any reference in
- *   the material, e.g. a `RHODONITE_materials_node` texture uniform or an MToon texture), or not at all.
+ * - undefined when it is used both ways, by a material whose type the importer does not know from its glTF bindings
+ *   (through any reference in the material, e.g. a `RHODONITE_materials_node` texture uniform), or not at all.
  *
- * The importer sets the result as the textures' `colorSpace` before uploading them, so that with
- * `Config.isSrgbTextureFormatEnabled` the sRGB images are stored in an sRGB format.
+ * The importer sets the result as the textures' `colorSpace` before uploading them, so that the sRGB images are
+ * stored in an sRGB format.
  *
  * @param materials - The glTF materials
  * @param imageCount - The number of images
  * @param gltfTextures - The textures of the glTF model, to resolve the texture infos
- * @param isPbrUberMaterial - Whether the importer creates a `PbrUber` material for a glTF material
+ * @param schemaOf - The schema of the material type the importer creates for a glTF material and binds its glTF
+ *   textures with, or undefined when it creates another material
  */
 export function getGltfImageColorSpaces(
   materials: readonly RnM2Material[],
   imageCount: number,
   gltfTextures: readonly RnM2Texture[] | undefined,
-  isPbrUberMaterial: (materialJson: RnM2Material) => boolean
+  schemaOf: (materialJson: RnM2Material) => MaterialTypeSchema | undefined
 ): (TextureColorSpace | undefined)[] {
   // Per image: whether a use expects sRGB, linear, or something unknown (another material type).
   const uses: { srgb: boolean; linear: boolean; unknown: boolean }[] = [];
   for (let i = 0; i < imageCount; i++) {
     uses.push({ srgb: false, linear: false, unknown: false });
   }
-  const bindings = getGltfMaterialBindings(PbrUber.schema).list.filter(binding => isTextureParamKind(binding.kind));
   for (const materialJson of materials) {
-    if (!isPbrUberMaterial(materialJson)) {
+    const schema = schemaOf(materialJson);
+    if (schema == null) {
       // The material may sample any texture it references without knowing whether it is stored in an sRGB format.
       forEachReferencedImage(materialJson, gltfTextures, image => {
         if (uses[image] != null) {
@@ -244,13 +246,15 @@ export function getGltfImageColorSpaces(
       });
       continue;
     }
-    for (const binding of bindings) {
+    for (const binding of getGltfMaterialBindings(schema).list) {
+      if (!isTextureParamKind(binding.kind)) {
+        continue;
+      }
       const image = getTextureOf(resolveJsonPointer(materialJson, binding.pointer), gltfTextures)?.source;
       if (image == null || uses[image] == null) {
         continue;
       }
-      const colorSpace = (PbrUber.schema.params[binding.param as keyof typeof PbrUber.schema.params] as TextureParamDef)
-        .colorSpace;
+      const colorSpace = (schema.params[binding.param] as TextureParamDef).colorSpace;
       if (colorSpace === 'srgb') {
         uses[image].srgb = true;
       } else if (colorSpace === 'linear') {

@@ -465,15 +465,6 @@ describe('texture color spaces', () => {
 });
 
 describe('sRGB texture formats', () => {
-  const isSrgbTextureFormatEnabledByDefault = engine.config.isSrgbTextureFormatEnabled;
-  afterEach(() => {
-    engine.config.isSrgbTextureFormatEnabled = isSrgbTextureFormatEnabledByDefault;
-  });
-
-  test('is enabled by default', () => {
-    expect(isSrgbTextureFormatEnabledByDefault).toBe(true);
-  });
-
   let srgbFormatTypeCounter = 0;
   function defineSrgbFormatType() {
     return defineMaterialType({
@@ -500,8 +491,7 @@ describe('sRGB texture formats', () => {
 
   const flagOf = (material: Material, name: string) => material._getParameterValue(`${name}IsSrgbFormat`)._v[0];
 
-  test('adds a hidden uniform flag per sRGB texture parameter and the shader define when enabled', () => {
-    engine.config.isSrgbTextureFormatEnabled = true;
+  test('adds a hidden uniform flag per sRGB texture parameter', () => {
     const material = defineSrgbFormatType().create(engine);
 
     const flag = infoOf(material, 'colorTextureIsSrgbFormat')!;
@@ -509,20 +499,10 @@ describe('sRGB texture formats', () => {
     expect(flag.needUniformInDataTextureMode).toBe(true);
     expect(infoOf(material, 'dataTextureIsSrgbFormat')).toBeUndefined();
     expect(infoOf(material, 'alphaTextureIsSrgbFormat')).toBeUndefined();
-    expect(material.isShaderDefine('RN_USE_SRGB_TEXTURE_FORMATS')).toBe(true);
     expect(flagOf(material, 'colorTexture')).toBe(0);
   });
 
-  test('adds neither when disabled', () => {
-    engine.config.isSrgbTextureFormatEnabled = false;
-    const material = defineSrgbFormatType().create(engine);
-
-    expect(infoOf(material, 'colorTextureIsSrgbFormat')).toBeUndefined();
-    expect(material.isShaderDefine('RN_USE_SRGB_TEXTURE_FORMATS')).toBe(false);
-  });
-
   test('sets the flag from the format of the bound texture', () => {
-    engine.config.isSrgbTextureFormatEnabled = true;
     const material = defineSrgbFormatType().create(engine);
 
     material.params.colorTexture = uploadedTexture(true);
@@ -532,7 +512,6 @@ describe('sRGB texture formats', () => {
   });
 
   test('sets the flag once a texture bound before its upload is uploaded', () => {
-    engine.config.isSrgbTextureFormatEnabled = true;
     const material = defineSrgbFormatType().create(engine);
     const texture = uploadedTexture(undefined);
 
@@ -544,7 +523,6 @@ describe('sRGB texture formats', () => {
   });
 
   test('ignores the upload of a texture that is no longer bound', () => {
-    engine.config.isSrgbTextureFormatEnabled = true;
     const material = defineSrgbFormatType().create(engine);
     const texture = uploadedTexture(undefined);
 
@@ -556,7 +534,6 @@ describe('sRGB texture formats', () => {
   });
 
   test('sets the flag again when the bound texture is uploaded again in another format', () => {
-    engine.config.isSrgbTextureFormatEnabled = true;
     const material = defineSrgbFormatType().create(engine);
     const texture = uploadedTexture(false);
 
@@ -571,7 +548,6 @@ describe('sRGB texture formats', () => {
   });
 
   test('invalidates the WebGPU bindings when the bound texture is uploaded again', () => {
-    engine.config.isSrgbTextureFormatEnabled = true;
     const material = defineSrgbFormatType().create(engine);
     const texture = uploadedTexture(false);
     material.params.colorTexture = texture;
@@ -584,7 +560,6 @@ describe('sRGB texture formats', () => {
   });
 
   test('stops following a texture once another one is bound', () => {
-    engine.config.isSrgbTextureFormatEnabled = true;
     const material = defineSrgbFormatType().create(engine);
     const texture = uploadedTexture(false);
     const removeSpy = vi.spyOn(texture, '_removeSrgbFormatListener');
@@ -597,7 +572,6 @@ describe('sRGB texture formats', () => {
   });
 
   test('rejects a parameter with the name of a flag', () => {
-    engine.config.isSrgbTextureFormatEnabled = true;
     const Type = defineMaterialType({
       name: `SrgbFormatTest${srgbFormatTypeCounter++}`,
       shaders,

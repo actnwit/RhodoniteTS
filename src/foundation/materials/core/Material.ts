@@ -43,8 +43,7 @@ const colorSpaceWarnings = new WeakMap<AbstractTexture, Set<ShaderSemanticsName>
 
 /**
  * Returns the name of the hidden flag parameter that records whether the texture bound to a texture parameter that
- * expects sRGB data is stored in an sRGB format, so that the shader decodes it only when it is not (it exists when
- * `Config.isSrgbTextureFormatEnabled` is on).
+ * expects sRGB data is stored in an sRGB format, so that the shader decodes it only when it is not.
  * @internal
  */
 export function _srgbFormatFlagName(textureParamName: string): string {

@@ -69,11 +69,7 @@ void main() {
   baseColorTexcoord = uvAnimation(baseColorTexcoord, time, uvAnimMask, uvAnimationScrollXSpeedFactor, uvAnimationScrollYSpeedFactor, uvAnimationRotationSpeedFactor);
   vec2 baseColorTexUv = uvTransform(baseColorTextureTransformScale, baseColorTextureTransformOffset, baseColorTextureTransformRotation, baseColorTexcoord);
   vec4 baseColorTexture = texture(u_baseColorTexture, baseColorTexUv);
-#ifdef RN_USE_SRGB_TEXTURE_FORMATS
   baseColorTexture.rgb = srgbTexelToLinear(baseColorTexture.rgb, get_baseColorTextureIsSrgbFormat(materialSID, 0u));
-#else
-  baseColorTexture.rgb = srgbToLinear(baseColorTexture.rgb);
-#endif
   vec4 baseColorFactor = get_baseColorFactor(materialSID, 0u);
   vec3 baseColorTerm = baseColorTexture.rgb * baseColorFactor.rgb;
 
@@ -83,11 +79,7 @@ void main() {
   vec2 shadeMultiplyTexcoord = getTexcoord(shadeMultiplyTexcoordIndex);
   shadeMultiplyTexcoord = uvAnimation(shadeMultiplyTexcoord, time, uvAnimMask, uvAnimationScrollXSpeedFactor, uvAnimationScrollYSpeedFactor, uvAnimationRotationSpeedFactor);
   vec4 shadeMultiplyTexture = texture(u_shadeMultiplyTexture, shadeMultiplyTexcoord);
-#ifdef RN_USE_SRGB_TEXTURE_FORMATS
   shadeMultiplyTexture.rgb = srgbTexelToLinear(shadeMultiplyTexture.rgb, get_shadeMultiplyTextureIsSrgbFormat(materialSID, 0u));
-#else
-  shadeMultiplyTexture.rgb = srgbToLinear(shadeMultiplyTexture.rgb);
-#endif
   vec3 shadeColorTerm = shadeColorFactor * shadeMultiplyTexture.rgb;
 
   // shading shift
@@ -103,11 +95,7 @@ void main() {
   vec2 emissiveTexcoord = getTexcoord(emissiveTexcoordIndex);
   emissiveTexcoord = uvAnimation(emissiveTexcoord, time, uvAnimMask, uvAnimationScrollXSpeedFactor, uvAnimationScrollYSpeedFactor, uvAnimationRotationSpeedFactor);
   vec4 emissiveTexture = texture(u_emissiveTexture, emissiveTexcoord);
-#ifdef RN_USE_SRGB_TEXTURE_FORMATS
   emissiveTexture.rgb = srgbTexelToLinear(emissiveTexture.rgb, get_emissiveTextureIsSrgbFormat(materialSID, 0u));
-#else
-  emissiveTexture.rgb = srgbToLinear(emissiveTexture.rgb);
-#endif
   vec3 emissive = emissiveFactor * emissiveTexture.rgb;
 
   // alpha
@@ -195,11 +183,7 @@ void main() {
   float epsilon = 0.00001;
   // VRMC_materials_mtoon: matcapFactor is linear and matcapTexture is sRGB encoded.
   vec3 matcapFactor = get_matcapFactor(materialSID, 0u);
-#ifdef RN_USE_SRGB_TEXTURE_FORMATS
   rim = matcapFactor * srgbTexelToLinear(texture(u_matcapTexture, matcapUv).rgb, get_matcapTextureIsSrgbFormat(materialSID, 0u));
-#else
-  rim = matcapFactor * srgbToLinear(texture(u_matcapTexture, matcapUv).rgb);
-#endif
   float parametricRimLiftFactor = get_parametricRimLiftFactor(materialSID, 0u);
   float parametricRim = clamp( 1.0 - dot(normal_inWorld, viewVector) + parametricRimLiftFactor, 0.0, 1.0);
   float parametricRimFresnelPowerFactor = get_parametricRimFresnelPowerFactor(materialSID, 0u);
@@ -209,11 +193,7 @@ void main() {
   int rimMultiplyTexcoordIndex = get_rimMultiplyTexcoordIndex(materialSID, 0u);
   vec2 rimMultiplyTexcoord = getTexcoord(rimMultiplyTexcoordIndex);
   rimMultiplyTexcoord = uvAnimation(rimMultiplyTexcoord, time, uvAnimMask, uvAnimationScrollXSpeedFactor, uvAnimationScrollYSpeedFactor, uvAnimationRotationSpeedFactor);
-#ifdef RN_USE_SRGB_TEXTURE_FORMATS
   rim *= srgbTexelToLinear(texture(u_rimMultiplyTexture, rimMultiplyTexcoord).rgb, get_rimMultiplyTextureIsSrgbFormat(materialSID, 0u));
-#else
-  rim *= srgbToLinear(texture(u_rimMultiplyTexture, rimMultiplyTexcoord).rgb);
-#endif
   float rimLightingMixFactor = get_rimLightingMixFactor(materialSID, 0u);
   rim *= mix(vec3(1.0), directLighting + gi, rimLightingMixFactor);
   rt0.xyz += rim;

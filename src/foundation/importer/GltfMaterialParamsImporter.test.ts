@@ -4,6 +4,7 @@ import { AlphaMode } from '../definitions/AlphaMode';
 import { RenderBackend } from '../definitions/RenderBackend';
 import { TextureParameter } from '../definitions/TextureParameter';
 import { MToon1 } from '../helpers/materials/MToon1MaterialType';
+import { PbrUber } from '../helpers/materials/PbrUberMaterialType';
 import { defineMaterialType, getParam } from '../materials/schema/defineMaterialType';
 import { param } from '../materials/schema/MaterialParams';
 import { Logger } from '../misc/Logger';
@@ -310,7 +311,7 @@ describe('getGltfImageColorSpaces', () => {
       },
     ] as unknown as RnM2Material[];
 
-    expect(getGltfImageColorSpaces(materials, 7, textures, () => true)).toEqual([
+    expect(getGltfImageColorSpaces(materials, 7, textures, () => PbrUber.schema)).toEqual([
       'srgb',
       'linear',
       'srgb',
@@ -321,6 +322,20 @@ describe('getGltfImageColorSpaces', () => {
     ]);
   });
 
+  test('derives the color space from the MToon1 slots of a VRMC_materials_mtoon material', () => {
+    const materials = [
+      {
+        pbrMetallicRoughness: { baseColorTexture: { index: 0 } },
+        normalTexture: { index: 1 },
+        extensions: {
+          VRMC_materials_mtoon: { shadeMultiplyTexture: { index: 0 }, shadingShiftTexture: { index: 2 } },
+        },
+      },
+    ] as unknown as RnM2Material[];
+
+    expect(getGltfImageColorSpaces(materials, 3, textures, () => MToon1.schema)).toEqual(['srgb', 'linear', 'linear']);
+  });
+
   test('leaves the images that another material type uses unknown', () => {
     const materials = [
       { pbrMetallicRoughness: { baseColorTexture: { index: 0 } } },
@@ -328,10 +343,11 @@ describe('getGltfImageColorSpaces', () => {
       { pbrMetallicRoughness: { baseColorTexture: { index: 1 } } },
     ] as unknown as RnM2Material[];
 
-    expect(getGltfImageColorSpaces(materials, 2, textures, material => material.name !== 'node')).toEqual([
-      'srgb',
-      undefined,
-    ]);
+    expect(
+      getGltfImageColorSpaces(materials, 2, textures, material =>
+        material.name !== 'node' ? PbrUber.schema : undefined
+      )
+    ).toEqual(['srgb', undefined]);
   });
 
   test('leaves the images that another material type references anywhere unknown', () => {
@@ -344,10 +360,9 @@ describe('getGltfImageColorSpaces', () => {
       { name: 'mtoon', extensions: { VRMC_materials_mtoon: { shadeMultiplyTexture: { index: 1 } } } },
     ] as unknown as RnM2Material[];
 
-    expect(getGltfImageColorSpaces(materials, 2, textures, material => material.name == null)).toEqual([
-      undefined,
-      undefined,
-    ]);
+    expect(
+      getGltfImageColorSpaces(materials, 2, textures, material => (material.name == null ? PbrUber.schema : undefined))
+    ).toEqual([undefined, undefined]);
   });
 
   test('counts a node uniform named texture, but not the texture the loader links into a reference', () => {
@@ -362,11 +377,9 @@ describe('getGltfImageColorSpaces', () => {
       },
     ] as unknown as RnM2Material[];
 
-    expect(getGltfImageColorSpaces(materials, 3, textures, material => material.name == null)).toEqual([
-      undefined,
-      'srgb',
-      undefined,
-    ]);
+    expect(
+      getGltfImageColorSpaces(materials, 3, textures, material => (material.name == null ? PbrUber.schema : undefined))
+    ).toEqual([undefined, 'srgb', undefined]);
   });
 
   test('counts a texture property that is not the texture the loader linked', () => {
@@ -379,7 +392,9 @@ describe('getGltfImageColorSpaces', () => {
       },
     ] as unknown as RnM2Material[];
 
-    expect(getGltfImageColorSpaces(materials, 1, textures, material => material.name == null)).toEqual([undefined]);
+    expect(
+      getGltfImageColorSpaces(materials, 1, textures, material => (material.name == null ? PbrUber.schema : undefined))
+    ).toEqual([undefined]);
   });
 
   test('walks large arrays', () => {
@@ -388,7 +403,9 @@ describe('getGltfImageColorSpaces', () => {
       { name: 'other', extras: { values: [...new Array(500000).fill(0), { index: 0 }] } },
     ] as unknown as RnM2Material[];
 
-    expect(getGltfImageColorSpaces(materials, 1, textures, material => material.name == null)).toEqual([undefined]);
+    expect(
+      getGltfImageColorSpaces(materials, 1, textures, material => (material.name == null ? PbrUber.schema : undefined))
+    ).toEqual([undefined]);
   });
 
   test('walks deep and cyclic material data without exhausting the call stack', () => {
@@ -403,9 +420,8 @@ describe('getGltfImageColorSpaces', () => {
       { name: 'other', extras: { deep, cyclic } },
     ] as unknown as RnM2Material[];
 
-    expect(getGltfImageColorSpaces(materials, 2, textures, material => material.name == null)).toEqual([
-      undefined,
-      undefined,
-    ]);
+    expect(
+      getGltfImageColorSpaces(materials, 2, textures, material => (material.name == null ? PbrUber.schema : undefined))
+    ).toEqual([undefined, undefined]);
   });
 });
