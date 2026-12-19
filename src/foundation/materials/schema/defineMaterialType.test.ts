@@ -930,6 +930,27 @@ describe('textureInfo', () => {
         baseColorTexcoordIndex: param.f32(0),
       })
     ).toThrow(/'baseColorTexcoordIndex' is declared twice/);
+
+    // The parameters must exist whenever the texture does.
+    const declareWithFeatures = (
+      textureWhen: string | undefined,
+      textureInfo: { readonly when: string | readonly string[] }
+    ) =>
+      defineMaterialType({
+        name: `TextureInfoWhen${typeCounter++}`,
+        shaders,
+        features: { a: { default: false }, b: { default: false } },
+        params: {
+          baseColorTexture: param.texture2d('white', {
+            ...(textureWhen != null ? { when: textureWhen } : {}),
+            textureInfo,
+          }),
+        },
+      });
+    expect(() => declareWithFeatures(undefined, { when: 'a' })).toThrow(/must include the texture's features/);
+    expect(() => declareWithFeatures('a', { when: 'b' })).toThrow(/must include the texture's features/);
+    expect(() => declareWithFeatures('a', { when: ['a', 'b'] })).not.toThrow();
+    expect(() => declareWithFeatures('a', { when: 'always' })).not.toThrow();
   });
 
   test('takes a texture or the fields to change, and keeps the omitted ones', () => {

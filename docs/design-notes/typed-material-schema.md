@@ -379,7 +379,9 @@ had. `MaterialType.schema` is the expanded schema, so the glTF bindings, `setPar
 shader declarations, `KHR_animation_pointer` and the editor's rows see the members as before. The members follow the
 texture's `when`; `textureInfo: { when }` gives them other features (`'always'` for none), which `normalTexture`
 (the shader reads its texture coordinates for the tangent frame either way) and `thicknessTexture` (also read for
-`transmission`) need. A schema can be declared again from the `schema.params` of another type, or a spread of it with
+`transmission`) need. These features must include the texture's (checked when the type is declared): a texture
+without its members would make a patch, or a view copied from another variant, fail on a missing member. A schema can be
+declared again from the `schema.params` of another type, or a spread of it with
 parameters added: the added definitions are recognized by identity (`generatedParamDefs`) and added again after their
 texture, while a parameter of the application with a member's name is still an error. Handles exist for the declared
 parameters only, but their `index` is the position in the expanded schema.

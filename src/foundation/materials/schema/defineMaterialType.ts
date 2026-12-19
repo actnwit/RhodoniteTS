@@ -919,6 +919,18 @@ function expandTextureInfos(schema: MaterialTypeSchema): {
         `Material type '${schema.name}': 'textureInfo' needs a texture parameter that the material owns and whose name ends with 'Texture' ('${name}').`
       );
     }
+    // The parameters must exist whenever the texture does, so that every field of its value can be set: their
+    // features must include the texture's.
+    const textureInfo = (def as TextureParamDef).textureInfo!;
+    if (textureInfo !== true && textureInfo.when !== 'always') {
+      const memberWhen = typeof textureInfo.when === 'string' ? [textureInfo.when] : textureInfo.when;
+      const textureWhen = getWhenList(def);
+      if (textureWhen == null || textureWhen.some(feature => !memberWhen.includes(feature))) {
+        throw new Error(
+          `Material type '${schema.name}': the 'textureInfo' features of '${name}' must include the texture's features ('${(textureWhen ?? ['always']).join("', '")}'), so that its parameters exist whenever the texture does.`
+        );
+      }
+    }
     textureInfos.set(name, {
       texture: name,
       texCoord: `${name.slice(0, -'Texture'.length)}TexcoordIndex`,

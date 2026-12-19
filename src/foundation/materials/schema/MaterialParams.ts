@@ -157,7 +157,8 @@ export type TextureParamOptions = CommonParamOptions & {
    * {@link TextureInfoValue}).
    *
    * The parameters exist when the texture does; `when` gives them other features (`'always'` for no feature), for a
-   * shader that reads them when the texture is absent.
+   * shader that reads them when the texture is absent. These features must include the texture's, so that the
+   * parameters exist whenever the texture does.
    */
   readonly textureInfo?: true | { readonly when: string | readonly string[] };
 };
