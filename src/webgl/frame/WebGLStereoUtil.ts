@@ -64,6 +64,8 @@ const FSMultiview = [
  * stereo content by using texture arrays where each layer represents a different eye view.
  */
 export class WebGLStereoUtil {
+  /** The texture unit the blit reads its source texture array from. */
+  static readonly SourceTextureUnit = 15;
   private static __instance: WebGLStereoUtil;
   private __gl: WebGL2RenderingContext;
   // private __vao: WebGLVertexArrayObject;
@@ -183,7 +185,10 @@ export class WebGLStereoUtil {
    * modifying various WebGL state settings like depth testing, stencil testing, etc.
    * This can be useful for debugging or when the calling code manages state externally.
    *
-   * @param source_texture - The source texture array containing stereo image data
+   * @param source_texture - The source texture array containing stereo image data, bound to
+   *   {@link WebGLStereoUtil.SourceTextureUnit} on the raw context. A caller that draws with Rhodonite's context
+   *   wrapper afterwards must make the wrapper forget that unit first (`unbindTexture2DArray`), as
+   *   `WebGLResourceRepository.blitToTexture2dFromTexture2dArrayFake` does.
    * @param source_rect_uv_x - The U coordinate offset in normalized texture space (0-1)
    * @param source_rect_uv_y - The V coordinate offset in normalized texture space (0-1)
    * @param source_rect_uv_width - The width of the source rectangle in normalized texture space
@@ -203,7 +208,7 @@ export class WebGLStereoUtil {
     const gl = this.__gl;
     const program = this.__program!;
 
-    gl.activeTexture(gl.TEXTURE15);
+    gl.activeTexture(gl.TEXTURE0 + WebGLStereoUtil.SourceTextureUnit);
     gl.bindTexture(gl.TEXTURE_2D_ARRAY, source_texture);
 
     gl.useProgram(program);
@@ -225,7 +230,7 @@ export class WebGLStereoUtil {
 
     gl.uniform2f(this.__uniform!.u_scale, source_rect_uv_width, source_rect_uv_height);
     gl.uniform2f(this.__uniform!.u_offset, source_rect_uv_x, source_rect_uv_y);
-    gl.uniform1i(this.__uniform!.u_source_texture, 15);
+    gl.uniform1i(this.__uniform!.u_source_texture, WebGLStereoUtil.SourceTextureUnit);
     gl.drawArrays(gl.TRIANGLES, 0, 12);
 
     // gl.useProgram((gl as any).__lastUseProgram);

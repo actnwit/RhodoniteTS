@@ -61,7 +61,6 @@ export type ValueParamBackendOverride = {
 
 /** Settings of a texture parameter that may differ per backend. */
 export type TextureParamBackendOverride = {
-  readonly slot?: number;
   readonly internal?: boolean;
   readonly sampler?: InitialSamplerName;
 };
@@ -138,10 +137,11 @@ export type ValueParamOptions = CommonParamOptions & {
   readonly webgpu?: ValueParamBackendOverride;
 };
 
-/** Options of a texture parameter definition. */
+/**
+ * Options of a texture parameter definition. The texture slot (WebGL2 texture unit, WebGPU binding) is not an option:
+ * each material type variant numbers its textures from 1 in declaration order (see `defineMaterialType`).
+ */
 export type TextureParamOptions = CommonParamOptions & {
-  /** The texture slot (WebGL2) / binding (WebGPU). Defaults to a free slot assigned per material type variant. */
-  readonly slot?: number;
   /**
    * The sampler the parameter starts with. Defaults to `none` on WebGL2 and to `repeat` on WebGPU, whose bind groups
    * need a sampler for every texture.
@@ -210,7 +210,7 @@ function texture<K extends TextureParamKind, const O extends TextureParamOptions
  * ```ts
  * const params = {
  *   baseColorFactor: param.vec4([1, 1, 1, 1], { min: 0, max: 1, step: 0.001 }),
- *   baseColorTexture: param.texture2d('white', { slot: 1 }),
+ *   baseColorTexture: param.texture2d('white', { gltf: '/pbrMetallicRoughness/baseColorTexture' }),
  * };
  * ```
  */

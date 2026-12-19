@@ -28,8 +28,8 @@ export const ColorGradingUsingLUTs = /* @__PURE__ */ defineMaterialType({
   }),
   features: {},
   params: {
-    baseColorTexture: param.texture2d('black', { slot: 1 }),
-    lookupTableTexture: param.texture2d('black', { slot: 2 }),
+    baseColorTexture: param.texture2d('black'),
+    lookupTableTexture: param.texture2d('black'),
   },
 });
 

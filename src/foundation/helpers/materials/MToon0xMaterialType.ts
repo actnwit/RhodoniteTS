@@ -111,17 +111,17 @@ export const MToon0x = /* @__PURE__ */ defineMaterialType({
     }),
 
     // Textures
-    litColorTexture: param.texture2d('white', { slot: 1 }),
-    shadeColorTexture: param.texture2d('white', { slot: 2 }),
-    receiveShadowTexture: param.texture2d('white', { slot: 3 }),
-    shadingGradeTexture: param.texture2d('white', { slot: 4 }),
-    rimTexture: param.texture2d('black', { slot: 5 }),
-    matCapTexture: param.texture2d('black', { slot: 9 }),
-    emissionTexture: param.texture2d('black', { slot: 10 }),
+    litColorTexture: param.texture2d('white'),
+    shadeColorTexture: param.texture2d('white'),
+    receiveShadowTexture: param.texture2d('white'),
+    shadingGradeTexture: param.texture2d('white'),
+    rimTexture: param.texture2d('black'),
+    matCapTexture: param.texture2d('black'),
+    emissionTexture: param.texture2d('black'),
     // The normal map of the glTF material is the `_BumpMap` of the VRM 0.x material.
-    normalTexture: param.texture2d('white', { slot: 11, gltf: '/normalTexture' }),
-    uvAnimationMaskTexture: param.texture2d('white', { slot: 12 }),
-    outlineWidthTexture: param.texture2d('white', { stage: 'vertex', slot: 13, when: 'outline' }),
+    normalTexture: param.texture2d('white', { gltf: '/normalTexture' }),
+    uvAnimationMaskTexture: param.texture2d('white'),
+    outlineWidthTexture: param.texture2d('white', { stage: 'vertex', when: 'outline' }),
   },
 });
 

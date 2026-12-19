@@ -330,9 +330,9 @@ Step 1 must be invisible: `createPbrUberMaterial` became a wrapper over `PbrUber
 - The `param.*` builders must return `O & { kind, ... }`, not `ParamDef & O`. Otherwise `when` is the intersection of
   `string | readonly string[]` with the literal, `infer` widens it to `string`, and every feature parameter becomes
   optional.
-- Texture slots without `slot` are assigned by `setShaderSemanticsInfoArray` in declaration order. Keep the shadow
-  textures last, so the slots match the old auto-assignment (WebGL2 8..26, WebGPU 6..16 then 19..26, skipping the
-  environment cube maps at 17/18).
+- Texture slots are assigned per variant in declaration order (see "Texture slots"), so reordering the textures of a
+  schema renumbers them. That is harmless (nothing outside the material reads a fixed slot), but it changes the
+  material dumps used to compare two versions.
 
 - `shaders` is a factory called by `create`: the backend-gated shader imports must not be read at module top level.
 - Single `i32` / `u32` values live in the float32 material data, so `setParam` accepts integers up to 2^24 only.
@@ -431,7 +431,6 @@ Breaking: `material.params.<name>TransformScale` and the other members are no lo
 
 ### Not in this step
 
-- Assigning slots to the core textures automatically (they keep slots 1-5).
 - Color space metadata (which textures the shaders decode from sRGB) and a check of sRGB texture formats.
 - Packing the transform into fewer GPU values (four reads per texture).
 
@@ -479,7 +478,50 @@ Breaking: `material.params.<name>TransformScale` and the other members are no lo
   material's factory chose (a VRM 0.x MToon material can cull the front faces).
 - Not in this step: per-material depth test / compare, stencil, the primitive fingerprint.
 
+## Texture slots
+
+### Problems (verified in code, 2026-12-19)
+
+- The schemas numbered texture slots by hand (`slot` and per-backend `webgl` / `webgpu` slot overrides): the PbrUber
+  core textures 1-5, MToon 0.x 1-5 and 9-13, MToon 1.0 matcap / rim / emissive / outline width at 9-12 on WebGL2 and
+  6-9 on WebGPU, the IBL cube maps at 6/7 on WebGL2 and 17/18 on WebGPU. The other textures took free slots in
+  `AbstractMaterialContent.setShaderSemanticsInfoArray`. An application schema had to pick numbers that avoid both.
+- Nothing needs fixed numbers: the shader declarations are generated from the schema, WebGL2 sets each sampler
+  uniform to the slot (`uniform1i`) and WebGPU builds the bind group entries from it, both reading the material's
+  slot. The only engine-reserved unit is WebGL2 unit 0 (the data texture). Unit 15, which the texture uploads and the
+  multiview blit use, needs no reservation: `WebGLTextureUnitState` tracks those binds, so the next draw binds its
+  texture again. (The multiview blit binds its source on the raw context, which left the tracker stale; its caller
+  now makes the tracker forget that unit and its sampler first, and records the source afterwards.)
+
+### Design
+
+- `slot` is no longer an option of `param.texture2d` / `textureCube` / ... or of their `webgl` / `webgpu` overrides
+  (breaking for application schemas that set it; deleting it is the migration).
+- `create` numbers the textures of the variant from 1 in declaration order. A texture of a disabled feature takes no
+  slot; a texture that only the other backend declares does, so every texture has the same slot on both backends.
+  A variant with more than 31 textures (WebGL2 guarantees 32 combined units) throws when it is created.
+- `setShaderSemanticsInfoArray` still gives free slots to textures with slot -1 (reflected and node-based materials).
+  It also moves a texture whose slot an earlier texture (or the WebGL2 data texture, slot 0) uses to a free slot: a material type numbers its textures
+  without knowing the textures reflected from its shaders (merged before them), so a custom shader that declares a
+  texture at slot 1 would otherwise share it with the schema's first texture. Only that mixed case loses the equal
+  slots on both backends. The reflected infos are cached and shared, so a texture whose slot changes gets a copy of
+  its info.
+- The duplicate fixed slot check of `defineMaterialType` is gone with the fixed slots.
+
+### Verification
+
+- A dump of 329 material variants (all built-in factories, the PbrUber features one by one and all together, the
+  MToon 0.x / 1.0 option sets, both backends) built from `main` and from the branch differs in the texture slots only.
+  The slots of each variant are unique, in declaration order, and equal on both backends. The largest slot stays 26
+  (PbrUber with every feature on WebGL2); MToon 0.x now uses 1-12 instead of 1-18 with gaps.
+
+### Not in this step
+
+- Checking the number of textures per shader stage against the device limits (`MAX_TEXTURE_IMAGE_UNITS`,
+  `maxSampledTexturesPerShaderStage`); configurations above 16 work on devices with higher limits today.
+
 ## Next steps
 
-The untyped API is removed, textures declare their glTF `textureInfo`, and the render state has a numeric key. What
-is left of the plan: the items listed under "Not in this step" of the structured textures and of the render state.
+The untyped API is removed, textures declare their glTF `textureInfo`, the render state has a numeric key, and texture
+slots are assigned by the schema. What is left of the plan: the items listed under "Not in this step" of the
+structured textures, the render state and the texture slots.

@@ -20,10 +20,10 @@ const pbrSingleShaderVertexWebGpu =
 /** The ranges of the material inspector shared by many parameters. */
 const unit = { min: 0, max: 1, step: 0.001 } as const;
 
-/** The textures added by the glTF extensions start with the clamping shared sampler and a free slot. */
+/** The textures added by the glTF extensions start with the clamping shared sampler. */
 const extensionTexture = { min: 0, sampler: 'clamp' } as const;
-/** The core textures have fixed slots, and WebGPU starts them with a repeating sampler. */
-const coreTexture = (slot: number) => ({ slot, webgpu: { sampler: 'repeat' } }) as const;
+/** WebGPU starts the core textures with a repeating sampler. */
+const coreTexture = { webgpu: { sampler: 'repeat' } } as const;
 
 // glTF bindings: where each parameter is stored in a glTF material (see GltfParamBinding). The importer, the exporter
 // and KHR_animation_pointer read them from here.
@@ -75,8 +75,8 @@ const diffuseTransmissionColorTex = `${extension('diffuse_transmission')}/diffus
  * The PBR uber material type: glTF metallic-roughness PBR with the `KHR_materials_*` extensions as features.
  *
  * The parameters are declared here only; the shaders read them through the generated `get_<name>()` accessors.
- * WebGL2 and WebGPU declare a few parameters differently (the texture coordinate index types, the environment cube
- * map slots, the point size parameters), which the per-backend overrides keep as they were.
+ * WebGL2 and WebGPU declare a few parameters differently (the texture coordinate index types, the point size
+ * parameters), which the per-backend overrides keep as they were.
  *
  * ```ts
  * const material = PbrUber.create(engine, { features: { clearcoat: true } });
@@ -150,13 +150,13 @@ export const PbrUber = /* @__PURE__ */ defineMaterialType({
 
     // Base color
     baseColorFactor: param.vec4([1, 1, 1, 1], { ...unit, gltf: '/pbrMetallicRoughness/baseColorFactor' }),
-    baseColorTexture: param.texture2d('white', { ...coreTexture(1), gltf: baseColorTex, textureInfo: true }),
+    baseColorTexture: param.texture2d('white', { ...coreTexture, gltf: baseColorTex, textureInfo: true }),
 
     // Metallic roughness
     metallicFactor: param.f32(1, { ...unit, gltf: { pointer: '/pbrMetallicRoughness/metallicFactor', default: 1 } }),
     roughnessFactor: param.f32(1, { ...unit, gltf: { pointer: '/pbrMetallicRoughness/roughnessFactor', default: 1 } }),
     metallicRoughnessTexture: param.texture2d('white', {
-      ...coreTexture(2),
+      ...coreTexture,
       gltf: metallicRoughnessTex,
       textureInfo: true,
     }),
@@ -168,7 +168,7 @@ export const PbrUber = /* @__PURE__ */ defineMaterialType({
 
     // Normal
     normalTexture: param.texture2d('black', {
-      ...coreTexture(3),
+      ...coreTexture,
       when: 'normalTexture',
       gltf: normalTex,
       textureInfo: { when: 'always' },
@@ -183,7 +183,7 @@ export const PbrUber = /* @__PURE__ */ defineMaterialType({
 
     // Occlusion
     occlusionTexture: param.texture2d('white', {
-      ...coreTexture(4),
+      ...coreTexture,
       when: 'occlusion',
       gltf: occlusionTex,
       textureInfo: true,
@@ -192,7 +192,7 @@ export const PbrUber = /* @__PURE__ */ defineMaterialType({
 
     // Emissive
     emissiveTexture: param.texture2d('white', {
-      ...coreTexture(5),
+      ...coreTexture,
       when: 'emissive',
       gltf: emissiveTex,
       textureInfo: true,

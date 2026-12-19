@@ -1706,7 +1706,16 @@ export class WebGLResourceRepository extends CGAPIResourceRepository implements 
     gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, dstFbo);
 
     const webStereoUtil = WebGLStereoUtil.getInstance(gl);
+    // The blit binds the source on the raw context. Make the wrapper's texture unit tracker forget that unit and make
+    // it the active one first, so that the tracker matches the context afterwards: otherwise it would still believe a
+    // material's texture is on that unit (and skip binding it again), or that another unit is active. The unit's
+    // sampler is removed too, so that the source is not read with the sampler of a material drawn before.
+    const unit = WebGLStereoUtil.SourceTextureUnit;
+    this.__glw!.unbindTexture2DArray(unit);
+    this.__glw!.bindTextureSampler(unit, null as unknown as WebGLSampler);
     webStereoUtil.blitFake(srcTexture, 0, 0, 1, 1, dstWidth, dstHeight);
+    // Record the source the blit left on the unit, so that the tracker's cleanup (unbindTextures) also unbinds it.
+    this.__glw!.bindTexture2DArray(unit, srcTexture);
 
     gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, null);
   }

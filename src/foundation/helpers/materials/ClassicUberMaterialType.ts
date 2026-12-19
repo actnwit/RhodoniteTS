@@ -55,8 +55,8 @@ export const ClassicUber = /* @__PURE__ */ defineMaterialType({
     alphaCutoff: param.f32(0.01, { ...unitRange, gltf: gltfAlphaCutoff }),
     shininess: param.f32(5, { min: 0, max: 100, step: 0.1 }),
     diffuseColorFactor: param.vec4([1, 1, 1, 1], { ...unitRange, gltf: '/pbrMetallicRoughness/baseColorFactor' }),
-    diffuseColorTexture: param.texture2d('white', { slot: 1, gltf: '/pbrMetallicRoughness/baseColorTexture' }),
-    normalTexture: param.texture2d('blue', { slot: 2, gltf: '/normalTexture' }),
+    diffuseColorTexture: param.texture2d('white', { gltf: '/pbrMetallicRoughness/baseColorTexture' }),
+    normalTexture: param.texture2d('blue', { gltf: '/normalTexture' }),
     /** The scale (xy) and the offset (zw) of the diffuse color texture coordinates. */
     diffuseColorTextureTransform: param.vec4([1, 1, 0, 0], { min: -10, max: 10, step: 0.001 }),
     diffuseColorTextureRotation: param.f32(0, transformRotationRange),

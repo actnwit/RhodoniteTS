@@ -16,7 +16,7 @@ const SynthesizeHDRTextureShaderVertexWebGpu =
 const SynthesizeHDRTextureShaderFragmentWebGpu =
   typeof __RN_WEBGPU__ === 'undefined' || __RN_WEBGPU__ ? SynthesizeHDRTextureShaderFragmentWebGpu_ : undefined;
 
-const synthesizeTexture = (slot: number) => param.texture2d('zero', { slot, sampler: 'clamp' });
+const synthesizeTexture = () => param.texture2d('zero', { sampler: 'clamp' });
 
 /**
  * The full screen material type that adds up to six textures, each weighted by its `synthesizeCoefficient` (e.g. the
@@ -40,12 +40,12 @@ export const SynthesizeHDR = /* @__PURE__ */ defineMaterialType({
   params: {
     // The shaders read the coefficients as uniforms (u_synthesizeCoefficient[i]).
     synthesizeCoefficient: param.f32Array(6, 0, { hidden: true, uniform: true, ...unitRange }),
-    synthesize0Texture: synthesizeTexture(1),
-    synthesize1Texture: synthesizeTexture(2),
-    synthesize2Texture: synthesizeTexture(3),
-    synthesize3Texture: synthesizeTexture(4),
-    synthesize4Texture: synthesizeTexture(5),
-    synthesize5Texture: synthesizeTexture(6),
+    synthesize0Texture: synthesizeTexture(),
+    synthesize1Texture: synthesizeTexture(),
+    synthesize2Texture: synthesizeTexture(),
+    synthesize3Texture: synthesizeTexture(),
+    synthesize4Texture: synthesizeTexture(),
+    synthesize5Texture: synthesizeTexture(),
   },
 });
 

@@ -3,7 +3,6 @@ import type { Count } from '../../../types/CommonTypes';
 import { ComponentType } from '../../definitions/ComponentType';
 import { CompositionType } from '../../definitions/CompositionType';
 import { RenderBackend } from '../../definitions/RenderBackend';
-import type { ShaderSemanticsInfo } from '../../definitions/ShaderSemanticsInfo';
 import { TextureParameter } from '../../definitions/TextureParameter';
 import { createMaterial } from '../../helpers/materials/createMaterial';
 import type { IAnimatedValue } from '../../math/IAnimatedValue';
@@ -861,29 +860,10 @@ function createParamsClass(handles: readonly HandleInternal[]) {
   return MaterialParams;
 }
 
-/**
- * Rejects two textures of one variant with the same fixed slot (after the backend overrides). Textures that are never
- * enabled together may share a slot.
- */
-function checkFixedTextureSlots(typeName: string, infos: readonly ShaderSemanticsInfo[]) {
-  const slots = new Map<number, string>();
-  for (const info of infos) {
-    if (!CompositionType.isTexture(info.compositionType)) {
-      continue;
-    }
-    const slot = info.initialValue[0] as number;
-    if (slot < 0) {
-      continue;
-    }
-    const other = slots.get(slot);
-    if (other != null) {
-      throw new Error(
-        `Material type '${typeName}': textures '${other}' and '${info.semantic}' use the same slot ${slot}.`
-      );
-    }
-    slots.set(slot, info.semantic);
-  }
-}
+/** The first texture slot of a material type variant; slot 0 is the WebGL2 data texture. */
+const FIRST_TEXTURE_SLOT = 1;
+/** The last texture slot: WebGL2 guarantees 32 combined texture units (0..31). */
+const LAST_TEXTURE_SLOT = 31;
 
 /** The material inspector ranges of the parameters of a texture's glTF `textureInfo`. */
 const TEXCOORD_RANGE = { min: 0, max: 7, step: 1 } as const;
@@ -1093,18 +1073,29 @@ export function defineMaterialType<const S extends MaterialTypeSchema>(declarati
       }
     }
 
+    // The textures of the variant take the slots 1, 2, ... in declaration order (slot 0 is the WebGL2 data texture).
+    // Textures that only the other backend declares are counted too, so a texture has the same slot on both backends.
     const infos = [];
+    let nextTextureSlot = FIRST_TEXTURE_SLOT;
     for (const [name, def] of paramEntries) {
       const when = getWhenList(def);
       if (when != null && !when.some(feature => enabled[feature])) {
         continue;
       }
+      let textureSlot = -1;
+      if (isTextureParamKind(def.kind)) {
+        if (nextTextureSlot > LAST_TEXTURE_SLOT) {
+          throw new Error(
+            `Material type '${schema.name}': the enabled features declare more than ${LAST_TEXTURE_SLOT} textures (at '${name}').`
+          );
+        }
+        textureSlot = nextTextureSlot++;
+      }
       if (!isParamDeclaredFor(def, backend)) {
         continue;
       }
-      infos.push(createShaderSemanticsInfo(engine, name, def, backend));
+      infos.push(createShaderSemanticsInfo(engine, name, def, backend, textureSlot));
     }
-    checkFixedTextureSlots(schema.name, infos);
 
     const flags = schema.flags ?? {};
     const isFeatureFlagOn = (feature: string | true | undefined) =>

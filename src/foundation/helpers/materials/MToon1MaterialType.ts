@@ -48,7 +48,7 @@ const uvAnimationMaskTex = mtoonTexture('uvAnimationMaskTexture');
  *
  * The parameters stored in glTF declare their bindings: the core glTF properties (base color, normal, emissive) and
  * the VRMC_materials_mtoon properties, which the glTF importer sets. `outlineWidthMode` is a string in glTF, so
- * `createMToon1Material` sets it. WebGL2 and WebGPU bind several textures in different slots.
+ * `createMToon1Material` sets it.
  *
  * ```ts
  * const material = MToon1.create(engine, { features: { outline: true } });
@@ -86,7 +86,6 @@ export const MToon1 = /* @__PURE__ */ defineMaterialType({
     }),
     outlineWidthMultiplyTexture: param.texture2d('white', {
       stage: 'vertex',
-      slot: 1,
       gltf: outlineWidthMultiplyTex.texture,
     }),
 
@@ -94,15 +93,15 @@ export const MToon1 = /* @__PURE__ */ defineMaterialType({
 
     // Base color
     baseColorFactor: param.vec4([1, 1, 1, 1], { ...unitRange, gltf: '/pbrMetallicRoughness/baseColorFactor' }),
-    baseColorTexture: param.texture2d('white', { slot: 2, gltf: baseColorTex.texture, textureInfo: true }),
+    baseColorTexture: param.texture2d('white', { gltf: baseColorTex.texture, textureInfo: true }),
 
     // Normal
-    normalTexture: param.texture2d('black', { slot: 3, gltf: normalTex.texture, textureInfo: true }),
+    normalTexture: param.texture2d('black', { gltf: normalTex.texture, textureInfo: true }),
     normalScale: param.f32(1, { min: 0, max: 2, step: 0.01, gltf: `${normalTex.texture}/scale` }),
 
     // Shading
     shadingShiftFactor: param.f32(0, { min: -1, max: 1, step: 0.001, gltf: mtoon('shadingShiftFactor') }),
-    shadingShiftTexture: param.texture2d('black', { slot: 4, gltf: shadingShiftTex.texture }),
+    shadingShiftTexture: param.texture2d('black', { gltf: shadingShiftTex.texture }),
     shadingShiftTexcoordIndex: param.i32(0, { ...texcoordIndex, gltf: shadingShiftTex.texCoord }),
     shadingShiftTextureScale: param.f32(1, {
       min: 0,
@@ -112,7 +111,7 @@ export const MToon1 = /* @__PURE__ */ defineMaterialType({
     }),
     shadingToonyFactor: param.f32(0.9, { ...unitRange, gltf: mtoon('shadingToonyFactor') }),
     shadeColorFactor: param.vec3([0, 0, 0], { ...unitRange, gltf: mtoon('shadeColorFactor') }),
-    shadeMultiplyTexture: param.texture2d('white', { slot: 5, gltf: shadeMultiplyTex.texture }),
+    shadeMultiplyTexture: param.texture2d('white', { gltf: shadeMultiplyTex.texture }),
     shadeMultiplyTexcoordIndex: param.i32(0, { ...texcoordIndex, gltf: shadeMultiplyTex.texCoord }),
 
     // Global illumination: the environment of the render pass
@@ -120,7 +119,7 @@ export const MToon1 = /* @__PURE__ */ defineMaterialType({
     giEqualizationFactor: param.f32(0.9, { ...unitRange, gltf: mtoon('giEqualizationFactor') }),
 
     // Rim lighting
-    matcapTexture: param.texture2d('black', { webgl: { slot: 9 }, webgpu: { slot: 6 }, gltf: matcapTex.texture }),
+    matcapTexture: param.texture2d('black', { gltf: matcapTex.texture }),
     matcapFactor: param.vec3([1, 1, 1], { ...unitRange, gltf: mtoon('matcapFactor') }),
     parametricRimColorFactor: param.vec3([0, 0, 0], { ...unitRange, gltf: mtoon('parametricRimColorFactor') }),
     parametricRimFresnelPowerFactor: param.f32(5, {
@@ -131,8 +130,6 @@ export const MToon1 = /* @__PURE__ */ defineMaterialType({
     }),
     parametricRimLiftFactor: param.f32(0, { ...unitRange, gltf: mtoon('parametricRimLiftFactor') }),
     rimMultiplyTexture: param.texture2d('white', {
-      webgl: { slot: 10 },
-      webgpu: { slot: 7 },
       gltf: rimMultiplyTex.texture,
     }),
     rimMultiplyTexcoordIndex: param.i32(0, { ...texcoordIndex, gltf: rimMultiplyTex.texCoord }),
@@ -140,7 +137,7 @@ export const MToon1 = /* @__PURE__ */ defineMaterialType({
 
     // Emission
     emissiveFactor: param.vec3([0, 0, 0], { ...unitRange, gltf: '/emissiveFactor' }),
-    emissiveTexture: param.texture2d('white', { webgl: { slot: 11 }, webgpu: { slot: 8 }, gltf: emissiveTex.texture }),
+    emissiveTexture: param.texture2d('white', { gltf: emissiveTex.texture }),
     emissiveTexcoordIndex: param.i32(0, { ...texcoordIndex, gltf: emissiveTex.texCoord }),
 
     // Outline color
@@ -149,8 +146,6 @@ export const MToon1 = /* @__PURE__ */ defineMaterialType({
 
     // UV animation
     uvAnimationMaskTexture: param.texture2d('white', {
-      webgl: { slot: 12 },
-      webgpu: { slot: 9 },
       gltf: uvAnimationMaskTex.texture,
     }),
     uvAnimationMaskTexcoordIndex: param.i32(0, { ...texcoordIndex, gltf: uvAnimationMaskTex.texCoord }),

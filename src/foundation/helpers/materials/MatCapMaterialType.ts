@@ -31,7 +31,7 @@ export const MatCap = /* @__PURE__ */ defineMaterialType({
   params: {
     wireframe: param.vec3([0, 0, 1], unitRange),
     ...pointCloudParams,
-    matCapTexture: param.texture2d('black', { slot: 1 }),
+    matCapTexture: param.texture2d('black'),
   },
 });
 

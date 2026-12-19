@@ -93,7 +93,7 @@ function defineTestType() {
     },
     params: {
       baseColorFactor: param.vec4([1, 1, 1, 1], { min: 0, max: 1, step: 0.001 }),
-      baseColorTexture: param.texture2d('white', { slot: 1 }),
+      baseColorTexture: param.texture2d('white'),
       roughness: param.f32(0.5),
       useFog: param.bool(false),
       tintColor: param.vec3([1, 0, 0], { when: 'tint' }),
@@ -145,7 +145,7 @@ describe('defineMaterialType', () => {
     expect(infoOf(material, 'roughness')!.min).toBe(-Number.MAX_VALUE);
     expect(infoOf(material, 'sharedValue')!.soloDatum).toBe(true);
 
-    // Fixed slots stay; the others get free slots in declaration order.
+    // The textures of the variant take the slots 1, 2, ... in declaration order.
     expect(infoOf(material, 'baseColorTexture')!.initialValue[0]).toBe(1);
     expect(infoOf(material, 'detailTexture')!.initialValue[0]).toBe(2);
     expect(infoOf(material, 'detailMask')!.initialValue[0]).toBe(3);
@@ -166,7 +166,7 @@ describe('defineMaterialType', () => {
     }
   });
 
-  test('rejects an empty when list and fixed texture slots that collide', () => {
+  test('rejects an empty when list', () => {
     expect(() =>
       defineMaterialType({
         name: `SchemaTest${typeCounter++}`,
@@ -175,19 +175,52 @@ describe('defineMaterialType', () => {
         params: { value: param.f32(0, { when: [] }) },
       })
     ).toThrow(/empty 'when'/);
+  });
 
-    const Colliding = defineMaterialType({
+  test('numbers the textures of a variant identically on both backends', () => {
+    const Type = defineMaterialType({
       name: `SchemaTest${typeCounter++}`,
       shaders,
       features: { a: { default: true }, b: { default: false } },
       params: {
-        textureA: param.texture2d('white', { slot: 1, when: 'a' }),
-        textureB: param.texture2d('white', { slot: 1, when: 'b' }),
+        textureA: param.texture2d('white', { when: 'a' }),
+        webgpuTexture: param.texture2d('white', { backends: ['webgpu'] }),
+        textureB: param.texture2d('white', { when: 'b' }),
+        lastTexture: param.textureCube('blackCube'),
       },
     });
-    // The two textures may share the slot as long as they are not enabled together.
-    expect(() => Colliding.create(engine)).not.toThrow();
-    expect(() => Colliding.create(engine, { features: { b: true } })).toThrow(/same slot 1/);
+    const slotsOf = (material: Material) =>
+      Object.fromEntries(
+        [...material._allFieldsInfo.values()].map(info => [info.semantic, info.initialValue[0] as number])
+      );
+    // Textures of disabled features take no slot; a texture of the other backend keeps its slot.
+    expect(slotsOf(Type.create(engine))).toEqual({ textureA: 1, lastTexture: 3 });
+    expect(slotsOf(Type.create(engine, { features: { a: false, b: true } }))).toEqual({ textureB: 2, lastTexture: 3 });
+    Object.defineProperty(engine, 'renderBackend', { get: () => RenderBackend.WebGPU, configurable: true });
+    try {
+      expect(slotsOf(Type.create(engine, { additionalName: 'webgpuSlots' }))).toEqual({
+        textureA: 1,
+        webgpuTexture: 2,
+        lastTexture: 3,
+      });
+    } finally {
+      Reflect.deleteProperty(engine, 'renderBackend');
+    }
+  });
+
+  test('rejects a variant with more textures than slots', () => {
+    const params: Record<string, ReturnType<typeof param.texture2d>> = {};
+    for (let i = 0; i < 32; i++) {
+      params[`texture${i}`] = param.texture2d('white', { when: i < 31 ? undefined : 'many' });
+    }
+    const Type = defineMaterialType({
+      name: `SchemaTest${typeCounter++}`,
+      shaders,
+      features: { many: { default: false } },
+      params,
+    });
+    expect(() => Type.create(engine)).not.toThrow();
+    expect(() => Type.create(engine, { features: { many: true } })).toThrow(/more than 31 textures \(at 'texture31'\)/);
   });
 
   test('gives every WebGPU texture a sampler', () => {
@@ -520,8 +553,8 @@ describe('materials with their own material contents', () => {
       shaders: () => ({ webgl: shaders().webgl, webgpu: { vertex: undefined, pixel: undefined } }),
       features: {},
       params: {
-        plainTexture: param.texture2d('zero', { slot: 1 }),
-        clampedTexture: param.texture2d('white', { slot: 2, sampler: 'clamp' }),
+        plainTexture: param.texture2d('zero'),
+        clampedTexture: param.texture2d('white', { sampler: 'clamp' }),
       },
     });
     const material: Material = Type.create(engine);
@@ -571,7 +604,6 @@ describe('materials with their own material contents', () => {
     expect(EntityUIDOutput.schema.flags).toEqual({ skinning: true });
     expect(MatCap.schema.flags).toEqual({ skinning: 'skinning' });
     expect(SynthesizeHDR.schema.params.synthesize5Texture).toMatchObject({
-      slot: 6,
       fallback: 'zero',
       sampler: 'clamp',
     });
@@ -814,7 +846,6 @@ describe('textureInfo', () => {
       },
       params: {
         baseColorTexture: param.texture2d('white', {
-          slot: 1,
           textureInfo: true,
           gltf: '/pbrMetallicRoughness/baseColorTexture',
         }),

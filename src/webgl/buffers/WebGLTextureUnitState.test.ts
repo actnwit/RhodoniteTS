@@ -96,4 +96,43 @@ describe('WebGLTextureUnitState', () => {
     context.state.unbindTextures();
     expect(context.gl.bindTexture).not.toHaveBeenCalled();
   });
+
+  test('matches the context after the stereo blit protocol (forget the unit, raw bind, record the source)', () => {
+    const context = setup();
+    const materialTexture = { id: 'material' } as any;
+    const materialSampler = { id: 'sampler' } as any;
+    const source = { id: 'source' } as any;
+    context.state.bindTexture2D(15, materialTexture);
+    context.state.bindTextureSampler(15, materialSampler);
+    context.state.bindTexture2D(3, materialTexture);
+
+    // WebGLResourceRepository.blitToTexture2dFromTexture2dArrayFake
+    context.state.unbindTexture2DArray(15);
+    context.state.bindTextureSampler(15, null as any);
+    context.gl.activeTexture(context.gl.TEXTURE0 + 15); // WebGLStereoUtil.blitFake on the raw context
+    context.gl.bindTexture(context.gl.TEXTURE_2D_ARRAY, source);
+    context.state.bindTexture2DArray(15, source);
+
+    expect(context.gl.bindSampler).toHaveBeenLastCalledWith(15, null);
+    context.gl.activeTexture.mockClear();
+    context.gl.bindTexture.mockClear();
+    // The material's texture is bound again on unit 15, and unit 3 is activated (the active unit was 15).
+    context.state.bindTexture2D(15, materialTexture);
+    context.state.bindTexture2D(3, { id: 'other' } as any);
+    expect(context.gl.bindTexture.mock.calls).toEqual([
+      [context.gl.TEXTURE_2D, materialTexture],
+      [context.gl.TEXTURE_2D, { id: 'other' }],
+    ]);
+    expect(context.gl.activeTexture.mock.calls).toEqual([[context.gl.TEXTURE0 + 3]]);
+  });
+
+  test('the cleanup unbinds the source the stereo blit recorded', () => {
+    const context = setup();
+    const source = { id: 'source' } as any;
+    context.state.unbindTexture2DArray(15);
+    context.state.bindTexture2DArray(15, source);
+    context.gl.bindTexture.mockClear();
+    context.state.unbindTextures();
+    expect(context.gl.bindTexture.mock.calls).toEqual([[context.gl.TEXTURE_2D_ARRAY, null]]);
+  });
 });

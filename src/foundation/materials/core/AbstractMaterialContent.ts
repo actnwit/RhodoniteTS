@@ -316,20 +316,36 @@ export abstract class AbstractMaterialContent extends RnObject {
       infoArray.push(info);
     }
 
-    // Construct a set of existing texture slot indices
+    // The infos may be shared (the reflected ones are cached per engine and shader variant), so a texture whose slot
+    // changes gets a copy of its info and of its initial value; the texture and the sampler stay shared.
+    const withTextureSlot = (index: number, slot: number) => {
+      const info = infoArray[index];
+      const initialValue = info.initialValue.concat();
+      initialValue[0] = slot;
+      infoArray[index] = { ...info, initialValue };
+    };
+
+    // Construct a set of existing texture slot indices. A texture whose slot an earlier texture (or the data texture,
+    // at slot 0) already uses is moved to a free slot: a material type numbers its schema textures without knowing the
+    // textures reflected from its shaders (which come first), and two textures in one slot would sample the same unit
+    // on WebGL2 and make an invalid bind group layout on WebGPU.
     const existingTextureSlotIndices = new Set<number>();
     existingTextureSlotIndices.add(0); // Data texture slot index is 0
-    infoArray.forEach(info => {
+    infoArray.forEach((info, index) => {
       if (CompositionType.isTexture(info.compositionType)) {
         const textureSlotIndex = info.initialValue[0];
-        if (textureSlotIndex > 0) {
-          existingTextureSlotIndices.add(textureSlotIndex);
+        if (textureSlotIndex >= 0) {
+          if (existingTextureSlotIndices.has(textureSlotIndex)) {
+            withTextureSlot(index, -1);
+          } else {
+            existingTextureSlotIndices.add(textureSlotIndex);
+          }
         }
       }
     });
 
     // Assign new texture slot indices to textures that have negative slot indices
-    infoArray.forEach(info => {
+    infoArray.forEach((info, index) => {
       if (CompositionType.isTexture(info.compositionType)) {
         const textureSlotIndex = info.initialValue[0];
         if (textureSlotIndex < 0) {
@@ -345,7 +361,7 @@ export abstract class AbstractMaterialContent extends RnObject {
               `All texture slots (1-31) are occupied. Cannot assign a valid slot for semantic "${info.semantic}". This may cause rendering issues.`
             );
           }
-          info.initialValue[0] = newTextureSlotIndex;
+          withTextureSlot(index, newTextureSlotIndex);
           existingTextureSlotIndices.add(newTextureSlotIndex);
         }
       }
