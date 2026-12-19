@@ -465,8 +465,13 @@ describe('texture color spaces', () => {
 });
 
 describe('sRGB texture formats', () => {
+  const isSrgbTextureFormatEnabledByDefault = engine.config.isSrgbTextureFormatEnabled;
   afterEach(() => {
-    engine.config.isSrgbTextureFormatEnabled = false;
+    engine.config.isSrgbTextureFormatEnabled = isSrgbTextureFormatEnabledByDefault;
+  });
+
+  test('is enabled by default', () => {
+    expect(isSrgbTextureFormatEnabledByDefault).toBe(true);
   });
 
   let srgbFormatTypeCounter = 0;
@@ -509,6 +514,7 @@ describe('sRGB texture formats', () => {
   });
 
   test('adds neither when disabled', () => {
+    engine.config.isSrgbTextureFormatEnabled = false;
     const material = defineSrgbFormatType().create(engine);
 
     expect(infoOf(material, 'colorTextureIsSrgbFormat')).toBeUndefined();

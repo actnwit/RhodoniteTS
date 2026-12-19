@@ -464,12 +464,15 @@ vec2 uvTransform(vec2 scale, vec2 offset, float rotation, vec2 uv) {
   #endif
 #endif
 
+// The sRGB transfer functions (IEC 61966-2-1), the curves the samplers and render targets of sRGB formats use.
+// mix with a bvec3 selects per component, so the branch that is not taken cannot spread a NaN.
 vec3 srgbToLinear(vec3 srgbColor) {
-  return pow(srgbColor, vec3(2.2));
+  vec3 high = pow((max(srgbColor, vec3(0.0)) + 0.055) / 1.055, vec3(2.4));
+  return mix(high, srgbColor / 12.92, lessThanEqual(srgbColor, vec3(0.04045)));
 }
 
 float srgbToLinear(float value) {
-  return pow(value, 2.2);
+  return value <= 0.04045 ? value / 12.92 : pow((value + 0.055) / 1.055, 2.4);
 }
 
 // Decodes a texel of a texture that holds sRGB data, unless the texture is stored in an sRGB format
@@ -479,11 +482,12 @@ vec3 srgbTexelToLinear(vec3 texel, float isSrgbFormat) {
 }
 
 vec3 linearToSrgb(vec3 linearColor) {
-  return pow(linearColor, vec3(1.0/2.2));
+  vec3 high = 1.055 * pow(max(linearColor, vec3(0.0)), vec3(1.0 / 2.4)) - 0.055;
+  return mix(high, linearColor * 12.92, lessThanEqual(linearColor, vec3(0.0031308)));
 }
 
 float linearToSrgb(float value) {
-  return pow(value, 1.0/2.2);
+  return value <= 0.0031308 ? value * 12.92 : 1.055 * pow(value, 1.0 / 2.4) - 0.055;
 }
 
 #if defined(RN_USE_WIREFRAME) && defined(RN_IS_PIXEL_SHADER)
