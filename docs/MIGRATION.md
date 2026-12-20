@@ -5,8 +5,10 @@ exports. The material parameters, the fixed-function state of materials and the 
 the old ones are removed. Colors also change slightly, because sRGB textures are now decoded by the GPU and the sRGB
 transfer functions are exact.
 
-Applications that set no material parameters, use `ForwardRenderPipeline` for image-based lighting and do not compare
-screenshots need no change.
+Applications need no change when they set no material parameters, do not change the render state of materials
+(culling such as `material.cullFace`, the color write mask, blending, depth writes, alpha to coverage), use
+`ForwardRenderPipeline` for image-based lighting, do not use the removed materials and classes, and do not compare
+screenshots.
 
 Suggested order:
 
@@ -26,21 +28,25 @@ while the project still uses a release that has the old methods (v0.28.2).
 - The project needs `typescript` 7 (`typescript/unstable/sync`). If it uses an older version, install 7 for the run.
 - Run it on a clean working tree, so that `git diff` shows the changes and `git checkout` undoes them. No editor or
   generator should write the files during the run.
-- The script imports `typescript` from the `node_modules` next to it, so copy it into the project. A copy outside the
-  project fails with `ERR_MODULE_NOT_FOUND`.
+- The script imports `typescript` from the `node_modules` of the directories above it, so it must be inside the
+  project. A copy outside the project fails with `ERR_MODULE_NOT_FOUND`.
+
+Take the script from the package of the new release, without installing it, into a new temporary directory inside the
+project, so that no file of the project is overwritten:
 
 ```sh
-# Take the script from the package of the new release, without installing it.
-npm pack rhodonite@<new version>
-tar -xzf rhodonite-<new version>.tgz package/scripts/codemods/material-params.mjs
-cp package/scripts/codemods/material-params.mjs ./material-params.mjs
+dir=$(mktemp -d ./rhodonite-codemod.XXXXXX)
+npm pack rhodonite@<new version> --pack-destination "$dir"
+tar -xzf "$dir"/rhodonite-*.tgz -C "$dir" package/scripts/codemods/material-params.mjs
+script="$dir/package/scripts/codemods/material-params.mjs"
+skip=$(basename "$dir") # keeps the codemod out of the temporary directory
 
-node material-params.mjs --project tsconfig.json          # prints what it would change
-node material-params.mjs --project tsconfig.json --write  # rewrites the files
+node "$script" --project tsconfig.json --exclude "$skip"          # prints what it would change
+node "$script" --project tsconfig.json --exclude "$skip" --write  # rewrites the files
 
-# Then upgrade and remove the copy.
+# Then upgrade and remove the temporary directory.
 npm install rhodonite@<new version>
-rm -r material-params.mjs package rhodonite-<new version>.tgz
+rm -r "$dir"
 ```
 
 Options: `--import-from <module>` (where `setParamByName` is imported from, default `rhodonite`), `--exclude <text>`
