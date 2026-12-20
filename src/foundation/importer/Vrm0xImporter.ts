@@ -345,11 +345,13 @@ export class Vrm0xImporter {
 
     const gltfTextures = gltfModel.textures;
     // These textures are bound only to the MToon materials (ModelConverter.setMToonTextures), so their color space
-    // comes from the MToon slots that use them: an sRGB one is stored in an sRGB format.
-    const colorSpaces = getVrm0xMToonTextureColorSpaces(
-      gltfModel.extensions?.VRM?.materialProperties ?? [],
-      gltfTextures.length
-    );
+    // comes from the MToon slots that use them: an sRGB one is stored in an sRGB format. A loader extension that
+    // replaces the materials creates no MToon material, so its textures stay unclassified (as in ModelConverter).
+    const isReplacedByLoaderExtension =
+      gltfModel.asset.extras?.rnLoaderOptions?.loaderExtension?.isNeededToUseThisMaterial?.(gltfModel) === true;
+    const colorSpaces = isReplacedByLoaderExtension
+      ? []
+      : getVrm0xMToonTextureColorSpaces(gltfModel.extensions?.VRM?.materialProperties ?? [], gltfTextures.length);
     const rnTextures: Texture[] = [];
     for (let i = 0; i < gltfTextures.length; i++) {
       const rnTexture = await ModelConverter._createTexture(engine, gltfTextures[i].sourceObject!, gltfModel, {

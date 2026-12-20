@@ -1,8 +1,12 @@
 import { expect, test, vi } from 'vitest';
+import type { RnM2 } from '../../types/RnM2';
 import type { Vrm0x, Vrm0xMaterialProperty } from '../../types/VRM0x';
 import type { ISceneGraphEntity } from '../helpers/EntityHelper';
 import { MToon0x } from '../helpers/materials/MToon0xMaterialType';
 import type { TextureParamDef } from '../materials/schema/MaterialParams';
+import type { Engine } from '../system/Engine';
+import type { Texture } from '../textures/Texture';
+import { ModelConverter } from './ModelConverter';
 import { getVrm0xMToonTextureColorSpaces, VRM0X_MTOON_TEXTURE_COLOR_SPACES, Vrm0xImporter } from './Vrm0xImporter';
 
 test('registers VRM 0.x custom expressions by their group name', () => {
@@ -98,4 +102,29 @@ test('classifies the glTF textures of a VRM 0.x model from the MToon slots that 
     undefined,
     undefined, // not used
   ]);
+});
+
+test.each([
+  ['no loader extension', undefined, ['srgb', 'linear']],
+  ['a loader extension that replaces the materials', { isNeededToUseThisMaterial: () => true }, [undefined, undefined]],
+  ['a loader extension that keeps the materials', { isNeededToUseThisMaterial: () => false }, ['srgb', 'linear']],
+])('classifies the VRM 0.x textures it creates with %s', async (_name, loaderExtension, expected) => {
+  const createTexture = vi
+    .spyOn(ModelConverter, '_createTexture')
+    .mockImplementation(async () => ({}) as unknown as Texture);
+  try {
+    const gltfModel = {
+      asset: { version: '2.0', extras: { rnLoaderOptions: { loaderExtension } } },
+      textures: [{ sourceObject: {} }, { sourceObject: {} }],
+      extensions: {
+        VRM: { materialProperties: [{ shader: 'VRM/MToon', textureProperties: { _MainTex: 0, _BumpMap: 1 } }] },
+      },
+    } as unknown as RnM2;
+
+    await Vrm0xImporter._createTextures({} as Engine, gltfModel);
+
+    expect(createTexture.mock.calls.map(call => call[3]?.colorSpace)).toEqual(expected);
+  } finally {
+    createTexture.mockRestore();
+  }
 });
