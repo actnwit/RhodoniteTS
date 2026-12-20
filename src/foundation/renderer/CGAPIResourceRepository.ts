@@ -999,7 +999,8 @@ export interface ICGAPIResourceRepository {
    * textures that the engine binds itself (the WebGL2 data texture). On WebGPU each texture is bound with its own
    * sampler, so the limit is the lower of the sampled texture and sampler limits.
    *
-   * @returns The number of material textures per stage
+   * @returns The number of material textures per stage, or undefined when the limits cannot be queried (a lost
+   *   WebGL2 context)
    */
-  getMaxMaterialTexturesPerShaderStage(): { readonly vertex: number; readonly pixel: number };
+  getMaxMaterialTexturesPerShaderStage(): { readonly vertex: number; readonly pixel: number } | undefined;
 }

@@ -274,6 +274,13 @@ describe('defineMaterialType', () => {
       limits.pixel = 3;
       expect(Type.create(engine, { additionalName: 'webgpuLimit' })._isOverTextureLimit).toBe(true);
       expect(error.mock.calls[1][0]).toMatch(/read 4 textures in the pixel stage, but this device allows 3 /);
+
+      // A lost WebGL2 context has no limits: a material created then is not marked for good.
+      Object.defineProperty(engine, 'cgApiResourceRepository', {
+        get: () => ({ getMaxMaterialTexturesPerShaderStage: () => undefined }),
+        configurable: true,
+      });
+      expect(Type.create(engine, { additionalName: 'contextLost' })._isOverTextureLimit).toBe(false);
     } finally {
       Reflect.deleteProperty(engine, 'renderBackend');
       Reflect.deleteProperty(engine, 'cgApiResourceRepository');

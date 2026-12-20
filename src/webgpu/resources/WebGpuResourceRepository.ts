@@ -286,7 +286,7 @@ export class WebGpuResourceRepository extends CGAPIResourceRepository implements
     return [canvas.width, canvas.height];
   }
 
-  getMaxMaterialTexturesPerShaderStage(): { readonly vertex: number; readonly pixel: number } {
+  getMaxMaterialTexturesPerShaderStage(): { readonly vertex: number; readonly pixel: number } | undefined {
     const limits = this.__webGpuDeviceWrapper!.gpuDevice.limits;
     // Each texture is bound with its own sampler.
     const max = Math.min(limits.maxSampledTexturesPerShaderStage, limits.maxSamplersPerShaderStage);

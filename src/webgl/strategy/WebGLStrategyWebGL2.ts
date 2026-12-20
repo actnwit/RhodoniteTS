@@ -422,9 +422,9 @@ export class WebGLStrategyWebGL2 implements CGAPIStrategy, WebGLStrategy {
     const primitives = renderPass._lastPrimitiveUids === primitiveUids ? renderPass._lastPrimitives : null;
 
     if (renderPass.isBufferLessRenderingMode()) {
-      this.__drawer.renderWithoutBuffers(gl, renderPass, isVRMainPass);
+      const rendered = this.__drawer.renderWithoutBuffers(gl, renderPass, isVRMainPass);
       gl.depthMask(true);
-      return true;
+      return rendered;
     }
 
     this.__uploader.uploadInstanceTables(primitiveUids, renderPass, primitives);

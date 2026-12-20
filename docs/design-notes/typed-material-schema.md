@@ -532,7 +532,8 @@ Breaking: `material.params.<name>TransformScale` and the other members are no lo
   together already read 16. Its program then fails to link, which is reported only when
   `Config.cgApiDebugConsoleOutput` is on; the draw uses the previously bound program, so the primitive renders with
   another material's shader.
-- WebGPU binds each texture with its own sampler, visible to the vertex and fragment stages. The adapter reported
+- WebGPU binds each texture with its own sampler, visible to the vertex and fragment stages (the sheen environment
+  cube map to the fragment stage only), so every texture counts in the fragment stage. The adapter reported
   `maxSampledTexturesPerShaderStage` 48 but `maxSamplersPerShaderStage` 16, and the device was requested with the
   default limits (16 for both). An over-limit material makes its bind group layout invalid, and with it the pipeline,
   the render bundle and the command buffer that draws it: nothing of the frame is drawn.

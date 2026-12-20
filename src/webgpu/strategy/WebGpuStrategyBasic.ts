@@ -293,8 +293,7 @@ export class WebGpuStrategyBasic implements CGAPIStrategy {
     displayIdx: Index
   ): boolean {
     if (renderPass.isBufferLessRenderingMode()) {
-      this.__renderWithoutBuffers(renderPass, displayIdx);
-      return true;
+      return this.__renderWithoutBuffers(renderPass, displayIdx);
     }
 
     let renderedSomething = false;
@@ -360,6 +359,9 @@ export class WebGpuStrategyBasic implements CGAPIStrategy {
     const material = renderPass.material!;
     const primitive = renderPass._dummyPrimitiveForBufferLessRendering;
     this._setupShaderProgram(material, primitive);
+    if (isSkipDrawing(material, primitive)) {
+      return false;
+    }
 
     const webGpuResourceRepository = this.__engine.webGpuResourceRepository;
     const webxrSystem = this.__engine._webXRSystemIfEnabled;
@@ -377,6 +379,7 @@ export class WebGpuStrategyBasic implements CGAPIStrategy {
     );
     const isZWrite = renderPass.isDepthTest && renderPass.depthWriteMask;
     webGpuResourceRepository.draw(this.__engine, primitive, material, renderPass, cameraSID, isZWrite, displayIdx);
+    return true;
   }
 
   /**

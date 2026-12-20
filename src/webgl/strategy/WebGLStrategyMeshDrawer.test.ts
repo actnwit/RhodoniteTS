@@ -380,7 +380,7 @@ describe('WebGLStrategyMeshDrawer.renderWithoutBuffers', () => {
     const dummyPrimitive = primitive({ material });
     const renderPass = renderPassFor(dummyPrimitive, material);
 
-    context.drawer.renderWithoutBuffers(context.gl, renderPass, false);
+    expect(context.drawer.renderWithoutBuffers(context.gl, renderPass, false)).toBe(true);
 
     expect(context.resources.setupShaderProgram).toHaveBeenCalledWith(material, dummyPrimitive);
     expect(context.gl.useProgram).toHaveBeenCalledWith(context.program);
@@ -388,6 +388,23 @@ describe('WebGLStrategyMeshDrawer.renderWithoutBuffers', () => {
     expect(context.gl.depthMask).toHaveBeenCalledWith(true);
     expect(context.engine.webglResourceRepository.setViewport).toHaveBeenCalled();
     expect(context.gl.drawArrays).toHaveBeenCalledWith(GL.TRIANGLES, 0, 3);
+  });
+
+  test('skips the buffer-less draw of a material that cannot be drawn', () => {
+    for (const material of [
+      Object.assign(materialFor(), { _isOverTextureLimit: true }),
+      materialFor({ shaderProgramUid: -1 }),
+    ]) {
+      const context = setup();
+      const dummyPrimitive = primitive({ material });
+
+      expect(context.drawer.renderWithoutBuffers(context.gl, renderPassFor(dummyPrimitive, material), false)).toBe(
+        false
+      );
+
+      expect(context.gl.useProgram).not.toHaveBeenCalled();
+      expect(context.gl.drawArrays).not.toHaveBeenCalled();
+    }
   });
 
   test('disables the depth write when the pass has no depth write mask', () => {

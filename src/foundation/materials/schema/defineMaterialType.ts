@@ -890,7 +890,12 @@ function checkTextureLimit(
   if (repository == null) {
     return false;
   }
+  // Unknown while the WebGL2 context is lost: the material is not marked, as if the limits were not exceeded (its
+  // program would then fail to link as before, but a material created then is not vetoed for good).
   const limits = repository.getMaxMaterialTexturesPerShaderStage();
+  if (limits == null) {
+    return false;
+  }
   const stages = (['vertex', 'pixel'] as const).filter(stage => texturesByStage[stage].length > limits[stage]);
   if (stages.length === 0) {
     return false;
