@@ -739,7 +739,12 @@ export class Engine extends RnObject {
       // The GPU identity feeds the driver workarounds (see GpuDriverWorkarounds). It is probed only when
       // a workaround can apply, since the probe creates a throwaway WebGL context.
       gpuIdentity = desc.config?.isComputeSkinningWorkaroundEnabled !== false ? detectGpuIdentity(adapter) : undefined;
-      const { maxBufferSize, maxStorageBufferBindingSize } = adapter!.limits;
+      const {
+        maxBufferSize,
+        maxStorageBufferBindingSize,
+        maxSampledTexturesPerShaderStage,
+        maxSamplersPerShaderStage,
+      } = adapter!.limits;
       const features: GPUFeatureName[] = [];
       function addFeature(feature: GPUFeatureName) {
         if (adapter!.features.has(feature)) {
@@ -759,6 +764,9 @@ export class Engine extends RnObject {
         requiredLimits: {
           maxStorageBufferBindingSize,
           maxBufferSize,
+          // The default (16) is less than the textures of a PbrUber material with several glTF extensions.
+          maxSampledTexturesPerShaderStage,
+          maxSamplersPerShaderStage,
         },
       });
       maxGPUDataStorageSize = maxStorageBufferBindingSize;

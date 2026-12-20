@@ -109,12 +109,17 @@ export class WebGLStrategyMeshDrawer {
    * - Configuring component SIDs and VR state
    * - Setting material parameters directly
    * - Using drawArrays with the specified primitive mode and vertex count
+   *
+   * @returns False when the material cannot be drawn (see `isSkipDrawing`), true when it was drawn
    */
-  renderWithoutBuffers(gl: WebGL2RenderingContext, renderPass: RenderPass, isVRMainPass: boolean) {
+  renderWithoutBuffers(gl: WebGL2RenderingContext, renderPass: RenderPass, isVRMainPass: boolean): boolean {
     // setup shader program
     const material: Material = renderPass.material!;
     const primitive: Primitive = renderPass._dummyPrimitiveForBufferLessRendering;
     this.__resources.setupShaderProgram(material, primitive);
+    if (isSkipDrawing(material, primitive)) {
+      return false;
+    }
 
     const shaderProgramUid = material.getShaderProgramUid(primitive);
     const shaderProgram = this.__engine.webglResourceRepository.getWebGLResource(shaderProgramUid)! as WebGLProgram;
@@ -182,6 +187,7 @@ export class WebGLStrategyMeshDrawer {
         renderPass._drawVertexNumberForBufferLessRendering
       );
     }
+    return true;
   }
 
   /** Whether the per-vertex materialSID / instanceBase attribute path is active. */

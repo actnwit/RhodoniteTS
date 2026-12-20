@@ -870,6 +870,56 @@ const FIRST_TEXTURE_SLOT = 1;
 /** The last texture slot: WebGL2 guarantees 32 combined texture units (0..31). */
 const LAST_TEXTURE_SLOT = 31;
 
+/** The variants (material type and enabled features) whose texture count over the device limit was reported. */
+const reportedTextureLimitVariants = new WeakMap<Engine, Set<string>>();
+
+/**
+ * Returns whether a variant reads more textures in a shader stage than the device allows, and logs an error, once per
+ * engine and variant, when it does. Such a material cannot be drawn: its shader fails to link on WebGL2 (silently
+ * unless `Config.cgApiDebugConsoleOutput` is on), and its bind group layout is invalid on WebGPU, which invalidates
+ * the command buffer that draws it. The renderers skip it (`Material._isOverTextureLimit`).
+ */
+function checkTextureLimit(
+  engine: Engine,
+  typeName: string,
+  enabled: { readonly [feature: string]: boolean },
+  texturesByStage: { readonly vertex: readonly string[]; readonly pixel: readonly string[] }
+): boolean {
+  // Undefined when there is no graphics API (RenderBackend.None).
+  const repository = engine.cgApiResourceRepository as typeof engine.cgApiResourceRepository | undefined;
+  if (repository == null) {
+    return false;
+  }
+  // Unknown while the WebGL2 context is lost: the material is not marked, as if the limits were not exceeded (its
+  // program would then fail to link as before, but a material created then is not vetoed for good).
+  const limits = repository.getMaxMaterialTexturesPerShaderStage();
+  if (limits == null) {
+    return false;
+  }
+  const stages = (['vertex', 'pixel'] as const).filter(stage => texturesByStage[stage].length > limits[stage]);
+  if (stages.length === 0) {
+    return false;
+  }
+  const features = Object.keys(enabled).filter(feature => enabled[feature]);
+  const key = `${typeName}:${features.join(',')}`;
+  let reported = reportedTextureLimitVariants.get(engine);
+  if (reported == null) {
+    reported = new Set();
+    reportedTextureLimitVariants.set(engine, reported);
+  }
+  if (reported.has(key)) {
+    return true;
+  }
+  reported.add(key);
+  for (const stage of stages) {
+    const textures = texturesByStage[stage];
+    engine.logger.error(
+      `Material type '${typeName}': the enabled features (${features.join(', ') || 'none'}) read ${textures.length} textures in the ${stage} stage, but this device allows ${limits[stage]} for a material. The material will not be drawn; enable fewer features. Textures: ${textures.join(', ')}.`
+    );
+  }
+  return true;
+}
+
 /** The material inspector ranges of the parameters of a texture's glTF `textureInfo`. */
 const TEXCOORD_RANGE = { min: 0, max: 7, step: 1 } as const;
 const TRANSFORM_SCALE_RANGE = { min: 0, max: 10, step: 0.001 } as const;
@@ -1081,6 +1131,7 @@ export function defineMaterialType<const S extends MaterialTypeSchema>(declarati
     // The textures of the variant take the slots 1, 2, ... in declaration order (slot 0 is the WebGL2 data texture).
     // Textures that only the other backend declares are counted too, so a texture has the same slot on both backends.
     const infos = [];
+    const texturesByStage: { vertex: string[]; pixel: string[] } = { vertex: [], pixel: [] };
     let nextTextureSlot = FIRST_TEXTURE_SLOT;
     for (const [name, def] of paramEntries) {
       const when = getWhenList(def);
@@ -1098,6 +1149,17 @@ export function defineMaterialType<const S extends MaterialTypeSchema>(declarati
       }
       if (!isParamDeclaredFor(def, backend)) {
         continue;
+      }
+      if (textureSlot >= 0) {
+        // WebGPU makes every texture of a material visible to the fragment stage (and most to the vertex stage too),
+        // so the fragment stage reads the most.
+        const stage = backend === 'webgpu' ? 'pixel' : (def.stage ?? 'pixel');
+        if (stage !== 'pixel') {
+          texturesByStage.vertex.push(name);
+        }
+        if (stage !== 'vertex') {
+          texturesByStage.pixel.push(name);
+        }
       }
       const info = createShaderSemanticsInfo(engine, name, def, backend, textureSlot);
       infos.push(info);
@@ -1127,6 +1189,8 @@ export function defineMaterialType<const S extends MaterialTypeSchema>(declarati
       }
     }
 
+    const isOverTextureLimit = checkTextureLimit(engine, schema.name, enabled, texturesByStage);
+
     const flags = schema.flags ?? {};
     const isFeatureFlagOn = (feature: string | true | undefined) =>
       feature === true || (feature != null && enabled[feature] === true);
@@ -1154,6 +1218,7 @@ export function defineMaterialType<const S extends MaterialTypeSchema>(declarati
       material.addShaderDefine(definition);
     }
     material._materialType = runtime;
+    material._isOverTextureLimit = isOverTextureLimit;
     return material;
   };
 
