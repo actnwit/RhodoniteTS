@@ -611,7 +611,10 @@ Breaking: `material.params.<name>TransformScale` and the other members are no lo
 - VRM 0.x MToon binds the textures that `Vrm0xImporter._createTextures` creates per glTF texture, by the slots of
   `textureProperties`. Their color space comes from those slots (`getVrm0xMToonTextureColorSpaces`, with a table that
   a unit test keeps equal to the `colorSpace` of the `MToon0x` parameters), so that the importer does not load the MToon
-  material type.
+  material type. They stay unclassified when another material may sample them: a loader extension with
+  `generateMaterial` and `isNeededToUseThisMaterial` (the predicate is evaluated only when the materials are created,
+  after the textures, so it is not called before), or a default material helper when the model has materials that
+  are not MToon (the helper receives the same textures).
 - The `colorSpace` of an application texture stays undefined by default (stored as requested, decoded in the shader by
   the materials that expect sRGB data): a default of `'srgb'` would store normal and data maps in sRGB formats unless
   every application marked them `'linear'`, and would change what `ClassicUber` and node-based materials read. An

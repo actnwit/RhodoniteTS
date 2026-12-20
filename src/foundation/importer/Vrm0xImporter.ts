@@ -344,14 +344,13 @@ export class Vrm0xImporter {
     if (!gltfModel.textures) gltfModel.textures = [];
 
     const gltfTextures = gltfModel.textures;
-    // These textures are bound only to the MToon materials (ModelConverter.setMToonTextures), so their color space
-    // comes from the MToon slots that use them: an sRGB one is stored in an sRGB format. A loader extension that
-    // replaces the materials creates no MToon material, so its textures stay unclassified (as in ModelConverter).
-    const isReplacedByLoaderExtension =
-      gltfModel.asset.extras?.rnLoaderOptions?.loaderExtension?.isNeededToUseThisMaterial?.(gltfModel) === true;
-    const colorSpaces = isReplacedByLoaderExtension
-      ? []
-      : getVrm0xMToonTextureColorSpaces(gltfModel.extensions?.VRM?.materialProperties ?? [], gltfTextures.length);
+    // These textures are bound to the MToon materials (ModelConverter.setMToonTextures), so their color space comes
+    // from the MToon slots that use them: an sRGB one is stored in an sRGB format. They stay unclassified when
+    // another material may sample them (isMToonOnlyConsumer).
+    const materialProperties = gltfModel.extensions?.VRM?.materialProperties ?? [];
+    const colorSpaces = isMToonOnlyConsumer(gltfModel, materialProperties)
+      ? getVrm0xMToonTextureColorSpaces(materialProperties, gltfTextures.length)
+      : [];
     const rnTextures: Texture[] = [];
     for (let i = 0; i < gltfTextures.length; i++) {
       const rnTexture = await ModelConverter._createTexture(engine, gltfTextures[i].sourceObject!, gltfModel, {
@@ -590,6 +589,27 @@ export class Vrm0xImporter {
 
     return options;
   }
+}
+
+/**
+ * Whether only the MToon materials sample the textures that `Vrm0xImporter._createTextures` creates, so that their
+ * color space can come from the MToon slots. Not when a loader extension can replace the materials (decided by
+ * `isNeededToUseThisMaterial` only later, when the materials are created, so it is not called here), or when a default
+ * material helper creates the materials that are not MToon: it receives the same textures and may sample any of them.
+ */
+function isMToonOnlyConsumer(gltfModel: RnM2, materialProperties: readonly Vrm0xMaterialProperty[]): boolean {
+  const rnLoaderOptions = gltfModel.asset.extras?.rnLoaderOptions;
+  const loaderExtension = rnLoaderOptions?.loaderExtension;
+  if (loaderExtension?.isNeededToUseThisMaterial != null && loaderExtension.generateMaterial != null) {
+    return false;
+  }
+  if (
+    rnLoaderOptions?.defaultMaterialHelper != null &&
+    materialProperties.some(materialProperty => materialProperty.shader !== 'VRM/MToon')
+  ) {
+    return false;
+  }
+  return true;
 }
 
 /**

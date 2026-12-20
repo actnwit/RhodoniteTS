@@ -104,26 +104,58 @@ test('classifies the glTF textures of a VRM 0.x model from the MToon slots that 
   ]);
 });
 
-test.each([
-  ['no loader extension', undefined, ['srgb', 'linear']],
-  ['a loader extension that replaces the materials', { isNeededToUseThisMaterial: () => true }, [undefined, undefined]],
-  ['a loader extension that keeps the materials', { isNeededToUseThisMaterial: () => false }, ['srgb', 'linear']],
-])('classifies the VRM 0.x textures it creates with %s', async (_name, loaderExtension, expected) => {
+type LoaderOptionsCase = {
+  loaderExtension?: { generateMaterial: boolean };
+  defaultMaterialHelper?: boolean;
+  otherShader?: string;
+};
+
+test.each<[string, LoaderOptionsCase, (string | undefined)[]]>([
+  ['no loader extension or helper', {}, ['srgb', 'linear']],
+  [
+    'a loader extension that can replace the materials',
+    { loaderExtension: { generateMaterial: true } },
+    [undefined, undefined],
+  ],
+  // Without generateMaterial, the importer still creates the MToon materials.
+  ['a loader extension without generateMaterial', { loaderExtension: { generateMaterial: false } }, ['srgb', 'linear']],
+  ['a default material helper that only MToon materials bypass', { defaultMaterialHelper: true }, ['srgb', 'linear']],
+  [
+    'a default material helper that creates the materials that are not MToon',
+    { defaultMaterialHelper: true, otherShader: 'VRM/UnlitTexture' },
+    [undefined, undefined],
+  ],
+])('classifies the VRM 0.x textures it creates with %s', async (_name, options, expected) => {
   const createTexture = vi
     .spyOn(ModelConverter, '_createTexture')
     .mockImplementation(async () => ({}) as unknown as Texture);
+  const isNeededToUseThisMaterial = vi.fn(() => true);
   try {
+    const rnLoaderOptions = {
+      loaderExtension:
+        options.loaderExtension != null
+          ? {
+              isNeededToUseThisMaterial,
+              generateMaterial: options.loaderExtension.generateMaterial ? () => ({}) : undefined,
+            }
+          : undefined,
+      defaultMaterialHelper: options.defaultMaterialHelper ? () => ({}) : undefined,
+    };
+    const materialProperties = [{ shader: 'VRM/MToon', textureProperties: { _MainTex: 0, _BumpMap: 1 } }];
+    if (options.otherShader != null) {
+      materialProperties.push({ shader: options.otherShader, textureProperties: {} as never });
+    }
     const gltfModel = {
-      asset: { version: '2.0', extras: { rnLoaderOptions: { loaderExtension } } },
+      asset: { version: '2.0', extras: { rnLoaderOptions } },
       textures: [{ sourceObject: {} }, { sourceObject: {} }],
-      extensions: {
-        VRM: { materialProperties: [{ shader: 'VRM/MToon', textureProperties: { _MainTex: 0, _BumpMap: 1 } }] },
-      },
+      extensions: { VRM: { materialProperties } },
     } as unknown as RnM2;
 
     await Vrm0xImporter._createTextures({} as Engine, gltfModel);
 
     expect(createTexture.mock.calls.map(call => call[3]?.colorSpace)).toEqual(expected);
+    // The loader extension decides when the materials are created, not before the textures are.
+    expect(isNeededToUseThisMaterial).not.toHaveBeenCalled();
   } finally {
     createTexture.mockRestore();
   }
