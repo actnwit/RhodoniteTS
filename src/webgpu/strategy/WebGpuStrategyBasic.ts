@@ -293,7 +293,10 @@ export class WebGpuStrategyBasic implements CGAPIStrategy {
     displayIdx: Index
   ): boolean {
     if (renderPass.isBufferLessRenderingMode()) {
-      return this.__renderWithoutBuffers(renderPass, displayIdx);
+      // Reported as rendered even when the material cannot be drawn: the pass still opens its attachments (clear,
+      // MSAA resolve) when its bundle is finished, and stays armed for a material set later with setMaterial.
+      this.__renderWithoutBuffers(renderPass, displayIdx);
+      return true;
     }
 
     let renderedSomething = false;
@@ -354,8 +357,9 @@ export class WebGpuStrategyBasic implements CGAPIStrategy {
    *
    * @param renderPass - The render pass containing the material and rendering configuration
    * @param displayIdx - The index of the display to render to (the eye in stereo VR)
+   * @returns False when the material cannot be drawn (see `isSkipDrawing`) and no draw was recorded
    */
-  private __renderWithoutBuffers(renderPass: RenderPass, displayIdx: Index) {
+  private __renderWithoutBuffers(renderPass: RenderPass, displayIdx: Index): boolean {
     const material = renderPass.material!;
     const primitive = renderPass._dummyPrimitiveForBufferLessRendering;
     this._setupShaderProgram(material, primitive);

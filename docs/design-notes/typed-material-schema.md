@@ -548,8 +548,10 @@ Breaking: `material.params.<name>TransformScale` and the other members are no lo
 - `create` counts the textures of the variant per stage (the declared `stage` on WebGL2; every texture in the fragment
   stage on WebGPU) and compares the counts with the limits. An over-limit variant logs one error per engine and
   variant, naming the enabled features and the textures, and its materials get `Material._isOverTextureLimit`.
-  `isSkipDrawing` skips them on both backends, so the rest of the frame is drawn. Without a graphics API
-  (`RenderBackend.None`) nothing is checked.
+  `isSkipDrawing` skips them on both backends, so the rest of the frame is drawn. A buffer-less (full-screen) pass
+  with such a material records no draw but is still reported as rendered: the frame renderers skip a pass that
+  reported nothing until its sort result changes, which `setMaterial` does not do, and the WebGPU pass must still open
+  its attachments (clear, MSAA resolve). Without a graphics API (`RenderBackend.None`) nothing is checked.
 - Declaring only the textures that are bound (so that a material with many features but few textures fits) and
   sharing samplers on WebGPU are left for a later step; they change the shaders and the slot numbering.
 
