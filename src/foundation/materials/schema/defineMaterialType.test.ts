@@ -31,9 +31,14 @@ import { TemporalAAResolve } from '../../helpers/materials/TemporalAAResolveMate
 import { ToneMapping } from '../../helpers/materials/ToneMappingMaterialType';
 import { VarianceShadowMapDecodeClassic } from '../../helpers/materials/VarianceShadowMapDecodeClassicMaterialType';
 import { AnimatedScalar } from '../../math/AnimatedScalar';
+import { ColorRgb } from '../../math/ColorRgb';
+import { ColorRgba } from '../../math/ColorRgba';
 import { Matrix44 } from '../../math/Matrix44';
+import { MutableVector4 } from '../../math/MutableVector4';
 import { Scalar } from '../../math/Scalar';
+import { Vector2 } from '../../math/Vector2';
 import { Vector3 } from '../../math/Vector3';
+import { Vector4 } from '../../math/Vector4';
 import { Logger } from '../../misc/Logger';
 import { Engine } from '../../system/Engine';
 import { Sampler } from '../../textures/Sampler';
@@ -273,6 +278,38 @@ describe('defineMaterialType', () => {
     expect(() => {
       material.params.matrix = [1, 0, 0];
     }).toThrow(/16 numbers/);
+  });
+
+  test('takes Rhodonite vectors, colors and matrices for vector and matrix parameters', () => {
+    const Type = defineMaterialType({
+      name: `SchemaTest${typeCounter++}`,
+      shaders,
+      features: {},
+      params: {
+        offset: param.vec2([0, 0]),
+        color: param.vec3([0, 0, 0]),
+        factor: param.vec4([0, 0, 0, 0]),
+        matrix: param.mat4([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]),
+      },
+    });
+    const material = Type.create(engine);
+    // The math classes declare `_v` as any typed array: these assignments are also the type check.
+    material.params.offset = Vector2.fromCopy2(0.5, 0.25);
+    material.params.color = ColorRgb.fromCopy3(0.1, 0.2, 0.3);
+    material.params.factor = Vector4.fromCopy4(1, 2, 3, 4);
+    expect(Array.from(getParam(material, Type.p.factor)!._v)).toEqual([1, 2, 3, 4]);
+    material.params.factor = MutableVector4.fromCopy4(5, 6, 7, 8);
+    expect(Array.from(getParam(material, Type.p.factor)!._v)).toEqual([5, 6, 7, 8]);
+    material.params.factor = ColorRgba.fromCopy4(0.25, 0.5, 0.75, 1);
+    material.params.matrix = Matrix44.fromCopy16RowMajor(1, 0, 0, 5, 0, 1, 0, 6, 0, 0, 1, 7, 0, 0, 0, 1);
+
+    expect(Array.from(getParam(material, Type.p.offset)!._v)).toEqual([0.5, 0.25]);
+    expect(Array.from(getParam(material, Type.p.color)!._v)).toEqual([0.1, 0.2, 0.3].map(Math.fround));
+    expect(Array.from(getParam(material, Type.p.factor)!._v)).toEqual([0.25, 0.5, 0.75, 1]);
+    expect(Array.from(getParam(material, Type.p.matrix)!._v)).toEqual([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 5, 6, 7, 1]);
+    expect(() => {
+      material.params.factor = Vector3.fromCopy3(1, 2, 3);
+    }).toThrow(/4 numbers/);
   });
 
   test('handles exclude the engine-owned parameters', () => {

@@ -160,8 +160,13 @@ The fixed-function state moved to `material.renderState`. `alphaMode` and `isTra
 | `blendFuncSrcFactor`, `blendEquationMode` and the other blend getters | `material.renderState.blendColor.srcFactor`, `.operation`, ... |
 | `material.calcFingerPrint()` | remove the call: the render state key is updated by every setter |
 
-`blendColor` and `blendAlpha` take a patch: omitted fields keep their values. With `Min` or `Max` the factors become
-`One`, as before. Invalid values throw a `TypeError` and leave the state unchanged.
+`blendColor` and `blendAlpha` take a patch: omitted fields keep their values. The factors and operations are `Rn.Blend`
+values (`Blend` is now exported from the package root; v0.28.2 did not export it). With `Min` or `Max` the factors
+become `One`, as before. Invalid values throw a `TypeError` and leave the state unchanged.
+
+```ts
+material.renderState.blendColor = { srcFactor: Rn.Blend.SrcAlpha, dstFactor: Rn.Blend.OneMinusSrcAlpha };
+```
 
 ## Image-based lighting
 
