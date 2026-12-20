@@ -185,6 +185,58 @@ describe('defineMaterialType', () => {
     ).toThrow(/empty 'when'/);
   });
 
+  test('disables a feature whose required feature is disabled, in the types too', () => {
+    const Type = defineMaterialType({
+      name: `SchemaTest${typeCounter++}`,
+      shaders,
+      features: {
+        coat: { define: 'RN_USE_COAT', default: false },
+        coatTexture: { define: 'RN_USE_COAT_TEXTURE', default: true, requires: 'coat' },
+        coatMask: { define: 'RN_USE_COAT_MASK', default: true, requires: 'coatTexture' },
+      },
+      params: {
+        coatFactor: param.f32(0, { when: 'coat' }),
+        coatTexture: param.texture2d('white', { when: 'coatTexture' }),
+        coatMaskTexture: param.texture2d('white', { when: 'coatMask' }),
+      },
+    });
+
+    const plain = Type.create(engine, { features: { coatTexture: true } });
+    expect([...plain.getShaderDefines()]).toEqual([]);
+    expect(plain._allFieldsInfo.has('coatTexture')).toBe(false);
+    expectTypeOf(plain.params).not.toHaveProperty('coatTexture');
+
+    const coated = Type.create(engine, { features: { coat: true } });
+    expect([...coated.getShaderDefines()].sort()).toEqual(['RN_USE_COAT', 'RN_USE_COAT_MASK', 'RN_USE_COAT_TEXTURE']);
+    expectTypeOf(coated.params.coatTexture).toEqualTypeOf<TextureBinding>();
+    expectTypeOf(coated.params.coatMaskTexture).toEqualTypeOf<TextureBinding>();
+
+    // Disabling a feature disables the features that require it, transitively.
+    const untextured = Type.create(engine, { features: { coat: true, coatTexture: false } });
+    expect([...untextured.getShaderDefines()]).toEqual(['RN_USE_COAT']);
+    expect(untextured._allFieldsInfo.has('coatMaskTexture')).toBe(false);
+    expectTypeOf(untextured.params).not.toHaveProperty('coatTexture');
+    expectTypeOf(untextured.params).not.toHaveProperty('coatMaskTexture');
+    expect(Type.resolveFeatures(engine, { coat: true, coatTexture: false })).toEqual({
+      coat: true,
+      coatTexture: false,
+      coatMask: false,
+    });
+
+    // A required feature chosen at run time leaves the parameters optional.
+    const chosen = Type.create(engine, { features: { coat: Math.random() > 2 } });
+    expectTypeOf(chosen.params.coatTexture).toEqualTypeOf<TextureBinding | undefined>();
+  });
+
+  test('rejects a feature that requires an unknown or later feature', () => {
+    const define = (features: Record<string, { default: boolean; requires?: string }>) =>
+      defineMaterialType({ name: `SchemaTest${typeCounter++}`, shaders, features, params: {} });
+    expect(() => define({ child: { default: true, requires: 'missing' } })).toThrow(/requires 'missing'/);
+    expect(() => define({ child: { default: true, requires: 'parent' }, parent: { default: true } })).toThrow(
+      /declared before it/
+    );
+  });
+
   test('numbers the textures of a variant identically on both backends', () => {
     const Type = defineMaterialType({
       name: `SchemaTest${typeCounter++}`,
@@ -1433,12 +1485,31 @@ describe('textureInfo', () => {
     }).toThrow(TypeError);
   });
 
+  test('declares a PbrUber extension texture and its textureInfo only with its texture feature', () => {
+    // The PbrUber declaration with shaders that unit tests can load.
+    const Type = defineMaterialType({ ...PbrUber.schema, name: `SchemaTest${typeCounter++}`, shaders });
+    const textured = Type.create(engine, { features: { clearcoat: true } });
+    const untextured = Type.create(engine, {
+      features: { clearcoat: true, clearcoatTexture: false, clearcoatRoughnessTexture: false },
+    });
+    for (const name of ['clearcoatTexture', 'clearcoatTexcoordIndex', 'clearcoatTextureTransformScale']) {
+      expect(textured._allFieldsInfo.has(name)).toBe(true);
+      expect(untextured._allFieldsInfo.has(name)).toBe(false);
+    }
+    expect(untextured._allFieldsInfo.has('clearcoatNormalTexture')).toBe(true);
+    expect(untextured._allFieldsInfo.has('clearcoatFactor')).toBe(true);
+    expect(untextured.getShaderDefines().has('RN_USE_CLEARCOAT_TEXTURE')).toBe(false);
+    expect(untextured.getShaderDefines().has('RN_USE_CLEARCOAT_NORMAL_TEXTURE')).toBe(true);
+    expectTypeOf(untextured.params).not.toHaveProperty('clearcoatTexture');
+    expectTypeOf(untextured.params.clearcoatNormalTexture).toEqualTypeOf<TextureInfoValue>();
+  });
+
   test('declares the textureInfo of the PbrUber and MToon1 textures', () => {
     const pbr = PbrUber.schema.params as Record<string, { kind: string; when?: unknown; webgpu?: unknown }>;
     expect(pbr.baseColorTexcoordIndex.webgpu).toEqual({ kind: 'u32' });
     expect(pbr.normalTextureTransformScale.when).toBeUndefined();
-    expect(pbr.thicknessTexcoordIndex.when).toEqual(['volume', 'transmission']);
-    expect(pbr.sheenColorTextureTransformOffset.when).toBe('sheen');
+    expect(pbr.thicknessTexcoordIndex.when).toBe('thicknessTexture');
+    expect(pbr.sheenColorTextureTransformOffset.when).toBe('sheenColorTexture');
     expect(PbrUber.p.baseColorTexture.textureInfo).toBe(true);
     expect(MToon1.p.normalTexture.textureInfo).toBe(true);
     expect((MToon1.p as Record<string, { textureInfo?: true }>).shadingShiftTexture.textureInfo).toBeUndefined();

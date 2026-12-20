@@ -295,12 +295,13 @@ export class WebGLStrategyMeshDrawer {
     let firstTimeForShaderProgram = false;
     let firstTimeForMaterial = false;
     const shaderProgramUid = material.getShaderProgramUid(primitive);
+    // Checked for every primitive: a program that failed has the invalid uid, which is also the initial value of the
+    // last shader, so a check inside the program change below would let it through.
+    if (isSkipDrawing(material, primitive)) {
+      this.__resources.dettachVertexData(glw);
+      return false;
+    }
     if (shaderProgramUid !== this.__lastShader || (gl as any).__changedProgram) {
-      if (isSkipDrawing(material, primitive)) {
-        this.__resources.dettachVertexData(glw);
-        return false;
-      }
-
       const shaderProgram = this.__engine.webglResourceRepository.getWebGLResource(shaderProgramUid)! as WebGLProgram;
       gl.useProgram(shaderProgram);
       (gl as any).__changedProgram = false;

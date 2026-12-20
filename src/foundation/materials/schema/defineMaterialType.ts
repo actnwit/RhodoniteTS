@@ -75,6 +75,11 @@ export type MaterialFeatureDef = {
   readonly available?: (engine: Engine) => boolean;
   /** Called when a material is created with the feature enabled (e.g. to load a lookup texture on demand). */
   readonly onEnable?: (engine: Engine) => void;
+  /**
+   * The feature this one refines (declared before it): the feature is disabled whenever that one is, whatever the
+   * options say. For example, a feature that samples one texture of a glTF extension requires the extension's.
+   */
+  readonly requires?: string;
 };
 
 /** A parameter definition of a schema: a parameter definition and the features that declare it. */
@@ -152,8 +157,17 @@ type OptionPresence<V, D> = [V] extends [true]
       ? DefaultPresence<D>
       : 'maybe';
 
+type AllOf<A, B> = [A] extends ['off'] ? 'off' : [B] extends ['off'] ? 'off' : [A | B] extends ['on'] ? 'on' : 'maybe';
+
 /** Whether a feature is enabled for the options O: on, off, or not known at compile time. */
 type FeaturePresence<S extends MaterialTypeSchema, O, F> = F extends keyof S['features']
+  ? S['features'][F] extends { readonly requires: infer R extends string }
+    ? AllOf<OwnFeaturePresence<S, O, F>, FeaturePresence<S, O, R>>
+    : OwnFeaturePresence<S, O, F>
+  : 'maybe';
+
+/** Whether a feature is enabled for the options O, ignoring the feature it requires. */
+type OwnFeaturePresence<S extends MaterialTypeSchema, O, F> = F extends keyof S['features']
   ? S['features'][F] extends { readonly available: (engine: Engine) => boolean }
     ? OptionPresence<F extends keyof O ? O[F] : undefined, S['features'][F]> extends 'off'
       ? 'off'
@@ -293,6 +307,15 @@ function validateSchema(schema: MaterialTypeSchema) {
           `Material type '${schema.name}': parameter '${name}' refers to an unknown feature '${feature}'.`
         );
       }
+    }
+  }
+  const featureNames = Object.keys(schema.features);
+  for (const [index, [name, def]] of Object.entries(schema.features).entries()) {
+    if (def.requires != null && !featureNames.slice(0, index).includes(def.requires)) {
+      // Declared before, so that the features are resolved in one pass in declaration order.
+      throw new Error(
+        `Material type '${schema.name}': feature '${name}' requires '${def.requires}', which must be a feature declared before it.`
+      );
     }
   }
   for (const [flag, feature] of Object.entries(schema.flags ?? {})) {
@@ -1106,6 +1129,10 @@ export function defineMaterialType<const S extends MaterialTypeSchema>(declarati
     for (const [name, def] of Object.entries(schema.features)) {
       let on = options[name] ?? def.default;
       if (on && def.available != null && !def.available(engine)) {
+        on = false;
+      }
+      // The required feature is declared before (see validateSchema), so it is already resolved.
+      if (on && def.requires != null && !enabled[def.requires]) {
         on = false;
       }
       enabled[name] = on;

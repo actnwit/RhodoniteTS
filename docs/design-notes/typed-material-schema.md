@@ -548,12 +548,44 @@ Breaking: `material.params.<name>TransformScale` and the other members are no lo
 - `create` counts the textures of the variant per stage (the declared `stage` on WebGL2; every texture in the fragment
   stage on WebGPU) and compares the counts with the limits. An over-limit variant logs one error per engine and
   variant, naming the enabled features and the textures, and its materials get `Material._isOverTextureLimit`.
-  `isSkipDrawing` skips them on both backends, so the rest of the frame is drawn. A buffer-less (full-screen) pass
+  `isSkipDrawing` skips them on both backends, so the rest of the frame is drawn (the WebGL2 drawer checks it for every
+  primitive: a failed program has the invalid uid, which is also the initial last shader, so a check only on program
+  changes let the first such primitive of a frame through). A buffer-less (full-screen) pass
   with such a material records no draw but is still reported as rendered: the frame renderers skip a pass that
   reported nothing until its sort result changes, which `setMaterial` does not do, and the WebGPU pass must still open
   its attachments (clear, MSAA resolve). Without a graphics API (`RenderBackend.None`) nothing is checked.
-- Declaring only the textures that are bound (so that a material with many features but few textures fits) and
-  sharing samplers on WebGPU are left for a later step; they change the shaders and the slot numbering.
+- Sharing samplers on WebGPU is left for a later step (see the next section for the textures a material declares).
+
+## Texture features
+
+### Problems (verified in code, 2026-12-21)
+
+- A PbrUber feature declared and sampled every texture of its glTF extension, also when the glTF material had only
+  factors: clearcoat always read three textures, sheen two (plus its LUT and environment). Most extension materials
+  have one texture or none, so most of the textures that pushed a material over the limit above were the white
+  fallbacks.
+
+### Design
+
+- A feature can refine another (`requires`, declared before it): it is disabled whenever that one is, at run time and
+  in the types (`FeaturePresence` is the presence of the feature and of the one it requires, so the parameters of
+  `clearcoatTexture` are absent without `clearcoat` even though `clearcoatTexture` is on by default).
+- Each PbrUber extension texture is a feature of that name (`clearcoatTexture`, `sheenColorTexture`, ...), on by
+  default and requiring its extension's feature, with a `RN_USE_<NAME>` define. The texture and its `textureInfo`
+  parameters exist with that feature only. The shaders sample the texture inside the define and otherwise use the
+  value of the fallback texture (1 for the white ones, the tangent-space normal (0, 0, 1), the anisotropy direction
+  (1, 0) with strength 1), so a material created by an application (every texture feature on) renders as before. An
+  imported material without the texture uses the exact values instead of the 8-bit fallback texels (the normal and
+  anisotropy fallbacks store 127 or 128 for 0.5). Measured in Chrome on macOS (a sphere drawn with each pair of
+  variants): no pixel changes for transmission, volume and diffuse transmission; at most 3/255 for iridescence,
+  specular and anisotropy; with clearcoat and sheen, only the clearcoat normal fallback changes pixels (WebGL2 86
+  pixels, at most 14/255; WebGPU 480 of 26668 pixels, at most 57/255).
+  `thicknessTexture`'s `textureInfo` used to be declared with `transmission` too; nothing read it there.
+- The glTF importer enables the texture features of the textures the glTF material has (`getGltfTextureFeatures`:
+  a feature named after a texture parameter with a glTF binding, that requires another feature), the way it already
+  chose `occlusion` and `emissive`. A factor-only clearcoat material reads no clearcoat texture. An application that
+  binds an extension texture to an imported material that had none needs a material created with that feature
+  (`createPbrUberMaterial(engine, { ..., features: { clearcoatTexture: true } })` or `PbrUber.create`).
 
 ## Texture color spaces
 
