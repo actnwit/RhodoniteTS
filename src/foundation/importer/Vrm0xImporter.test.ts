@@ -105,20 +105,20 @@ test('classifies the glTF textures of a VRM 0.x model from the MToon slots that 
 });
 
 type LoaderOptionsCase = {
-  loaderExtension?: { generateMaterial: boolean };
+  loaderExtension?: 'generateMaterial' | 'setupMaterial';
   defaultMaterialHelper?: boolean;
   otherShader?: string;
 };
 
 test.each<[string, LoaderOptionsCase, (string | undefined)[]]>([
   ['no loader extension or helper', {}, ['srgb', 'linear']],
+  // Any loader extension: its hooks may replace the materials or sample the textures.
   [
     'a loader extension that can replace the materials',
-    { loaderExtension: { generateMaterial: true } },
+    { loaderExtension: 'generateMaterial' },
     [undefined, undefined],
   ],
-  // Without generateMaterial, the importer still creates the MToon materials.
-  ['a loader extension without generateMaterial', { loaderExtension: { generateMaterial: false } }, ['srgb', 'linear']],
+  ['a loader extension that sets up the materials', { loaderExtension: 'setupMaterial' }, [undefined, undefined]],
   ['a default material helper that only MToon materials bypass', { defaultMaterialHelper: true }, ['srgb', 'linear']],
   [
     'a default material helper that creates the materials that are not MToon',
@@ -134,10 +134,7 @@ test.each<[string, LoaderOptionsCase, (string | undefined)[]]>([
     const rnLoaderOptions = {
       loaderExtension:
         options.loaderExtension != null
-          ? {
-              isNeededToUseThisMaterial,
-              generateMaterial: options.loaderExtension.generateMaterial ? () => ({}) : undefined,
-            }
+          ? { isNeededToUseThisMaterial, [options.loaderExtension]: () => ({}) }
           : undefined,
       defaultMaterialHelper: options.defaultMaterialHelper ? () => ({}) : undefined,
     };

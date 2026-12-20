@@ -593,14 +593,14 @@ export class Vrm0xImporter {
 
 /**
  * Whether only the MToon materials sample the textures that `Vrm0xImporter._createTextures` creates, so that their
- * color space can come from the MToon slots. Not when a loader extension can replace the materials (decided by
- * `isNeededToUseThisMaterial` only later, when the materials are created, so it is not called here), or when a default
- * material helper creates the materials that are not MToon: it receives the same textures and may sample any of them.
+ * color space can come from the MToon slots. Not with a loader extension (its hooks may replace the materials or sample
+ * the textures as they like, and `isNeededToUseThisMaterial` is evaluated only when the materials are created, so it is
+ * not called here), or when a default material helper creates the materials that are not MToon: it receives the same
+ * textures and may sample any of them.
  */
 function isMToonOnlyConsumer(gltfModel: RnM2, materialProperties: readonly Vrm0xMaterialProperty[]): boolean {
   const rnLoaderOptions = gltfModel.asset.extras?.rnLoaderOptions;
-  const loaderExtension = rnLoaderOptions?.loaderExtension;
-  if (loaderExtension?.isNeededToUseThisMaterial != null && loaderExtension.generateMaterial != null) {
+  if (rnLoaderOptions?.loaderExtension != null) {
     return false;
   }
   if (

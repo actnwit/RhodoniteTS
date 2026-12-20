@@ -603,7 +603,10 @@ Breaking: `material.params.<name>TransformScale` and the other members are no lo
   `MToon1` for a `VRMC_materials_mtoon` material; the MToon module is loaded before the images for its schema):
   `'srgb'` when every use expects sRGB or declares no color space (alpha-only parameters: an sRGB format keeps alpha
   linear), `'linear'` when every use expects linear, unknown when it is used both ways or by a material whose type the
-  importer does not know from its glTF bindings (node-based, a default material helper, VRM 0.x, glTF 1). For such a
+  importer does not know from its glTF bindings (node-based, a default material helper, VRM 0.x, glTF 1), or of
+  every material when a loader extension is set (its hooks may replace the materials or sample the textures as they
+  like, and `isNeededToUseThisMaterial` is evaluated only when the materials are created, so the classification does not
+  call it). For such a
   material every texture reference in its JSON counts (any object with a numeric `index`, as the
   `RHODONITE_materials_node` texture uniforms), not only the schema pointers; the walk uses an explicit stack and visits
   each object once, and skips only the texture that the loader links into such a reference (the object at
@@ -611,9 +614,8 @@ Breaking: `material.params.<name>TransformScale` and the other members are no lo
 - VRM 0.x MToon binds the textures that `Vrm0xImporter._createTextures` creates per glTF texture, by the slots of
   `textureProperties`. Their color space comes from those slots (`getVrm0xMToonTextureColorSpaces`, with a table that
   a unit test keeps equal to the `colorSpace` of the `MToon0x` parameters), so that the importer does not load the MToon
-  material type. They stay unclassified when another material may sample them: a loader extension with
-  `generateMaterial` and `isNeededToUseThisMaterial` (the predicate is evaluated only when the materials are created,
-  after the textures, so it is not called before), or a default material helper when the model has materials that
+  material type. They stay unclassified when another material may sample them: any loader extension (as
+  above), or a default material helper when the model has materials that
   are not MToon (the helper receives the same textures).
 - The `colorSpace` of an application texture stays undefined by default (stored as requested, decoded in the shader by
   the materials that expect sRGB data): a default of `'srgb'` would store normal and data maps in sRGB formats unless

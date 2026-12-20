@@ -320,14 +320,15 @@ export class ModelConverter {
 
   /**
    * The schema of the material type that {@link __generateAppropriateMaterial} creates for a glTF material and binds
-   * its glTF textures with: `PbrUber`, or `MToon1` for a `VRMC_materials_mtoon` material. Undefined for a material of
-   * a loader extension, a default material helper, VRM 0.x (its MToon textures are classified by `Vrm0xImporter`), a
-   * node-based material or a glTF 1 material.
+   * its glTF textures with: `PbrUber`, or `MToon1` for a `VRMC_materials_mtoon` material. Undefined with a loader
+   * extension (its hooks may replace the materials or sample the textures as they like, and `isNeededToUseThisMaterial`
+   * is evaluated only when the materials are created, so it is not called here), a default material helper, VRM 0.x
+   * (its MToon textures are classified by `Vrm0xImporter`), a node-based material or a glTF 1 material.
    */
   private static __materialSchemaOf(gltfModel: RnM2, materialJson: RnM2Material): MaterialTypeSchema | undefined {
     const rnLoaderOptions = gltfModel.asset.extras?.rnLoaderOptions;
     if (rnLoaderOptions != null) {
-      if (rnLoaderOptions.loaderExtension?.isNeededToUseThisMaterial?.(gltfModel)) {
+      if (rnLoaderOptions.loaderExtension != null) {
         return undefined;
       }
       if (rnLoaderOptions.__isImportVRM0x || rnLoaderOptions.defaultMaterialHelper != null) {

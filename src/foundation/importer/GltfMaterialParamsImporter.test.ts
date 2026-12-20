@@ -12,6 +12,7 @@ import { Engine } from '../system/Engine';
 import { Sampler } from '../textures/Sampler';
 import { Texture } from '../textures/Texture';
 import { getGltfImageColorSpaces, importGltfMaterialParams } from './GltfMaterialParamsImporter';
+import { ModelConverter } from './ModelConverter';
 
 const engine = await Engine.init({
   backend: RenderBackend.None,
@@ -423,5 +424,32 @@ describe('getGltfImageColorSpaces', () => {
     expect(
       getGltfImageColorSpaces(materials, 2, textures, material => (material.name == null ? PbrUber.schema : undefined))
     ).toEqual([undefined, undefined]);
+  });
+});
+
+describe('ModelConverter.__materialSchemaOf', () => {
+  const materialSchemaOf = (gltfModel: unknown, materialJson: RnM2Material) =>
+    (
+      ModelConverter as unknown as {
+        __materialSchemaOf(gltfModel: unknown, materialJson: RnM2Material): unknown;
+      }
+    ).__materialSchemaOf(gltfModel, materialJson);
+  const material = { pbrMetallicRoughness: { baseColorTexture: { index: 0 } } } as unknown as RnM2Material;
+
+  test('classifies the images of a PbrUber material', () => {
+    expect(materialSchemaOf({ asset: { version: '2.0', extras: { rnLoaderOptions: {} } } }, material)).toBe(
+      PbrUber.schema
+    );
+  });
+
+  test.each([
+    ['generateMaterial', { isNeededToUseThisMaterial: vi.fn(() => false), generateMaterial: () => ({}) }],
+    ['setupMaterial', { setupMaterial: () => {} }],
+  ])('leaves the images unknown with a loader extension that has %s, without asking it', (_name, loaderExtension) => {
+    const gltfModel = { asset: { version: '2.0', extras: { rnLoaderOptions: { loaderExtension } } } };
+    expect(materialSchemaOf(gltfModel, material)).toBeUndefined();
+    if ('isNeededToUseThisMaterial' in loaderExtension) {
+      expect(loaderExtension.isNeededToUseThisMaterial).not.toHaveBeenCalled();
+    }
   });
 });
