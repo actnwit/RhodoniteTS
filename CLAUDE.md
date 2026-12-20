@@ -216,7 +216,9 @@ src/xr/                 # WebXR support
   `setParamByName` when the material's type is not known statically; read one with `material.params.<name>` or
   `getParamByName`, and bind an animated value with `bindAnimatedValue`. Binding a texture never changes the alpha
   mode. Texture slots are not declared: `create` numbers the textures of each variant from 1 in declaration order,
-  the same on both backends. A texture parameter declares the color space its shader expects (`colorSpace: 'srgb' | 'linear'`;
+  the same on both backends. A variant that reads more textures in a stage than the device allows
+  (`getMaxMaterialTexturesPerShaderStage`; 15 on many WebGL2 devices) logs an error once and is not drawn
+  (`Material._isOverTextureLimit`, checked by `isSkipDrawing`). A texture parameter declares the color space its shader expects (`colorSpace: 'srgb' | 'linear'`;
   none when only alpha is read); binding a texture whose `AbstractTexture.colorSpace` differs logs a warning once. Textures whose `colorSpace` is `'srgb'` at upload are stored in sRGB formats (`colorSpace` is undefined by default; the glTF and VRM importers set it from the material slots that use each image); each `'srgb'` texture parameter has a hidden `<texture>IsSrgbFormat` flag that the material sets per binding, and the shaders decode with `srgbTexelToLinear(texel, flag)` (use it when adding an sRGB texture to a shader: the texture may be stored in a linear format). `srgbToLinear` / `linearToSrgb` are the exact piecewise sRGB curves, not `pow(x, 2.2)`. The fixed-function state (culling, color write mask, blending, depth writes of blended materials, alpha to
   coverage) is `material.renderState`; its setters keep the numeric `Material._renderStateKey` up to date, which the
   WebGPU pipeline cache and the multi-draw key use (there is no fingerprint to recompute). `setParameter`, `getParameter`, `setTextureParameter`, `getTextureParameter` and

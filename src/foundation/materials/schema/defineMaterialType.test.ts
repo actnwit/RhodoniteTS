@@ -5,6 +5,7 @@ import { CompositionType } from '../../definitions/CompositionType';
 import { RenderBackend } from '../../definitions/RenderBackend';
 import type { ShaderSemanticsInfo } from '../../definitions/ShaderSemanticsInfo';
 import { TextureParameter } from '../../definitions/TextureParameter';
+import type { Primitive } from '../../geometry/Primitive';
 import { ClassicUber } from '../../helpers/materials/ClassicUberMaterialType';
 import { ColorGradingUsingLUTs } from '../../helpers/materials/ColorGradingUsingLUTsMaterialType';
 import {
@@ -40,6 +41,7 @@ import { Vector2 } from '../../math/Vector2';
 import { Vector3 } from '../../math/Vector3';
 import { Vector4 } from '../../math/Vector4';
 import { Logger } from '../../misc/Logger';
+import { isSkipDrawing } from '../../renderer/RenderingCommonMethods';
 import { Engine } from '../../system/Engine';
 import { Sampler } from '../../textures/Sampler';
 import { Texture } from '../../textures/Texture';
@@ -227,6 +229,58 @@ describe('defineMaterialType', () => {
     });
     expect(() => Type.create(engine)).not.toThrow();
     expect(() => Type.create(engine, { features: { many: true } })).toThrow(/more than 31 textures \(at 'texture31'\)/);
+  });
+
+  test('logs an error once per variant and marks the material when a stage reads more textures than the device allows', () => {
+    const error = vi.spyOn(engine.logger, 'error').mockImplementation(() => undefined);
+    const Type = defineMaterialType({
+      name: `SchemaTest${typeCounter++}`,
+      shaders,
+      features: { many: { default: false } },
+      params: {
+        vertexTexture: param.texture2d('white', { stage: 'vertex' }),
+        bothTexture: param.texture2d('white', { stage: 'both' }),
+        pixelTexture: param.texture2d('white'),
+        extraTexture: param.texture2d('white', { when: 'many' }),
+        webgpuTexture: param.texture2d('white', { backends: ['webgpu'] }),
+      },
+    });
+    const limits = { vertex: 2, pixel: 2 };
+    Object.defineProperty(engine, 'cgApiResourceRepository', {
+      get: () => ({ getMaxMaterialTexturesPerShaderStage: () => limits }),
+      configurable: true,
+    });
+    try {
+      // WebGL2: the vertex stage reads vertexTexture and bothTexture, the pixel stage bothTexture and pixelTexture.
+      expect(Type.create(engine)._isOverTextureLimit).toBe(false);
+      expect(error).not.toHaveBeenCalled();
+
+      const over = Type.create(engine, { features: { many: true } });
+      expect(over._isOverTextureLimit).toBe(true);
+      // The renderers skip it before looking up its shader program.
+      expect(isSkipDrawing(over, {} as Primitive)).toBe(true);
+      expect(error).toHaveBeenCalledTimes(1);
+      expect(error.mock.calls[0][0]).toBe(
+        `Material type '${Type.name}': the enabled features (many) read 3 textures in the pixel stage, but this device allows 2 for a material. The material will not be drawn; enable fewer features. Textures: bothTexture, pixelTexture, extraTexture.`
+      );
+      // Reported once per engine and variant; every material of the variant is marked.
+      expect(Type.create(engine, { features: { many: true } })._isOverTextureLimit).toBe(true);
+      expect(error).toHaveBeenCalledTimes(1);
+
+      // WebGPU binds every texture to the fragment stage, whatever its declared stage.
+      Object.defineProperty(engine, 'renderBackend', { get: () => RenderBackend.WebGPU, configurable: true });
+      limits.pixel = 4;
+      expect(Type.create(engine, { additionalName: 'webgpuLimit' })._isOverTextureLimit).toBe(false);
+      limits.pixel = 3;
+      expect(Type.create(engine, { additionalName: 'webgpuLimit' })._isOverTextureLimit).toBe(true);
+      expect(error.mock.calls[1][0]).toMatch(/read 4 textures in the pixel stage, but this device allows 3 /);
+    } finally {
+      Reflect.deleteProperty(engine, 'renderBackend');
+      Reflect.deleteProperty(engine, 'cgApiResourceRepository');
+      error.mockRestore();
+    }
+    // Without a graphics API (RenderBackend.None) nothing is checked.
+    expect(Type.create(engine, { features: { many: true } })._isOverTextureLimit).toBe(false);
   });
 
   test('gives every WebGPU texture a sampler', () => {

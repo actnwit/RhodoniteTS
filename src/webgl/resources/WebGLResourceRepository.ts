@@ -1593,6 +1593,15 @@ export class WebGLResourceRepository extends CGAPIResourceRepository implements 
     return [this.__glw!.canvas.width, this.__glw!.canvas.height];
   }
 
+  getMaxMaterialTexturesPerShaderStage(): { readonly vertex: number; readonly pixel: number } {
+    const gl = this.__glw!.getRawContext();
+    // Both stages read the data texture (unit 0).
+    return {
+      vertex: (gl.getParameter(gl.MAX_VERTEX_TEXTURE_IMAGE_UNITS) as number) - 1,
+      pixel: (gl.getParameter(gl.MAX_TEXTURE_IMAGE_UNITS) as number) - 1,
+    };
+  }
+
   switchDepthTest(flag: boolean) {
     this.__drawState.switchDepthTest(flag);
   }

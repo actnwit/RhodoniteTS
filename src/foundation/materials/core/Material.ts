@@ -208,6 +208,12 @@ export class Material extends RnObject {
    * @internal
    */
   _materialType: MaterialTypeRuntime | undefined = undefined;
+  /**
+   * Whether the material reads more textures in a shader stage than the device allows (see `defineMaterialType`).
+   * Such a material is not drawn (see `isSkipDrawing`).
+   * @internal
+   */
+  _isOverTextureLimit = false;
   private __params: object | undefined = undefined;
 
   // Node-based shader material properties (for RHODONITE_materials_node extension)

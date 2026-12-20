@@ -286,6 +286,13 @@ export class WebGpuResourceRepository extends CGAPIResourceRepository implements
     return [canvas.width, canvas.height];
   }
 
+  getMaxMaterialTexturesPerShaderStage(): { readonly vertex: number; readonly pixel: number } {
+    const limits = this.__webGpuDeviceWrapper!.gpuDevice.limits;
+    // Each texture is bound with its own sampler.
+    const max = Math.min(limits.maxSampledTexturesPerShaderStage, limits.maxSamplersPerShaderStage);
+    return { vertex: max, pixel: max };
+  }
+
   /**
    * Creates a WebGPU texture from ImageBitmap data with specified parameters.
    * This method handles texture creation, data upload, and optional mipmap generation.

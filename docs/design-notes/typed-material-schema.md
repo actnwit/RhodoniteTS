@@ -519,8 +519,38 @@ Breaking: `material.params.<name>TransformScale` and the other members are no lo
 
 ### Not in this step
 
-- Checking the number of textures per shader stage against the device limits (`MAX_TEXTURE_IMAGE_UNITS`,
-  `maxSampledTexturesPerShaderStage`); configurations above 16 work on devices with higher limits today.
+- Checking the number of textures per shader stage against the device limits: see "Texture limits per shader stage"
+  below.
+
+## Texture limits per shader stage
+
+### Problems (measured in Chrome on macOS, 2026-12-21)
+
+- WebGL2 guarantees 16 texture units per stage (`MAX_TEXTURE_IMAGE_UNITS`, `MAX_VERTEX_TEXTURE_IMAGE_UNITS`), and
+  common devices report exactly 16. The data texture takes one in each stage, so a material can read 15. A PbrUber
+  material reads 24 with every feature (26 with shadows); occlusion, emissive, clearcoat, volume, sheen and anisotropy
+  together already read 16. Its program then fails to link, which is reported only when
+  `Config.cgApiDebugConsoleOutput` is on; the draw uses the previously bound program, so the primitive renders with
+  another material's shader.
+- WebGPU binds each texture with its own sampler, visible to the vertex and fragment stages. The adapter reported
+  `maxSampledTexturesPerShaderStage` 48 but `maxSamplersPerShaderStage` 16, and the device was requested with the
+  default limits (16 for both). An over-limit material makes its bind group layout invalid, and with it the pipeline,
+  the render bundle and the command buffer that draws it: nothing of the frame is drawn.
+- The E2E container (Mesa llvmpipe / lavapipe) has higher limits, so CI cannot see either failure.
+
+### Design
+
+- `ICGAPIResourceRepository.getMaxMaterialTexturesPerShaderStage()` returns the textures a material can read per
+  stage: the WebGL2 limits minus the data texture, the lower of the WebGPU sampled texture and sampler limits.
+- WebGPU requests the adapter's `maxSampledTexturesPerShaderStage` and `maxSamplersPerShaderStage`, so the limit is
+  the device's own instead of the default 16 where the device allows more.
+- `create` counts the textures of the variant per stage (the declared `stage` on WebGL2; every texture in the fragment
+  stage on WebGPU) and compares the counts with the limits. An over-limit variant logs one error per engine and
+  variant, naming the enabled features and the textures, and its materials get `Material._isOverTextureLimit`.
+  `isSkipDrawing` skips them on both backends, so the rest of the frame is drawn. Without a graphics API
+  (`RenderBackend.None`) nothing is checked.
+- Declaring only the textures that are bound (so that a material with many features but few textures fits) and
+  sharing samplers on WebGPU are left for a later step; they change the shaders and the slot numbering.
 
 ## Texture color spaces
 
