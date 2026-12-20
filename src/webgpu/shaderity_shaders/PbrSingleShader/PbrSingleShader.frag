@@ -43,11 +43,7 @@ fn main(
   let baseColorTexcoord = getTexcoord(baseColorTexcoordIndex, input);
   let baseColorTexUv = uvTransform(baseColorTextureTransformScale, baseColorTextureTransformOffset, baseColorTextureTransformRotation, baseColorTexcoord);
   let textureColor = textureSample(baseColorTexture, baseColorSampler, baseColorTexUv);
-#ifdef RN_USE_SRGB_TEXTURE_FORMATS
   baseColor *= vec4(srgbTexelToLinear(textureColor.rgb, get_baseColorTextureIsSrgbFormat(materialSID, 0u)), textureColor.a);
-#else
-  baseColor *= vec4(srgbToLinear(textureColor.rgb), textureColor.a);
-#endif
 #else
   let baseColorTexUv = vec2f(0.0, 0.0);
 #endif
@@ -151,11 +147,7 @@ var specularProps: SpecularProps;
   let specularColorTexcoordIndex = get_specularColorTexcoordIndex(materialSID, 0);
   let specularColorTexcoord = getTexcoord(specularColorTexcoordIndex, input);
   let specularColorTexUv = uvTransform(specularColorTextureTransformScale, specularColorTextureTransformOffset, specularColorTextureTransformRotation, specularColorTexcoord);
-#ifdef RN_USE_SRGB_TEXTURE_FORMATS
   let specularColorTexture: vec3f = srgbTexelToLinear(textureSample(specularColorTexture, specularColorSampler, specularColorTexUv).rgb, get_specularColorTextureIsSrgbFormat(materialSID, 0u));
-#else
-  let specularColorTexture: vec3f = srgbToLinear(textureSample(specularColorTexture, specularColorSampler, specularColorTexUv).rgb);
-#endif
   let specularColor: vec3f = get_specularColorFactor(materialSID, 0) * specularColorTexture;
   specularProps.specularWeight = specularWeight;
   specularProps.specularColor = specularColor;
@@ -280,11 +272,7 @@ var specularProps: SpecularProps;
   let sheenColorTexcoord = getTexcoord(sheenColorTexcoordIndex, input);
   let sheenColorTexUv = uvTransform(sheenColorTextureTransformScale, sheenColorTextureTransformOffset, sheenColorTextureTransformRotation, sheenColorTexcoord);
   // KHR_materials_sheen: the sheen color texture is sRGB encoded.
-#ifdef RN_USE_SRGB_TEXTURE_FORMATS
   let sheenColorTexture: vec3f = srgbTexelToLinear(textureSample(sheenColorTexture, sheenColorSampler, sheenColorTexUv).rgb, get_sheenColorTextureIsSrgbFormat(materialSID, 0u));
-#else
-  let sheenColorTexture: vec3f = srgbToLinear(textureSample(sheenColorTexture, sheenColorSampler, sheenColorTexUv).rgb);
-#endif
 
   let sheenRoughnessFactor: f32 = get_sheenRoughnessFactor(materialSID, 0);
   let sheenRoughnessTextureTransformScale: vec2f = get_sheenRoughnessTextureTransformScale(materialSID, 0);
@@ -324,11 +312,7 @@ var diffuseTransmissionProps: DiffuseTransmissionProps;
   let diffuseTransmissionColorTexcoord = getTexcoord(diffuseTransmissionColorTexcoordIndex, input);
   let diffuseTransmissionColorTexUv = uvTransform(diffuseTransmissionColorTextureTransformScale, diffuseTransmissionColorTextureTransformOffset, diffuseTransmissionColorTextureTransformRotation, diffuseTransmissionColorTexcoord);
   // KHR_materials_diffuse_transmission: the color texture is sRGB encoded.
-#ifdef RN_USE_SRGB_TEXTURE_FORMATS
   let diffuseTransmissionColorTexture = srgbTexelToLinear(textureSample(diffuseTransmissionColorTexture, diffuseTransmissionColorSampler, diffuseTransmissionColorTexUv).rgb, get_diffuseTransmissionColorTextureIsSrgbFormat(materialSID, 0u));
-#else
-  let diffuseTransmissionColorTexture = srgbToLinear(textureSample(diffuseTransmissionColorTexture, diffuseTransmissionColorSampler, diffuseTransmissionColorTexUv).rgb);
-#endif
   let diffuseTransmissionColor = diffuseTransmissionColorFactor * diffuseTransmissionColorTexture;
   var diffuseTransmissionThickness = 1.0;
 
@@ -377,11 +361,7 @@ let emissiveFactor = get_emissiveFactor(materialSID, 0);
   let emissiveTextureTransformOffset: vec2f = get_emissiveTextureTransformOffset(materialSID, 0);
   let emissiveTextureTransformRotation: f32 = get_emissiveTextureTransformRotation(materialSID, 0);
   let emissiveTexUv = uvTransform(emissiveTextureTransformScale, emissiveTextureTransformOffset, emissiveTextureTransformRotation, emissiveTexcoord);
-#ifdef RN_USE_SRGB_TEXTURE_FORMATS
   let emissive = emissiveFactor * srgbTexelToLinear(textureSample(emissiveTexture, emissiveSampler, emissiveTexUv).xyz, get_emissiveTextureIsSrgbFormat(materialSID, 0u));
-#else
-  let emissive = emissiveFactor * srgbToLinear(textureSample(emissiveTexture, emissiveSampler, emissiveTexUv).xyz);
-#endif
 #else
   let emissive = emissiveFactor;
 #endif

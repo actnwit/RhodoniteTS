@@ -104,9 +104,8 @@ function createUastcKtx2(
   return write(container);
 }
 
-function createEngine({ isSrgbTextureFormatEnabled = false } = {}) {
+function createEngine() {
   return {
-    config: { isSrgbTextureFormatEnabled },
     engineState: { currentRenderBackend: RenderBackend.WebGPU },
     webGpuResourceRepository: {
       getWebGpuDeviceWrapper: () => ({ gpuAdapter: { features: new Set(['texture-compression-astc']) } }),
@@ -211,28 +210,25 @@ describe('KTX2TextureLoader.transcode color space', () => {
 });
 
 describe('KTX2TextureLoader.transcode with sRGB texture formats', () => {
-  test('uploads an sRGB texture in the sRGB variant of its format when the engine enables sRGB formats', async () => {
+  test('uploads an sRGB texture in the sRGB variant of its format', async () => {
     const { loader } = setup();
 
-    const result = await loader.transcode(
-      createEngine({ isSrgbTextureFormatEnabled: true }),
-      createUastcKtx2(4, 4, 1, KHR_SUPERCOMPRESSION_NONE, 2),
-      { isSrgbFormatAllowed: true }
-    );
+    const result = await loader.transcode(createEngine(), createUastcKtx2(4, 4, 1, KHR_SUPERCOMPRESSION_NONE, 2), {
+      isSrgbFormatAllowed: true,
+    });
 
     expect(result.compressionTextureType).toBe(CompressionTextureType.ASTC_SRGB_4x4);
     expect(result.isSrgbFormat).toBe(true);
   });
 
-  test.each<[string, number, boolean, boolean]>([
-    ['a linear texture', 1, true, true],
-    ['an sRGB texture when the engine does not enable sRGB formats', 2, false, true],
-    ['an sRGB texture when the caller does not allow sRGB formats', 2, true, false],
-  ])('keeps the format of %s', async (_name, transferFunction, isSrgbTextureFormatEnabled, isSrgbFormatAllowed) => {
+  test.each<[string, number, boolean]>([
+    ['a linear texture', 1, true],
+    ['an sRGB texture when the caller does not allow sRGB formats', 2, false],
+  ])('keeps the format of %s', async (_name, transferFunction, isSrgbFormatAllowed) => {
     const { loader } = setup();
 
     const result = await loader.transcode(
-      createEngine({ isSrgbTextureFormatEnabled }),
+      createEngine(),
       createUastcKtx2(4, 4, 1, KHR_SUPERCOMPRESSION_NONE, transferFunction),
       { isSrgbFormatAllowed }
     );

@@ -156,11 +156,9 @@ export class Texture extends AbstractTexture implements Disposable {
     this.__width = img.width;
     this.__height = img.height;
 
-    // An sRGB image is stored in an sRGB format when the engine is configured so, so that the sampler decodes it.
+    // An sRGB image is stored in an sRGB format, so that the sampler decodes it.
     const resolvedInternalFormat =
-      this.colorSpace === 'srgb' &&
-      internalFormat === TextureFormat.RGBA8 &&
-      this.__engine.config.isSrgbTextureFormatEnabled
+      this.colorSpace === 'srgb' && internalFormat === TextureFormat.RGBA8
         ? TextureFormat.SRGB8_ALPHA8
         : internalFormat;
     // Also true when the caller requests the sRGB format itself.
@@ -289,9 +287,8 @@ export class Texture extends AbstractTexture implements Disposable {
   /**
    * Generates a texture from KTX2 compressed data.
    * KTX2 is a container format for GPU textures that supports various compression formats.
-   * Sets {@link colorSpace} from the transfer function of the file's data format descriptor. With
-   * `Config.isSrgbTextureFormatEnabled`, sRGB data is stored in the sRGB variant of its compressed format only when
-   * {@link colorSpace} is already `'srgb'` before the call (as for images: the importer sets it when every material
+   * Sets {@link colorSpace} from the transfer function of the file's data format descriptor. sRGB data is stored in
+   * the sRGB variant of its compressed format only when {@link colorSpace} is already `'srgb'` before the call (as for images: the importer sets it when every material
    * that uses the image accounts for the format), so that materials that sample it without knowing the format keep
    * reading the encoded values.
    *

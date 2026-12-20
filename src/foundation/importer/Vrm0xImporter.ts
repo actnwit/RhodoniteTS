@@ -1,9 +1,10 @@
 import type { GltfLoadOption, RnM2 } from '../../types';
-import type { Vrm0x, Vrm0xBoneGroup } from '../../types/VRM0x';
+import type { Vrm0x, Vrm0xBoneGroup, Vrm0xMaterialProperty } from '../../types/VRM0x';
 import { PhysicsComponent } from '../components/Physics/PhysicsComponent';
 import type { SceneGraphComponent } from '../components/SceneGraph/SceneGraphComponent';
 import { VrmComponent, type VrmExpression } from '../components/Vrm/VrmComponent';
 import { TextureParameter } from '../definitions';
+import type { TextureColorSpace } from '../definitions/TextureColorSpace';
 import type { ISceneGraphEntity } from '../helpers/EntityHelper';
 import { Vector3 } from '../math/Vector3';
 import { Is } from '../misc/Is';
@@ -343,9 +344,18 @@ export class Vrm0xImporter {
     if (!gltfModel.textures) gltfModel.textures = [];
 
     const gltfTextures = gltfModel.textures;
+    // These textures are bound to the MToon materials (ModelConverter.setMToonTextures), so their color space comes
+    // from the MToon slots that use them: an sRGB one is stored in an sRGB format. They stay unclassified when
+    // another material may sample them (isMToonOnlyConsumer).
+    const materialProperties = gltfModel.extensions?.VRM?.materialProperties ?? [];
+    const colorSpaces = isMToonOnlyConsumer(gltfModel, materialProperties)
+      ? getVrm0xMToonTextureColorSpaces(materialProperties, gltfTextures.length)
+      : [];
     const rnTextures: Texture[] = [];
     for (let i = 0; i < gltfTextures.length; i++) {
-      const rnTexture = await ModelConverter._createTexture(engine, gltfTextures[i].sourceObject!, gltfModel);
+      const rnTexture = await ModelConverter._createTexture(engine, gltfTextures[i].sourceObject!, gltfModel, {
+        colorSpace: colorSpaces[i],
+      });
       rnTextures[i] = rnTexture;
     }
 
@@ -579,4 +589,86 @@ export class Vrm0xImporter {
 
     return options;
   }
+}
+
+/**
+ * Whether only the MToon materials sample the textures that `Vrm0xImporter._createTextures` creates, so that their
+ * color space can come from the MToon slots. Not with a loader extension (its hooks may replace the materials or sample
+ * the textures as they like, and `isNeededToUseThisMaterial` is evaluated only when the materials are created, so it is
+ * not called here), or when a default material helper creates the materials that are not MToon: it receives the same
+ * textures and may sample any of them.
+ */
+function isMToonOnlyConsumer(gltfModel: RnM2, materialProperties: readonly Vrm0xMaterialProperty[]): boolean {
+  const rnLoaderOptions = gltfModel.asset.extras?.rnLoaderOptions;
+  if (rnLoaderOptions?.loaderExtension != null) {
+    return false;
+  }
+  if (
+    rnLoaderOptions?.defaultMaterialHelper != null &&
+    materialProperties.some(materialProperty => materialProperty.shader !== 'VRM/MToon')
+  ) {
+    return false;
+  }
+  return true;
+}
+
+/**
+ * The color space each `textureProperties` slot of a VRM 0.x MToon material expects, the same as the `colorSpace` of the
+ * `MToon0x` texture parameter that `ModelConverter.setMToonTextures` binds it to (kept here so that the importer does
+ * not load the MToon material type).
+ * @internal
+ */
+export const VRM0X_MTOON_TEXTURE_COLOR_SPACES: Readonly<Record<string, TextureColorSpace>> = {
+  _MainTex: 'srgb', // litColorTexture
+  _ShadeTexture: 'srgb', // shadeColorTexture
+  _RimTexture: 'srgb', // rimTexture
+  _SphereAdd: 'srgb', // matCapTexture
+  _EmissionMap: 'srgb', // emissionTexture
+  _BumpMap: 'linear', // normalTexture
+  _ReceiveShadowTexture: 'linear', // receiveShadowTexture
+  _ShadingGradeTexture: 'linear', // shadingGradeTexture
+  _OutlineWidthTexture: 'linear', // outlineWidthTexture
+  _UvAnimMaskTexture: 'linear', // uvAnimationMaskTexture
+};
+
+/**
+ * Returns the color space of the glTF textures of a VRM 0.x model, by texture index, from the MToon slots
+ * (`textureProperties`) that use them: `'srgb'` or `'linear'` when every use expects it, undefined when a texture is
+ * used both ways, by a material that is not MToon, or not at all.
+ *
+ * @param materialProperties - The `materialProperties` of the VRM extension
+ * @param textureCount - The number of glTF textures
+ * @internal
+ */
+export function getVrm0xMToonTextureColorSpaces(
+  materialProperties: readonly Vrm0xMaterialProperty[],
+  textureCount: number
+): (TextureColorSpace | undefined)[] {
+  const uses: { srgb: boolean; linear: boolean; unknown: boolean }[] = [];
+  for (let i = 0; i < textureCount; i++) {
+    uses.push({ srgb: false, linear: false, unknown: false });
+  }
+  for (const materialProperty of materialProperties) {
+    const textureProperties = (materialProperty.textureProperties ?? {}) as Record<string, number | undefined>;
+    const isMToon = materialProperty.shader === 'VRM/MToon';
+    for (const [slot, index] of Object.entries(textureProperties)) {
+      if (index == null || uses[index] == null) {
+        continue;
+      }
+      const colorSpace = isMToon ? VRM0X_MTOON_TEXTURE_COLOR_SPACES[slot] : undefined;
+      if (colorSpace === 'srgb') {
+        uses[index].srgb = true;
+      } else if (colorSpace === 'linear') {
+        uses[index].linear = true;
+      } else {
+        uses[index].unknown = true;
+      }
+    }
+  }
+  return uses.map(use => {
+    if (use.unknown || use.srgb === use.linear) {
+      return undefined;
+    }
+    return use.srgb ? 'srgb' : 'linear';
+  });
 }

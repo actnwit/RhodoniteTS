@@ -116,17 +116,9 @@ fn main (
   let lightColorAttenuation: f32 = get_lightColorAttenuation(materialSID, 0);
 
   let shadeColorFactor: vec3f = get_shadeColor(materialSID, 0);
-#ifdef RN_USE_SRGB_TEXTURE_FORMATS
   var shadeColor: vec3f = shadeColorFactor * srgbTexelToLinear(textureSample(shadeColorTexture, shadeColorSampler, mainUv).xyz, get_shadeColorTextureIsSrgbFormat(materialSID, 0u));
-#else
-  var shadeColor: vec3f = shadeColorFactor * srgbToLinear(textureSample(shadeColorTexture, shadeColorSampler, mainUv).xyz);
-#endif
 
-#ifdef RN_USE_SRGB_TEXTURE_FORMATS
   var litColor: vec3f = litColorFactor.xyz * srgbTexelToLinear(litTextureColor.xyz, get_litColorTextureIsSrgbFormat(materialSID, 0u));
-#else
-  var litColor: vec3f = litColorFactor.xyz * srgbToLinear(litTextureColor.xyz);
-#endif
 
   let shadeShift: f32 = get_shadeShift(materialSID, 0);
   let shadeToony: f32 = get_shadeToony(materialSID, 0);
@@ -222,11 +214,7 @@ fn main (
     let rimLift: f32 = get_rimLift(materialSID, 0);
     let rimColorFactor: vec3f = get_rimColor(materialSID, 0);
     let rimTextureColor: vec3f = textureSample(rimTexture, rimSampler, mainUv).xyz;
-#ifdef RN_USE_SRGB_TEXTURE_FORMATS
     let rimColor: vec3f = rimColorFactor * srgbTexelToLinear(rimTextureColor, get_rimTextureIsSrgbFormat(materialSID, 0u));
-#else
-    let rimColor: vec3f = rimColorFactor * srgbToLinear(rimTextureColor);
-#endif
     let rim: vec3f = pow(clamp(1.0 - dot(normal_inWorld, viewDirection) + rimLift, 0.0, 1.0), rimFresnelPower) * rimColor;
 
     var staticRimLighting = 1.0;
@@ -246,20 +234,12 @@ fn main (
     let worldViewUp: vec3f = normalize(cameraUp - viewDirection * dot(viewDirection, cameraUp));
     let worldViewRight: vec3f = normalize(cross(viewDirection, worldViewUp));
     let matcapUv: vec2f = vec2f(dot(worldViewRight, normal_inWorld), dot(worldViewUp, normal_inWorld)) * 0.5 + 0.5;
-#ifdef RN_USE_SRGB_TEXTURE_FORMATS
     let matCapColor: vec3f = srgbTexelToLinear(textureSample(matCapTexture, matCapSampler, matcapUv).xyz, get_matCapTextureIsSrgbFormat(materialSID, 0u));
-#else
-    let matCapColor: vec3f = srgbToLinear(textureSample(matCapTexture, matCapSampler, matcapUv).xyz);
-#endif
     rt0 += vec4f(matCapColor, 0.0);
 
     // Emission
     let emissionColor: vec3f = get_emissionColor(materialSID, 0);
-#ifdef RN_USE_SRGB_TEXTURE_FORMATS
     let emission: vec3f = srgbTexelToLinear(textureSample(emissionTexture, emissionSampler, mainUv).xyz, get_emissionTextureIsSrgbFormat(materialSID, 0u)) * emissionColor;
-#else
-    let emission: vec3f = srgbToLinear(textureSample(emissionTexture, emissionSampler, mainUv).xyz) * emissionColor;
-#endif
     rt0 += vec4f(emission, 0.0);
   #endif
 

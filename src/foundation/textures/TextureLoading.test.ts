@@ -11,7 +11,7 @@ import { VideoTexture } from './VideoTexture';
  * Creates an engine whose repositories record the texture creation calls.
  * Every created resource and view gets its own handle.
  */
-function createEngine({ isSrgbTextureFormatEnabled = false } = {}) {
+function createEngine() {
   const repository = {
     createTextureFromHTMLImageElement: vi.fn(async () => 21),
     createTextureFromImageBitmapData: vi.fn(async () => 22),
@@ -21,7 +21,6 @@ function createEngine({ isSrgbTextureFormatEnabled = false } = {}) {
     createCompressedTextureFromBasis: vi.fn(() => 25),
   };
   const engine = {
-    config: { isSrgbTextureFormatEnabled },
     cgApiResourceRepository: repository,
     webglResourceRepository: repository,
   } as unknown as Engine;
@@ -197,13 +196,12 @@ describe('VideoTexture resource setup', () => {
 });
 
 describe('Texture sRGB formats', () => {
-  test.each<[string, 'srgb' | 'linear' | undefined, boolean, boolean]>([
-    ['an sRGB image when the engine enables sRGB formats', 'srgb', true, true],
-    ['an sRGB image when the engine does not', 'srgb', false, false],
-    ['a linear image', 'linear', true, false],
-    ['an image of unknown color space', undefined, true, false],
-  ])('stores %s accordingly', async (_name, colorSpace, isSrgbTextureFormatEnabled, isSrgbFormat) => {
-    const { engine, repository } = createEngine({ isSrgbTextureFormatEnabled });
+  test.each<[string, 'srgb' | 'linear' | undefined, boolean]>([
+    ['an sRGB image', 'srgb', true],
+    ['a linear image', 'linear', false],
+    ['an image of unknown color space', undefined, false],
+  ])('stores %s accordingly', async (_name, colorSpace, isSrgbFormat) => {
+    const { engine, repository } = createEngine();
     const texture = new Texture(engine);
     texture.colorSpace = colorSpace;
 
