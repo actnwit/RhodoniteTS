@@ -277,12 +277,17 @@ export function isTextureParamKind(kind: ParamKind): kind is TextureParamKind {
   return kind === 'texture2d' || kind === 'textureCube' || kind === 'texture2dArray';
 }
 
-/** A float vector given as a tuple, a typed array or a Rhodonite vector (anything with `_v`). */
-export type Vec2Like = readonly [number, number] | Float32Array | { readonly _v: Float32Array };
-export type Vec3Like = readonly [number, number, number] | Float32Array | { readonly _v: Float32Array };
-export type Vec4Like = readonly [number, number, number, number] | Float32Array | { readonly _v: Float32Array };
+/**
+ * A float vector given as a tuple, a typed array or a Rhodonite vector or color (anything with `_v`, such as
+ * `Vector4`, `MutableVector4` or `ColorRgba`). The math classes declare `_v` as any typed array, so it is typed as an
+ * array-like here. A value with too few elements (a `Vector3` for a `vec4` parameter) throws a `TypeError` when it is
+ * set.
+ */
+export type Vec2Like = readonly [number, number] | Float32Array | { readonly _v: ArrayLike<number> };
+export type Vec3Like = readonly [number, number, number] | Float32Array | { readonly _v: ArrayLike<number> };
+export type Vec4Like = readonly [number, number, number, number] | Float32Array | { readonly _v: ArrayLike<number> };
 /** A 4x4 matrix in column-major order, as an array, a typed array or a Rhodonite matrix. */
-export type Mat4Like = ArrayLike<number> | { readonly _v: Float32Array };
+export type Mat4Like = ArrayLike<number> | { readonly _v: ArrayLike<number> };
 /** The elements of an array parameter. */
 export type ArrayParamLike = ArrayLike<number> | { readonly _v: ArrayLike<number> };
 

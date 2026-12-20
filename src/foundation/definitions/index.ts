@@ -2,6 +2,7 @@ export * from './AlphaMode';
 export * from './AnimationAttribute';
 export * from './AnimationInterpolation';
 export * from './BasisCompressionType';
+export * from './Blend';
 export * from './BoneDataType';
 export * from './BufferUse';
 export * from './CameraControllerType';

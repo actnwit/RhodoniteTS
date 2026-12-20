@@ -57,8 +57,14 @@ const Max: BlendEnum = new BlendClass({
 
 const typeList = [EquationFuncAdd, Zero, One, SrcAlpha, OneMinusSrcAlpha, Min, Max];
 
-function from(index: number): BlendEnum {
-  return _from({ typeList, index }) as BlendEnum;
+/**
+ * Returns the blend factor or operation whose index (the WebGL enum value) is given.
+ *
+ * @param index - The WebGL enum value (e.g. `0x0302` for `SRC_ALPHA`)
+ * @returns The matching value, or undefined when Rhodonite has no such factor or operation (e.g. `DST_COLOR`)
+ */
+function from(index: number): BlendEnum | undefined {
+  return _from({ typeList, index }) as BlendEnum | undefined;
 }
 
 export const Blend = Object.freeze({
