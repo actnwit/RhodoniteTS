@@ -5,6 +5,7 @@
 | [../README.md](../README.md) | Installation, usage (ESM, IIFE, tree shaking), building and testing |
 | [PROJECT_INDEX.md](./PROJECT_INDEX.md) | Map of the source tree and where each subsystem lives |
 | [API_OVERVIEW.md](./API_OVERVIEW.md) | A tour of the public API, based on the samples |
+| [MIGRATION.md](./MIGRATION.md) | Migrating an application from v0.28.2: the material API, the render state, image-based lighting, rendering and glTF export changes |
 | [DEVELOPER_WORKFLOW.md](./DEVELOPER_WORKFLOW.md) | Development loop, tests, pull requests, adding components/materials/samples |
 | [design-notes/](./design-notes/README.md) | Why the rendering and performance features are built the way they are: measurements, rejected alternatives, pitfalls |
 | [AssetLoader.md](./AssetLoader.md) | `AssetLoader`: typed promise loading with concurrency limits, timeouts and retries (in Japanese) |
@@ -17,6 +18,7 @@
 
 - **Using the library:** the [README](../README.md), then the [API overview](./API_OVERVIEW.md) and the samples in
   `samples/test_e2e/` (each one is a small, runnable program).
+- **Upgrading from v0.28.2:** [MIGRATION.md](./MIGRATION.md).
 - **Reading the engine code:** [PROJECT_INDEX.md](./PROJECT_INDEX.md) ("Where a frame goes"), then the
   [design notes](./design-notes/README.md) of the feature you are reading.
 - **Changing the engine:** [DEVELOPER_WORKFLOW.md](./DEVELOPER_WORKFLOW.md) and [CLAUDE.md](../CLAUDE.md).

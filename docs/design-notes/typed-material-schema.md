@@ -115,6 +115,8 @@ parameters the importer / exporter handles itself (`alphaCutoff`, which applies 
 
 ## Migrating from the name-based API
 
+The steps for applications, with the other changes since v0.28.2, are in [`docs/MIGRATION.md`](../MIGRATION.md).
+
 `Material.setParameter`, `getParameter`, `setTextureParameter`, `getTextureParameter` and
 `setTextureParameterAsPromise` have been removed. `scripts/codemods/material-params.mjs` (also in the npm package)
 rewrites the calls of a project with the types from the TypeScript 7 API (`typescript/unstable/sync`, so the project

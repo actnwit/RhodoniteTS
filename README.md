@@ -74,6 +74,12 @@ You can install Rhodonite easily.
 $ npm install rhodonite
 ```
 
+## Migrating from v0.28.2
+
+The material parameter API, the render state of materials and the image-based lighting API changed, and colors
+change slightly (sRGB textures are decoded by the GPU). See [docs/MIGRATION.md](./docs/MIGRATION.md); a codemod rewrites
+most of the material calls.
+
 ## Migration to WebGL2 mode
 
 - `RenderBackend.Uniform` was removed. Use `RenderBackend.WebGL2`.
