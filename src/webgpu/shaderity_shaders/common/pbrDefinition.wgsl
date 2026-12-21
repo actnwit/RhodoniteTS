@@ -151,11 +151,10 @@ fn IsotropicNDFFiltering(normal: vec3f, roughness2: f32) -> f32 {
 }
 
 ////////////////////////////////////////
-// glTF KHR_materials_transmission
+// glTF KHR_materials_volume
 ////////////////////////////////////////
 
-#ifdef RN_USE_TRANSMISSION
-
+// Used by both transmission and diffuse transmission, so it is declared without either define.
 // https://github.com/KhronosGroup/glTF/blob/main/extensions/2.0/Khronos/KHR_materials_volume/README.md#attenuation
 fn volumeAttenuation(attenuationColor: vec3f, attenuationDistance: f32, intensity: vec3f, transmissionDistance: f32) -> vec3f
 {
@@ -169,6 +168,11 @@ fn volumeAttenuation(attenuationColor: vec3f, attenuationDistance: f32, intensit
   }
 }
 
+////////////////////////////////////////
+// glTF KHR_materials_transmission
+////////////////////////////////////////
+
+#ifdef RN_USE_TRANSMISSION
 // from glTF Sample Viewer: https://github.com/KhronosGroup/glTF-Sample-Viewer
 fn getVolumeTransmissionRay(n: vec3f, v: vec3f, thickness: f32, ior: f32) -> vec3f
 {
