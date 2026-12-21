@@ -14,7 +14,10 @@ import type {
 import { ShaderType, type ShaderTypeEnum } from '../../foundation/definitions/ShaderType';
 import { Primitive } from '../../foundation/geometry/Primitive';
 import type { Material } from '../../foundation/materials/core/Material';
-import type { MaterialRenderState } from '../../foundation/materials/core/MaterialRenderState';
+import {
+  _isDepthOrderIndependent,
+  type MaterialRenderState,
+} from '../../foundation/materials/core/MaterialRenderState';
 import { Logger } from '../../foundation/misc/Logger';
 import type { CGAPIStrategy } from '../../foundation/renderer/CGAPIStrategy';
 import { isSkipDrawing } from '../../foundation/renderer/RenderingCommonMethods';
@@ -53,7 +56,7 @@ import { WebGpuStrategyStorage } from './WebGpuStrategyStorage';
  * @internal Exported for the tests
  */
 export function _isDepthPrepassCompatible(renderState: MaterialRenderState): boolean {
-  return renderState.depthWrite && (renderState.depthCompare === 'less' || renderState.depthCompare === 'less-equal');
+  return _isDepthOrderIndependent(renderState);
 }
 
 export class WebGpuStrategyBasic implements CGAPIStrategy {
@@ -450,7 +453,8 @@ export class WebGpuStrategyBasic implements CGAPIStrategy {
       0,
       0
     );
-    const isZWrite = renderPass.isDepthTest && renderPass.depthWriteMask;
+    // A buffer-less draw has no render queue, so it applies the blend opt-in of depth writes itself.
+    const isZWrite = renderPass.isDepthTest && renderPass.depthWriteMask && material._isQueueDepthWritable();
     webGpuResourceRepository.draw(this.__engine, primitive, material, renderPass, cameraSID, isZWrite, displayIdx);
     return true;
   }

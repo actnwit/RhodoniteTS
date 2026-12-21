@@ -74,9 +74,10 @@ function setup({ multiDraw = false, sidCapable = true } = {}) {
 }
 
 /** A material whose shader program is either registered (>= 0) or not (-1). */
-function materialFor({ shaderProgramUid = 5 } = {}) {
+function materialFor({ shaderProgramUid = 5, isQueueDepthWritable = true } = {}) {
   return {
     materialSID: 3,
+    _isQueueDepthWritable: () => isQueueDepthWritable,
     stateVersion: 1,
     _materialContent: {
       _setInternalSettingParametersToGpuWebGLPerShaderProgram: vi.fn(),
@@ -449,6 +450,16 @@ describe('WebGLStrategyMeshDrawer.renderWithoutBuffers', () => {
     renderPass.depthWriteMask = false;
 
     context.drawer.renderWithoutBuffers(context.gl, renderPass, false);
+
+    expect(commonMethodMocks.setDepthWriteAllowed).toHaveBeenCalledWith(context.engine, false);
+  });
+
+  test('disables the depth write of a blended material without depthWriteWhenBlend', () => {
+    const context = setup();
+    const material = materialFor({ isQueueDepthWritable: false });
+    const dummyPrimitive = primitive({ material });
+
+    context.drawer.renderWithoutBuffers(context.gl, renderPassFor(dummyPrimitive, material), false);
 
     expect(commonMethodMocks.setDepthWriteAllowed).toHaveBeenCalledWith(context.engine, false);
   });

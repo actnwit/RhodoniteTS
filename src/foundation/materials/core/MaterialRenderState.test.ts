@@ -16,7 +16,7 @@ import { ModelConverter } from '../../importer/ModelConverter';
 import { Engine } from '../../system/Engine';
 import { defineMaterialType } from '../schema/defineMaterialType';
 import { param } from '../schema/MaterialParams';
-import { _getWebGLDepthFunc, type CullMode, type DepthCompare } from './MaterialRenderState';
+import { _getWebGLDepthFunc, _isDepthOrderIndependent, type CullMode, type DepthCompare } from './MaterialRenderState';
 
 const engine = await Engine.init({
   backend: RenderBackend.None,
@@ -253,5 +253,33 @@ describe('_getWebGLDepthFunc', () => {
     for (const [compare, func] of expected) {
       expect(_getWebGLDepthFunc(compare)).toBe(func);
     }
+  });
+});
+
+describe('_isDepthOrderIndependent', () => {
+  test('holds only for materials that write depth and compare with less or less-equal', () => {
+    const material = RenderStateTest.create(engine);
+    const state = material.renderState;
+    expect(_isDepthOrderIndependent(state)).toBe(true);
+    state.depthCompare = 'less-equal';
+    expect(_isDepthOrderIndependent(state)).toBe(true);
+    state.depthWrite = false;
+    expect(_isDepthOrderIndependent(state)).toBe(false);
+    state.depthWrite = true;
+    for (const compare of ['never', 'equal', 'greater', 'not-equal', 'greater-equal', 'always'] as const) {
+      state.depthCompare = compare;
+      expect(_isDepthOrderIndependent(state)).toBe(false);
+    }
+  });
+});
+
+describe('Material._isQueueDepthWritable', () => {
+  test('lets a blended material write depth only with depthWriteWhenBlend', () => {
+    const material = RenderStateTest.create(engine);
+    expect(material._isQueueDepthWritable()).toBe(true);
+    material.alphaMode = AlphaMode.Blend;
+    expect(material._isQueueDepthWritable()).toBe(false);
+    material.renderState.depthWriteWhenBlend = true;
+    expect(material._isQueueDepthWritable()).toBe(true);
   });
 });

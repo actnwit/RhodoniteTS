@@ -433,13 +433,11 @@ export class WebGLStrategyWebGL2 implements CGAPIStrategy, WebGLStrategy {
 
     let renderedSomething = false;
     // The draws combine the depth writes allowed here with their material's (WebGLStrategyCommonMethod.setDepthState).
-    WebGLStrategyCommonMethod.setDepthWriteAllowed(this.__engine, true);
+    // The pass's depth write mask holds for every queue, also when the opaque queue is not drawn.
+    WebGLStrategyCommonMethod.setDepthWriteAllowed(this.__engine, renderPass.depthWriteMask);
 
     // For opaque primitives
     if (renderPass._toRenderOpaquePrimitives) {
-      if (!renderPass.depthWriteMask) {
-        WebGLStrategyCommonMethod.setDepthWriteAllowed(this.__engine, false);
-      }
       // Drawing from the nearest object
       renderedSomething =
         this.__batchRenderer.renderBucket(

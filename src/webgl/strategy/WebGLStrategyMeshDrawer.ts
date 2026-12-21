@@ -141,7 +141,11 @@ export class WebGLStrategyMeshDrawer {
     _setMaterialParametersToGpuWebGLWithoutInternalSetting(this.__engine, material, shaderProgram, true);
     this.__bindEnvironmentTextures(material, shaderProgram, renderPass, true);
 
-    WebGLStrategyCommonMethod.setDepthWriteAllowed(this.__engine, renderPass.depthWriteMask);
+    // A buffer-less draw has no render queue, so it applies the blend opt-in of depth writes itself.
+    WebGLStrategyCommonMethod.setDepthWriteAllowed(
+      this.__engine,
+      renderPass.depthWriteMask && material._isQueueDepthWritable()
+    );
     WebGLStrategyCommonMethod.setDepthState(this.__engine, material, gl);
 
     // A buffer-less draw binds no vertex buffer, so the shader reads the generic value of the

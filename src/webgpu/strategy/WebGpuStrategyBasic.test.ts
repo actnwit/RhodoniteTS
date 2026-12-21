@@ -48,6 +48,7 @@ describe('WebGpuStrategyBasic', () => {
       _shaderSamplerAssignmentKey: '',
       _getSamplerAssignment: () => ({ bindings: new Map(), count: 0, key: '' }),
       getShaderProgramUid: () => 1,
+      _isQueueDepthWritable: () => true,
     };
     const renderPass = {
       isBufferLessRenderingMode: () => true,
@@ -66,6 +67,38 @@ describe('WebGpuStrategyBasic', () => {
     material._isOverTextureLimit = false;
     expect(strategy.common_$render([], renderPass, 0, 0)).toBe(true);
     expect(draw).toHaveBeenCalledTimes(1);
+  });
+
+  test('lets a buffer-less blended material write depth only with depthWriteWhenBlend', () => {
+    const draw = vi.fn();
+    const engine = { webGpuResourceRepository: { draw, setDrawParameters: vi.fn() } } as unknown as Engine;
+    const strategy = WebGpuStrategyBasic.init(engine);
+    let isQueueDepthWritable = true;
+    const material = {
+      _isOverTextureLimit: false,
+      isShaderProgramReady: () => true,
+      _shaderSamplerAssignmentKey: '',
+      _getSamplerAssignment: () => ({ bindings: new Map(), count: 0, key: '' }),
+      getShaderProgramUid: () => 1,
+      _isQueueDepthWritable: () => isQueueDepthWritable,
+    };
+    const renderPass = {
+      isBufferLessRenderingMode: () => true,
+      material,
+      _dummyPrimitiveForBufferLessRendering: {},
+      cameraComponent: { componentSID: 0 },
+      _getEffectiveEnvironment: () => ({ environmentSID: 0 }),
+      isDepthTest: true,
+      depthWriteMask: true,
+    } as unknown as Parameters<WebGpuStrategyBasic['common_$render']>[1];
+    const zWriteOfLastDraw = () => draw.mock.calls[draw.mock.calls.length - 1][5];
+
+    strategy.common_$render([], renderPass, 0, 0);
+    expect(zWriteOfLastDraw()).toBe(true);
+
+    isQueueDepthWritable = false;
+    strategy.common_$render([], renderPass, 0, 0);
+    expect(zWriteOfLastDraw()).toBe(false);
   });
 
   describe('sampler assignment', () => {

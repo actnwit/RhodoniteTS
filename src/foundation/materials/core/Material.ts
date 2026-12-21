@@ -776,6 +776,16 @@ export class Material extends RnObject {
   }
 
   /**
+   * Whether the render queue of this material may write depth: a blended material writes depth only with
+   * `renderState.depthWriteWhenBlend`. The render queues apply it by their order; buffer-less draws, which have no
+   * queue, ask this.
+   * @internal
+   */
+  _isQueueDepthWritable(): boolean {
+    return this.alphaMode !== AlphaMode.Blend || this.renderState.depthWriteWhenBlend;
+  }
+
+  /**
    * Checks if the material is translucent but not in blend mode.
    * @returns True if alpha mode is Opaque or Mask and the material is translucent
    */

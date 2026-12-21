@@ -801,8 +801,16 @@ Breaking: `material.params.<name>TransformScale` and the other members are no lo
   without depth writes and a pass with `depthWriteMask = false` forbid it) instead of calling `gl.depthMask`, and
   every draw applies `allowed && depthWrite` and its `depthFunc` through a cache (`setDepthState`). It runs on every
   draw, not only when the material changes, because the allowed writes change between queues while the material may
-  stay the same. The end of a pass restores `depthMask(true)` and `gl.LESS` for the clears of the next pass and for
-  other renderers.
+  stay the same. The pass's mask is set before the first queue, so it holds also when the opaque queue is not drawn.
+  The end of a pass restores `depthMask(true)` and `gl.LESS` for other renderers, and a depth clear restores them
+  first (`clearFrameBuffer`): the depth mask masks the clear, and a pass whose draw threw has not restored it.
+- Buffer-less draws have no render queue, so on both backends they apply the blend opt-in themselves
+  (`Material._isQueueDepthWritable`: a blended material writes depth only with `depthWriteWhenBlend`).
+- Draw order: draws that write depth and compare with `'less'` / `'less-equal'` give the same result in any order
+  (`_isDepthOrderIndependent`). Only they may be reordered: the WebGL2 multi-draw reorder of the opaque range groups
+  draws by material only between draws whose depth state depends on the order, which keep their place, and the WebGPU
+  depth prepass leaves those out. Their order within the opaque range is the sort order (render queue, material,
+  view depth); a draw that has to come after others goes in a later render queue or render pass.
 - E2E sample `RenderStateDepth` (both backends, depth prepass on): a sphere with `'always'` is drawn over a wall, one
   with `'greater'` only where it is behind the wall, and one without depth writes lets a sphere behind it, drawn in a
   later pass, show through. With the prepass exclusion removed, the sphere without depth writes hides the later one

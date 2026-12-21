@@ -67,6 +67,16 @@ export function _getWebGLDepthFunc(depthCompare: DepthCompare): number {
   return 0x0200 + DEPTH_COMPARES.indexOf(depthCompare); // gl.NEVER, gl.LESS, ...
 }
 
+/**
+ * Whether the draws with this depth state leave the same result whatever their order among each other: they write
+ * depth and compare with `'less'` or `'less-equal'`, so the nearest surface wins. The renderer may reorder these draws
+ * (multi-draw batching) and draw them depth-only first (the WebGPU depth prepass); the others keep their order.
+ * @internal
+ */
+export function _isDepthOrderIndependent(renderState: MaterialRenderState): boolean {
+  return renderState.depthWrite && (renderState.depthCompare === 'less' || renderState.depthCompare === 'less-equal');
+}
+
 /** Premultiplied alpha, as the Rhodonite shaders output it. */
 const DEFAULT_BLEND: BlendComponent = Object.freeze({
   srcFactor: Blend.One,

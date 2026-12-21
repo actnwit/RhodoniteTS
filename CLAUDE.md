@@ -231,8 +231,10 @@ src/xr/                 # WebXR support
   WebGPU pipeline cache and the multi-draw key use (there is no fingerprint to recompute). The key has more than 32
   bits: compose it with arithmetic, not bitwise operators. The render pass has the last word on depth
   (`isDepthTest = false` draws with `'always'`, `depthWriteMask = false` writes none); WebGL applies a material's
-  depth state on every draw (`setDepthState`, since the depth writes a pass allows change between its queues), and the
-  WebGPU depth prepass leaves out materials whose depth state is not its own (`_isDepthPrepassCompatible`). `setParameter`, `getParameter`, `setTextureParameter`, `getTextureParameter` and
+  depth state on every draw (`setDepthState`, since the depth writes a pass allows change between its queues). Only
+  draws that write depth and compare with `'less'` / `'less-equal'` (`_isDepthOrderIndependent`) may be reordered or
+  drawn in the WebGPU depth prepass; the WebGL2 multi-draw reorder keeps the others in place. Buffer-less draws apply
+  the blend opt-in of depth writes themselves (`Material._isQueueDepthWritable`). `setParameter`, `getParameter`, `setTextureParameter`, `getTextureParameter` and
   `setTextureParameterAsPromise` have been removed (`scripts/codemods/material-params.mjs` rewrites an application's
   calls; renderer code that needs a texture's slot uses the internal `Material._getTextureBinding`). Tests that import
   `dist` must not use API newer than the tracked `dist`, which CI type-checks them against: declare such functions
