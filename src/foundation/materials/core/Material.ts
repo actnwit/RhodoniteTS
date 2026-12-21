@@ -33,7 +33,7 @@ import type { AbstractTexture } from '../../textures/AbstractTexture';
 import type { Sampler } from '../../textures/Sampler';
 import type { MaterialTypeSchema } from '../schema/defineMaterialType';
 import type { AbstractMaterialContent } from './AbstractMaterialContent';
-import { _getDefaultRenderStateBits, MaterialRenderState } from './MaterialRenderState';
+import { _getDefaultRenderStateBits, MaterialRenderState, RENDER_STATE_KEY_BITS } from './MaterialRenderState';
 import { assignSamplerBindings, type SamplerAssignment } from './MaterialSamplerAssignment';
 import type { MaterialTypeName, ShaderVariable } from './MaterialTypes';
 
@@ -299,10 +299,11 @@ export class Material extends RnObject {
    * @internal Called by {@link MaterialRenderState}
    */
   _onRenderStateChanged(): void {
+    // Added arithmetically: the key has more bits than the 32 of the bitwise operators.
     const key =
-      (this.__renderState?._pack() ?? _getDefaultRenderStateBits()) |
-      (this.__alphaMode.index << 27) |
-      ((this.__isTranslucent ? 1 : 0) << 29);
+      (this.__renderState?._pack() ?? _getDefaultRenderStateBits()) +
+      this.__alphaMode.index * 2 ** RENDER_STATE_KEY_BITS +
+      (this.__isTranslucent ? 1 : 0) * 2 ** (RENDER_STATE_KEY_BITS + 2);
     if (key !== this.__renderStateKey) {
       this.__renderStateKey = key;
       this.__stateVersion++;

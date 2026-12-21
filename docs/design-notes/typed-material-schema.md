@@ -478,7 +478,8 @@ Breaking: `material.params.<name>TransformScale` and the other members are no lo
   argument before setting either channel, as the method did.
 - The glTF importer turns culling off for a double-sided material and on for a single-sided one, keeping the face the
   material's factory chose (a VRM 0.x MToon material can cull the front faces).
-- Not in this step: per-material depth test / compare, stencil, the primitive fingerprint.
+- Not in this step: per-material depth test / compare, stencil, the primitive fingerprint. The depth compare and depth
+  write came later ("Render state depth"); stencil is still to come.
 
 ## Texture slots
 
@@ -771,6 +772,47 @@ Breaking: `material.params.<name>TransformScale` and the other members are no lo
 ### Not in this step
 
 - Cube maps (`CubeTexture.hdriFormat`).
+
+## Render state depth
+
+### Problems (verified in code, 2026-12-21)
+
+- The depth state came from the render pass only (`isDepthTest`, `depthWriteMask`), with `less` hard-coded on both
+  backends (WebGPU: `always` without the depth test, `less-equal` in and after the depth prepass). A material could
+  only choose whether it writes depth when it is blended (`depthWriteWhenBlend`), so a gizmo drawn over everything or
+  a decal that must not write depth needed a render pass of its own.
+
+### Design
+
+- `renderState.depthCompare` (the eight WebGPU `GPUCompareFunction` names, default `'less'`) and
+  `renderState.depthWrite` (default true). A blended material writes depth only with `depthWriteWhenBlend` as well.
+  The render pass has the last word: without the depth test every material draws with `'always'` and no depth
+  writes, and `depthWriteMask = false` turns depth writes off.
+- The render state key now has 31 bits of render state, then the alpha mode and the translucency: more than the 32
+  bits of the bitwise operators, so the bits from 27 are added arithmetically (`2 ** n`). A key is still exact below
+  2^53.
+- WebGPU: the pipeline takes `depthWriteEnabled = zWrite && depthWrite` and `getDepthCompare(...)`. The depth prepass
+  writes with `'less-equal'`, and the color pass after it compares a `'less'` material with `'less-equal'` so that
+  it passes the depth the prepass wrote. Materials whose depth state is not the prepass's (`depthWrite = false`, or a
+  compare other than `'less'` / `'less-equal'`) stay out of the prepass, like masked materials: a material that writes
+  no depth would otherwise hide what is drawn behind it later, and a `'greater'` material would write depth where it
+  draws nothing.
+- WebGL: the queues of a render pass set whether depth may be written (`setDepthWriteAllowed`; the blend queue
+  without depth writes and a pass with `depthWriteMask = false` forbid it) instead of calling `gl.depthMask`, and
+  every draw applies `allowed && depthWrite` and its `depthFunc` through a cache (`setDepthState`). It runs on every
+  draw, not only when the material changes, because the allowed writes change between queues while the material may
+  stay the same. The end of a pass restores `depthMask(true)` and `gl.LESS` for the clears of the next pass and for
+  other renderers.
+- E2E sample `RenderStateDepth` (both backends, depth prepass on): a sphere with `'always'` is drawn over a wall, one
+  with `'greater'` only where it is behind the wall, and one without depth writes lets a sphere behind it, drawn in a
+  later pass, show through. With the prepass exclusion removed, the sphere without depth writes hides the later one
+  on WebGPU (checked in the browser).
+
+### Not in this step
+
+- Stencil: the default WebGPU depth buffer (`depth32float`) and the WebGL canvas have no stencil, and a WebGPU render
+  bundle cannot set the stencil reference (`setStencilReference` is on the pass encoder), so the bundles would have to
+  be split by reference. It needs an opt-in depth-stencil format and its own design.
 
 ## Next steps
 

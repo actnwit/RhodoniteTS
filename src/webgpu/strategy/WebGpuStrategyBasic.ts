@@ -14,6 +14,7 @@ import type {
 import { ShaderType, type ShaderTypeEnum } from '../../foundation/definitions/ShaderType';
 import { Primitive } from '../../foundation/geometry/Primitive';
 import type { Material } from '../../foundation/materials/core/Material';
+import type { MaterialRenderState } from '../../foundation/materials/core/MaterialRenderState';
 import { Logger } from '../../foundation/misc/Logger';
 import type { CGAPIStrategy } from '../../foundation/renderer/CGAPIStrategy';
 import { isSkipDrawing } from '../../foundation/renderer/RenderingCommonMethods';
@@ -46,6 +47,15 @@ import { WebGpuStrategyStorage } from './WebGpuStrategyStorage';
  * strategy.common_$render(primitiveUids, renderPass, tickCount);
  * ```
  */
+/**
+ * Whether a material's depth state is the one the depth prepass draws with: it writes depth and compares with `'less'`
+ * or `'less-equal'`.
+ * @internal Exported for the tests
+ */
+export function _isDepthPrepassCompatible(renderState: MaterialRenderState): boolean {
+  return renderState.depthWrite && (renderState.depthCompare === 'less' || renderState.depthCompare === 'less-equal');
+}
+
 export class WebGpuStrategyBasic implements CGAPIStrategy {
   private __engine: Engine;
 
@@ -495,10 +505,12 @@ export class WebGpuStrategyBasic implements CGAPIStrategy {
       options.depthOnly &&
       (material.alphaMode === AlphaMode.Mask ||
         material.renderState.alphaToCoverage ||
-        material.isShaderDefine('RN_USE_WIREFRAME'))
+        material.isShaderDefine('RN_USE_WIREFRAME') ||
+        !_isDepthPrepassCompatible(material.renderState))
     ) {
       // The prepass cannot discard (or apply a per-sample coverage), so those primitives keep their normal draw
-      // and depth write. Including them would occlude the surfaces behind the discarded fragments.
+      // and depth write. Including them would occlude the surfaces behind the discarded fragments. Nor does it
+      // apply a material's depth compare or a disabled depth write: the prepass writes depth with 'less-equal'.
       return false;
     }
 

@@ -4,7 +4,7 @@ import { ComponentType } from '../../foundation/definitions/ComponentType';
 import { CompositionType } from '../../foundation/definitions/CompositionType';
 import { VertexAttribute } from '../../foundation/definitions/VertexAttribute';
 import type { WebGpuDeviceWrapper } from '../context/WebGpuDeviceWrapper';
-import { WebGpuRenderPipelines } from './WebGpuRenderPipelines';
+import { getDepthCompare, WebGpuRenderPipelines } from './WebGpuRenderPipelines';
 
 /** Creates the module over a fake device that records the shader module and pipeline creation. */
 function setup({ messages = [] as { message: string }[] } = {}) {
@@ -36,13 +36,15 @@ const material = ({
   colorWriteMask = [true, true, true, true] as readonly boolean[],
   renderStateKey = 1,
   shaderProgramUid = 5,
+  depthCompare = 'less',
+  depthWrite = true,
 } = {}) =>
   ({
     materialTypeName: 'TestMaterial',
     getShaderProgramUid: () => shaderProgramUid,
     isBlend: () => false,
     alphaMode: AlphaMode.Opaque,
-    renderState: { frontFace: 'ccw', cullMode: 'none', colorWriteMask },
+    renderState: { frontFace: 'ccw', cullMode: 'none', colorWriteMask, depthCompare, depthWrite },
     _renderStateKey: renderStateKey,
   }) as any;
 
@@ -219,6 +221,28 @@ describe('WebGpuRenderPipelines.getOrCreateRenderPipeline', () => {
     expect(desc.depthStencil).toEqual({ depthWriteEnabled: true, depthCompare: 'less-equal', format: 'depth32float' });
   });
 
+  test("applies the material's depth compare and depth write", () => {
+    const context = setup();
+    addShaderModules(context.resources);
+
+    createPipeline(context, { material: material({ depthCompare: 'greater-equal', depthWrite: false }) });
+    // The render pass without the depth test has the last word.
+    createPipeline(context, {
+      material: material({ renderStateKey: 2, depthCompare: 'greater-equal' }),
+      renderPass: renderPass({ depthTest: false }),
+    });
+
+    const [withMaterialState, withoutDepthTest] = context.device.createRenderPipeline.mock.calls.map(
+      call => (call[0] as any).depthStencil
+    );
+    expect(withMaterialState).toEqual({
+      depthWriteEnabled: false,
+      depthCompare: 'greater-equal',
+      format: 'depth32float',
+    });
+    expect(withoutDepthTest.depthCompare).toBe('always');
+  });
+
   test('takes the target and depth formats from the framebuffer', () => {
     const context = setup();
     addShaderModules(context.resources);
@@ -259,5 +283,25 @@ describe('WebGpuRenderPipelines.clearCache', () => {
     createPipeline(context);
 
     expect(context.device.createRenderPipeline).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('getDepthCompare', () => {
+  test('passes every fragment without the depth test', () => {
+    expect(getDepthCompare('greater', false, false, false)).toBe('always');
+    expect(getDepthCompare('less', false, true, true)).toBe('always');
+  });
+
+  test('compares with less-equal in the depth prepass and for a less material in the color pass after it', () => {
+    expect(getDepthCompare('less', true, true, false)).toBe('less-equal');
+    expect(getDepthCompare('less', true, false, true)).toBe('less-equal');
+    expect(getDepthCompare('less-equal', true, false, true)).toBe('less-equal');
+  });
+
+  test("keeps any other material's compare, after the prepass too", () => {
+    expect(getDepthCompare('less', true, false, false)).toBe('less');
+    expect(getDepthCompare('greater', true, false, true)).toBe('greater');
+    expect(getDepthCompare('always', true, false, true)).toBe('always');
+    expect(getDepthCompare('equal', true, false, false)).toBe('equal');
   });
 });

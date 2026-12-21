@@ -6,10 +6,11 @@ import { RenderBackend } from '../../foundation/definitions/RenderBackend';
 import { ShaderType } from '../../foundation/definitions/ShaderType';
 import { Primitive } from '../../foundation/geometry/Primitive';
 import type { Material } from '../../foundation/materials/core/Material';
+import type { DepthCompare, MaterialRenderState } from '../../foundation/materials/core/MaterialRenderState';
 import { Logger } from '../../foundation/misc/Logger';
 import type { RenderPass } from '../../foundation/renderer/RenderPass';
 import { Engine } from '../../foundation/system/Engine';
-import { WebGpuStrategyBasic } from './WebGpuStrategyBasic';
+import { _isDepthPrepassCompatible, WebGpuStrategyBasic } from './WebGpuStrategyBasic';
 
 describe('WebGpuStrategyBasic', () => {
   test('declares the buffer view offset tables at module scope', async () => {
@@ -226,5 +227,18 @@ describe('WebGpuStrategyBasic', () => {
       // A pass without such a material reports what it drew.
       expect(strategy.common_$render([], renderPass, 0, 0)).toBe(false);
     });
+  });
+});
+
+describe('_isDepthPrepassCompatible', () => {
+  test('lets only materials that write depth and compare with less or less-equal into the depth prepass', () => {
+    const state = (depthCompare: DepthCompare, depthWrite = true) =>
+      ({ depthCompare, depthWrite }) as MaterialRenderState;
+    expect(_isDepthPrepassCompatible(state('less'))).toBe(true);
+    expect(_isDepthPrepassCompatible(state('less-equal'))).toBe(true);
+    expect(_isDepthPrepassCompatible(state('less', false))).toBe(false);
+    for (const compare of ['never', 'equal', 'greater', 'not-equal', 'greater-equal', 'always'] as const) {
+      expect(_isDepthPrepassCompatible(state(compare))).toBe(false);
+    }
   });
 });

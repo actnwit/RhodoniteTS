@@ -141,11 +141,8 @@ export class WebGLStrategyMeshDrawer {
     _setMaterialParametersToGpuWebGLWithoutInternalSetting(this.__engine, material, shaderProgram, true);
     this.__bindEnvironmentTextures(material, shaderProgram, renderPass, true);
 
-    if (renderPass.depthWriteMask) {
-      gl.depthMask(true);
-    } else {
-      gl.depthMask(false);
-    }
+    WebGLStrategyCommonMethod.setDepthWriteAllowed(this.__engine, renderPass.depthWriteMask);
+    WebGLStrategyCommonMethod.setDepthState(this.__engine, material, gl);
 
     // A buffer-less draw binds no vertex buffer, so the shader reads the generic value of the
     // materialSID attribute. Full-screen shaders (blur, luminance detection, tone mapping, ...)
@@ -373,6 +370,9 @@ export class WebGLStrategyMeshDrawer {
       firstTime: firstTimeForMaterial,
       args: renderingArg,
     });
+
+    // Every draw: the depth writes a render pass allows change between its queues.
+    WebGLStrategyCommonMethod.setDepthState(this.__engine, material, gl);
 
     for (let displayIdx = 0; displayIdx < displayCount; displayIdx++) {
       if (isVRMainPass) {

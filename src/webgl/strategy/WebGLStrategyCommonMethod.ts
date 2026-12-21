@@ -4,6 +4,7 @@ import { CompositionType } from '../../foundation/definitions/CompositionType';
 import { ShaderType } from '../../foundation/definitions/ShaderType';
 import type { Primitive } from '../../foundation/geometry/Primitive';
 import type { Material } from '../../foundation/materials/core/Material';
+import { _getWebGLDepthFunc } from '../../foundation/materials/core/MaterialRenderState';
 import { Scalar } from '../../foundation/math/Scalar';
 import { Vector3 } from '../../foundation/math/Vector3';
 import type { Vector4 } from '../../foundation/math/Vector4';
@@ -30,6 +31,11 @@ interface WebGLStateCache {
   lastCullFaceBack?: boolean;
   lastAlphaToCoverage?: boolean;
   lastColorWriteMask?: readonly boolean[];
+  /** Whether the current queue of a render pass may write depth (combined with each material's depthWrite). */
+  depthWriteAllowed: boolean;
+  /** The applied depth mask and depth function; undefined when they must be applied again. */
+  lastDepthMask?: boolean;
+  lastDepthFunc?: number;
 }
 
 /** WebGL state caches managed per-Engine. Key is Engine.objectUID */
@@ -48,6 +54,7 @@ function __getStateCache(engine: Engine): WebGLStateCache {
       lastCullFaceBack: true,
       lastAlphaToCoverage: false,
       lastColorWriteMask: [true, true, true, true],
+      depthWriteAllowed: true,
     };
     __webGLStateCachePerEngine.set(engine.objectUID, cache);
   }
@@ -78,6 +85,57 @@ function setWebGLParameters(engine: Engine, material: Material, gl: WebGLRenderi
   setBlendSettings(cache, material, gl);
   setAlphaToCoverage(cache, material, gl);
   setColorWriteMask(cache, material, gl);
+}
+
+/**
+ * Sets whether the draws that follow may write depth (the render pass's depth write mask and render queue); each draw
+ * combines it with its material's `renderState.depthWrite` ({@link setDepthState}). The applied depth state is
+ * forgotten, so that the next draw applies it again even if other code changed it in between.
+ *
+ * @param engine - The engine instance
+ * @param allowed - Whether depth may be written
+ */
+function setDepthWriteAllowed(engine: Engine, allowed: boolean) {
+  const cache = __getStateCache(engine);
+  cache.depthWriteAllowed = allowed;
+  cache.lastDepthMask = undefined;
+  cache.lastDepthFunc = undefined;
+}
+
+/**
+ * Restores the default depth state (depth writes on, `gl.LESS`) at the end of a render pass, for the clears of the next
+ * pass and for other renderers.
+ *
+ * @param engine - The engine instance
+ * @param gl - The WebGL rendering context
+ */
+function resetDepthState(engine: Engine, gl: WebGLRenderingContext) {
+  gl.depthMask(true);
+  gl.depthFunc(gl.LESS);
+  setDepthWriteAllowed(engine, true);
+}
+
+/**
+ * Applies the depth function and depth mask of a material for a draw. Called for every draw (not only when the
+ * material changes), since the depth writes the render pass allows change between its queues.
+ *
+ * @param engine - The engine instance
+ * @param material - The material to draw with
+ * @param gl - The WebGL rendering context
+ */
+function setDepthState(engine: Engine, material: Material, gl: WebGLRenderingContext) {
+  const cache = __getStateCache(engine);
+  const renderState = material.renderState;
+  const depthMask = cache.depthWriteAllowed && renderState.depthWrite;
+  if (depthMask !== cache.lastDepthMask) {
+    gl.depthMask(depthMask);
+    cache.lastDepthMask = depthMask;
+  }
+  const depthFunc = _getWebGLDepthFunc(renderState.depthCompare);
+  if (depthFunc !== cache.lastDepthFunc) {
+    gl.depthFunc(depthFunc);
+    cache.lastDepthFunc = depthFunc;
+  }
 }
 
 /**
@@ -391,6 +449,9 @@ export function setupShaderProgram(material: Material, primitive: Primitive, web
  */
 export default Object.freeze({
   setWebGLParameters,
+  setDepthWriteAllowed,
+  setDepthState,
+  resetDepthState,
   setVRViewport,
   getViewport,
   getDisplayCount,

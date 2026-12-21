@@ -3,6 +3,7 @@ import { AlphaMode } from '../../foundation/definitions/AlphaMode';
 import { VertexAttribute } from '../../foundation/definitions/VertexAttribute';
 import type { Primitive } from '../../foundation/geometry/Primitive';
 import type { Material } from '../../foundation/materials/core/Material';
+import type { DepthCompare } from '../../foundation/materials/core/MaterialRenderState';
 import type { Accessor } from '../../foundation/memory/Accessor';
 import { MiscUtil } from '../../foundation/misc/MiscUtil';
 import type { RenderPass } from '../../foundation/renderer/RenderPass';
@@ -36,6 +37,27 @@ export interface WebGpuRenderPipelineResources {
  *
  * Owned by `WebGpuResourceRepository`, which exposes these operations through its public methods.
  */
+/**
+ * The depth compare of a pipeline. A render pass without the depth test passes every fragment. The depth prepass and
+ * the color pass after it compare with `'less-equal'`, so that the color pass passes the depth the prepass wrote;
+ * only materials with `'less'` or `'less-equal'` take part in the prepass (`WebGpuStrategyBasic`), and any other
+ * compare is kept.
+ */
+export function getDepthCompare(
+  materialCompare: DepthCompare,
+  isDepthTest: boolean,
+  depthOnly: boolean,
+  allowEqualDepth: boolean
+): GPUCompareFunction {
+  if (!isDepthTest) {
+    return 'always';
+  }
+  if (depthOnly || (allowEqualDepth && materialCompare === 'less')) {
+    return 'less-equal';
+  }
+  return materialCompare;
+}
+
 export class WebGpuRenderPipelines {
   private __resources: WebGpuRenderPipelineResources;
   private __webGpuRenderPipelineMap: Map<RenderPipelineId, GPURenderPipeline> = new Map();
@@ -300,8 +322,13 @@ export class WebGpuRenderPipelines {
         depthStencilFormat == null
           ? undefined
           : {
-              depthWriteEnabled: depthOnly ? true : zWrite,
-              depthCompare: depthOnly || allowEqualDepth ? 'less-equal' : renderPass.isDepthTest ? 'less' : 'always',
+              depthWriteEnabled: depthOnly ? true : zWrite && renderState.depthWrite,
+              depthCompare: getDepthCompare(
+                renderState.depthCompare,
+                renderPass.isDepthTest,
+                depthOnly,
+                allowEqualDepth
+              ),
               format: depthStencilFormat,
             },
       multisample: {
