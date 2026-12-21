@@ -172,8 +172,14 @@ export class WebGpuStrategyBasic implements CGAPIStrategy {
     } catch (e) {
       Logger.default.error(e as string);
       primitive._restoreMaterial();
+      // The restored material may have been rebound since it was set up, so it goes through the same checks: its
+      // programs built with another sampler assignment are dropped, and it is skipped over the sampler limit.
+      const restoredMaterial = primitive.material;
+      if (!this._needsShaderProgramSetup(restoredMaterial, primitive)) {
+        return;
+      }
       this.setupShaderForMaterial(
-        primitive.material,
+        restoredMaterial,
         primitive,
         getVertexShaderMethodDefinitions_storageBuffer(this.__engine, ShaderType.VertexShader),
         getVertexShaderMethodDefinitions_storageBuffer(this.__engine, ShaderType.PixelShader),

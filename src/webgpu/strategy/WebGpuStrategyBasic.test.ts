@@ -6,6 +6,7 @@ import { RenderBackend } from '../../foundation/definitions/RenderBackend';
 import { ShaderType } from '../../foundation/definitions/ShaderType';
 import { Primitive } from '../../foundation/geometry/Primitive';
 import type { Material } from '../../foundation/materials/core/Material';
+import { Logger } from '../../foundation/misc/Logger';
 import type { RenderPass } from '../../foundation/renderer/RenderPass';
 import { Engine } from '../../foundation/system/Engine';
 import { WebGpuStrategyBasic } from './WebGpuStrategyBasic';
@@ -147,6 +148,42 @@ describe('WebGpuStrategyBasic', () => {
       expect(needsSetup(material, primitiveA)).toBe(true);
       expect(needsSetup(material, primitiveB)).toBe(false);
       expect(material.makeShadersInvalidate).toHaveBeenCalledTimes(1);
+    });
+
+    test('checks the material restored after a failed setup like any other', () => {
+      const { error } = setupStrategy(2);
+      const engine = {
+        webGpuResourceRepository: { getMaxSamplersPerShaderStage: () => 2 },
+        logger: { error },
+      } as unknown as Engine;
+      const strategy = WebGpuStrategyBasic.init(engine);
+      vi.spyOn(Logger.default, 'error').mockImplementation(() => undefined);
+      const failing = materialWith({ count: 1, key: '0,' }, { ready: false });
+      // The material set up before was rebound since: its programs were built with another assignment, and it now
+      // has more sampler bindings than the device allows.
+      const restored = materialWith({ count: 3, key: '0,1,2,' }, { ready: true, key: '0,0,0,' });
+      const primitive = {
+        material: failing as unknown,
+        _backupMaterial: vi.fn(),
+        _restoreMaterial: vi.fn(() => {
+          primitive.material = restored;
+        }),
+      };
+      // The setup of the failing material throws (with this engine, already while building the shader definitions).
+      const setupShaderForMaterial = vi.spyOn(strategy, 'setupShaderForMaterial').mockImplementation(() => {
+        throw new Error('compile error');
+      });
+
+      (strategy as unknown as { _setupShaderProgram(m: unknown, p: unknown): void })._setupShaderProgram(
+        failing,
+        primitive
+      );
+
+      expect(primitive._restoreMaterial).toHaveBeenCalledTimes(1);
+      expect(restored.makeShadersInvalidate).toHaveBeenCalledTimes(1);
+      // The restored material is skipped (no program) instead of being set up over the sampler limit.
+      expect(setupShaderForMaterial.mock.calls.some(call => call[0] === (restored as unknown))).toBe(false);
+      expect(error).toHaveBeenCalledTimes(1);
     });
 
     test('keeps a pass armed when it skipped a material for its sampler count', () => {
