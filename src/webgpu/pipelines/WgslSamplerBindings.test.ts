@@ -64,6 +64,59 @@ describe('applyWgslSamplerAssignment', () => {
     expect(result).toContain('textureSample(matCapTexture, rnMaterialSampler0, uv)');
   });
 
+  test('keeps the parameters and locals named like a material sampler, and their uses', () => {
+    const code = [
+      'struct Samplers { occlusionSampler: f32 }',
+      'fn sampleTwo(occlusionSampler: sampler, emissiveSampler: sampler, uv: vec2f) -> vec4f {',
+      '  return textureSample(occlusionTexture, occlusionSampler, uv) + textureSample(emissiveTexture, emissiveSampler, uv);',
+      '}',
+      'fn main(s: Samplers, uv: vec2f) -> vec4f {',
+      '  var color = sampleTwo(occlusionSampler, emissiveSampler, uv) * s.occlusionSampler;',
+      '  if (color.a > 0.5) {',
+      '    let emissiveSampler = 2.0;',
+      '    color *= emissiveSampler;',
+      '  }',
+      '  return color + textureSample(emissiveTexture, emissiveSampler, uv);',
+      '}',
+    ].join('\n');
+    const result = applyWgslSamplerAssignment(code, {
+      bindings: new Map([
+        ['occlusionTexture', 0],
+        ['emissiveTexture', 0],
+      ]),
+      count: 1,
+      key: '0,0,',
+    });
+    expect(result).toBe(
+      [
+        'struct Samplers { occlusionSampler: f32 }',
+        // Two parameters that share a binding keep their distinct names.
+        'fn sampleTwo(occlusionSampler: sampler, emissiveSampler: sampler, uv: vec2f) -> vec4f {',
+        '  return textureSample(occlusionTexture, occlusionSampler, uv) + textureSample(emissiveTexture, emissiveSampler, uv);',
+        '}',
+        'fn main(s: Samplers, uv: vec2f) -> vec4f {',
+        '  var color = sampleTwo(rnMaterialSampler0, rnMaterialSampler0, uv) * s.occlusionSampler;',
+        '  if (color.a > 0.5) {',
+        '    let emissiveSampler = 2.0;',
+        '    color *= emissiveSampler;',
+        '  }',
+        // The local's scope ends with its block.
+        '  return color + textureSample(emissiveTexture, rnMaterialSampler0, uv);',
+        '}',
+        '@group(2) @binding(0) var rnMaterialSampler0: sampler;',
+        '',
+      ].join('\n')
+    );
+  });
+
+  test('replaces a reference in the initializer of a local that shadows it', () => {
+    const result = applyWgslSamplerAssignment(
+      'fn f(uv: vec2f) { let normalSampler = textureSample(normalTexture, normalSampler, uv); }',
+      { bindings: new Map([['normalTexture', 0]]), count: 1, key: '0,' }
+    );
+    expect(result).toContain('let normalSampler = textureSample(normalTexture, rnMaterialSampler0, uv);');
+  });
+
   test('leaves a module without textures unchanged', () => {
     expect(applyWgslSamplerAssignment('fn main() {}', { bindings: new Map(), count: 0, key: '' })).toBe(
       'fn main() {}\n'
