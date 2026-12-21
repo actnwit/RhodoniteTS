@@ -71,6 +71,7 @@ import { createPbrUberMaterial } from '../helpers/materials/createPbrUberMateria
 import { getGltfMaterialBindingsOf, PbrUber } from '../helpers/materials/PbrUberMaterialType';
 import type { Material } from '../materials/core/Material';
 import { bindAnimatedValue, type MaterialTypeSchema, setParamByName } from '../materials/schema/defineMaterialType';
+import { getGltfTextureFeatures } from '../materials/schema/GltfMaterialBindings';
 import { AnimatedQuaternion } from '../math/AnimatedQuaternion';
 import { AnimatedScalar } from '../math/AnimatedScalar';
 import { AnimatedVector2 } from '../math/AnimatedVector2';
@@ -2382,6 +2383,8 @@ export class ModelConverter {
       isDiffuseTransmission: Is.exist(materialJson?.extensions?.KHR_materials_diffuse_transmission),
       isShadow: !!rnLoaderOptions.shadow,
       useNormalTexture,
+      // Only the extension textures the material has, so that it stays within the textures a device allows.
+      features: getGltfTextureFeatures(PbrUber.schema, materialJson),
       additionalName: additionalName,
       maxInstancesNumber: maxMaterialInstanceNumber,
     };

@@ -186,6 +186,27 @@ export function getGltfMaterialBindings(schema: MaterialTypeSchema): GltfMateria
 }
 
 /**
+ * Returns the texture features of a material type for a glTF material: a feature that has the name of a texture
+ * parameter with a glTF binding and that refines another feature (`requires`, e.g. `clearcoatTexture` of `clearcoat`)
+ * is enabled when the material has that texture, so that the material samples only the textures it has.
+ * @param schema - The material type schema, e.g. `PbrUber.schema`
+ * @param materialJson - The glTF material
+ * @returns The texture features, enabled or disabled
+ */
+export function getGltfTextureFeatures(schema: MaterialTypeSchema, materialJson: unknown): Record<string, boolean> {
+  const features: Record<string, boolean> = {};
+  for (const [name, feature] of Object.entries(schema.features)) {
+    const def = schema.params[name];
+    if (feature.requires == null || def == null || !isTextureParamKind(def.kind) || def.gltf == null) {
+      continue;
+    }
+    const pointer = typeof def.gltf === 'string' ? def.gltf : def.gltf.pointer;
+    features[name] = resolveJsonPointer(materialJson, pointer) != null;
+  }
+  return features;
+}
+
+/**
  * Converts a glTF value to the parameter value of a binding (e.g. an anisotropy rotation angle to `[cos, sin]`).
  * @param binding - The binding
  * @param value - The glTF value

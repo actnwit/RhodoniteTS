@@ -223,6 +223,32 @@ describe('WebGLStrategyMeshDrawer.renderInner', () => {
     expect(context.gl.drawElementsInstanced).not.toHaveBeenCalled();
   });
 
+  test('skips a primitive whose program failed when it is the first drawn after the shader cache was reset', () => {
+    const context = setup();
+    const skipped = primitive({ material: materialFor({ shaderProgramUid: -1 }) });
+    // A failed program has the invalid uid, which is also the initial last shader: no program change is seen.
+    context.gl.__changedProgram = false;
+
+    const rendered = context.drawer.renderInner(1, context.glw, renderPassFor(skipped), false, 1, undefined, skipped);
+
+    expect(rendered).toBe(false);
+    expect(context.resources.dettachVertexData).toHaveBeenCalledWith(context.glw);
+    expect(context.gl.drawElementsInstanced).not.toHaveBeenCalled();
+  });
+
+  test('skips a primitive whose material is over the texture limit while its program is current', () => {
+    const context = setup();
+    const drawn = primitive();
+    context.drawer.renderInner(1, context.glw, renderPassFor(drawn), false, 1, undefined, drawn);
+    const overLimit = { ...materialFor(), _isOverTextureLimit: true };
+    const skipped = primitive({ material: overLimit });
+
+    const rendered = context.drawer.renderInner(1, context.glw, renderPassFor(skipped), false, 1, undefined, skipped);
+
+    expect(rendered).toBe(false);
+    expect(context.gl.drawElementsInstanced).toHaveBeenCalledTimes(1);
+  });
+
   test('returns false for a primitive that no longer exists', () => {
     const context = setup();
     const lookup = vi.spyOn(Primitive, 'getPrimitive').mockReturnValue(undefined as any);

@@ -1,6 +1,6 @@
 import type { Count } from '../../../types/CommonTypes';
 import type { ShaderSemanticsInfo } from '../../definitions/ShaderSemanticsInfo';
-import type { MaterialOfType } from '../../materials/schema/defineMaterialType';
+import type { FeatureOptions, MaterialOfType } from '../../materials/schema/defineMaterialType';
 import type { Engine } from '../../system/Engine';
 import { PbrUber } from './PbrUberMaterialType';
 
@@ -25,6 +25,13 @@ export type PbrUberMaterialOptions = {
   isDiffuseTransmission?: boolean;
   isShadow?: boolean;
   useNormalTexture?: boolean;
+  /**
+   * The features of the {@link PbrUber} material type to enable or disable, over the options above. For example,
+   * `{ clearcoatNormalTexture: false }` makes a clearcoat material that does not sample a clearcoat normal texture
+   * (the textures of the extensions are features, enabled by default, so that a material can leave out the textures it
+   * does not use: a device allows few textures per shader stage).
+   */
+  features?: FeatureOptions<(typeof PbrUber)['schema']>;
   maxInstancesNumber?: Count;
 };
 
@@ -55,6 +62,7 @@ export type PbrUberMaterialOptions = {
  * @param options.isDiffuseTransmission - Enable diffuse transmission extension
  * @param options.isShadow - Enable shadow mapping support
  * @param options.useNormalTexture - Enable normal texture support
+ * @param options.features - The features of the material type to enable or disable, over the other options
  * @param options.maxInstancesNumber - Maximum number of material instances
  * @returns A configured PBR Uber Material instance
  */
@@ -79,10 +87,11 @@ export function createPbrUberMaterial(
     isDiffuseTransmission = false,
     isShadow = false,
     useNormalTexture = true,
+    features: featureOverrides = {},
     maxInstancesNumber = engine.config.materialCountPerBufferView,
   }: PbrUberMaterialOptions = {}
 ): MaterialOfType<typeof PbrUber> {
-  const features: { [K in keyof (typeof PbrUber)['schema']['features']]: boolean } = {
+  const features: FeatureOptions<(typeof PbrUber)['schema']> = {
     lighting: isLighting,
     shadow: isShadow,
     skinning: isSkinning,
@@ -100,6 +109,7 @@ export function createPbrUberMaterial(
     dispersion: isDispersion,
     emissiveStrength: isEmissiveStrength,
     diffuseTransmission: isDiffuseTransmission,
+    ...featureOverrides,
   };
   return PbrUber.create(engine, { features, additionalName, maxInstancesNumber });
 }

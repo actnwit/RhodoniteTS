@@ -5,7 +5,12 @@ import { EnvConstantScreenSpace } from '../../helpers/materials/EnvConstantScree
 import { Flat } from '../../helpers/materials/FlatMaterialType';
 import { PbrUber } from '../../helpers/materials/PbrUberMaterialType';
 import { defineMaterialType, type MaterialTypeSchema } from './defineMaterialType';
-import { decodeGltfValue, getGltfMaterialBindings, resolveJsonPointer } from './GltfMaterialBindings';
+import {
+  decodeGltfValue,
+  getGltfMaterialBindings,
+  getGltfTextureFeatures,
+  resolveJsonPointer,
+} from './GltfMaterialBindings';
 import { isTextureParamKind, param } from './MaterialParams';
 
 const shaders = () => {
@@ -237,5 +242,40 @@ describe('the glTF bindings of the diffuse color materials', () => {
       default: [1, 1],
       animatable: true,
     });
+  });
+});
+
+describe('getGltfTextureFeatures', () => {
+  test('enables the PbrUber extension texture features of the textures a glTF material has', () => {
+    const features = getGltfTextureFeatures(PbrUber.schema, {
+      extensions: {
+        KHR_materials_clearcoat: { clearcoatFactor: 1, clearcoatNormalTexture: { index: 0 } },
+        KHR_materials_sheen: { sheenColorFactor: [1, 1, 1] },
+      },
+    });
+    expect(features).toEqual({
+      clearcoatTexture: false,
+      clearcoatRoughnessTexture: false,
+      clearcoatNormalTexture: true,
+      transmissionTexture: false,
+      thicknessTexture: false,
+      sheenColorTexture: false,
+      sheenRoughnessTexture: false,
+      specularTexture: false,
+      specularColorTexture: false,
+      iridescenceTexture: false,
+      iridescenceThicknessTexture: false,
+      anisotropyTexture: false,
+      diffuseTransmissionTexture: false,
+      diffuseTransmissionColorTexture: false,
+    });
+    // Every extension texture of PbrUber is a feature.
+    const extensionTextures = Object.entries(PbrUber.schema.params)
+      .filter(([, def]) => {
+        const gltf = (def as { gltf?: unknown }).gltf;
+        return isTextureParamKind(def.kind) && typeof gltf === 'string' && gltf.includes('/extensions/');
+      })
+      .map(([name]) => name);
+    expect(Object.keys(getGltfTextureFeatures(PbrUber.schema, undefined)).sort()).toEqual(extensionTextures.sort());
   });
 });

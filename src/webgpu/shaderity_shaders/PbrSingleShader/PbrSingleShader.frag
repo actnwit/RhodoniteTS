@@ -96,6 +96,7 @@ fn main(
   var anisotropy: f32 = get_anisotropyStrength(materialSID, 0);
   let anisotropyRotation: vec2f = get_anisotropyRotation(materialSID, 0);
   var direction: vec2f = anisotropyRotation;
+#ifdef RN_USE_ANISOTROPY_TEXTURE
   let anisotropyTexcoordIndex = u32(get_anisotropyTexcoordIndex(materialSID, 0));
   let anisotropyTexcoord = getTexcoord(anisotropyTexcoordIndex, input);
   let anisotropyTextureTransformScale: vec2f = get_anisotropyTextureTransformScale(materialSID, 0);
@@ -103,6 +104,9 @@ fn main(
   let anisotropyTextureTransformRotation: f32 = get_anisotropyTextureTransformRotation(materialSID, 0);
   let anisotropyTexUv = uvTransform(anisotropyTextureTransformScale, anisotropyTextureTransformOffset, anisotropyTextureTransformRotation, anisotropyTexcoord);
   let anisotropyTex = textureSample(anisotropyTexture, anisotropySampler, anisotropyTexUv);
+#else
+  let anisotropyTex = vec4f(1.0, 0.5, 1.0, 1.0);
+#endif // RN_USE_ANISOTROPY_TEXTURE
   direction = anisotropyTex.rg * 2.0 - vec2f(1.0);
   direction = mat2x2<f32>(anisotropyRotation.x, anisotropyRotation.y, -anisotropyRotation.y, anisotropyRotation.x) * normalize(direction);
   anisotropy *= anisotropyTex.b;
@@ -118,6 +122,7 @@ let ior = get_ior(materialSID, 0);
   // Transmission
 #ifdef RN_USE_TRANSMISSION
   let transmissionFactor = get_transmissionFactor(materialSID, 0);
+#ifdef RN_USE_TRANSMISSION_TEXTURE
   let transmissionTextureTransformScale: vec2f = get_transmissionTextureTransformScale(materialSID, 0);
   let transmissionTextureTransformOffset: vec2f = get_transmissionTextureTransformOffset(materialSID, 0);
   let transmissionTextureTransformRotation: f32 = get_transmissionTextureTransformRotation(materialSID, 0);
@@ -125,6 +130,9 @@ let ior = get_ior(materialSID, 0);
   let transmissionTexcoord = getTexcoord(transmissionTexcoordIndex, input);
   let transmissionTexUv = uvTransform(transmissionTextureTransformScale, transmissionTextureTransformOffset, transmissionTextureTransformRotation, transmissionTexcoord);
   let transmissionTexture = textureSample(transmissionTexture, transmissionSampler, transmissionTexUv).r;
+#else
+  let transmissionTexture = 1.0;
+#endif // RN_USE_TRANSMISSION_TEXTURE
   let transmission = transmissionFactor * transmissionTexture;
     // alpha *= transmission;
 #else
@@ -133,6 +141,7 @@ let ior = get_ior(materialSID, 0);
 
 var specularProps: SpecularProps;
 #ifdef RN_USE_SPECULAR
+#ifdef RN_USE_SPECULAR_TEXTURE
   let specularTextureTransformScale: vec2f = get_specularTextureTransformScale(materialSID, 0);
   let specularTextureTransformOffset: vec2f = get_specularTextureTransformOffset(materialSID, 0);
   let specularTextureTransformRotation: f32 = get_specularTextureTransformRotation(materialSID, 0);
@@ -140,7 +149,11 @@ var specularProps: SpecularProps;
   let specularTexcoord = getTexcoord(specularTexcoordIndex, input);
   let specularTexUv = uvTransform(specularTextureTransformScale, specularTextureTransformOffset, specularTextureTransformRotation, specularTexcoord);
   let specularTexture: f32 = textureSample(specularTexture, specularSampler, specularTexUv).a;
+#else
+  let specularTexture: f32 = 1.0;
+#endif // RN_USE_SPECULAR_TEXTURE
   let specularWeight: f32 = get_specularFactor(materialSID, 0) * specularTexture;
+#ifdef RN_USE_SPECULAR_COLOR_TEXTURE
   let specularColorTextureTransformScale: vec2f = get_specularColorTextureTransformScale(materialSID, 0);
   let specularColorTextureTransformOffset: vec2f = get_specularColorTextureTransformOffset(materialSID, 0);
   let specularColorTextureTransformRotation: f32 = get_specularColorTextureTransformRotation(materialSID, 0);
@@ -148,6 +161,9 @@ var specularProps: SpecularProps;
   let specularColorTexcoord = getTexcoord(specularColorTexcoordIndex, input);
   let specularColorTexUv = uvTransform(specularColorTextureTransformScale, specularColorTextureTransformOffset, specularColorTextureTransformRotation, specularColorTexcoord);
   let specularColorTexture: vec3f = srgbTexelToLinear(textureSample(specularColorTexture, specularColorSampler, specularColorTexUv).rgb, get_specularColorTextureIsSrgbFormat(materialSID, 0u));
+#else
+  let specularColorTexture: vec3f = vec3f(1.0);
+#endif // RN_USE_SPECULAR_COLOR_TEXTURE
   let specularColor: vec3f = get_specularColorFactor(materialSID, 0) * specularColorTexture;
   specularProps.specularWeight = specularWeight;
   specularProps.specularColor = specularColor;
@@ -166,6 +182,7 @@ var specularProps: SpecularProps;
   var iridescenceProps: IridescenceProps;
 #ifdef RN_USE_IRIDESCENCE
   let iridescenceFactor: f32 = get_iridescenceFactor(materialSID, 0);
+#ifdef RN_USE_IRIDESCENCE_TEXTURE
   let iridescenceTextureTransformScale: vec2f = get_iridescenceTextureTransformScale(materialSID, 0);
   let iridescenceTextureTransformOffset: vec2f = get_iridescenceTextureTransformOffset(materialSID, 0);
   let iridescenceTextureTransformRotation: f32 = get_iridescenceTextureTransformRotation(materialSID, 0);
@@ -173,8 +190,12 @@ var specularProps: SpecularProps;
   let iridescenceTexcoord = getTexcoord(iridescenceTexcoordIndex, input);
   let iridescenceTexUv = uvTransform(iridescenceTextureTransformScale, iridescenceTextureTransformOffset, iridescenceTextureTransformRotation, iridescenceTexcoord);
   let iridescenceTexture: f32 = textureSample(iridescenceTexture, iridescenceSampler, iridescenceTexUv).r;
+#else
+  let iridescenceTexture: f32 = 1.0;
+#endif // RN_USE_IRIDESCENCE_TEXTURE
   let iridescence: f32 = iridescenceFactor * iridescenceTexture;
 
+#ifdef RN_USE_IRIDESCENCE_THICKNESS_TEXTURE
   let iridescenceThicknessTextureTransformScale: vec2f = get_iridescenceThicknessTextureTransformScale(materialSID, 0);
   let iridescenceThicknessTextureTransformOffset: vec2f = get_iridescenceThicknessTextureTransformOffset(materialSID, 0);
   let iridescenceThicknessTextureTransformRotation: f32 = get_iridescenceThicknessTextureTransformRotation(materialSID, 0);
@@ -182,6 +203,9 @@ var specularProps: SpecularProps;
   let iridescenceThicknessTexcoord = getTexcoord(iridescenceThicknessTexcoordIndex, input);
   let iridescenceThicknessTexUv = uvTransform(iridescenceThicknessTextureTransformScale, iridescenceThicknessTextureTransformOffset, iridescenceThicknessTextureTransformRotation, iridescenceThicknessTexcoord);
   let thicknessRatio: f32 = textureSample(iridescenceThicknessTexture, iridescenceThicknessSampler, iridescenceThicknessTexUv).g;
+#else
+  let thicknessRatio: f32 = 1.0;
+#endif // RN_USE_IRIDESCENCE_THICKNESS_TEXTURE
   let iridescenceThicknessMinimum: f32 = get_iridescenceThicknessMinimum(materialSID, 0);
   let iridescenceThicknessMaximum: f32 = get_iridescenceThicknessMaximum(materialSID, 0);
   let iridescenceThickness: f32 = mix(iridescenceThicknessMinimum, iridescenceThicknessMaximum, thicknessRatio);
@@ -203,6 +227,7 @@ var specularProps: SpecularProps;
   var clearcoatProps: ClearcoatProps;
 #ifdef RN_USE_CLEARCOAT
   let clearcoatFactor = get_clearcoatFactor(materialSID, 0);
+#ifdef RN_USE_CLEARCOAT_TEXTURE
   let clearcoatTextureTransformScale: vec2f = get_clearcoatTextureTransformScale(materialSID, 0);
   let clearcoatTextureTransformOffset: vec2f = get_clearcoatTextureTransformOffset(materialSID, 0);
   let clearcoatTextureTransformRotation: f32 = get_clearcoatTextureTransformRotation(materialSID, 0);
@@ -210,9 +235,13 @@ var specularProps: SpecularProps;
   let clearcoatTexcoord = getTexcoord(clearcoatTexcoordIndex, input);
   let clearcoatTexUv = uvTransform(clearcoatTextureTransformScale, clearcoatTextureTransformOffset, clearcoatTextureTransformRotation, clearcoatTexcoord);
   let clearcoatTexture = textureSample(clearcoatTexture, clearcoatSampler, clearcoatTexUv).r;
+#else
+  let clearcoatTexture = 1.0;
+#endif // RN_USE_CLEARCOAT_TEXTURE
   let clearcoat = clearcoatFactor * clearcoatTexture;
 
   let clearcoatRoughnessFactor = get_clearcoatRoughnessFactor(materialSID, 0);
+#ifdef RN_USE_CLEARCOAT_ROUGHNESS_TEXTURE
   let clearcoatRoughnessTexcoordIndex = get_clearcoatRoughnessTexcoordIndex(materialSID, 0);
   let clearcoatRoughnessTexcoord = getTexcoord(clearcoatRoughnessTexcoordIndex, input);
   let clearcoatRoughnessTextureTransformScale: vec2f = get_clearcoatRoughnessTextureTransformScale(materialSID, 0);
@@ -220,8 +249,12 @@ var specularProps: SpecularProps;
   let clearcoatRoughnessTextureTransformRotation: f32 = get_clearcoatRoughnessTextureTransformRotation(materialSID, 0);
   let clearcoatRoughnessTexUv = uvTransform(clearcoatRoughnessTextureTransformScale, clearcoatRoughnessTextureTransformOffset, clearcoatRoughnessTextureTransformRotation, clearcoatRoughnessTexcoord);
   let textureRoughnessTexture = textureSample(clearcoatRoughnessTexture, clearcoatRoughnessSampler, clearcoatRoughnessTexUv).g;
+#else
+  let textureRoughnessTexture = 1.0;
+#endif // RN_USE_CLEARCOAT_ROUGHNESS_TEXTURE
   let clearcoatRoughness = clearcoatRoughnessFactor * textureRoughnessTexture;
 
+#ifdef RN_USE_CLEARCOAT_NORMAL_TEXTURE
   let clearcoatNormalTexcoordIndex = get_clearcoatNormalTexcoordIndex(materialSID, 0);
   let clearcoatNormalTexcoord = getTexcoord(clearcoatNormalTexcoordIndex, input);
   let clearcoatNormalTextureTransformScale: vec2f = get_clearcoatNormalTextureTransformScale(materialSID, 0);
@@ -229,6 +262,9 @@ var specularProps: SpecularProps;
   let clearcoatNormalTextureTransformRotation: f32 = get_clearcoatNormalTextureTransformRotation(materialSID, 0);
   let clearcoatNormalTexUv = uvTransform(clearcoatNormalTextureTransformScale, clearcoatNormalTextureTransformOffset, clearcoatNormalTextureTransformRotation, clearcoatNormalTexcoord);
   let textureNormal_tangent = textureSample(clearcoatNormalTexture, clearcoatNormalSampler, clearcoatNormalTexUv).xyz * vec3(2.0) - vec3(1.0);
+#else
+  let textureNormal_tangent = vec3f(0.0, 0.0, 1.0);
+#endif // RN_USE_CLEARCOAT_NORMAL_TEXTURE
   clearcoatProps.clearcoatNormal_inTangent = textureNormal_tangent;
   clearcoatProps.clearcoat = clearcoat;
   clearcoatProps.clearcoatRoughness = clearcoatRoughness;
@@ -242,6 +278,7 @@ var specularProps: SpecularProps;
 #ifdef RN_USE_VOLUME
   // Volume
   let thicknessFactor: f32 = get_thicknessFactor(materialSID, 0);
+#ifdef RN_USE_THICKNESS_TEXTURE
   let thicknessTexcoordIndex = get_thicknessTexcoordIndex(materialSID, 0);
   let thicknessTexcoord = getTexcoord(thicknessTexcoordIndex, input);
   let thicknessTextureTransformScale: vec2f = get_thicknessTextureTransformScale(materialSID, 0);
@@ -249,6 +286,9 @@ var specularProps: SpecularProps;
   let thicknessTextureTransformRotation: f32 = get_thicknessTextureTransformRotation(materialSID, 0);
   let thicknessTexUv = uvTransform(thicknessTextureTransformScale, thicknessTextureTransformOffset, thicknessTextureTransformRotation, thicknessTexcoord);
   let thicknessTexture: f32 = textureSample(thicknessTexture, thicknessSampler, thicknessTexUv).g;
+#else
+  let thicknessTexture: f32 = 1.0;
+#endif // RN_USE_THICKNESS_TEXTURE
   let attenuationDistance: f32 = get_attenuationDistance(materialSID, 0);
   let attenuationColor: vec3f = get_attenuationColor(materialSID, 0);
   let thickness: f32 = thicknessFactor * thicknessTexture;
@@ -265,6 +305,7 @@ var specularProps: SpecularProps;
 #ifdef RN_USE_SHEEN
   // Sheen
   let sheenColorFactor: vec3f = get_sheenColorFactor(materialSID, 0);
+#ifdef RN_USE_SHEEN_COLOR_TEXTURE
   let sheenColorTextureTransformScale: vec2f = get_sheenColorTextureTransformScale(materialSID, 0);
   let sheenColorTextureTransformOffset: vec2f = get_sheenColorTextureTransformOffset(materialSID, 0);
   let sheenColorTextureTransformRotation: f32 = get_sheenColorTextureTransformRotation(materialSID, 0);
@@ -273,8 +314,12 @@ var specularProps: SpecularProps;
   let sheenColorTexUv = uvTransform(sheenColorTextureTransformScale, sheenColorTextureTransformOffset, sheenColorTextureTransformRotation, sheenColorTexcoord);
   // KHR_materials_sheen: the sheen color texture is sRGB encoded.
   let sheenColorTexture: vec3f = srgbTexelToLinear(textureSample(sheenColorTexture, sheenColorSampler, sheenColorTexUv).rgb, get_sheenColorTextureIsSrgbFormat(materialSID, 0u));
+#else
+  let sheenColorTexture: vec3f = vec3f(1.0);
+#endif // RN_USE_SHEEN_COLOR_TEXTURE
 
   let sheenRoughnessFactor: f32 = get_sheenRoughnessFactor(materialSID, 0);
+#ifdef RN_USE_SHEEN_ROUGHNESS_TEXTURE
   let sheenRoughnessTextureTransformScale: vec2f = get_sheenRoughnessTextureTransformScale(materialSID, 0);
   let sheenRoughnessTextureTransformOffset: vec2f = get_sheenRoughnessTextureTransformOffset(materialSID, 0);
   let sheenRoughnessTextureTransformRotation: f32 = get_sheenRoughnessTextureTransformRotation(materialSID, 0);
@@ -282,6 +327,9 @@ var specularProps: SpecularProps;
   let sheenRoughnessTexcoord = getTexcoord(sheenRoughnessTexcoordIndex, input);
   let sheenRoughnessTexUv = uvTransform(sheenRoughnessTextureTransformScale, sheenRoughnessTextureTransformOffset, sheenRoughnessTextureTransformRotation, sheenRoughnessTexcoord);
   let sheenRoughnessTexture: f32 = textureSample(sheenRoughnessTexture, sheenRoughnessSampler, sheenRoughnessTexUv).a;
+#else
+  let sheenRoughnessTexture: f32 = 1.0;
+#endif // RN_USE_SHEEN_ROUGHNESS_TEXTURE
 
   let sheenColor: vec3f = sheenColorFactor * sheenColorTexture;
   let sheenRoughness: f32 = clamp(sheenRoughnessFactor * sheenRoughnessTexture, 0.000001, 1.0);
@@ -295,6 +343,7 @@ var specularProps: SpecularProps;
 var diffuseTransmissionProps: DiffuseTransmissionProps;
 #ifdef RN_USE_DIFFUSE_TRANSMISSION
   let diffuseTransmissionFactor = get_diffuseTransmissionFactor(materialSID, 0);
+#ifdef RN_USE_DIFFUSE_TRANSMISSION_TEXTURE
   let diffuseTransmissionTextureTransformScale = get_diffuseTransmissionTextureTransformScale(materialSID, 0);
   let diffuseTransmissionTextureTransformOffset = get_diffuseTransmissionTextureTransformOffset(materialSID, 0);
   let diffuseTransmissionTextureTransformRotation = get_diffuseTransmissionTextureTransformRotation(materialSID, 0);
@@ -302,9 +351,13 @@ var diffuseTransmissionProps: DiffuseTransmissionProps;
   let diffuseTransmissionTexcoord = getTexcoord(diffuseTransmissionTexcoordIndex, input);
   let diffuseTransmissionTexUv = uvTransform(diffuseTransmissionTextureTransformScale, diffuseTransmissionTextureTransformOffset, diffuseTransmissionTextureTransformRotation, diffuseTransmissionTexcoord);
   let diffuseTransmissionTexture = textureSample(diffuseTransmissionTexture, diffuseTransmissionSampler, diffuseTransmissionTexUv).a;
+#else
+  let diffuseTransmissionTexture = 1.0;
+#endif // RN_USE_DIFFUSE_TRANSMISSION_TEXTURE
   let diffuseTransmission = diffuseTransmissionFactor * diffuseTransmissionTexture;
 
   let diffuseTransmissionColorFactor = get_diffuseTransmissionColorFactor(materialSID, 0);
+#ifdef RN_USE_DIFFUSE_TRANSMISSION_COLOR_TEXTURE
   let diffuseTransmissionColorTextureTransformScale = get_diffuseTransmissionColorTextureTransformScale(materialSID, 0);
   let diffuseTransmissionColorTextureTransformOffset = get_diffuseTransmissionColorTextureTransformOffset(materialSID, 0);
   let diffuseTransmissionColorTextureTransformRotation = get_diffuseTransmissionColorTextureTransformRotation(materialSID, 0);
@@ -313,6 +366,9 @@ var diffuseTransmissionProps: DiffuseTransmissionProps;
   let diffuseTransmissionColorTexUv = uvTransform(diffuseTransmissionColorTextureTransformScale, diffuseTransmissionColorTextureTransformOffset, diffuseTransmissionColorTextureTransformRotation, diffuseTransmissionColorTexcoord);
   // KHR_materials_diffuse_transmission: the color texture is sRGB encoded.
   let diffuseTransmissionColorTexture = srgbTexelToLinear(textureSample(diffuseTransmissionColorTexture, diffuseTransmissionColorSampler, diffuseTransmissionColorTexUv).rgb, get_diffuseTransmissionColorTextureIsSrgbFormat(materialSID, 0u));
+#else
+  let diffuseTransmissionColorTexture = vec3f(1.0);
+#endif // RN_USE_DIFFUSE_TRANSMISSION_COLOR_TEXTURE
   let diffuseTransmissionColor = diffuseTransmissionColorFactor * diffuseTransmissionColorTexture;
   var diffuseTransmissionThickness = 1.0;
 

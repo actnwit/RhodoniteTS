@@ -248,6 +248,10 @@ Rendered colors change slightly. Regenerate screenshot references after the upgr
   textures). `alphaCutoff` (for `MASK`) and `doubleSided` are now exported. An unlit material exports roughness 1 (omitted)
   instead of `max(roughness, 0.5)`. Texture indices follow the order of the material's parameters.
 - **Import:** a material without `pbrMetallicRoughness` now gets its occlusion texture and `KHR_materials_*` values.
-  An unlit material no longer receives the `KHR_texture_transform` of its unused normal texture.
+  An unlit material no longer receives the `KHR_texture_transform` of its unused normal texture. A material declares
+  only the `KHR_materials_*` textures the glTF material has (each is a PbrUber feature, e.g. `clearcoatTexture`), so
+  `material.params.clearcoatTexture` of an imported clearcoat material without that texture does not exist; to bind
+  one, create the material with the feature (`createPbrUberMaterial(engine, { isClearcoat: true })` enables every
+  texture of the extension).
 - **`KHR_animation_pointer`:** `anisotropyRotation` is no longer animated or exported as a scalar target (it wrote an
   angle into a `[cos, sin]` parameter); it is skipped with a warning.

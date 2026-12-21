@@ -119,6 +119,35 @@ export const PbrUber = /* @__PURE__ */ defineMaterialType({
     dispersion: { define: 'RN_USE_DISPERSION', default: false },
     emissiveStrength: { define: 'RN_USE_EMISSIVE_STRENGTH', default: false },
     diffuseTransmission: { define: 'RN_USE_DIFFUSE_TRANSMISSION', default: false },
+    // The textures of the extensions, each a feature, so that a material samples only the textures it has (the glTF
+    // importer enables those of the glTF material): a device allows few textures per shader stage. Without its
+    // texture, the shader uses the value of the fallback texture.
+    clearcoatTexture: { define: 'RN_USE_CLEARCOAT_TEXTURE', default: true, requires: 'clearcoat' },
+    clearcoatRoughnessTexture: { define: 'RN_USE_CLEARCOAT_ROUGHNESS_TEXTURE', default: true, requires: 'clearcoat' },
+    clearcoatNormalTexture: { define: 'RN_USE_CLEARCOAT_NORMAL_TEXTURE', default: true, requires: 'clearcoat' },
+    transmissionTexture: { define: 'RN_USE_TRANSMISSION_TEXTURE', default: true, requires: 'transmission' },
+    thicknessTexture: { define: 'RN_USE_THICKNESS_TEXTURE', default: true, requires: 'volume' },
+    sheenColorTexture: { define: 'RN_USE_SHEEN_COLOR_TEXTURE', default: true, requires: 'sheen' },
+    sheenRoughnessTexture: { define: 'RN_USE_SHEEN_ROUGHNESS_TEXTURE', default: true, requires: 'sheen' },
+    specularTexture: { define: 'RN_USE_SPECULAR_TEXTURE', default: true, requires: 'specular' },
+    specularColorTexture: { define: 'RN_USE_SPECULAR_COLOR_TEXTURE', default: true, requires: 'specular' },
+    iridescenceTexture: { define: 'RN_USE_IRIDESCENCE_TEXTURE', default: true, requires: 'iridescence' },
+    iridescenceThicknessTexture: {
+      define: 'RN_USE_IRIDESCENCE_THICKNESS_TEXTURE',
+      default: true,
+      requires: 'iridescence',
+    },
+    anisotropyTexture: { define: 'RN_USE_ANISOTROPY_TEXTURE', default: true, requires: 'anisotropy' },
+    diffuseTransmissionTexture: {
+      define: 'RN_USE_DIFFUSE_TRANSMISSION_TEXTURE',
+      default: true,
+      requires: 'diffuseTransmission',
+    },
+    diffuseTransmissionColorTexture: {
+      define: 'RN_USE_DIFFUSE_TRANSMISSION_COLOR_TEXTURE',
+      default: true,
+      requires: 'diffuseTransmission',
+    },
   },
   flags: { lighting: 'lighting', skinning: 'skinning', morphing: 'morphing' },
   params: {
@@ -228,21 +257,21 @@ export const PbrUber = /* @__PURE__ */ defineMaterialType({
     }),
     clearcoatTexture: param.texture2d('white', {
       ...extensionTexture,
-      when: 'clearcoat',
+      when: 'clearcoatTexture',
       gltf: clearcoatTex,
       textureInfo: true,
       colorSpace: 'linear',
     }),
     clearcoatRoughnessTexture: param.texture2d('white', {
       ...extensionTexture,
-      when: 'clearcoat',
+      when: 'clearcoatRoughnessTexture',
       gltf: clearcoatRoughnessTex,
       textureInfo: true,
       colorSpace: 'linear',
     }),
     clearcoatNormalTexture: param.texture2d('blue', {
       ...extensionTexture,
-      when: 'clearcoat',
+      when: 'clearcoatNormalTexture',
       gltf: clearcoatNormalTex,
       textureInfo: true,
       colorSpace: 'linear',
@@ -256,7 +285,7 @@ export const PbrUber = /* @__PURE__ */ defineMaterialType({
     }),
     transmissionTexture: param.texture2d('white', {
       ...extensionTexture,
-      when: 'transmission',
+      when: 'transmissionTexture',
       gltf: transmissionTex,
       textureInfo: true,
       colorSpace: 'linear',
@@ -273,9 +302,9 @@ export const PbrUber = /* @__PURE__ */ defineMaterialType({
     }),
     thicknessTexture: param.texture2d('white', {
       ...extensionTexture,
-      when: 'volume',
+      when: 'thicknessTexture',
       gltf: thicknessTex,
-      textureInfo: { when: ['volume', 'transmission'] },
+      textureInfo: true,
       colorSpace: 'linear',
     }),
     attenuationDistance: param.f32(0.000001, {
@@ -304,14 +333,14 @@ export const PbrUber = /* @__PURE__ */ defineMaterialType({
     }),
     sheenColorTexture: param.texture2d('white', {
       ...extensionTexture,
-      when: 'sheen',
+      when: 'sheenColorTexture',
       gltf: sheenColorTex,
       textureInfo: true,
       colorSpace: 'srgb',
     }),
     sheenRoughnessTexture: param.texture2d('white', {
       ...extensionTexture,
-      when: 'sheen',
+      when: 'sheenRoughnessTexture',
       gltf: sheenRoughnessTex,
       textureInfo: true,
     }),
@@ -334,13 +363,13 @@ export const PbrUber = /* @__PURE__ */ defineMaterialType({
     }),
     specularTexture: param.texture2d('white', {
       ...extensionTexture,
-      when: 'specular',
+      when: 'specularTexture',
       gltf: specularTex,
       textureInfo: true,
     }),
     specularColorTexture: param.texture2d('white', {
       ...extensionTexture,
-      when: 'specular',
+      when: 'specularColorTexture',
       gltf: specularColorTex,
       textureInfo: true,
       colorSpace: 'srgb',
@@ -375,14 +404,14 @@ export const PbrUber = /* @__PURE__ */ defineMaterialType({
     }),
     iridescenceTexture: param.texture2d('white', {
       ...extensionTexture,
-      when: 'iridescence',
+      when: 'iridescenceTexture',
       gltf: iridescenceTex,
       textureInfo: true,
       colorSpace: 'linear',
     }),
     iridescenceThicknessTexture: param.texture2d('white', {
       ...extensionTexture,
-      when: 'iridescence',
+      when: 'iridescenceThicknessTexture',
       gltf: iridescenceThicknessTex,
       textureInfo: true,
       colorSpace: 'linear',
@@ -403,7 +432,7 @@ export const PbrUber = /* @__PURE__ */ defineMaterialType({
     }),
     anisotropyTexture: param.texture2d('anisotropy', {
       ...extensionTexture,
-      when: 'anisotropy',
+      when: 'anisotropyTexture',
       gltf: anisotropyTex,
       textureInfo: true,
       colorSpace: 'linear',
@@ -422,13 +451,13 @@ export const PbrUber = /* @__PURE__ */ defineMaterialType({
     }),
     diffuseTransmissionTexture: param.texture2d('white', {
       ...extensionTexture,
-      when: 'diffuseTransmission',
+      when: 'diffuseTransmissionTexture',
       gltf: diffuseTransmissionTex,
       textureInfo: true,
     }),
     diffuseTransmissionColorTexture: param.texture2d('white', {
       ...extensionTexture,
-      when: 'diffuseTransmission',
+      when: 'diffuseTransmissionColorTexture',
       gltf: diffuseTransmissionColorTex,
       textureInfo: true,
       colorSpace: 'srgb',
