@@ -610,8 +610,10 @@ Breaking: `material.params.<name>TransformScale` and the other members are no lo
   `@group(2) @binding(i) var rnMaterialSampler<i>: sampler;` for each binding and replaces each texture's sampler name
   (`baseColorSampler`, ...) with the name of its binding, as a whole word, where it refers to the module-scope
   sampler: a function parameter or a local declared with such a name (in a custom shader, say) shadows it until the
-  end of its block and is kept, as are struct members, so that two parameters whose textures share a binding never
-  end up with the same name. WGSL has no alias for a sampler (a `let`
+  end of its block (a `for` initializer until the end of the loop) and is kept, as are struct members, so that two
+  parameters whose textures share a binding never end up with the same name. Comments, which nest in WGSL, are
+  skipped. While an identifier of the module starts with `rnMaterialSampler`, underscores are added to the prefix, so
+  that no declaration of a custom shader can capture a replaced reference. WGSL has no alias for a sampler (a `let`
   cannot hold one) and forbids two variables with the same group and binding, so the names are replaced in the source;
   module-scope declarations can follow their uses, so they are appended. The assignment key is part of the shader
   program cache key, so materials of one variant with the usual all-equal samplers still share a program.
