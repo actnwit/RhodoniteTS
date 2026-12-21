@@ -16,10 +16,14 @@ type Guarded = { readonly name: string; readonly line: number; readonly guards: 
  * preprocessor blocks around it (a define name, '!NAME' for #ifndef or an #else branch, '(expression)' for #if).
  */
 function collectGuards(source: string, language: 'glsl' | 'wgsl') {
+  // A GLSL declaration is '<type> <name>(' without a semicolon on the line; the first word must be a type, not a
+  // statement keyword, or a multiline call such as 'return f(' would be taken for a declaration of f.
   const declaration =
-    language === 'wgsl' ? /^\s*fn\s+(\w+)\s*\(/ : /^\s*(?:(?:highp|mediump|lowp)\s+)?\w+\s+(\w+)\s*\([^;]*$/;
+    language === 'wgsl' ? /^\s*fn\s+(\w+)\s*\(/ : /^\s*(?:(?:highp|mediump|lowp)\s+)?(\w+)\s+(\w+)\s*\([^;]*$/;
+  const statementKeywords = ['return', 'else', 'if', 'for', 'while', 'switch', 'case', 'let', 'var'];
   const stack: string[] = [];
-  const declarations = new Map<string, Guarded>();
+  // Every overload of a name, since a call cannot be matched to an overload without the argument types.
+  const declarations = new Map<string, Guarded[]>();
   const calls: Guarded[] = [];
   source.split('\n').forEach((text, index) => {
     const line = index + 1;
@@ -40,8 +44,11 @@ function collectGuards(source: string, language: 'glsl' | 'wgsl') {
     } else {
       const code = text.replace(/\/\/.*$/, '');
       const declared = code.match(declaration);
-      if (declared != null && !['if', 'for', 'while', 'switch', 'return'].includes(declared[1])) {
-        declarations.set(declared[1], { name: declared[1], line, guards: [...stack] });
+      const name = declared == null ? undefined : language === 'wgsl' ? declared[1] : declared[2];
+      if (name != null && (language === 'wgsl' || !statementKeywords.includes(declared![1]))) {
+        const overloads = declarations.get(name) ?? [];
+        overloads.push({ name, line, guards: [...stack] });
+        declarations.set(name, overloads);
         return;
       }
       for (const call of code.matchAll(/\b(\w+)\s*\(/g)) {
@@ -53,20 +60,21 @@ function collectGuards(source: string, language: 'glsl' | 'wgsl') {
   return { declarations, calls };
 }
 
-/** The calls to a declared function from a place without all the guards of its declaration. */
+/**
+ * The calls to a declared function from a place without all the guards of its declaration. A call to an overloaded
+ * function must have the guards of every overload: which overload it calls is not resolved.
+ */
 function findUnguardedCalls(source: string, language: 'glsl' | 'wgsl'): string[] {
   const { declarations, calls } = collectGuards(source, language);
   const problems: string[] = [];
   for (const call of calls) {
-    const declared = declarations.get(call.name);
-    if (declared == null) {
-      continue;
-    }
-    const missing = declared.guards.filter(guard => !call.guards.includes(guard));
-    if (missing.length > 0) {
-      problems.push(
-        `${call.name} is called at line ${call.line} without ${missing.join(', ')}, under which it is declared (line ${declared.line})`
-      );
+    for (const declared of declarations.get(call.name) ?? []) {
+      const missing = declared.guards.filter(guard => !call.guards.includes(guard));
+      if (missing.length > 0) {
+        problems.push(
+          `${call.name} is called at line ${call.line} without ${missing.join(', ')}, under which it is declared (line ${declared.line})`
+        );
+      }
     }
   }
   return problems;
@@ -110,6 +118,47 @@ describe('PBR shader define guards', () => {
     ].join('\n');
     expect(findUnguardedCalls(source, 'glsl')).toEqual([
       'helper is called at line 8 without RN_USE_A, under which it is declared (line 2)',
+    ]);
+  });
+
+  test('takes a multiline call after return for a call, not a declaration', () => {
+    const source = [
+      '#ifdef RN_USE_A',
+      'vec3 helper(vec3 x, float y)',
+      '{',
+      '  return x * y;',
+      '}',
+      '#endif',
+      'vec3 caller(vec3 x) {',
+      '  return helper(',
+      '    x,',
+      '    1.0',
+      '  );',
+      '}',
+    ].join('\n');
+    expect(findUnguardedCalls(source, 'glsl')).toEqual([
+      'helper is called at line 8 without RN_USE_A, under which it is declared (line 2)',
+    ]);
+  });
+
+  test('checks a call to an overloaded function against the guards of every overload', () => {
+    const source = [
+      '#ifdef RN_USE_A',
+      'float helper(float x) {',
+      '  return x;',
+      '}',
+      '#endif',
+      '#ifdef RN_USE_B',
+      'vec2 helper(vec2 x) {',
+      '  return x;',
+      '}',
+      '#endif',
+      '#ifdef RN_USE_B',
+      '  value = helper(1.0);',
+      '#endif',
+    ].join('\n');
+    expect(findUnguardedCalls(source, 'glsl')).toEqual([
+      'helper is called at line 12 without RN_USE_A, under which it is declared (line 2)',
     ]);
   });
 });
