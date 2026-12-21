@@ -25,6 +25,12 @@ function collectGuards(source: string, language: 'glsl' | 'wgsl') {
   // Every overload of a name, since a call cannot be matched to an overload without the argument types.
   const declarations = new Map<string, Guarded[]>();
   const calls: Guarded[] = [];
+  // The condition of the innermost block, which #elif, #else and #endif close: a directive without an open block is
+  // malformed nesting, not an empty one.
+  const popCondition = (directive: string, line: number): string => {
+    expect(stack.length, `unmatched ${directive} at line ${line}`).toBeGreaterThan(0);
+    return stack.pop()!;
+  };
   source.split('\n').forEach((text, index) => {
     const line = index + 1;
     const trimmed = text.trim();
@@ -34,13 +40,13 @@ function collectGuards(source: string, language: 'glsl' | 'wgsl') {
       const condition = opening[2].trim();
       stack.push(opening[1] === 'ifdef' ? condition : opening[1] === 'ifndef' ? `!${condition}` : `(${condition})`);
     } else if (trimmed.startsWith('#elif')) {
-      stack.pop();
+      popCondition('#elif', line);
       stack.push(`(#elif at ${line})`);
     } else if (trimmed.startsWith('#else')) {
-      const condition = stack.pop()!;
+      const condition = popCondition('#else', line);
       stack.push(condition.startsWith('!') ? condition.slice(1) : `!${condition}`);
     } else if (trimmed.startsWith('#endif')) {
-      stack.pop();
+      popCondition('#endif', line);
     } else {
       const code = text.replace(/\/\/.*$/, '');
       const declared = code.match(declaration);
@@ -119,6 +125,13 @@ describe('PBR shader define guards', () => {
     expect(findUnguardedCalls(source, 'glsl')).toEqual([
       'helper is called at line 8 without RN_USE_A, under which it is declared (line 2)',
     ]);
+  });
+
+  test('rejects a directive that closes no block', () => {
+    for (const directive of ['#endif', '#else', '#elif defined(RN_USE_B)']) {
+      const source = ['#ifdef RN_USE_A', '#endif', directive].join('\n');
+      expect(() => findUnguardedCalls(source, 'glsl')).toThrow(`unmatched ${directive.split(' ')[0]} at line 3`);
+    }
   });
 
   test('takes a multiline call after return for a call, not a declaration', () => {
