@@ -175,6 +175,21 @@ describe('applyWgslSamplerAssignment', () => {
     );
   });
 
+  test('reads Unicode identifiers whole', () => {
+    const code = [
+      'fn f(énormalSampler: sampler, normalSampleré: f32, uv: vec2f) -> vec4f {',
+      '  return textureSample(normalTexture, normalSampler, uv) * normalSampleré;',
+      '}',
+    ].join('\n');
+    const result = applyWgslSamplerAssignment(code, {
+      bindings: new Map([['normalTexture', 0]]),
+      count: 1,
+      key: '0,',
+    });
+    expect(result).toContain('fn f(énormalSampler: sampler, normalSampleré: f32, uv: vec2f) -> vec4f {');
+    expect(result).toContain('return textureSample(normalTexture, rnMaterialSampler0, uv) * normalSampleré;');
+  });
+
   test('leaves a module without textures unchanged', () => {
     expect(applyWgslSamplerAssignment('fn main() {}', { bindings: new Map(), count: 0, key: '' })).toBe(
       'fn main() {}\n'

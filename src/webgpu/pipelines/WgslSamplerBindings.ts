@@ -48,9 +48,12 @@ interface WgslToken {
   start: number;
 }
 
-/** Identifiers, numbers (so that `0x1f` is not read as an identifier) and single characters. */
-const wgslTokenPattern = /[A-Za-z_][A-Za-z0-9_]*|[0-9][A-Za-z0-9_.]*|\S/y;
-const identifierPattern = /^[A-Za-z_]/;
+/**
+ * Identifiers (Unicode, as WGSL defines them: XID_Start or an underscore, then XID_Continue), numbers (so that `0x1f`
+ * is not read as an identifier) and single code points.
+ */
+const wgslTokenPattern = /[\p{XID_Start}_]\p{XID_Continue}*|[0-9][\p{XID_Continue}.]*|\S/uy;
+const identifierPattern = /^[\p{XID_Start}_]/u;
 
 /**
  * Splits a WGSL module into tokens, without its comments. Block comments nest in WGSL.

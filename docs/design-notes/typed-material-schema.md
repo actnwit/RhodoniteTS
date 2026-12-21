@@ -612,7 +612,7 @@ Breaking: `material.params.<name>TransformScale` and the other members are no lo
   sampler: a function parameter or a local declared with such a name (in a custom shader, say) shadows it until the
   end of its block (a `for` initializer until the end of the loop) and is kept, as are struct members, so that two
   parameters whose textures share a binding never end up with the same name. Comments, which nest in WGSL, are
-  skipped. While an identifier of the module starts with `rnMaterialSampler`, underscores are added to the prefix, so
+  skipped, and identifiers are read whole by WGSL's Unicode rules (XID_Start, XID_Continue). While an identifier of the module starts with `rnMaterialSampler`, underscores are added to the prefix, so
   that no declaration of a custom shader can capture a replaced reference. WGSL has no alias for a sampler (a `let`
   cannot hold one) and forbids two variables with the same group and binding, so the names are replaced in the source;
   module-scope declarations can follow their uses, so they are appended. The assignment key is part of the shader
