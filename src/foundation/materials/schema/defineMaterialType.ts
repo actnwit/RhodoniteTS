@@ -1125,9 +1125,11 @@ export function defineMaterialType<const S extends MaterialTypeSchema>(declarati
   });
 
   const resolveFeatures = (engine: Engine, options: { readonly [name: string]: boolean | undefined } = {}) => {
-    const enabled: Record<string, boolean> = {};
+    // A null-prototype record, and own options only, so that a feature named like an Object.prototype member
+    // ('__proto__', 'constructor') is stored and read as a boolean.
+    const enabled: Record<string, boolean> = Object.create(null);
     for (const [name, def] of Object.entries(schema.features)) {
-      let on = options[name] ?? def.default;
+      let on = (Object.hasOwn(options, name) ? options[name] : undefined) ?? def.default;
       if (on && def.available != null && !def.available(engine)) {
         on = false;
       }

@@ -228,6 +228,24 @@ describe('defineMaterialType', () => {
     expectTypeOf(chosen.params.coatTexture).toEqualTypeOf<TextureBinding | undefined>();
   });
 
+  test('resolves a feature named __proto__ as a boolean', () => {
+    const protoKey = '__proto__';
+    const Type = defineMaterialType({
+      name: `SchemaTest${typeCounter++}`,
+      shaders,
+      // A computed key, so that it is an own property rather than the prototype setter.
+      features: { [protoKey]: { default: false }, child: { default: true, requires: protoKey } },
+      params: {},
+    });
+    const read = (features: Record<string, boolean>) => Object.getOwnPropertyDescriptor(features, protoKey)?.value;
+    const resolved = Type.resolveFeatures(engine);
+    expect(read(resolved)).toBe(false);
+    expect(resolved.child).toBe(false);
+    const enabled = Type.resolveFeatures(engine, { [protoKey]: true } as Record<string, boolean>);
+    expect(read(enabled)).toBe(true);
+    expect(enabled.child).toBe(true);
+  });
+
   test('rejects a feature that requires an unknown or later feature', () => {
     const define = (features: Record<string, { default: boolean; requires?: string }>) =>
       defineMaterialType({ name: `SchemaTest${typeCounter++}`, shaders, features, params: {} });
