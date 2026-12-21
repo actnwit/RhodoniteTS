@@ -65,6 +65,11 @@ export class WebGpuStrategyBasic implements CGAPIStrategy {
   private __storage: WebGpuStrategyStorage;
   /** The materials (type and sampler assignment) whose sampler count over the device limit was reported. */
   private __reportedSamplerLimitMaterials = new Set<string>();
+  /**
+   * Whether a material of the pass being recorded was skipped for its sampler count. Binding fewer distinct samplers
+   * makes it drawable again, so such a pass stays armed even when it drew nothing.
+   */
+  private __isSamplerLimitSkipInPass = false;
 
   private constructor(engine: Engine) {
     this.__engine = engine;
@@ -186,13 +191,21 @@ export class WebGpuStrategyBasic implements CGAPIStrategy {
    * @internal
    */
   _needsShaderProgramSetup(material: Material, primitive: Primitive): boolean {
-    if (material.isShaderProgramReady(primitive)) {
-      if (material._shaderSamplerAssignmentKey === material._getSamplerAssignment().key) {
-        return false;
-      }
+    // Checked before the readiness of the primitive: the key is the material's, so the programs of every primitive
+    // built with the previous assignment are dropped before a program built with the new one records it.
+    const builtKey = material._shaderSamplerAssignmentKey;
+    if (builtKey !== undefined && builtKey !== material._getSamplerAssignment().key) {
       material.makeShadersInvalidate();
+      material._shaderSamplerAssignmentKey = undefined;
     }
-    return !this.__isOverSamplerLimit(material);
+    if (material.isShaderProgramReady(primitive)) {
+      return false;
+    }
+    if (this.__isOverSamplerLimit(material)) {
+      this.__isSamplerLimitSkipInPass = true;
+      return false;
+    }
+    return true;
   }
 
   /**
@@ -336,6 +349,7 @@ export class WebGpuStrategyBasic implements CGAPIStrategy {
       return true;
     }
 
+    this.__isSamplerLimitSkipInPass = false;
     let renderedSomething = false;
     const isZWrite = renderPass.isDepthTest && renderPass.depthWriteMask;
     const useDepthPrepass = this.__isDepthPrepassAvailable(renderPass);
@@ -385,7 +399,9 @@ export class WebGpuStrategyBasic implements CGAPIStrategy {
       }
     }
 
-    return renderedSomething;
+    // A pass that reports nothing is not recorded again (WebGpuFrameRenderer), so a pass whose materials were skipped
+    // for their sampler count stays armed: a texture binding change re-records it.
+    return renderedSomething || this.__isSamplerLimitSkipInPass;
   }
 
   /**

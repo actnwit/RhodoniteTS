@@ -617,10 +617,18 @@ Breaking: `material.params.<name>TransformScale` and the other members are no lo
   map's sampler. `WebGpuSamplers.createTextureSampler` also returns one GPU sampler per descriptor (GPU samplers are
   immutable and never deleted), so equal samplers make equal bind groups.
 - When a texture binding changes the assignment, `WebGpuStrategyBasic._needsShaderProgramSetup` sees that the
-  program was built with another key (`Material._shaderSamplerAssignmentKey`) and invalidates the material's
-  programs. A material whose assignment has more bindings than `maxSamplersPerShaderStage` logs an error once per
-  variant and assignment and gets no program, so `isSkipDrawing` skips it; binding fewer distinct samplers later makes
-  it drawable again. The texture count is still checked at `create`, against `maxSampledTexturesPerShaderStage`.
+  programs were built with another key (`Material._shaderSamplerAssignmentKey`) and invalidates the programs of every
+  primitive of the material. The key is compared before the readiness of the primitive at hand: the key belongs to the
+  material, so if a primitive without a program were set up first, it would record the new key while the other
+  primitives kept programs built with the old one, and those would be drawn with bind groups of the new assignment.
+- A material whose assignment has more bindings than `maxSamplersPerShaderStage` (the IBL cube maps count, one each)
+  logs an error once per variant and assignment and gets no program, so `isSkipDrawing` skips it; binding fewer
+  distinct samplers later makes it drawable again. A pass that reports nothing drawn is not recorded again
+  (`WebGpuFrameRenderer`), so a pass that skipped such a material is still reported as rendered: the binding change
+  clears the render bundles and the pass is recorded again. The texture count is still checked at `create`, against
+  `maxSampledTexturesPerShaderStage`.
+- Shaders of `CustomMaterialContent` that declare their own samplers keep working: the WGSL reflection removes the
+  `@group(2)` declarations from the source (as it did before), and the builder declares the bindings.
 - WebGL2 is unchanged: a texture unit holds a texture and its sampler, so its limit is the texture units.
 - Verified in Chrome on macOS: a PbrUber material with every extension (24 textures) is drawn with 5 sampler bindings
   (one shared material sampler, the default sampler of the unbound textures, the 3 IBL cube maps), and with 7 when its

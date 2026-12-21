@@ -4,8 +4,9 @@ import { createCameraEntity } from '../../foundation/components/Camera/createCam
 import { Component } from '../../foundation/core/Component';
 import { RenderBackend } from '../../foundation/definitions/RenderBackend';
 import { ShaderType } from '../../foundation/definitions/ShaderType';
-import type { Primitive } from '../../foundation/geometry/Primitive';
+import { Primitive } from '../../foundation/geometry/Primitive';
 import type { Material } from '../../foundation/materials/core/Material';
+import type { RenderPass } from '../../foundation/renderer/RenderPass';
 import { Engine } from '../../foundation/system/Engine';
 import { WebGpuStrategyBasic } from './WebGpuStrategyBasic';
 
@@ -73,8 +74,8 @@ describe('WebGpuStrategyBasic', () => {
         logger: { error },
       } as unknown as Engine;
       const strategy = WebGpuStrategyBasic.init(engine);
-      const needsSetup = (material: unknown) =>
-        strategy._needsShaderProgramSetup(material as Material, {} as Primitive);
+      const needsSetup = (material: unknown, primitive: object = {}) =>
+        strategy._needsShaderProgramSetup(material as Material, primitive as Primitive);
       return { error, needsSetup };
     }
 
@@ -116,6 +117,77 @@ describe('WebGpuStrategyBasic', () => {
       );
 
       expect(needsSetup(materialWith({ count: 2, key: '0,1,1,' }, { ready: false }))).toBe(true);
+    });
+
+    test('drops the programs of every primitive when a primitive without a program is set up after a rebind', () => {
+      const { needsSetup } = setupStrategy(16);
+      // Primitive A has a program built with the previous assignment; primitive B has none yet.
+      const primitiveA = {};
+      const primitiveB = {};
+      const ready = new Map<object, boolean>([
+        [primitiveA, true],
+        [primitiveB, false],
+      ]);
+      const material = {
+        materialTypeName: 'TestType',
+        _shaderSamplerAssignmentKey: '0,0,' as string | undefined,
+        isShaderProgramReady: (primitive: object) => ready.get(primitive) ?? false,
+        _getSamplerAssignment: () => ({ bindings: new Map(), count: 2, key: '0,1,' }),
+        makeShadersInvalidate: vi.fn(() => ready.clear()),
+      };
+
+      // B is set up first: A's program, built with the previous assignment, is dropped as well.
+      expect(needsSetup(material, primitiveB)).toBe(true);
+      expect(material.makeShadersInvalidate).toHaveBeenCalledTimes(1);
+      // The builder records the new key when it builds B's program.
+      material._shaderSamplerAssignmentKey = '0,1,';
+      ready.set(primitiveB, true);
+
+      // A is rebuilt instead of keeping its program with bind groups of the new assignment.
+      expect(needsSetup(material, primitiveA)).toBe(true);
+      expect(needsSetup(material, primitiveB)).toBe(false);
+      expect(material.makeShadersInvalidate).toHaveBeenCalledTimes(1);
+    });
+
+    test('keeps a pass armed when it skipped a material for its sampler count', () => {
+      const error = vi.fn();
+      const engine = {
+        webGpuResourceRepository: { getMaxSamplersPerShaderStage: () => 2 },
+        logger: { error },
+      } as unknown as Engine;
+      const strategy = WebGpuStrategyBasic.init(engine);
+      const material = {
+        ...materialWith({ count: 3, key: '0,1,2,' }, { ready: false }),
+        _isOverTextureLimit: false,
+        // No program is set up for the material.
+        getShaderProgramUid: () => -1,
+      };
+      const primitive = { material };
+      vi.spyOn(Primitive, 'getPrimitive').mockImplementation(
+        uid => (uid === 1 ? (primitive as unknown as Primitive) : undefined) as Primitive
+      );
+      const renderPass = {
+        isBufferLessRenderingMode: () => false,
+        getAppropriateMaterial: () => material,
+        isDepthTest: true,
+        depthWriteMask: true,
+        material: undefined,
+        getFramebuffer: () => undefined,
+        _toRenderOpaquePrimitives: true,
+        _lastOpaqueIndex: 0,
+        _lastTranslucentIndex: 0,
+        _lastBlendWithZWriteIndex: 0,
+        _lastBlendWithoutZWriteIndex: 0,
+        _toRenderTranslucentPrimitives: false,
+        _toRenderBlendWithZWritePrimitives: false,
+        _toRenderBlendWithoutZWritePrimitives: false,
+      } as unknown as RenderPass;
+      (engine as unknown as { config: object }).config = { isDepthPrepassEnabled: false };
+
+      // Nothing is drawn, but a later binding change can make the material drawable, so the pass is not dropped.
+      expect(strategy.common_$render([1], renderPass, 0, 0)).toBe(true);
+      // A pass without such a material reports what it drew.
+      expect(strategy.common_$render([], renderPass, 0, 0)).toBe(false);
     });
   });
 });

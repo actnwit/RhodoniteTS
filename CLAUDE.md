@@ -220,8 +220,9 @@ src/xr/                 # WebXR support
   (`getMaxMaterialTexturesPerShaderStage`; 15 on many WebGL2 devices) logs an error once and is not drawn
   (`Material._isOverTextureLimit`, checked by `isSkipDrawing`). On WebGPU, textures whose samplers sample identically
   share a sampler binding (`Material._getSamplerAssignment`; the WGSL names each texture's sampler
-  `rnMaterialSampler<binding>`, so do not declare samplers in WGSL sources), and a material with more distinct
-  samplers than `maxSamplersPerShaderStage` is not drawn. Each PbrUber extension texture is a feature of its
+  `rnMaterialSampler<binding>`), and a material with more sampler bindings than `maxSamplersPerShaderStage` is not
+  drawn until it binds fewer distinct samplers. The IBL cube maps (`diffuseEnvTexture`, `specularEnvTexture`,
+  `sheenEnvTexture`) each take a binding of their own, even with identical samplers, and count toward that limit. Each PbrUber extension texture is a feature of its
   name (`clearcoatTexture`, ...; on by default, `requires` its extension's feature, `RN_USE_<NAME>` around its sampling
   with the fallback value otherwise); the glTF importer enables only those the glTF material has
   (`getGltfTextureFeatures`), so give a new extension texture such a feature too. A texture parameter declares the color space its shader expects (`colorSpace: 'srgb' | 'linear'`;
