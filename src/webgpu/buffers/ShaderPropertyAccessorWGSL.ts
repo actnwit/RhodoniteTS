@@ -84,7 +84,8 @@ function getFetchStatements(info: ShaderSemanticsInfo, returnType: string): stri
 }
 
 /**
- * Returns the texture and sampler bindings of a texture property.
+ * Returns the texture binding of a texture property. Its sampler is declared by the shader program builder
+ * (`applyWgslSamplerAssignment`), since textures whose samplers sample identically share one.
  */
 function getTextureBindings(info: ShaderSemanticsInfo, methodName: string): string {
   let textureType = 'texture_2d<f32>';
@@ -93,10 +94,9 @@ function getTextureBindings(info: ShaderSemanticsInfo, methodName: string): stri
   } else if (info.compositionType === CompositionType.Texture2DArray) {
     textureType = 'texture_2d_array<f32>';
   }
-  const { textureName, samplerName } = getTextureAndSamplerNames(methodName);
+  const { textureName } = getTextureAndSamplerNames(methodName);
   return `
 @group(1) @binding(${info.initialValue[0]}) var ${textureName}: ${textureType};
-@group(2) @binding(${info.initialValue[0]}) var ${samplerName}: sampler;
 `;
 }
 

@@ -36,6 +36,12 @@ export class Sampler {
   private __anisotropy: boolean;
   private __shadowCompareMode: boolean;
   private __samplerResourceUid: CGAPIResourceHandle = -1;
+  /**
+   * Identifies the sampling state (filters, wrap modes, anisotropy, comparison): samplers with the same key sample
+   * identically. WebGPU binds one sampler per key for a material (`Material._getSamplerAssignment`).
+   * @internal
+   */
+  readonly _descriptorKey: string;
 
   /**
    * Creates a new Sampler instance with the specified configuration.
@@ -50,6 +56,15 @@ export class Sampler {
     this.__wrapR = desc.wrapR ?? TextureParameter.Repeat;
     this.__anisotropy = desc.anisotropy ?? true;
     this.__shadowCompareMode = desc.shadowCompareMode ?? false;
+    this._descriptorKey = [
+      this.__minFilter.index,
+      this.__magFilter.index,
+      this.__wrapS.index,
+      this.__wrapT.index,
+      this.__wrapR.index,
+      this.__anisotropy ? 1 : 0,
+      this.__shadowCompareMode ? 1 : 0,
+    ].join(',');
   }
 
   /**

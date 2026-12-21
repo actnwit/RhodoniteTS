@@ -218,7 +218,10 @@ src/xr/                 # WebXR support
   mode. Texture slots are not declared: `create` numbers the textures of each variant from 1 in declaration order,
   the same on both backends. A variant that reads more textures in a stage than the device allows
   (`getMaxMaterialTexturesPerShaderStage`; 15 on many WebGL2 devices) logs an error once and is not drawn
-  (`Material._isOverTextureLimit`, checked by `isSkipDrawing`). Each PbrUber extension texture is a feature of its
+  (`Material._isOverTextureLimit`, checked by `isSkipDrawing`). On WebGPU, textures whose samplers sample identically
+  share a sampler binding (`Material._getSamplerAssignment`; the WGSL names each texture's sampler
+  `rnMaterialSampler<binding>`, so do not declare samplers in WGSL sources), and a material with more distinct
+  samplers than `maxSamplersPerShaderStage` is not drawn. Each PbrUber extension texture is a feature of its
   name (`clearcoatTexture`, ...; on by default, `requires` its extension's feature, `RN_USE_<NAME>` around its sampling
   with the fallback value otherwise); the glTF importer enables only those the glTF material has
   (`getGltfTextureFeatures`), so give a new extension texture such a feature too. A texture parameter declares the color space its shader expects (`colorSpace: 'srgb' | 'linear'`;

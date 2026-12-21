@@ -287,10 +287,18 @@ export class WebGpuResourceRepository extends CGAPIResourceRepository implements
   }
 
   getMaxMaterialTexturesPerShaderStage(): { readonly vertex: number; readonly pixel: number } | undefined {
-    const limits = this.__webGpuDeviceWrapper!.gpuDevice.limits;
-    // Each texture is bound with its own sampler.
-    const max = Math.min(limits.maxSampledTexturesPerShaderStage, limits.maxSamplersPerShaderStage);
+    // Textures whose samplers sample identically share a sampler binding (Material._getSamplerAssignment), so the
+    // samplers are checked when the shader program is set up (getMaxSamplersPerShaderStage).
+    const max = this.__webGpuDeviceWrapper!.gpuDevice.limits.maxSampledTexturesPerShaderStage;
     return { vertex: max, pixel: max };
+  }
+
+  /**
+   * Returns how many samplers a shader stage can read. A material whose sampler bindings
+   * (`Material._getSamplerAssignment`) exceed it is not drawn.
+   */
+  getMaxSamplersPerShaderStage(): number {
+    return this.__webGpuDeviceWrapper!.gpuDevice.limits.maxSamplersPerShaderStage;
   }
 
   /**

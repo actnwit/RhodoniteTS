@@ -20,6 +20,11 @@ export interface WebGpuSamplerResources {
  */
 export class WebGpuSamplers {
   private __resources: WebGpuSamplerResources;
+  /**
+   * The handles of the samplers created on each device, by descriptor. GPU samplers are immutable and never deleted,
+   * so samplers with the same descriptor share one: bind groups binding equal samplers are then the same bind group.
+   */
+  private __samplerHandles = new WeakMap<GPUDevice, Map<string, WebGPUResourceHandle>>();
 
   constructor(resources: WebGpuSamplerResources) {
     this.__resources = resources;
@@ -44,7 +49,7 @@ export class WebGpuSamplers {
    * @param params.wrapT - Wrapping mode for T (V) texture coordinate
    * @param params.wrapR - Wrapping mode for R (W) texture coordinate
    * @param params.anisotropy - Whether to enable anisotropic filtering
-   * @returns Handle to the created sampler resource
+   * @returns Handle to the sampler resource, shared by every call with the same descriptor
    */
   createTextureSampler({
     magFilter,
@@ -83,10 +88,17 @@ export class WebGpuSamplers {
       desc.maxAnisotropy = 1;
     }
 
-    const sampler = gpuDevice.createSampler(desc);
-
-    const samplerHandle = this.__registerResource(sampler);
-
+    let handles = this.__samplerHandles.get(gpuDevice);
+    if (handles == null) {
+      handles = new Map();
+      this.__samplerHandles.set(gpuDevice, handles);
+    }
+    const key = `${desc.magFilter},${desc.minFilter},${desc.mipmapFilter},${desc.addressModeU},${desc.addressModeV},${desc.addressModeW},${desc.maxAnisotropy}`;
+    let samplerHandle = handles.get(key);
+    if (samplerHandle == null) {
+      samplerHandle = this.__registerResource(gpuDevice.createSampler(desc));
+      handles.set(key, samplerHandle);
+    }
     return samplerHandle;
   }
 }

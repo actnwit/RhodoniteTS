@@ -16,14 +16,22 @@ import type { WebGpuGpuCulling } from '../gpuDriven/WebGpuGpuCulling';
 import type { WebGpuResource } from '../resources/WebGpuResourceRepository';
 import type { WebGpuDrawParameters } from './WebGpuDrawParameters';
 
-/** Bindings collected for the texture (group 1) and sampler (group 2) bind groups of a draw. */
+/**
+ * Bindings collected for the texture (group 1) and sampler (group 2) bind groups of a draw. The textures are bound at
+ * their slots; the samplers at the bindings of the material's sampler assignment (`Material._getSamplerAssignment`),
+ * where textures whose samplers sample identically share one.
+ */
 type TextureSamplerBindings = {
   count: number;
   slots: number[];
   dimensions: GPUTextureViewDimension[];
   visibilities: number[];
   views: GPUTextureView[];
-  samplers: GPUSampler[];
+  samplerCount: number;
+  /** By sampler binding; undefined until a texture using the binding is collected. */
+  samplers: (GPUSampler | undefined)[];
+  /** By sampler binding: the stages of the textures that use it. */
+  samplerVisibilities: number[];
 };
 
 /** Bind groups and their layouts used by a draw, shared by every draw with the same content. */
@@ -96,7 +104,9 @@ export class WebGpuBindGroups {
     dimensions: [],
     visibilities: [],
     views: [],
+    samplerCount: 0,
     samplers: [],
+    samplerVisibilities: [],
   };
   private __drawBindGroups: DrawBindGroups | undefined;
 
@@ -279,13 +289,15 @@ export class WebGpuBindGroups {
   }
 
   /**
-   * Appends a texture binding and its sampler to `__textureSamplerBindings`.
+   * Appends a texture binding to `__textureSamplerBindings` and binds its sampler at its sampler binding, unless
+   * another texture sharing the binding bound one already (they sample identically).
    */
   private __pushTextureSamplerBinding(
     slot: number,
     dimension: GPUTextureViewDimension,
     visibility: number,
     view: GPUTextureView,
+    samplerBinding: number,
     sampler: GPUSampler
   ) {
     const bindings = this.__textureSamplerBindings;
@@ -294,7 +306,10 @@ export class WebGpuBindGroups {
     bindings.dimensions[i] = dimension;
     bindings.visibilities[i] = visibility;
     bindings.views[i] = view;
-    bindings.samplers[i] = sampler;
+    if (bindings.samplers[samplerBinding] == null) {
+      bindings.samplers[samplerBinding] = sampler;
+    }
+    bindings.samplerVisibilities[samplerBinding] |= visibility;
   }
 
   /**
@@ -308,7 +323,15 @@ export class WebGpuBindGroups {
     specularCubeMap?: CubeTexture | RenderTargetTextureCube,
     sheenCubeMap?: CubeTexture | RenderTargetTextureCube
   ) {
-    this.__textureSamplerBindings.count = 0;
+    const bindings = this.__textureSamplerBindings;
+    const samplerAssignment = material._getSamplerAssignment();
+    bindings.count = 0;
+    bindings.samplerCount = samplerAssignment.count;
+    for (let i = 0; i < samplerAssignment.count; i++) {
+      bindings.samplers[i] = undefined;
+      bindings.samplerVisibilities[i] = 0;
+    }
+    const samplerBindings = samplerAssignment.bindings;
     const resources = { get: (handle: WebGPUResourceHandle) => this.__getResource(handle) };
     const visibility = GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT;
     const dummyTextures = engine.dummyTextures;
@@ -348,7 +371,14 @@ export class WebGpuBindGroups {
         sampler.create();
       }
       const gpuSampler = resources.get(sampler._samplerResourceUid) as GPUSampler;
-      this.__pushTextureSamplerBinding(slot, dimension, visibility, gpuTextureView, gpuSampler);
+      this.__pushTextureSamplerBinding(
+        slot,
+        dimension,
+        visibility,
+        gpuTextureView,
+        samplerBindings.get(info.semantic)!,
+        gpuSampler
+      );
     }
 
     const dummyCubeTexture = dummyTextures.dummyBlackCubeTexture;
@@ -370,6 +400,7 @@ export class WebGpuBindGroups {
         'cube',
         visibility,
         view ?? dummyCubeTextureView(),
+        samplerBindings.get(ShaderSemantics.DiffuseEnvTexture.str)!,
         sampler ?? dummyCubeSampler()
       );
     }
@@ -388,6 +419,7 @@ export class WebGpuBindGroups {
         'cube',
         visibility,
         view ?? dummyCubeTextureView(),
+        samplerBindings.get(ShaderSemantics.SpecularEnvTexture.str)!,
         sampler ?? dummyCubeSampler()
       );
     }
@@ -407,8 +439,18 @@ export class WebGpuBindGroups {
         'cube',
         GPUShaderStage.FRAGMENT,
         view ?? dummyCubeTextureView(),
+        samplerBindings.get(ShaderSemantics.SheenEnvTexture.str)!,
         sampler ?? dummyCubeSampler()
       );
+    }
+
+    // A sampler binding that no collected texture uses (its textures are declared but not bound) still needs a
+    // sampler, since the WGSL declares every binding.
+    for (let i = 0; i < bindings.samplerCount; i++) {
+      if (bindings.samplers[i] == null) {
+        bindings.samplers[i] = dummyCubeSampler();
+        bindings.samplerVisibilities[i] = visibility;
+      }
     }
   }
 
@@ -436,9 +478,11 @@ export class WebGpuBindGroups {
     let samplerResourceKey = '';
     for (let i = 0; i < bindings.count; i++) {
       textureLayoutKey += `${bindings.slots[i]}/${bindings.dimensions[i]}/${bindings.visibilities[i]},`;
-      samplerLayoutKey += `${bindings.slots[i]}/${bindings.visibilities[i]},`;
       textureResourceKey += `${this.__getGpuObjectId(bindings.views[i])},`;
-      samplerResourceKey += `${this.__getGpuObjectId(bindings.samplers[i])},`;
+    }
+    for (let i = 0; i < bindings.samplerCount; i++) {
+      samplerLayoutKey += `${bindings.samplerVisibilities[i]},`;
+      samplerResourceKey += `${this.__getGpuObjectId(bindings.samplers[i]!)},`;
     }
 
     const textureBindGroupKey = `${textureLayoutKey}|${textureResourceKey}`;
@@ -458,8 +502,8 @@ export class WebGpuBindGroups {
     const samplerLayout = this.__getSamplerBindGroupLayout(samplerLayoutKey);
     if (sampler == null) {
       const entries: GPUBindGroupEntry[] = [];
-      for (let i = 0; i < bindings.count; i++) {
-        entries.push({ binding: bindings.slots[i], resource: bindings.samplers[i] });
+      for (let i = 0; i < bindings.samplerCount; i++) {
+        entries.push({ binding: i, resource: bindings.samplers[i]! });
       }
       sampler = this.__webGpuDeviceWrapper!.gpuDevice.createBindGroup({ layout: samplerLayout, entries });
       this.__samplerBindGroupCache.set(samplerBindGroupKey, sampler);
@@ -517,11 +561,11 @@ export class WebGpuBindGroups {
     }
     const bindings = this.__textureSamplerBindings;
     const entries: GPUBindGroupLayoutEntry[] = [];
-    for (let i = 0; i < bindings.count; i++) {
+    for (let i = 0; i < bindings.samplerCount; i++) {
       entries.push({
-        binding: bindings.slots[i],
+        binding: i,
         sampler: { type: 'filtering' },
-        visibility: bindings.visibilities[i],
+        visibility: bindings.samplerVisibilities[i],
       });
     }
     return this.__getOrCreateBindGroupLayout(layoutKey, entries);

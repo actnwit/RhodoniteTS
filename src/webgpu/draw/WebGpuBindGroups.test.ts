@@ -71,6 +71,7 @@ function setupMaterial(context: ReturnType<typeof setup>, { viewHandle = 10 } = 
       ],
     ]),
     _getTextureBinding: () => undefined,
+    _getSamplerAssignment: () => ({ bindings: new Map([['albedoTexture', 0]]), count: 1, key: '0,' }),
   } as any;
   return { engine, material, sampler, view, dummyView };
 }
@@ -111,7 +112,7 @@ describe('WebGpuBindGroups.getDrawBindGroups', () => {
     expect(result.storage).toBe(context.device.createBindGroup.mock.results[0].value);
     expect(result.texture).toBe(context.device.createBindGroup.mock.results[1].value);
     expect(result.sampler).toBe(context.device.createBindGroup.mock.results[2].value);
-    expect(result.pipelineLayoutKey).toMatch(/^storage:sbd#texture:0\/2d\/3,#?sampler:0\/3,#?/);
+    expect(result.pipelineLayoutKey).toMatch(/^storage:sbd#texture:0\/2d\/3,#?sampler:3,#?/);
 
     expect(context.device.createPipelineLayout).toHaveBeenCalledWith({
       bindGroupLayouts: [
@@ -196,5 +197,64 @@ describe('WebGpuBindGroups.getDrawBindGroups', () => {
 
     context.bindGroups.getDrawBindGroups(engine, material);
     expect(context.bindGroups.isStorageBindGroupStale()).toBe(false);
+  });
+
+  test('binds the samplers at the bindings of the material sampler assignment', () => {
+    const context = setup();
+    const { engine } = setupMaterial(context);
+    const texture = (viewHandle: number) => {
+      context.resources.set(viewHandle, { id: `view#${viewHandle}` });
+      return { _textureViewResourceUid: viewHandle, _textureResourceUid: 1 };
+    };
+    const sampler = (samplerHandle: number) => {
+      context.resources.set(samplerHandle, { id: `sampler#${samplerHandle}` });
+      return { created: true, create: vi.fn(), _samplerResourceUid: samplerHandle };
+    };
+    const field = (semantic: string, slot: number, viewHandle: number, samplerHandle: number) =>
+      [
+        semantic,
+        {
+          info: { semantic, compositionType: CompositionType.Texture2D },
+          value: [slot, texture(viewHandle), sampler(samplerHandle)],
+        },
+      ] as const;
+    // a and b share sampler binding 0 (their samplers sample identically); c has binding 1; binding 2 belongs to a
+    // texture that is declared but not bound, which gets the dummy sampler.
+    const material = {
+      _autoTextureFieldVariablesOnly: new Map([field('a', 1, 31, 41), field('b', 2, 32, 42), field('c', 3, 33, 43)]),
+      _getTextureBinding: () => undefined,
+      _getSamplerAssignment: () => ({
+        bindings: new Map([
+          ['a', 0],
+          ['b', 0],
+          ['c', 1],
+          ['d', 2],
+        ]),
+        count: 3,
+        key: '0,0,1,2,',
+      }),
+    } as any;
+
+    const result = context.bindGroups.getDrawBindGroups(engine, material);
+
+    const textureGroup = context.device.createBindGroup.mock.calls[1][0] as any;
+    expect(textureGroup.entries.map((entry: any) => [entry.binding, entry.resource.id])).toEqual([
+      [1, 'view#31'],
+      [2, 'view#32'],
+      [3, 'view#33'],
+    ]);
+    const samplerGroup = context.device.createBindGroup.mock.calls[2][0] as any;
+    expect(samplerGroup.entries.map((entry: any) => [entry.binding, entry.resource.id])).toEqual([
+      [0, 'sampler#41'],
+      [1, 'sampler#43'],
+      [2, 'dummySampler22'],
+    ]);
+    const samplerLayout = context.device.createBindGroupLayout.mock.calls[2][0] as any;
+    expect(samplerLayout.entries).toEqual([
+      { binding: 0, sampler: { type: 'filtering' }, visibility: 3 },
+      { binding: 1, sampler: { type: 'filtering' }, visibility: 3 },
+      { binding: 2, sampler: { type: 'filtering' }, visibility: 3 },
+    ]);
+    expect(result.pipelineLayoutKey).toMatch(/#sampler:3,3,3,$/);
   });
 });

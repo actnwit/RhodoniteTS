@@ -542,7 +542,8 @@ Breaking: `material.params.<name>TransformScale` and the other members are no lo
 ### Design
 
 - `ICGAPIResourceRepository.getMaxMaterialTexturesPerShaderStage()` returns the textures a material can read per
-  stage: the WebGL2 limits minus the data texture, the lower of the WebGPU sampled texture and sampler limits.
+  stage: the WebGL2 limits minus the data texture, the WebGPU sampled texture limit (samplers are shared, see
+  "WebGPU sampler sharing" below; first the lower of the sampled texture and sampler limits).
 - WebGPU requests the adapter's `maxSampledTexturesPerShaderStage` and `maxSamplersPerShaderStage`, so the limit is
   the device's own instead of the default 16 where the device allows more.
 - `create` counts the textures of the variant per stage (the declared `stage` on WebGL2; every texture in the fragment
@@ -554,7 +555,8 @@ Breaking: `material.params.<name>TransformScale` and the other members are no lo
   with such a material records no draw but is still reported as rendered: the frame renderers skip a pass that
   reported nothing until its sort result changes, which `setMaterial` does not do, and the WebGPU pass must still open
   its attachments (clear, MSAA resolve). Without a graphics API (`RenderBackend.None`) nothing is checked.
-- Sharing samplers on WebGPU is left for a later step (see the next section for the textures a material declares).
+- WebGPU shares samplers between the textures of a material: see "WebGPU sampler sharing" below (and the next
+  section for the textures a material declares).
 
 ## Texture features
 
@@ -586,6 +588,44 @@ Breaking: `material.params.<name>TransformScale` and the other members are no lo
   chose `occlusion` and `emissive`. A factor-only clearcoat material reads no clearcoat texture. An application that
   binds an extension texture to an imported material that had none needs a material created with that feature
   (`createPbrUberMaterial(engine, { ..., features: { clearcoatTexture: true } })` or `PbrUber.create`).
+
+## WebGPU sampler sharing
+
+### Problems (measured in Chrome on macOS, 2026-12-21)
+
+- WebGPU bound each texture with a sampler of its own (`@group(2) @binding(<texture slot>)`), so a material could
+  read `min(maxSampledTexturesPerShaderStage, maxSamplersPerShaderStage)` textures: 16 on the Mac (48 sampled
+  textures, 16 samplers). A PbrUber material with every extension reads 24 and was not drawn.
+- The textures of a glTF material are almost always sampled the same way (repeat, linear mipmapped), and every
+  texture bound without a sampler gets the same default one, so most of those samplers were identical.
+
+### Design
+
+- `Sampler._descriptorKey` identifies the sampling state (filters, wrap modes, anisotropy, comparison).
+  `Material._getSamplerAssignment()` (`MaterialSamplerAssignment.ts`) gives each texture of the material a sampler
+  binding in declaration order: textures whose samplers have the same key share one; the IBL cube maps
+  (`diffuseEnvTexture`, `specularEnvTexture`, `sheenEnvTexture`) get one each, since their samplers come from the
+  render pass environment at draw time. It is cached until a texture binding changes.
+- The WGSL accessors declare the textures only. The shader program builder (`applyWgslSamplerAssignment`) appends
+  `@group(2) @binding(i) var rnMaterialSampler<i>: sampler;` for each binding and replaces each texture's sampler name
+  (`baseColorSampler`, ...) with the name of its binding, as a whole word. WGSL has no alias for a sampler (a `let`
+  cannot hold one) and forbids two variables with the same group and binding, so the names are replaced in the source;
+  module-scope declarations can follow their uses, so they are appended. The assignment key is part of the shader
+  program cache key, so materials of one variant with the usual all-equal samplers still share a program.
+- `WebGpuBindGroups` binds the samplers by the same assignment (the first texture of a binding provides its sampler;
+  the layout visibility is the union of its textures'). A binding whose textures are all unbound gets the dummy cube
+  map's sampler. `WebGpuSamplers.createTextureSampler` also returns one GPU sampler per descriptor (GPU samplers are
+  immutable and never deleted), so equal samplers make equal bind groups.
+- When a texture binding changes the assignment, `WebGpuStrategyBasic._needsShaderProgramSetup` sees that the
+  program was built with another key (`Material._shaderSamplerAssignmentKey`) and invalidates the material's
+  programs. A material whose assignment has more bindings than `maxSamplersPerShaderStage` logs an error once per
+  variant and assignment and gets no program, so `isSkipDrawing` skips it; binding fewer distinct samplers later makes
+  it drawable again. The texture count is still checked at `create`, against `maxSampledTexturesPerShaderStage`.
+- WebGL2 is unchanged: a texture unit holds a texture and its sampler, so its limit is the texture units.
+- Verified in Chrome on macOS: a PbrUber material with every extension (24 textures) is drawn with 5 sampler bindings
+  (one shared material sampler, the default sampler of the unbound textures, the 3 IBL cube maps), and with 7 when its
+  textures use 3 samplers; with 19 distinct samplers (22 bindings) it is skipped with the error, and drawn again after
+  its textures are bound with one sampler. The E2E references do not change: equal samplers sample identically.
 
 ## Texture color spaces
 
