@@ -4,6 +4,10 @@ import { createCameraEntity } from '../../foundation/components/Camera/createCam
 import { Component } from '../../foundation/core/Component';
 import { RenderBackend } from '../../foundation/definitions/RenderBackend';
 import { ShaderType } from '../../foundation/definitions/ShaderType';
+import { Primitive } from '../../foundation/geometry/Primitive';
+import type { Material } from '../../foundation/materials/core/Material';
+import { Logger } from '../../foundation/misc/Logger';
+import type { RenderPass } from '../../foundation/renderer/RenderPass';
 import { Engine } from '../../foundation/system/Engine';
 import { WebGpuStrategyBasic } from './WebGpuStrategyBasic';
 
@@ -40,6 +44,8 @@ describe('WebGpuStrategyBasic', () => {
     const material = {
       _isOverTextureLimit: true,
       isShaderProgramReady: () => true,
+      _shaderSamplerAssignmentKey: '',
+      _getSamplerAssignment: () => ({ bindings: new Map(), count: 0, key: '' }),
       getShaderProgramUid: () => 1,
     };
     const renderPass = {
@@ -59,5 +65,166 @@ describe('WebGpuStrategyBasic', () => {
     material._isOverTextureLimit = false;
     expect(strategy.common_$render([], renderPass, 0, 0)).toBe(true);
     expect(draw).toHaveBeenCalledTimes(1);
+  });
+
+  describe('sampler assignment', () => {
+    function setupStrategy(maxSamplers: number) {
+      const error = vi.fn();
+      const engine = {
+        webGpuResourceRepository: { getMaxSamplersPerShaderStage: () => maxSamplers },
+        logger: { error },
+      } as unknown as Engine;
+      const strategy = WebGpuStrategyBasic.init(engine);
+      const needsSetup = (material: unknown, primitive: object = {}) =>
+        strategy._needsShaderProgramSetup(material as Material, primitive as Primitive);
+      return { error, needsSetup };
+    }
+
+    function materialWith(assignment: { count: number; key: string }, built: { ready: boolean; key?: string }) {
+      return {
+        materialTypeName: 'TestType___semanticsVariation_a_b',
+        _materialType: { name: 'TestType' },
+        isShaderProgramReady: () => built.ready,
+        _shaderSamplerAssignmentKey: built.key,
+        _getSamplerAssignment: () => ({ bindings: new Map(), ...assignment }),
+        makeShadersInvalidate: vi.fn(() => {
+          built.ready = false;
+        }),
+      };
+    }
+
+    test('rebuilds the program when the bound samplers change the sampler assignment', () => {
+      const { needsSetup } = setupStrategy(16);
+      const unchanged = materialWith({ count: 1, key: '0,0,' }, { ready: true, key: '0,0,' });
+      expect(needsSetup(unchanged)).toBe(false);
+      expect(unchanged.makeShadersInvalidate).not.toHaveBeenCalled();
+
+      const changed = materialWith({ count: 2, key: '0,1,' }, { ready: true, key: '0,0,' });
+      expect(needsSetup(changed)).toBe(true);
+      expect(changed.makeShadersInvalidate).toHaveBeenCalledTimes(1);
+
+      expect(needsSetup(materialWith({ count: 1, key: '0,0,' }, { ready: false }))).toBe(true);
+    });
+
+    test('sets up no program for a material with more sampler bindings than the device allows', () => {
+      const { error, needsSetup } = setupStrategy(2);
+      const material = materialWith({ count: 3, key: '0,1,2,' }, { ready: false });
+      expect(needsSetup(material)).toBe(false);
+      expect(needsSetup(material)).toBe(false);
+      // Reported once per material type and assignment.
+      expect(error).toHaveBeenCalledTimes(1);
+      expect(error.mock.calls[0][0]).toBe(
+        "Material type 'TestType': the textures of a material are bound with 3 distinct samplers (textures whose samplers sample identically share one), but this device allows 2 in a shader stage. The material will not be drawn; bind its textures with fewer distinct samplers."
+      );
+
+      expect(needsSetup(materialWith({ count: 2, key: '0,1,1,' }, { ready: false }))).toBe(true);
+    });
+
+    test('drops the programs of every primitive when a primitive without a program is set up after a rebind', () => {
+      const { needsSetup } = setupStrategy(16);
+      // Primitive A has a program built with the previous assignment; primitive B has none yet.
+      const primitiveA = {};
+      const primitiveB = {};
+      const ready = new Map<object, boolean>([
+        [primitiveA, true],
+        [primitiveB, false],
+      ]);
+      const material = {
+        materialTypeName: 'TestType',
+        _shaderSamplerAssignmentKey: '0,0,' as string | undefined,
+        isShaderProgramReady: (primitive: object) => ready.get(primitive) ?? false,
+        _getSamplerAssignment: () => ({ bindings: new Map(), count: 2, key: '0,1,' }),
+        makeShadersInvalidate: vi.fn(() => ready.clear()),
+      };
+
+      // B is set up first: A's program, built with the previous assignment, is dropped as well.
+      expect(needsSetup(material, primitiveB)).toBe(true);
+      expect(material.makeShadersInvalidate).toHaveBeenCalledTimes(1);
+      // The builder records the new key when it builds B's program.
+      material._shaderSamplerAssignmentKey = '0,1,';
+      ready.set(primitiveB, true);
+
+      // A is rebuilt instead of keeping its program with bind groups of the new assignment.
+      expect(needsSetup(material, primitiveA)).toBe(true);
+      expect(needsSetup(material, primitiveB)).toBe(false);
+      expect(material.makeShadersInvalidate).toHaveBeenCalledTimes(1);
+    });
+
+    test('checks the material restored after a failed setup like any other', () => {
+      const { error } = setupStrategy(2);
+      const engine = {
+        webGpuResourceRepository: { getMaxSamplersPerShaderStage: () => 2 },
+        logger: { error },
+      } as unknown as Engine;
+      const strategy = WebGpuStrategyBasic.init(engine);
+      vi.spyOn(Logger.default, 'error').mockImplementation(() => undefined);
+      const failing = materialWith({ count: 1, key: '0,' }, { ready: false });
+      // The material set up before was rebound since: its programs were built with another assignment, and it now
+      // has more sampler bindings than the device allows.
+      const restored = materialWith({ count: 3, key: '0,1,2,' }, { ready: true, key: '0,0,0,' });
+      const primitive = {
+        material: failing as unknown,
+        _backupMaterial: vi.fn(),
+        _restoreMaterial: vi.fn(() => {
+          primitive.material = restored;
+        }),
+      };
+      // The setup of the failing material throws (with this engine, already while building the shader definitions).
+      const setupShaderForMaterial = vi.spyOn(strategy, 'setupShaderForMaterial').mockImplementation(() => {
+        throw new Error('compile error');
+      });
+
+      (strategy as unknown as { _setupShaderProgram(m: unknown, p: unknown): void })._setupShaderProgram(
+        failing,
+        primitive
+      );
+
+      expect(primitive._restoreMaterial).toHaveBeenCalledTimes(1);
+      expect(restored.makeShadersInvalidate).toHaveBeenCalledTimes(1);
+      // The restored material is skipped (no program) instead of being set up over the sampler limit.
+      expect(setupShaderForMaterial.mock.calls.some(call => call[0] === (restored as unknown))).toBe(false);
+      expect(error).toHaveBeenCalledTimes(1);
+    });
+
+    test('keeps a pass armed when it skipped a material for its sampler count', () => {
+      const error = vi.fn();
+      const engine = {
+        webGpuResourceRepository: { getMaxSamplersPerShaderStage: () => 2 },
+        logger: { error },
+      } as unknown as Engine;
+      const strategy = WebGpuStrategyBasic.init(engine);
+      const material = {
+        ...materialWith({ count: 3, key: '0,1,2,' }, { ready: false }),
+        _isOverTextureLimit: false,
+        // No program is set up for the material.
+        getShaderProgramUid: () => -1,
+      };
+      const primitive = { material };
+      vi.spyOn(Primitive, 'getPrimitive').mockImplementation(
+        uid => (uid === 1 ? (primitive as unknown as Primitive) : undefined) as Primitive
+      );
+      const renderPass = {
+        isBufferLessRenderingMode: () => false,
+        getAppropriateMaterial: () => material,
+        isDepthTest: true,
+        depthWriteMask: true,
+        material: undefined,
+        getFramebuffer: () => undefined,
+        _toRenderOpaquePrimitives: true,
+        _lastOpaqueIndex: 0,
+        _lastTranslucentIndex: 0,
+        _lastBlendWithZWriteIndex: 0,
+        _lastBlendWithoutZWriteIndex: 0,
+        _toRenderTranslucentPrimitives: false,
+        _toRenderBlendWithZWritePrimitives: false,
+        _toRenderBlendWithoutZWritePrimitives: false,
+      } as unknown as RenderPass;
+      (engine as unknown as { config: object }).config = { isDepthPrepassEnabled: false };
+
+      // Nothing is drawn, but a later binding change can make the material drawable, so the pass is not dropped.
+      expect(strategy.common_$render([1], renderPass, 0, 0)).toBe(true);
+      // A pass without such a material reports what it drew.
+      expect(strategy.common_$render([], renderPass, 0, 0)).toBe(false);
+    });
   });
 });

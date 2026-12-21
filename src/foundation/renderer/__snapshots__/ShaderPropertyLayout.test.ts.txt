@@ -3277,12 +3277,10 @@ fn get_test_MAT4x3_ARRAY_FLOAT(instanceId: u32, idxOfArray: u32) -> mat4x3<f32> 
 ==== WGSL material: TEXTURE_2D<INT> arrayLength=- needUniform=false
 
 @group(1) @binding(2) var test_TEXTURE_2D_INTTexture: texture_2d<f32>;
-@group(2) @binding(2) var test_TEXTURE_2D_INTSampler: sampler;
 
 ==== WGSL global: TEXTURE_2D<INT> arrayLength=- needUniform=false
 
 @group(1) @binding(2) var test_TEXTURE_2D_INTTexture: texture_2d<f32>;
-@group(2) @binding(2) var test_TEXTURE_2D_INTSampler: sampler;
 
 ==== GLSL material: TEXTURE_CUBE_MAP<INT> arrayLength=- needUniform=false
   uniform samplerCube u_test_TEXTURE_CUBE_MAP_INT;
@@ -3293,12 +3291,10 @@ fn get_test_MAT4x3_ARRAY_FLOAT(instanceId: u32, idxOfArray: u32) -> mat4x3<f32> 
 ==== WGSL material: TEXTURE_CUBE_MAP<INT> arrayLength=- needUniform=false
 
 @group(1) @binding(2) var test_TEXTURE_CUBE_MAP_INTTexture: texture_cube<f32>;
-@group(2) @binding(2) var test_TEXTURE_CUBE_MAP_INTSampler: sampler;
 
 ==== WGSL global: TEXTURE_CUBE_MAP<INT> arrayLength=- needUniform=false
 
 @group(1) @binding(2) var test_TEXTURE_CUBE_MAP_INTTexture: texture_cube<f32>;
-@group(2) @binding(2) var test_TEXTURE_CUBE_MAP_INTSampler: sampler;
 
 ==== GLSL material: TEXTURE_2D_ARRAY<INT> arrayLength=- needUniform=false
   uniform sampler2DArray u_test_TEXTURE_2D_ARRAY_INT;
@@ -3309,12 +3305,10 @@ fn get_test_MAT4x3_ARRAY_FLOAT(instanceId: u32, idxOfArray: u32) -> mat4x3<f32> 
 ==== WGSL material: TEXTURE_2D_ARRAY<INT> arrayLength=- needUniform=false
 
 @group(1) @binding(2) var test_TEXTURE_2D_ARRAY_INTTexture: texture_2d_array<f32>;
-@group(2) @binding(2) var test_TEXTURE_2D_ARRAY_INTSampler: sampler;
 
 ==== WGSL global: TEXTURE_2D_ARRAY<INT> arrayLength=- needUniform=false
 
 @group(1) @binding(2) var test_TEXTURE_2D_ARRAY_INTTexture: texture_2d_array<f32>;
-@group(2) @binding(2) var test_TEXTURE_2D_ARRAY_INTSampler: sampler;
 
 ==== GLSL material: TEXTURE_2D_SHADOW<INT> arrayLength=- needUniform=false
   uniform highp sampler2DShadow u_test_TEXTURE_2D_SHADOW_INT;
@@ -3325,10 +3319,8 @@ fn get_test_MAT4x3_ARRAY_FLOAT(instanceId: u32, idxOfArray: u32) -> mat4x3<f32> 
 ==== WGSL material: TEXTURE_2D_SHADOW<INT> arrayLength=- needUniform=false
 
 @group(1) @binding(2) var test_TEXTURE_2D_SHADOW_INTTexture: texture_2d<f32>;
-@group(2) @binding(2) var test_TEXTURE_2D_SHADOW_INTSampler: sampler;
 
 ==== WGSL global: TEXTURE_2D_SHADOW<INT> arrayLength=- needUniform=false
 
 @group(1) @binding(2) var test_TEXTURE_2D_SHADOW_INTTexture: texture_2d<f32>;
-@group(2) @binding(2) var test_TEXTURE_2D_SHADOW_INTSampler: sampler;
 

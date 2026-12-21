@@ -34,6 +34,7 @@ import type { Sampler } from '../../textures/Sampler';
 import type { MaterialTypeSchema } from '../schema/defineMaterialType';
 import type { AbstractMaterialContent } from './AbstractMaterialContent';
 import { _getDefaultRenderStateBits, MaterialRenderState } from './MaterialRenderState';
+import { assignSamplerBindings, type SamplerAssignment } from './MaterialSamplerAssignment';
 import type { MaterialTypeName, ShaderVariable } from './MaterialTypes';
 
 type PrimitiveFingerPrint = string;
@@ -326,6 +327,37 @@ export class Material extends RnObject {
 
   private __textureBindingSignature = '';
   private __textureBindingSignatureVersion = -1;
+  private __samplerAssignment: SamplerAssignment | undefined = undefined;
+  private __samplerAssignmentVersion = -1;
+
+  /**
+   * The key of the sampler assignment ({@link Material._getSamplerAssignment}) that the WebGPU shader programs of this
+   * material were built with. When the bound samplers change it, the programs are rebuilt.
+   * @internal
+   */
+  _shaderSamplerAssignmentKey: string | undefined = undefined;
+
+  /**
+   * Returns the sampler bindings of the textures of this material (WebGPU bind group 2): textures whose bound
+   * samplers sample identically share one, so that the material can read more textures in a shader stage than the
+   * device allows samplers. The WGSL declarations and the bind groups both follow it.
+   * @internal
+   */
+  _getSamplerAssignment(): SamplerAssignment {
+    if (this.__samplerAssignment != null && this.__samplerAssignmentVersion === this.__textureStateVersion) {
+      return this.__samplerAssignment;
+    }
+    const textures: { semantic: ShaderSemanticsName; sampler: Sampler | undefined }[] = [];
+    for (const [semantic, info] of this._allFieldsInfo) {
+      if (CompositionType.isTexture(info.compositionType)) {
+        const sampler = this._allFieldVariables.get(semantic)?.value[2] as Sampler | undefined;
+        textures.push({ semantic, sampler });
+      }
+    }
+    this.__samplerAssignment = assignSamplerBindings(textures);
+    this.__samplerAssignmentVersion = this.__textureStateVersion;
+    return this.__samplerAssignment;
+  }
   private __multiDrawStateKey = '';
   private __multiDrawStateKeyVersion = -1;
 

@@ -15,6 +15,7 @@ import {
 } from '../../foundation/materials/core/ShaderProgramDefinitions';
 import type { Engine } from '../../foundation/system/Engine';
 import type { CGAPIResourceHandle } from '../../types/CommonTypes';
+import { applyWgslSamplerAssignment } from './WgslSamplerBindings';
 import { wgslCommonChunks } from './wgslCommonChunks';
 
 /**
@@ -64,12 +65,16 @@ export function _createWebGpuShaderProgram(
     `// Material Type: ${material.materialTypeName}\n`
   );
   const alphaMode = getAlphaModeShaderDefinitions(material);
+  // Textures whose samplers sample identically share a sampler binding, so the bound samplers select the program.
+  const samplerAssignment = material._getSamplerAssignment();
+  material._shaderSamplerAssignmentKey = samplerAssignment.key;
   const cacheQuery =
     getShaderProgramCacheKeyPrefix(engine, material, vertexAttributeDefines, definitions) +
     componentDataAccessMethodDefinitionsForVertexShader +
     componentDataAccessMethodDefinitionsForPixelShader +
     morphedPositionGetter +
-    alphaMode;
+    alphaMode +
+    `|samplers:${samplerAssignment.key}`;
 
   // Use the engine's shader program cache
   const shaderCache = engine.shaderProgramCache;
@@ -142,8 +147,8 @@ export function _createWebGpuShaderProgram(
     engine,
     material,
     primitive,
-    vertexShaderStr: preprocessedVertex.code,
-    fragmentShaderStr: preprocessedPixel.code,
+    vertexShaderStr: applyWgslSamplerAssignment(preprocessedVertex.code, samplerAssignment),
+    fragmentShaderStr: applyWgslSamplerAssignment(preprocessedPixel.code, samplerAssignment),
     attributeNames: [],
     attributeSemantics: [],
   });

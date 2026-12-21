@@ -1533,3 +1533,37 @@ describe('textureInfo', () => {
     expect((MToon1.p as Record<string, { textureInfo?: true }>).shadingShiftTexture.textureInfo).toBeUndefined();
   });
 });
+
+describe('sampler assignment', () => {
+  const samplerWith = (wrap: typeof TextureParameter.Repeat) =>
+    new Sampler(engine, {
+      minFilter: TextureParameter.Linear,
+      magFilter: TextureParameter.Linear,
+      wrapS: wrap,
+      wrapT: wrap,
+    });
+
+  test('shares a sampler binding between textures bound with identical samplers', () => {
+    const material = defineTestType().create(engine, { features: { detail: true } });
+    const texture = new Texture(engine);
+    const repeat = samplerWith(TextureParameter.Repeat);
+    material.params.baseColorTexture = { texture, sampler: repeat };
+    // Another sampler object with the same descriptor.
+    material.params.detailTexture = { texture, sampler: samplerWith(TextureParameter.Repeat) };
+    material.params.detailMask = { texture, sampler: samplerWith(TextureParameter.ClampToEdge) };
+
+    const assignment = material._getSamplerAssignment();
+    expect([...assignment.bindings.keys()]).toEqual(['baseColorTexture', 'detailTexture', 'detailMask']);
+    expect(assignment.bindings.get('detailTexture')).toBe(assignment.bindings.get('baseColorTexture'));
+    expect(assignment.bindings.get('detailMask')).not.toBe(assignment.bindings.get('baseColorTexture'));
+    expect(assignment.count).toBe(2);
+    // Cached until a binding changes.
+    expect(material._getSamplerAssignment()).toBe(assignment);
+
+    // Binding an identical sampler to the third texture changes the assignment, and so the WebGPU shader program.
+    material.params.detailMask = { texture, sampler: repeat };
+    const shared = material._getSamplerAssignment();
+    expect(shared.count).toBe(1);
+    expect(shared.key).not.toBe(assignment.key);
+  });
+});

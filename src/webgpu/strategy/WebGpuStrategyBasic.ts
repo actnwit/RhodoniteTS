@@ -63,6 +63,13 @@ export class WebGpuStrategyBasic implements CGAPIStrategy {
   private __countOfBlendShapeComponents = -1;
 
   private __storage: WebGpuStrategyStorage;
+  /** The materials (type and sampler assignment) whose sampler count over the device limit was reported. */
+  private __reportedSamplerLimitMaterials = new Set<string>();
+  /**
+   * Whether a material of the pass being recorded was skipped for its sampler count. Binding fewer distinct samplers
+   * makes it drawable again, so such a pass stays armed even when it drew nothing.
+   */
+  private __isSamplerLimitSkipInPass = false;
 
   private constructor(engine: Engine) {
     this.__engine = engine;
@@ -147,11 +154,7 @@ export class WebGpuStrategyBasic implements CGAPIStrategy {
    * @param primitive - The primitive that will use this material
    */
   private _setupShaderProgram(material: Material, primitive: Primitive) {
-    if (material == null) {
-      return;
-    }
-
-    if (material.isShaderProgramReady(primitive)) {
+    if (material == null || !this._needsShaderProgramSetup(material, primitive)) {
       return;
     }
 
@@ -169,8 +172,14 @@ export class WebGpuStrategyBasic implements CGAPIStrategy {
     } catch (e) {
       Logger.default.error(e as string);
       primitive._restoreMaterial();
+      // The restored material may have been rebound since it was set up, so it goes through the same checks: its
+      // programs built with another sampler assignment are dropped, and it is skipped over the sampler limit.
+      const restoredMaterial = primitive.material;
+      if (!this._needsShaderProgramSetup(restoredMaterial, primitive)) {
+        return;
+      }
       this.setupShaderForMaterial(
-        primitive.material,
+        restoredMaterial,
         primitive,
         getVertexShaderMethodDefinitions_storageBuffer(this.__engine, ShaderType.VertexShader),
         getVertexShaderMethodDefinitions_storageBuffer(this.__engine, ShaderType.PixelShader),
@@ -179,6 +188,53 @@ export class WebGpuStrategyBasic implements CGAPIStrategy {
         getMorphedPositionGetter(this.__engine)
       );
     }
+  }
+
+  /**
+   * Returns whether the shader program of the material must be set up for the primitive: it has none, or the bound
+   * samplers changed which textures share a sampler binding (the WGSL declares them), unless the material binds more
+   * samplers than the device allows. No program is then set up, so the material is not drawn (`isSkipDrawing`).
+   * @internal
+   */
+  _needsShaderProgramSetup(material: Material, primitive: Primitive): boolean {
+    // Checked before the readiness of the primitive: the key is the material's, so the programs of every primitive
+    // built with the previous assignment are dropped before a program built with the new one records it.
+    const builtKey = material._shaderSamplerAssignmentKey;
+    if (builtKey !== undefined && builtKey !== material._getSamplerAssignment().key) {
+      material.makeShadersInvalidate();
+      material._shaderSamplerAssignmentKey = undefined;
+    }
+    if (material.isShaderProgramReady(primitive)) {
+      return false;
+    }
+    if (this.__isOverSamplerLimit(material)) {
+      this.__isSamplerLimitSkipInPass = true;
+      return false;
+    }
+    return true;
+  }
+
+  /**
+   * Returns whether the material binds more distinct samplers than a shader stage can read, and logs an error, once
+   * per material type and sampler assignment, when it does. Its bind group layout would be invalid, which invalidates
+   * the command buffer that draws it.
+   */
+  private __isOverSamplerLimit(material: Material): boolean {
+    const assignment = material._getSamplerAssignment();
+    const max = this.__engine.webGpuResourceRepository.getMaxSamplersPerShaderStage();
+    if (assignment.count <= max) {
+      return false;
+    }
+    // The variant name (materialTypeName) includes every parameter; the schema name is the one users know.
+    const typeName = material._materialType?.name ?? material.materialTypeName;
+    const key = `${material.materialTypeName}|${assignment.key}`;
+    if (!this.__reportedSamplerLimitMaterials.has(key)) {
+      this.__reportedSamplerLimitMaterials.add(key);
+      this.__engine.logger.error(
+        `Material type '${typeName}': the textures of a material are bound with ${assignment.count} distinct samplers (textures whose samplers sample identically share one), but this device allows ${max} in a shader stage. The material will not be drawn; bind its textures with fewer distinct samplers.`
+      );
+    }
+    return true;
   }
 
   /**
@@ -299,6 +355,7 @@ export class WebGpuStrategyBasic implements CGAPIStrategy {
       return true;
     }
 
+    this.__isSamplerLimitSkipInPass = false;
     let renderedSomething = false;
     const isZWrite = renderPass.isDepthTest && renderPass.depthWriteMask;
     const useDepthPrepass = this.__isDepthPrepassAvailable(renderPass);
@@ -348,7 +405,9 @@ export class WebGpuStrategyBasic implements CGAPIStrategy {
       }
     }
 
-    return renderedSomething;
+    // A pass that reports nothing is not recorded again (WebGpuFrameRenderer), so a pass whose materials were skipped
+    // for their sampler count stays armed: a texture binding change re-records it.
+    return renderedSomething || this.__isSamplerLimitSkipInPass;
   }
 
   /**
