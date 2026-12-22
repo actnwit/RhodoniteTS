@@ -59,6 +59,24 @@ export function _isDepthPrepassCompatible(renderState: MaterialRenderState): boo
   return _isDepthOrderIndependent(renderState);
 }
 
+/**
+ * Whether a material is drawn in the depth prepass. Masked, alpha-to-coverage and wireframe materials discard
+ * fragments (or apply a per-sample coverage), which the prepass cannot, and materials whose depth state is not the
+ * prepass's keep their own. Only these materials compare with `'less-equal'` in the color pass after the prepass.
+ * @internal Exported for the tests
+ */
+export function _isDrawnInDepthPrepass(material: Material): boolean {
+  return (
+    material.alphaMode !== AlphaMode.Mask &&
+    !material.renderState.alphaToCoverage &&
+    !material.isShaderDefine('RN_USE_WIREFRAME') &&
+    _isDepthPrepassCompatible(material.renderState)
+  );
+}
+
+/** The draw options of a color pass draw that keeps the material's depth compare. */
+const KEEP_DEPTH_COMPARE: { depthOnly?: boolean; allowEqualDepth?: boolean } = {};
+
 export class WebGpuStrategyBasic implements CGAPIStrategy {
   private __engine: Engine;
 
@@ -505,17 +523,16 @@ export class WebGpuStrategyBasic implements CGAPIStrategy {
     if (isSkipDrawing(material, primitive)) {
       return false;
     }
-    if (
-      options.depthOnly &&
-      (material.alphaMode === AlphaMode.Mask ||
-        material.renderState.alphaToCoverage ||
-        material.isShaderDefine('RN_USE_WIREFRAME') ||
-        !_isDepthPrepassCompatible(material.renderState))
-    ) {
+    const isDrawnInDepthPrepass = _isDrawnInDepthPrepass(material);
+    if (options.depthOnly && !isDrawnInDepthPrepass) {
       // The prepass cannot discard (or apply a per-sample coverage), so those primitives keep their normal draw
       // and depth write. Including them would occlude the surfaces behind the discarded fragments. Nor does it
       // apply a material's depth compare or a disabled depth write: the prepass writes depth with 'less-equal'.
       return false;
+    }
+    if (options.allowEqualDepth && !isDrawnInDepthPrepass) {
+      // No prepass depth of this primitive to pass: it keeps its own compare, as without the prepass.
+      options = KEEP_DEPTH_COMPARE;
     }
 
     const webGpuResourceRepository = this.__engine.webGpuResourceRepository;

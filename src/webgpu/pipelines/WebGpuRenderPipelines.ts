@@ -40,7 +40,7 @@ export interface WebGpuRenderPipelineResources {
 /**
  * The depth compare of a pipeline. A render pass without the depth test passes every fragment. The depth prepass and
  * the color pass after it compare with `'less-equal'`, so that the color pass passes the depth the prepass wrote;
- * only materials with `'less'` or `'less-equal'` take part in the prepass (`WebGpuStrategyBasic`), and any other
+ * `allowEqualDepth` is given only for the materials drawn in the prepass (`_isDrawnInDepthPrepass`), and any other
  * compare is kept.
  */
 export function getDepthCompare(

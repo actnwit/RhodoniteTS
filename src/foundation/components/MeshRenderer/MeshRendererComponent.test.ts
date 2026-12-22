@@ -137,7 +137,7 @@ describe('MeshRendererComponent.__reorderOpaqueForMultiDraw', () => {
 });
 
 describe('MeshRendererComponent.sort_$render cache', () => {
-  test('sorts again when the depth order dependence of a material changes', () => {
+  test('sorts again when the depth order dependence of a material or a material override changes', () => {
     const engine = {
       webglResourceRepository: null,
       materialRepository: { _depthOrderVersion: 3 },
@@ -153,6 +153,7 @@ describe('MeshRendererComponent.sort_$render cache', () => {
       _lastCameraControllerComponentsUpdateCount: 0,
       _lastSceneGraphComponentsUpdateCount: 0,
       _lastMultiDrawGroupVersion: 0,
+      _materialOverrideVersion: 0,
       _lastPrimitiveUids: cachedUids,
       isBufferLessRenderingMode: () => false,
     } as any;
@@ -161,6 +162,7 @@ describe('MeshRendererComponent.sort_$render cache', () => {
     scratch.isGpuCullingActive = false;
     scratch.isComputeSkinningEnabled = false;
     scratch.depthOrderVersion = 3;
+    scratch.materialOverrideVersion = 0;
 
     expect(MeshRendererComponent.sort_$render(engine, renderPass)).toBe(cachedUids);
 
@@ -169,6 +171,12 @@ describe('MeshRendererComponent.sort_$render cache', () => {
     expect(sorted).not.toBe(cachedUids);
     expect(scratch.depthOrderVersion).toBe(4);
     expect(MeshRendererComponent.sort_$render(engine, renderPass)).toBe(sorted);
+
+    // A changed material override of the pass sorts again too.
+    renderPass._materialOverrideVersion = 1;
+    const sortedAfterOverride = MeshRendererComponent.sort_$render(engine, renderPass);
+    expect(sortedAfterOverride).not.toBe(sorted);
+    expect(MeshRendererComponent.sort_$render(engine, renderPass)).toBe(sortedAfterOverride);
   });
 });
 

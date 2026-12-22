@@ -66,6 +66,8 @@ type MeshRendererSortScratch = {
   isComputeSkinningEnabled: boolean | undefined;
   /** `MaterialRepository._depthOrderVersion` of the latest sort (the multi-draw reorder depends on it); -1 before the first. */
   depthOrderVersion: number;
+  /** `RenderPass._materialOverrideVersion` of the latest sort (the multi-draw reorder depends on it); -1 before the first. */
+  materialOverrideVersion: number;
   /**
    * The culled mesh components of the latest culling whose mesh is shared by other instances. Their primitives are
    * still drawn when another instance of the mesh is visible (see `__appendPrimitivesOfCulledInstancedMeshes`).
@@ -284,7 +286,8 @@ export class MeshRendererComponent extends Component {
       multiDrawGroupVersion === renderPass._lastMultiDrawGroupVersion &&
       isGpuCullingActive === scratch.isGpuCullingActive &&
       engine.config.isComputeSkinningEnabled === scratch.isComputeSkinningEnabled &&
-      depthOrderVersion === scratch.depthOrderVersion
+      depthOrderVersion === scratch.depthOrderVersion &&
+      renderPass._materialOverrideVersion === scratch.materialOverrideVersion
     ) {
       return renderPass._lastPrimitiveUids;
     }
@@ -293,6 +296,7 @@ export class MeshRendererComponent extends Component {
     scratch.isComputeSkinningEnabled = engine.config.isComputeSkinningEnabled;
     // The multi-draw reorder keeps the draws whose depth state depends on the order in place.
     scratch.depthOrderVersion = depthOrderVersion;
+    scratch.materialOverrideVersion = renderPass._materialOverrideVersion;
 
     // get CameraComponent
     let cameraComponent = renderPass.cameraComponent;
@@ -891,6 +895,7 @@ export class MeshRendererComponent extends Component {
         isGpuCullingActive: undefined,
         isComputeSkinningEnabled: undefined,
         depthOrderVersion: -1,
+        materialOverrideVersion: -1,
         culledInstancedMeshComponents: [],
         meshAppendTick: new WeakMap(),
       };

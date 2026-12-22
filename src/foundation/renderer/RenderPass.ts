@@ -161,6 +161,11 @@ export class RenderPass extends RnObject {
   public _lastSceneGraphComponentsUpdateCount = -1;
   /** @internal Last multi-draw group version for change detection */
   public _lastMultiDrawGroupVersion = -1;
+  /**
+   * @internal Incremented when a material override (`setMaterial`, `setMaterialForPrimitive`) changes: the sorted
+   * draw order depends on the materials the pass draws with (the WebGL2 multi-draw reorder).
+   */
+  public _materialOverrideVersion = 0;
   /** @internal Whether something was rendered in the previous frame */
   public _renderedSomethingBefore = true;
   /** @internal Whether the sort render result has changed */
@@ -332,6 +337,7 @@ export class RenderPass extends RnObject {
     renderPass._lastBlendWithZWriteIndex = this._lastBlendWithZWriteIndex;
     renderPass._lastBlendWithoutZWriteIndex = this._lastBlendWithoutZWriteIndex;
     renderPass._lastPrimitiveUids = this._lastPrimitiveUids.concat();
+    renderPass._materialOverrideVersion = this._materialOverrideVersion;
     renderPass._lastTransformComponentsUpdateCount = this._lastTransformComponentsUpdateCount;
     renderPass._lastCameraControllerComponentsUpdateCount = this._lastCameraControllerComponentsUpdateCount;
     renderPass._lastSceneGraphComponentsUpdateCount = this._lastSceneGraphComponentsUpdateCount;
@@ -800,7 +806,11 @@ export class RenderPass extends RnObject {
    * @param primitive - The target primitive to override the material for
    */
   setMaterialForPrimitive(material: Material, primitive: Primitive) {
+    if (this.__primitiveMaterial.get(primitive.objectUID)?.deref() === material) {
+      return;
+    }
     this.__primitiveMaterial.set(primitive.objectUID, new WeakRef(material));
+    this._materialOverrideVersion++;
 
     // this.__setupMaterial(material, primitive);s
   }
@@ -813,7 +823,11 @@ export class RenderPass extends RnObject {
    * @param material - The default material to use for all primitives
    */
   setMaterial(material: Material) {
+    if (this.__material === material) {
+      return;
+    }
     this.__material = material;
+    this._materialOverrideVersion++;
 
     // this.__setupMaterial(material);
   }
