@@ -4,6 +4,7 @@ import type { Engine } from '../../foundation/system/Engine';
 import type { CGAPIResourceHandle, Index, Size, WebGLResourceHandle } from '../../types/CommonTypes';
 import type { WebGLContextWrapper } from '../context/WebGLContextWrapper';
 import type { WebGLResource } from '../resources/WebGLResourceRepository';
+import WebGLStrategyCommonMethod from '../strategy/WebGLStrategyCommonMethod';
 
 /**
  * What `WebGLDrawState` needs from the resource repository that owns it.
@@ -110,6 +111,9 @@ export class WebGLDrawState {
       bufferBit |= gl.COLOR_BUFFER_BIT;
     }
     if (renderPass.toClearDepthBuffer && !(isCanvasTarget && !this.__getCanvasContextAttributes().depth)) {
+      // The depth mask also masks the clear. A pass restores it when it ends, but not when a draw throws, so the clear
+      // establishes it (with the default depth state) itself.
+      WebGLStrategyCommonMethod.resetDepthState(engine, gl);
       gl.clearDepth(renderPass.clearDepth);
       bufferBit |= gl.DEPTH_BUFFER_BIT;
     }

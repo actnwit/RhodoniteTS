@@ -14,6 +14,10 @@ import type {
 import { ShaderType, type ShaderTypeEnum } from '../../foundation/definitions/ShaderType';
 import { Primitive } from '../../foundation/geometry/Primitive';
 import type { Material } from '../../foundation/materials/core/Material';
+import {
+  _isDepthOrderIndependent,
+  type MaterialRenderState,
+} from '../../foundation/materials/core/MaterialRenderState';
 import { Logger } from '../../foundation/misc/Logger';
 import type { CGAPIStrategy } from '../../foundation/renderer/CGAPIStrategy';
 import { isSkipDrawing } from '../../foundation/renderer/RenderingCommonMethods';
@@ -46,6 +50,33 @@ import { WebGpuStrategyStorage } from './WebGpuStrategyStorage';
  * strategy.common_$render(primitiveUids, renderPass, tickCount);
  * ```
  */
+/**
+ * Whether a material's depth state is the one the depth prepass draws with: it writes depth and compares with `'less'`
+ * or `'less-equal'`.
+ * @internal Exported for the tests
+ */
+export function _isDepthPrepassCompatible(renderState: MaterialRenderState): boolean {
+  return _isDepthOrderIndependent(renderState);
+}
+
+/**
+ * Whether a material is drawn in the depth prepass. Masked, alpha-to-coverage and wireframe materials discard
+ * fragments (or apply a per-sample coverage), which the prepass cannot, and materials whose depth state is not the
+ * prepass's keep their own. Only these materials compare with `'less-equal'` in the color pass after the prepass.
+ * @internal Exported for the tests
+ */
+export function _isDrawnInDepthPrepass(material: Material): boolean {
+  return (
+    material.alphaMode !== AlphaMode.Mask &&
+    !material.renderState.alphaToCoverage &&
+    !material.isShaderDefine('RN_USE_WIREFRAME') &&
+    _isDepthPrepassCompatible(material.renderState)
+  );
+}
+
+/** The draw options of a color pass draw that keeps the material's depth compare. */
+const KEEP_DEPTH_COMPARE: { depthOnly?: boolean; allowEqualDepth?: boolean } = {};
+
 export class WebGpuStrategyBasic implements CGAPIStrategy {
   private __engine: Engine;
 
@@ -440,7 +471,8 @@ export class WebGpuStrategyBasic implements CGAPIStrategy {
       0,
       0
     );
-    const isZWrite = renderPass.isDepthTest && renderPass.depthWriteMask;
+    // A buffer-less draw has no render queue, so it applies the blend opt-in of depth writes itself.
+    const isZWrite = renderPass.isDepthTest && renderPass.depthWriteMask && material._isQueueDepthWritable();
     webGpuResourceRepository.draw(this.__engine, primitive, material, renderPass, cameraSID, isZWrite, displayIdx);
     return true;
   }
@@ -491,15 +523,16 @@ export class WebGpuStrategyBasic implements CGAPIStrategy {
     if (isSkipDrawing(material, primitive)) {
       return false;
     }
-    if (
-      options.depthOnly &&
-      (material.alphaMode === AlphaMode.Mask ||
-        material.renderState.alphaToCoverage ||
-        material.isShaderDefine('RN_USE_WIREFRAME'))
-    ) {
+    const isDrawnInDepthPrepass = _isDrawnInDepthPrepass(material);
+    if (options.depthOnly && !isDrawnInDepthPrepass) {
       // The prepass cannot discard (or apply a per-sample coverage), so those primitives keep their normal draw
-      // and depth write. Including them would occlude the surfaces behind the discarded fragments.
+      // and depth write. Including them would occlude the surfaces behind the discarded fragments. Nor does it
+      // apply a material's depth compare or a disabled depth write: the prepass writes depth with 'less-equal'.
       return false;
+    }
+    if (options.allowEqualDepth && !isDrawnInDepthPrepass) {
+      // No prepass depth of this primitive to pass: it keeps its own compare, as without the prepass.
+      options = KEEP_DEPTH_COMPARE;
     }
 
     const webGpuResourceRepository = this.__engine.webGpuResourceRepository;

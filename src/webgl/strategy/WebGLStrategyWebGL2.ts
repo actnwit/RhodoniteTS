@@ -425,19 +425,19 @@ export class WebGLStrategyWebGL2 implements CGAPIStrategy, WebGLStrategy {
       // Reported as rendered even when the material cannot be drawn, so that the pass stays armed for a material set
       // later with setMaterial.
       this.__drawer.renderWithoutBuffers(gl, renderPass, isVRMainPass);
-      gl.depthMask(true);
+      WebGLStrategyCommonMethod.resetDepthState(this.__engine, gl);
       return true;
     }
 
     this.__uploader.uploadInstanceTables(primitiveUids, renderPass, primitives);
 
     let renderedSomething = false;
+    // The draws combine the depth writes allowed here with their material's (WebGLStrategyCommonMethod.setDepthState).
+    // The pass's depth write mask holds for every queue, also when the opaque queue is not drawn.
+    WebGLStrategyCommonMethod.setDepthWriteAllowed(this.__engine, renderPass.depthWriteMask);
 
     // For opaque primitives
     if (renderPass._toRenderOpaquePrimitives) {
-      if (!renderPass.depthWriteMask) {
-        gl.depthMask(false);
-      }
       // Drawing from the nearest object
       renderedSomething =
         this.__batchRenderer.renderBucket(
@@ -487,7 +487,7 @@ export class WebGLStrategyWebGL2 implements CGAPIStrategy, WebGLStrategy {
 
     if (renderPass._toRenderBlendWithoutZWritePrimitives) {
       // disable depth write for blend primitives
-      gl.depthMask(false);
+      WebGLStrategyCommonMethod.setDepthWriteAllowed(this.__engine, false);
 
       // Draw Blend primitives without ZWrite
       renderedSomething =
@@ -504,7 +504,7 @@ export class WebGLStrategyWebGL2 implements CGAPIStrategy, WebGLStrategy {
         ) || renderedSomething;
     }
 
-    gl.depthMask(true);
+    WebGLStrategyCommonMethod.resetDepthState(this.__engine, gl);
 
     // Draws leave their VAO bound (see WebGLStrategyMeshDrawer.renderInner), so detach once per pass to keep the VAO state
     // isolated from external renderers (e.g. Effekseer) and from other passes.

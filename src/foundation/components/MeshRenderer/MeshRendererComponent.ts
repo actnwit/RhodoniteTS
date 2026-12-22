@@ -19,6 +19,7 @@ import { ProcessStage } from '../../definitions/ProcessStage';
 import { RenderBackend, type RenderBackendEnum } from '../../definitions/RenderBackend';
 import type { Primitive } from '../../geometry/Primitive';
 import { isBlend, isBlendWithoutZWrite, isBlendWithZWrite, isTranslucent } from '../../geometry/types/GeometryTypes';
+import { _isDepthOrderIndependent } from '../../materials/core/MaterialRenderState';
 import type { CGAPIStrategy } from '../../renderer/CGAPIStrategy';
 import type { RenderPass } from '../../renderer/RenderPass';
 import type { Engine } from '../../system/Engine';
@@ -58,11 +59,15 @@ type MeshRendererSortScratch = {
   /** Globally unique id of the latest culling, used to visit each mesh once in the instance prepass. */
   cullingId: number;
   /** Reused objects of the opaque multi-draw reorder, so a sort does not allocate per primitive. */
-  keyedPrimitives: { primitive: Primitive | null; keyId: number; index: number }[];
+  keyedPrimitives: { primitive: Primitive | null; segment: number; keyId: number; index: number }[];
   /** Whether the latest sort ran with GPU culling active (see `_isGpuCullingActive`); undefined before the first. */
   isGpuCullingActive: boolean | undefined;
   /** `Config.isComputeSkinningEnabled` of the latest sort; undefined before the first. */
   isComputeSkinningEnabled: boolean | undefined;
+  /** `MaterialRepository._depthOrderVersion` of the latest sort (the multi-draw reorder depends on it); -1 before the first. */
+  depthOrderVersion: number;
+  /** `RenderPass._drawStateVersion` of the latest sort (the multi-draw reorder depends on it); -1 before the first. */
+  drawStateVersion: number;
   /**
    * The culled mesh components of the latest culling whose mesh is shared by other instances. Their primitives are
    * still drawn when another instance of the mesh is visible (see `__appendPrimitivesOfCulledInstancedMeshes`).
@@ -273,19 +278,29 @@ export class MeshRendererComponent extends Component {
       webglResourceRepository != null ? webglResourceRepository.getMultiDrawRepository(engine).version : 0;
     const scratch = MeshRendererComponent.__getSortScratch(renderPass);
     const isGpuCullingActive = MeshRendererComponent._isGpuCullingActive(engine, renderPass);
+    const depthOrderVersion = engine.materialRepository._depthOrderVersion;
     if (
       TransformComponent.getUpdateCount(engine) === renderPass._lastTransformComponentsUpdateCount &&
       _getCameraControllerUpdateCount(engine) === renderPass._lastCameraControllerComponentsUpdateCount &&
       SceneGraphComponent.getUpdateCount(engine) === renderPass._lastSceneGraphComponentsUpdateCount &&
       multiDrawGroupVersion === renderPass._lastMultiDrawGroupVersion &&
       isGpuCullingActive === scratch.isGpuCullingActive &&
-      engine.config.isComputeSkinningEnabled === scratch.isComputeSkinningEnabled
+      engine.config.isComputeSkinningEnabled === scratch.isComputeSkinningEnabled &&
+      depthOrderVersion === scratch.depthOrderVersion &&
+      renderPass._drawStateVersion === scratch.drawStateVersion
     ) {
       return renderPass._lastPrimitiveUids;
     }
     scratch.isGpuCullingActive = isGpuCullingActive;
     // Mesh._isGpuCullable of the deformed meshes depends on it.
     scratch.isComputeSkinningEnabled = engine.config.isComputeSkinningEnabled;
+    // The multi-draw reorder keeps the draws whose depth state depends on the order in place.
+    scratch.depthOrderVersion = depthOrderVersion;
+    // A changed material override or depth flag of the pass changes what it draws with without changing the
+    // primitives, so it counts as a changed result below: the WebGPU render bundles recorded before must not be
+    // replayed.
+    const isDrawStateChanged = renderPass._drawStateVersion !== scratch.drawStateVersion;
+    scratch.drawStateVersion = renderPass._drawStateVersion;
 
     // get CameraComponent
     let cameraComponent = renderPass.cameraComponent;
@@ -374,39 +389,21 @@ export class MeshRendererComponent extends Component {
 
     // Reorder the opaque range by effective material (and multi-draw group) so that
     // consecutive draws share their GPU state and can be merged by WEBGL_multi_draw.
-    // Opaque draws are depth tested, so this reorder is safe. Translucent/blend buckets
-    // keep their distance order.
+    // Draws that write depth and compare with less / less-equal give the same result in any
+    // order, so only they move: a draw whose depth state depends on the order (another depth
+    // compare, or no depth write) splits the range, and each draw stays in its segment.
+    // Translucent/blend buckets keep their distance order.
     if (
       _lastOpaqueIndex > 0 &&
       engine.config.isMultiDrawEnabled &&
       RenderBackend.isWebGL2Backend(engine.engineState.currentRenderBackend)
     ) {
-      const opaqueCount = _lastOpaqueIndex + 1;
-      const keyed = scratch.keyedPrimitives;
-      if (keyed.length < opaqueCount) {
-        for (let i = keyed.length; i < opaqueCount; i++) {
-          keyed.push({ primitive: null, keyId: 0, index: 0 });
-        }
-      } else {
-        keyed.length = opaqueCount;
-      }
-      for (let i = 0; i < opaqueCount; i++) {
-        const primitive = primitives[i];
-        const material = renderPass.getAppropriateMaterial(primitive);
-        const entry = keyed[i];
-        entry.primitive = primitive;
-        entry.index = i;
-        entry.keyId = getMultiDrawStateKeyId(primitive, material) ?? -(material.materialUID + 1);
-      }
-      keyed.sort((a, b) => a.keyId - b.keyId || a.index - b.index);
-      for (let i = 0; i < opaqueCount; i++) {
-        primitives[i] = keyed[i].primitive!;
-      }
+      MeshRendererComponent.__reorderOpaqueForMultiDraw(primitives, _lastOpaqueIndex + 1, scratch, renderPass);
     }
 
     const primitiveUids = MeshRendererComponent.__createPrimitiveUids(primitives);
 
-    let resultChanged = false;
+    let resultChanged = isDrawStateChanged;
     if (_lastOpaqueIndex !== renderPass._lastOpaqueIndex) {
       renderPass._lastOpaqueIndex = _lastOpaqueIndex;
       resultChanged ||= true;
@@ -819,6 +816,48 @@ export class MeshRendererComponent extends Component {
     primitives.length = uniqueLength;
   }
 
+  /**
+   * Reorders the opaque range (`primitives[0, opaqueCount)`) by effective material and multi-draw group, so that
+   * consecutive draws share their GPU state and can be merged. A draw whose depth state depends on the draw order
+   * (`_isDepthOrderIndependent`) keeps its place: the draws before and after it are reordered separately.
+   */
+  private static __reorderOpaqueForMultiDraw(
+    primitives: Primitive[],
+    opaqueCount: number,
+    scratch: MeshRendererSortScratch,
+    renderPass: RenderPass
+  ) {
+    const keyed = scratch.keyedPrimitives;
+    if (keyed.length < opaqueCount) {
+      for (let i = keyed.length; i < opaqueCount; i++) {
+        keyed.push({ primitive: null, segment: 0, keyId: 0, index: 0 });
+      }
+    } else {
+      keyed.length = opaqueCount;
+    }
+    let segment = 0;
+    for (let i = 0; i < opaqueCount; i++) {
+      const primitive = primitives[i];
+      const material = renderPass.getAppropriateMaterial(primitive);
+      const isOrderDependent = !_isDepthOrderIndependent(material.renderState);
+      if (isOrderDependent) {
+        segment++;
+      }
+      const entry = keyed[i];
+      entry.primitive = primitive;
+      entry.segment = segment;
+      entry.index = i;
+      entry.keyId = getMultiDrawStateKeyId(primitive, material) ?? -(material.materialUID + 1);
+      if (isOrderDependent) {
+        segment++;
+      }
+    }
+    keyed.sort((a, b) => a.segment - b.segment || a.keyId - b.keyId || a.index - b.index);
+    for (let i = 0; i < opaqueCount; i++) {
+      primitives[i] = keyed[i].primitive!;
+    }
+  }
+
   /** Sort comparator shared by every render pass (avoids allocating a closure per frame). */
   private static __comparePrimitives(a: Primitive, b: Primitive) {
     const delta = a._sortkey - b._sortkey;
@@ -859,6 +898,8 @@ export class MeshRendererComponent extends Component {
         keyedPrimitives: [],
         isGpuCullingActive: undefined,
         isComputeSkinningEnabled: undefined,
+        depthOrderVersion: -1,
+        drawStateVersion: -1,
         culledInstancedMeshComponents: [],
         meshAppendTick: new WeakMap(),
       };

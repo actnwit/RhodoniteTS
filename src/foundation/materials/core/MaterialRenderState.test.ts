@@ -1,4 +1,14 @@
 import { describe, expect, test } from 'vitest';
+import {
+  GL_ALWAYS,
+  GL_EQUAL,
+  GL_GEQUAL,
+  GL_GREATER,
+  GL_LEQUAL,
+  GL_LESS,
+  GL_NEVER,
+  GL_NOTEQUAL,
+} from '../../../types/WebGLConstants';
 import { AlphaMode } from '../../definitions/AlphaMode';
 import { Blend } from '../../definitions/Blend';
 import { RenderBackend } from '../../definitions/RenderBackend';
@@ -6,7 +16,7 @@ import { ModelConverter } from '../../importer/ModelConverter';
 import { Engine } from '../../system/Engine';
 import { defineMaterialType } from '../schema/defineMaterialType';
 import { param } from '../schema/MaterialParams';
-import type { CullMode } from './MaterialRenderState';
+import { _getWebGLDepthFunc, _isDepthOrderIndependent, type CullMode, type DepthCompare } from './MaterialRenderState';
 
 const engine = await Engine.init({
   backend: RenderBackend.None,
@@ -43,6 +53,8 @@ describe('Material.renderState', () => {
       operation: Blend.EquationFuncAdd,
     });
     expect(state.blendAlpha).toBe(state.blendColor);
+    expect(state.depthCompare).toBe('less');
+    expect(state.depthWrite).toBe(true);
     expect(state.depthWriteWhenBlend).toBe(false);
     expect(state.alphaToCoverage).toBe(false);
     // Writing a default does not change the key.
@@ -89,7 +101,26 @@ describe('Material.renderState', () => {
         m.renderState.alphaToCoverage = true;
       },
       m => {
+        m.renderState.depthWrite = false;
+      },
+      ...(['never', 'equal', 'less-equal', 'greater', 'not-equal', 'greater-equal', 'always'] as const).map(
+        compare => (m: typeof singleSided) => {
+          m.renderState.depthCompare = compare;
+        }
+      ),
+      m => {
+        m.renderState.depthCompare = 'always';
+        m.renderState.depthWrite = false;
+      },
+      m => {
         m.alphaMode = AlphaMode.Blend;
+      },
+      m => {
+        // The bits above the 32 of the bitwise operators stay apart from the material's own state.
+        m.renderState.depthCompare = 'always';
+        m.renderState.depthWrite = false;
+        m.alphaMode = AlphaMode.Blend;
+        m.isTranslucent = true;
       },
       m => {
         m.isTranslucent = true;
@@ -143,6 +174,12 @@ describe('Material.renderState', () => {
     }).toThrow(/no field 'src'/);
     expect(() => {
       state.alphaToCoverage = 1 as never;
+    }).toThrow(TypeError);
+    expect(() => {
+      state.depthCompare = 'lequal' as never;
+    }).toThrow(/'less-equal'/);
+    expect(() => {
+      state.depthWrite = 0 as never;
     }).toThrow(TypeError);
     // null is not an omitted field.
     expect(() => {
@@ -198,5 +235,69 @@ describe('the glTF doubleSided import', () => {
   test('leaves the culling of an outline, or of a material without doubleSided, as it is', () => {
     expect(importDoubleSided(true, 'front', true)).toBe('front');
     expect(importDoubleSided(undefined, 'none')).toBe('none');
+  });
+});
+
+describe('_getWebGLDepthFunc', () => {
+  test('gives the WebGL comparison function of each depth compare', () => {
+    const expected: [DepthCompare, number][] = [
+      ['never', GL_NEVER],
+      ['less', GL_LESS],
+      ['equal', GL_EQUAL],
+      ['less-equal', GL_LEQUAL],
+      ['greater', GL_GREATER],
+      ['not-equal', GL_NOTEQUAL],
+      ['greater-equal', GL_GEQUAL],
+      ['always', GL_ALWAYS],
+    ];
+    for (const [compare, func] of expected) {
+      expect(_getWebGLDepthFunc(compare)).toBe(func);
+    }
+  });
+});
+
+describe('_isDepthOrderIndependent', () => {
+  test('holds only for materials that write depth and compare with less or less-equal', () => {
+    const material = RenderStateTest.create(engine);
+    const state = material.renderState;
+    expect(_isDepthOrderIndependent(state)).toBe(true);
+    state.depthCompare = 'less-equal';
+    expect(_isDepthOrderIndependent(state)).toBe(true);
+    state.depthWrite = false;
+    expect(_isDepthOrderIndependent(state)).toBe(false);
+    state.depthWrite = true;
+    for (const compare of ['never', 'equal', 'greater', 'not-equal', 'greater-equal', 'always'] as const) {
+      state.depthCompare = compare;
+      expect(_isDepthOrderIndependent(state)).toBe(false);
+    }
+  });
+
+  test('bumps the depth order version of the repository only when the order dependence changes', () => {
+    const material = RenderStateTest.create(engine);
+    const state = material.renderState;
+    const version = () => engine.materialRepository._depthOrderVersion;
+    const start = version();
+    state.depthCompare = 'less-equal';
+    state.cullMode = 'none';
+    expect(version()).toBe(start);
+    state.depthCompare = 'always';
+    expect(version()).toBe(start + 1);
+    state.depthWrite = false;
+    expect(version()).toBe(start + 1);
+    state.depthCompare = 'less';
+    expect(version()).toBe(start + 1);
+    state.depthWrite = true;
+    expect(version()).toBe(start + 2);
+  });
+});
+
+describe('Material._isQueueDepthWritable', () => {
+  test('lets a blended material write depth only with depthWriteWhenBlend', () => {
+    const material = RenderStateTest.create(engine);
+    expect(material._isQueueDepthWritable()).toBe(true);
+    material.alphaMode = AlphaMode.Blend;
+    expect(material._isQueueDepthWritable()).toBe(false);
+    material.renderState.depthWriteWhenBlend = true;
+    expect(material._isQueueDepthWritable()).toBe(true);
   });
 });

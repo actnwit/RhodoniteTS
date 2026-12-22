@@ -92,6 +92,98 @@ describe('MeshRendererComponent.__createPrimitiveUids', () => {
   });
 });
 
+describe('MeshRendererComponent.__reorderOpaqueForMultiDraw', () => {
+  /** An opaque primitive without a multi-draw group, keyed by its material UID. */
+  function keyedPrimitive(primitiveUid: number, materialUID: number, depthCompare = 'less', depthWrite = true) {
+    return {
+      primitiveUid,
+      _multiDrawGroup: null,
+      material: { materialUID, renderState: { depthCompare, depthWrite } },
+    };
+  }
+
+  function reorder(primitives: ReturnType<typeof keyedPrimitive>[]) {
+    const scratch = { keyedPrimitives: [] };
+    const renderPass = { getAppropriateMaterial: (primitive: ReturnType<typeof keyedPrimitive>) => primitive.material };
+    helpers.__reorderOpaqueForMultiDraw(primitives, primitives.length, scratch, renderPass);
+    return collectUids(primitives);
+  }
+
+  test('groups the draws by material, keeping their order within a material', () => {
+    // A group without multi-draw is keyed by -(materialUID + 1), so material 2 comes first.
+    expect(reorder([keyedPrimitive(1, 1), keyedPrimitive(2, 2), keyedPrimitive(3, 1), keyedPrimitive(4, 2)])).toEqual([
+      2, 4, 1, 3,
+    ]);
+  });
+
+  test('keeps the place of draws whose depth state depends on the order', () => {
+    // 4 draws with 'always' and 8 writes no depth: the draws before, between and after them are grouped separately.
+    expect(
+      reorder([
+        keyedPrimitive(1, 1),
+        keyedPrimitive(2, 2),
+        keyedPrimitive(3, 1),
+        keyedPrimitive(4, 1, 'always'),
+        keyedPrimitive(5, 2),
+        keyedPrimitive(6, 1),
+        keyedPrimitive(7, 2),
+        keyedPrimitive(8, 2, 'less', false),
+        keyedPrimitive(9, 1),
+        keyedPrimitive(10, 2),
+        keyedPrimitive(11, 1),
+      ])
+    ).toEqual([2, 1, 3, 4, 5, 7, 6, 8, 10, 9, 11]);
+  });
+});
+
+describe('MeshRendererComponent.sort_$render cache', () => {
+  test('sorts again when the depth order dependence of a material or a material override changes', () => {
+    const engine = {
+      webglResourceRepository: null,
+      materialRepository: { _depthOrderVersion: 3 },
+      config: { isGpuCullingEnabled: false, isComputeSkinningEnabled: false, isMultiDrawEnabled: false },
+      engineState: { currentRenderBackend: undefined },
+    } as any;
+    const cachedUids = [-1];
+    const renderPass = {
+      cameraComponent: { updateFrustum: () => {}, frustum: { culling: () => true } },
+      isVrRendering: false,
+      _optimizedMeshComponents: [],
+      _lastTransformComponentsUpdateCount: 0,
+      _lastCameraControllerComponentsUpdateCount: 0,
+      _lastSceneGraphComponentsUpdateCount: 0,
+      _lastMultiDrawGroupVersion: 0,
+      _drawStateVersion: 0,
+      _lastPrimitiveUids: cachedUids,
+      isBufferLessRenderingMode: () => false,
+    } as any;
+    // The state of a previous sort with depth order version 3.
+    const scratch = helpers.__getSortScratch(renderPass);
+    scratch.isGpuCullingActive = false;
+    scratch.isComputeSkinningEnabled = false;
+    scratch.depthOrderVersion = 3;
+    scratch.drawStateVersion = 0;
+
+    expect(MeshRendererComponent.sort_$render(engine, renderPass)).toBe(cachedUids);
+
+    engine.materialRepository._depthOrderVersion = 4;
+    const sorted = MeshRendererComponent.sort_$render(engine, renderPass);
+    expect(sorted).not.toBe(cachedUids);
+    expect(scratch.depthOrderVersion).toBe(4);
+    expect(MeshRendererComponent.sort_$render(engine, renderPass)).toBe(sorted);
+
+    // A changed material override of the pass sorts again too, and counts as a changed result even with the same
+    // primitives, so that the WebGPU render bundles recorded with the previous materials are recorded again.
+    renderPass._drawStateVersion = 1;
+    renderPass._isChangedSortRenderResult = false;
+    const sortedAfterOverride = MeshRendererComponent.sort_$render(engine, renderPass);
+    expect(sortedAfterOverride).not.toBe(sorted);
+    expect(sortedAfterOverride).toEqual(sorted);
+    expect(renderPass._isChangedSortRenderResult).toBe(true);
+    expect(MeshRendererComponent.sort_$render(engine, renderPass)).toBe(sortedAfterOverride);
+  });
+});
+
 describe('MeshRendererComponent.__comparePrimitives', () => {
   test('sorts by sortkey and falls back to view depth', () => {
     const primitives = [

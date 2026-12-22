@@ -69,14 +69,8 @@ export class RenderPass extends RnObject {
   public toClearDepthBuffer = true;
   /** Whether to clear the stencil buffer before rendering */
   public toClearStencilBuffer = false;
-  /** Whether to enable depth testing during rendering */
-  public isDepthTest = true;
-
-  /**
-   * Depth write mask for primitives drawing.
-   * When false, depth values are not written to the depth buffer, but depth clear is still performed.
-   */
-  public depthWriteMask = true;
+  private __isDepthTest = true;
+  private __depthWriteMask = true;
 
   /** The color value used to clear the color buffer (RGBA format) */
   public clearColor = Vector4.fromCopyArray([1, 1, 1, 1]);
@@ -161,6 +155,13 @@ export class RenderPass extends RnObject {
   public _lastSceneGraphComponentsUpdateCount = -1;
   /** @internal Last multi-draw group version for change detection */
   public _lastMultiDrawGroupVersion = -1;
+  /**
+   * @internal Incremented when what the pass draws with changes without changing what it draws: a material override
+   * (`setMaterial`, `setMaterialForPrimitive`, the buffer-less setters, a collected primitive override), the depth
+   * test or the depth write mask. The sorted draw order depends on the materials (the WebGL2 multi-draw reorder), and
+   * the WebGPU render bundles recorded before are not replayed.
+   */
+  public _drawStateVersion = 0;
   /** @internal Whether something was rendered in the previous frame */
   public _renderedSomethingBefore = true;
   /** @internal Whether the sort render result has changed */
@@ -188,6 +189,9 @@ export class RenderPass extends RnObject {
   private __postEachRenderFunc?: () => void;
   /** @internal Temporary Vector4 for internal calculations */
   private static __tmp_Vector4_0 = MutableVector4.zero();
+  private static __overrideRegistry:
+    | FinalizationRegistry<{ renderPassRef: WeakRef<RenderPass>; primitiveObjectUID: PrimitiveRnObjectUID }>
+    | undefined;
 
   /** @internal Static counter for generating unique mesh UIDs */
   public static __mesh_uid_count = -1;
@@ -264,7 +268,7 @@ export class RenderPass extends RnObject {
   ) {
     this._primitiveModeForBufferLessRendering = primitiveMode;
     this._drawVertexNumberForBufferLessRendering = drawVertexNumberWithoutEntities;
-    this.__material = material;
+    this.__setDefaultMaterial(material);
 
     // Ensure this render pass is processed on the next frame
     // This is necessary because the render pass may have been skipped previously
@@ -282,7 +286,7 @@ export class RenderPass extends RnObject {
   setBufferLessFullScreenRendering(material: Material) {
     this._primitiveModeForBufferLessRendering = PrimitiveMode.Triangles;
     this._drawVertexNumberForBufferLessRendering = 3;
-    this.__material = material;
+    this.__setDefaultMaterial(material);
 
     // Ensure this render pass is processed on the next frame
     // This is necessary because the render pass may have been skipped previously
@@ -332,6 +336,7 @@ export class RenderPass extends RnObject {
     renderPass._lastBlendWithZWriteIndex = this._lastBlendWithZWriteIndex;
     renderPass._lastBlendWithoutZWriteIndex = this._lastBlendWithoutZWriteIndex;
     renderPass._lastPrimitiveUids = this._lastPrimitiveUids.concat();
+    renderPass._drawStateVersion = this._drawStateVersion;
     renderPass._lastTransformComponentsUpdateCount = this._lastTransformComponentsUpdateCount;
     renderPass._lastCameraControllerComponentsUpdateCount = this._lastCameraControllerComponentsUpdateCount;
     renderPass._lastSceneGraphComponentsUpdateCount = this._lastSceneGraphComponentsUpdateCount;
@@ -800,7 +805,16 @@ export class RenderPass extends RnObject {
    * @param primitive - The target primitive to override the material for
    */
   setMaterialForPrimitive(material: Material, primitive: Primitive) {
+    if (this.__primitiveMaterial.get(primitive.objectUID)?.deref() === material) {
+      return;
+    }
     this.__primitiveMaterial.set(primitive.objectUID, new WeakRef(material));
+    this._drawStateVersion++;
+    // Nothing reads the override while a WebGPU render bundle is replayed, so its collection is noticed here.
+    RenderPass.__getOverrideRegistry().register(material, {
+      renderPassRef: new WeakRef(this),
+      primitiveObjectUID: primitive.objectUID,
+    });
 
     // this.__setupMaterial(material, primitive);s
   }
@@ -813,9 +827,37 @@ export class RenderPass extends RnObject {
    * @param material - The default material to use for all primitives
    */
   setMaterial(material: Material) {
-    this.__material = material;
+    this.__setDefaultMaterial(material);
 
     // this.__setupMaterial(material);
+  }
+
+  /** Whether to enable depth testing during rendering */
+  get isDepthTest(): boolean {
+    return this.__isDepthTest;
+  }
+
+  set isDepthTest(value: boolean) {
+    if (value !== this.__isDepthTest) {
+      this.__isDepthTest = value;
+      // The recorded WebGPU render bundles hold pipelines with the previous depth state.
+      this._drawStateVersion++;
+    }
+  }
+
+  /**
+   * Depth write mask for primitives drawing.
+   * When false, depth values are not written to the depth buffer, but depth clear is still performed.
+   */
+  get depthWriteMask(): boolean {
+    return this.__depthWriteMask;
+  }
+
+  set depthWriteMask(value: boolean) {
+    if (value !== this.__depthWriteMask) {
+      this.__depthWriteMask = value;
+      this._drawStateVersion++;
+    }
   }
 
   /**
@@ -834,7 +876,57 @@ export class RenderPass extends RnObject {
    * @internal
    */
   _getMaterialOf(primitive: Primitive) {
-    return this.__primitiveMaterial.get(primitive.objectUID)?.deref();
+    const materialRef = this.__primitiveMaterial.get(primitive.objectUID);
+    if (materialRef === undefined) {
+      return undefined;
+    }
+    const material = materialRef.deref();
+    if (material === undefined) {
+      // The override was collected, so the primitive falls back to another material: the sorted draw order and the
+      // recorded WebGPU render bundles were made for the override, and are made again from the next frame on.
+      this.__primitiveMaterial.delete(primitive.objectUID);
+      this._drawStateVersion++;
+    }
+    return material;
+  }
+
+  /** Created on first use, so that importing the module does no work. */
+  private static __getOverrideRegistry() {
+    RenderPass.__overrideRegistry ??= new FinalizationRegistry(RenderPass._onOverrideCollected);
+    return RenderPass.__overrideRegistry;
+  }
+
+  /**
+   * Called after a material given to `setMaterialForPrimitive` was collected: if the primitive's override is gone (it
+   * was not replaced by a live material since), the primitive falls back to another material, so the pass sorts and
+   * records its WebGPU render bundles again.
+   * @internal Exported for the tests
+   */
+  static _onOverrideCollected({
+    renderPassRef,
+    primitiveObjectUID,
+  }: {
+    renderPassRef: WeakRef<RenderPass>;
+    primitiveObjectUID: PrimitiveRnObjectUID;
+  }) {
+    const renderPass = renderPassRef.deref();
+    const materialRef = renderPass?.__primitiveMaterial.get(primitiveObjectUID);
+    if (renderPass !== undefined && materialRef !== undefined && materialRef.deref() === undefined) {
+      renderPass.__primitiveMaterial.delete(primitiveObjectUID);
+      renderPass._drawStateVersion++;
+    }
+  }
+
+  /**
+   * Sets the material for all primitives (`setMaterial`) or of the buffer-less rendering, and records the change of the
+   * override (see `_drawStateVersion`).
+   */
+  private __setDefaultMaterial(material: Material) {
+    if (this.__material === material) {
+      return;
+    }
+    this.__material = material;
+    this._drawStateVersion++;
   }
 
   /**

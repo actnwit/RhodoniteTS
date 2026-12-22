@@ -11,6 +11,7 @@ const GL = {
   COLOR_BUFFER_BIT: 0x4000,
   DEPTH_BUFFER_BIT: 0x0100,
   STENCIL_BUFFER_BIT: 0x0400,
+  LESS: 0x0201,
 };
 
 /** Creates the module over a fake WebGL2 context that records its calls. */
@@ -62,7 +63,7 @@ function setup({ contextAttributes = { depth: true, stencil: false } as any } = 
     getWebGLResource: handle => resources.get(handle) ?? null,
     deleteWebGLResource,
   });
-  const engine = { engineState: { viewportAspectRatio: 1 } } as any;
+  const engine = { objectUID: -1, engineState: { viewportAspectRatio: 1 } } as any;
   const methods = (name: string) => calls.filter(call => call.method === name);
   return { drawState, glw, engine, methods, resources, deleteWebGLResource };
 }
@@ -129,6 +130,16 @@ describe('WebGLDrawState.clearFrameBuffer', () => {
     expect(methods('clearColor')).toEqual([{ method: 'clearColor', args: [0.1, 0.2, 0.3, 0.4] }]);
     expect(methods('clearDepth')).toEqual([{ method: 'clearDepth', args: [0.5] }]);
     expect(methods('clear')).toEqual([{ method: 'clear', args: [GL.COLOR_BUFFER_BIT | GL.DEPTH_BUFFER_BIT] }]);
+  });
+
+  test('enables depth writes before clearing the depth buffer', () => {
+    const { drawState, engine, methods } = setup();
+
+    drawState.clearFrameBuffer(engine, renderPass({ getFramebuffer: () => ({ height: 100 }) }));
+
+    // A draw that threw may have left the depth mask off, which would mask the clear.
+    expect(methods('depthMask')).toEqual([{ method: 'depthMask', args: [true] }]);
+    expect(methods('depthFunc')).toEqual([{ method: 'depthFunc', args: [GL.LESS] }]);
   });
 
   test('skips the depth bit for a canvas without a depth buffer and caches the attributes', () => {

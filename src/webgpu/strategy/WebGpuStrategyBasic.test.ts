@@ -2,14 +2,16 @@ import { describe, expect, test, vi } from 'vitest';
 import { CameraComponent } from '../../foundation/components/Camera/CameraComponent';
 import { createCameraEntity } from '../../foundation/components/Camera/createCameraEntity';
 import { Component } from '../../foundation/core/Component';
+import { AlphaMode } from '../../foundation/definitions/AlphaMode';
 import { RenderBackend } from '../../foundation/definitions/RenderBackend';
 import { ShaderType } from '../../foundation/definitions/ShaderType';
 import { Primitive } from '../../foundation/geometry/Primitive';
 import type { Material } from '../../foundation/materials/core/Material';
+import type { DepthCompare, MaterialRenderState } from '../../foundation/materials/core/MaterialRenderState';
 import { Logger } from '../../foundation/misc/Logger';
 import type { RenderPass } from '../../foundation/renderer/RenderPass';
 import { Engine } from '../../foundation/system/Engine';
-import { WebGpuStrategyBasic } from './WebGpuStrategyBasic';
+import { _isDepthPrepassCompatible, _isDrawnInDepthPrepass, WebGpuStrategyBasic } from './WebGpuStrategyBasic';
 
 describe('WebGpuStrategyBasic', () => {
   test('declares the buffer view offset tables at module scope', async () => {
@@ -47,6 +49,7 @@ describe('WebGpuStrategyBasic', () => {
       _shaderSamplerAssignmentKey: '',
       _getSamplerAssignment: () => ({ bindings: new Map(), count: 0, key: '' }),
       getShaderProgramUid: () => 1,
+      _isQueueDepthWritable: () => true,
     };
     const renderPass = {
       isBufferLessRenderingMode: () => true,
@@ -65,6 +68,80 @@ describe('WebGpuStrategyBasic', () => {
     material._isOverTextureLimit = false;
     expect(strategy.common_$render([], renderPass, 0, 0)).toBe(true);
     expect(draw).toHaveBeenCalledTimes(1);
+  });
+
+  test('lets a buffer-less blended material write depth only with depthWriteWhenBlend', () => {
+    const draw = vi.fn();
+    const engine = { webGpuResourceRepository: { draw, setDrawParameters: vi.fn() } } as unknown as Engine;
+    const strategy = WebGpuStrategyBasic.init(engine);
+    let isQueueDepthWritable = true;
+    const material = {
+      _isOverTextureLimit: false,
+      isShaderProgramReady: () => true,
+      _shaderSamplerAssignmentKey: '',
+      _getSamplerAssignment: () => ({ bindings: new Map(), count: 0, key: '' }),
+      getShaderProgramUid: () => 1,
+      _isQueueDepthWritable: () => isQueueDepthWritable,
+    };
+    const renderPass = {
+      isBufferLessRenderingMode: () => true,
+      material,
+      _dummyPrimitiveForBufferLessRendering: {},
+      cameraComponent: { componentSID: 0 },
+      _getEffectiveEnvironment: () => ({ environmentSID: 0 }),
+      isDepthTest: true,
+      depthWriteMask: true,
+    } as unknown as Parameters<WebGpuStrategyBasic['common_$render']>[1];
+    const zWriteOfLastDraw = () => draw.mock.calls[draw.mock.calls.length - 1][5];
+
+    strategy.common_$render([], renderPass, 0, 0);
+    expect(zWriteOfLastDraw()).toBe(true);
+
+    isQueueDepthWritable = false;
+    strategy.common_$render([], renderPass, 0, 0);
+    expect(zWriteOfLastDraw()).toBe(false);
+  });
+
+  test('relaxes the depth compare after the prepass only for the materials drawn in the prepass', () => {
+    const draw = vi.fn();
+    const engine = { webGpuResourceRepository: { draw, setDrawParameters: vi.fn() } } as unknown as Engine;
+    const strategy = WebGpuStrategyBasic.init(engine);
+    const material = {
+      _isOverTextureLimit: false,
+      isShaderProgramReady: () => true,
+      _shaderSamplerAssignmentKey: '',
+      _getSamplerAssignment: () => ({ bindings: new Map(), count: 0, key: '' }),
+      getShaderProgramUid: () => 1,
+      alphaMode: AlphaMode.Opaque,
+      isShaderDefine: () => false,
+      renderState: { alphaToCoverage: false, depthWrite: true, depthCompare: 'less' },
+    };
+    const primitive = { primitiveUid: 1, material, targets: [] };
+    vi.spyOn(Primitive, 'getPrimitive').mockImplementation(() => primitive as unknown as Primitive);
+    const renderPass = {
+      isVrRendering: false,
+      cameraComponent: { componentSID: 0 },
+      getAppropriateMaterial: () => material,
+      _getEffectiveEnvironment: () => ({ environmentSID: 0 }),
+    } as unknown as RenderPass;
+    const optionsOfLastDraw = () => draw.mock.calls[draw.mock.calls.length - 1][7];
+
+    strategy.renderInner(1, renderPass, true, 0, { allowEqualDepth: true });
+    expect(optionsOfLastDraw()).toEqual({ allowEqualDepth: true });
+
+    // Kept out of the prepass: no prepass depth of its own to pass, so it keeps its compare.
+    material.renderState.depthWrite = false;
+    strategy.renderInner(1, renderPass, true, 0, { allowEqualDepth: true });
+    expect(optionsOfLastDraw().allowEqualDepth).toBeFalsy();
+    material.renderState.depthWrite = true;
+    material.alphaMode = AlphaMode.Mask;
+    strategy.renderInner(1, renderPass, true, 0, { allowEqualDepth: true });
+    expect(optionsOfLastDraw().allowEqualDepth).toBeFalsy();
+    // Nor is it drawn depth-only.
+    const drawCount = draw.mock.calls.length;
+    expect(strategy.renderInner(1, renderPass, true, 0, { depthOnly: true })).toBe(false);
+    expect(draw).toHaveBeenCalledTimes(drawCount);
+    vi.restoreAllMocks();
   });
 
   describe('sampler assignment', () => {
@@ -226,5 +303,42 @@ describe('WebGpuStrategyBasic', () => {
       // A pass without such a material reports what it drew.
       expect(strategy.common_$render([], renderPass, 0, 0)).toBe(false);
     });
+  });
+});
+
+describe('_isDepthPrepassCompatible', () => {
+  test('lets only materials that write depth and compare with less or less-equal into the depth prepass', () => {
+    const state = (depthCompare: DepthCompare, depthWrite = true) =>
+      ({ depthCompare, depthWrite }) as MaterialRenderState;
+    expect(_isDepthPrepassCompatible(state('less'))).toBe(true);
+    expect(_isDepthPrepassCompatible(state('less-equal'))).toBe(true);
+    expect(_isDepthPrepassCompatible(state('less', false))).toBe(false);
+    for (const compare of ['never', 'equal', 'greater', 'not-equal', 'greater-equal', 'always'] as const) {
+      expect(_isDepthPrepassCompatible(state(compare))).toBe(false);
+    }
+  });
+});
+
+describe('_isDrawnInDepthPrepass', () => {
+  test('leaves out masked, alpha-to-coverage, wireframe and order-dependent materials', () => {
+    const material = ({
+      alphaMode = AlphaMode.Opaque,
+      alphaToCoverage = false,
+      wireframe = false,
+      depthCompare = 'less' as DepthCompare,
+      depthWrite = true,
+    } = {}) =>
+      ({
+        alphaMode,
+        isShaderDefine: (name: string) => wireframe && name === 'RN_USE_WIREFRAME',
+        renderState: { alphaToCoverage, depthCompare, depthWrite },
+      }) as unknown as Material;
+    expect(_isDrawnInDepthPrepass(material())).toBe(true);
+    expect(_isDrawnInDepthPrepass(material({ depthCompare: 'less-equal' }))).toBe(true);
+    expect(_isDrawnInDepthPrepass(material({ alphaMode: AlphaMode.Mask }))).toBe(false);
+    expect(_isDrawnInDepthPrepass(material({ alphaToCoverage: true }))).toBe(false);
+    expect(_isDrawnInDepthPrepass(material({ wireframe: true }))).toBe(false);
+    expect(_isDrawnInDepthPrepass(material({ depthWrite: false }))).toBe(false);
+    expect(_isDrawnInDepthPrepass(material({ depthCompare: 'greater' }))).toBe(false);
   });
 });

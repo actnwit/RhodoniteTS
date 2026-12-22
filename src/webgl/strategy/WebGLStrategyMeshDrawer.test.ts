@@ -9,6 +9,8 @@ import { WebGLStrategyMeshDrawer } from './WebGLStrategyMeshDrawer';
 
 const commonMethodMocks = vi.hoisted(() => ({
   setWebGLParameters: vi.fn(),
+  setDepthWriteAllowed: vi.fn(),
+  setDepthState: vi.fn(),
   setVRViewport: vi.fn(),
   getDisplayCount: vi.fn(),
 }));
@@ -72,9 +74,10 @@ function setup({ multiDraw = false, sidCapable = true } = {}) {
 }
 
 /** A material whose shader program is either registered (>= 0) or not (-1). */
-function materialFor({ shaderProgramUid = 5 } = {}) {
+function materialFor({ shaderProgramUid = 5, isQueueDepthWritable = true } = {}) {
   return {
     materialSID: 3,
+    _isQueueDepthWritable: () => isQueueDepthWritable,
     stateVersion: 1,
     _materialContent: {
       _setInternalSettingParametersToGpuWebGLPerShaderProgram: vi.fn(),
@@ -175,9 +178,14 @@ describe('WebGLStrategyMeshDrawer.renderInner', () => {
     expect(context.uploader.uploadCurrentComponentSIDs).toHaveBeenCalledWith(context.gl, context.program);
     expect(context.uploader.uploadLightClusterView).toHaveBeenCalledWith(context.gl, context.program);
     expect(context.gl.drawElementsInstanced).toHaveBeenCalledWith(GL.TRIANGLES, 6, GL.UNSIGNED_SHORT, 0, 2);
+    // The depth state is applied for every draw, not only when the material changes.
+    expect(commonMethodMocks.setDepthState).toHaveBeenCalledWith(context.engine, meshPrimitive.material, context.gl);
+    context.drawer.renderInner(1, context.glw, renderPass, false, 1, undefined, meshPrimitive);
+    expect(commonMethodMocks.setDepthState).toHaveBeenCalledTimes(2);
+    expect(commonMethodMocks.setWebGLParameters).toHaveBeenCalledTimes(1);
     expect(
       meshPrimitive.material._materialContent._setInternalSettingParametersToGpuWebGLPerPrimitive
-    ).toHaveBeenCalledTimes(1);
+    ).toHaveBeenCalledTimes(2);
     expect(_setMaterialParametersToGpuWebGL).toHaveBeenCalledTimes(1);
   });
 
@@ -411,7 +419,8 @@ describe('WebGLStrategyMeshDrawer.renderWithoutBuffers', () => {
     expect(context.resources.setupShaderProgram).toHaveBeenCalledWith(material, dummyPrimitive);
     expect(context.gl.useProgram).toHaveBeenCalledWith(context.program);
     expect(context.uploader.bindDataTexture).toHaveBeenCalledWith(context.gl, context.program);
-    expect(context.gl.depthMask).toHaveBeenCalledWith(true);
+    expect(commonMethodMocks.setDepthWriteAllowed).toHaveBeenCalledWith(context.engine, true);
+    expect(commonMethodMocks.setDepthState).toHaveBeenCalledWith(context.engine, material, context.gl);
     expect(context.engine.webglResourceRepository.setViewport).toHaveBeenCalled();
     expect(context.gl.drawArrays).toHaveBeenCalledWith(GL.TRIANGLES, 0, 3);
   });
@@ -442,7 +451,17 @@ describe('WebGLStrategyMeshDrawer.renderWithoutBuffers', () => {
 
     context.drawer.renderWithoutBuffers(context.gl, renderPass, false);
 
-    expect(context.gl.depthMask).toHaveBeenCalledWith(false);
+    expect(commonMethodMocks.setDepthWriteAllowed).toHaveBeenCalledWith(context.engine, false);
+  });
+
+  test('disables the depth write of a blended material without depthWriteWhenBlend', () => {
+    const context = setup();
+    const material = materialFor({ isQueueDepthWritable: false });
+    const dummyPrimitive = primitive({ material });
+
+    context.drawer.renderWithoutBuffers(context.gl, renderPassFor(dummyPrimitive, material), false);
+
+    expect(commonMethodMocks.setDepthWriteAllowed).toHaveBeenCalledWith(context.engine, false);
   });
 
   test('defines the generic materialSID and instance attributes for the buffer-less draw', () => {

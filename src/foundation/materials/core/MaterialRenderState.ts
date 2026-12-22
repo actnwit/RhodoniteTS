@@ -6,6 +6,20 @@ export type CullMode = 'back' | 'front' | 'none';
 /** The winding of the front faces. */
 export type FrontFace = 'ccw' | 'cw';
 
+/**
+ * The depth test of a material: a fragment passes when its depth compares to the stored depth this way (the WebGPU
+ * `GPUCompareFunction` names).
+ */
+export type DepthCompare =
+  | 'never'
+  | 'less'
+  | 'equal'
+  | 'less-equal'
+  | 'greater'
+  | 'not-equal'
+  | 'greater-equal'
+  | 'always';
+
 /** Which color channels (R, G, B, A) a material writes. */
 export type ColorWriteMask = readonly [boolean, boolean, boolean, boolean];
 
@@ -33,6 +47,35 @@ const BLEND_VALUES: readonly BlendEnum[] = [
 const BLEND_FACTORS: readonly BlendEnum[] = [Blend.Zero, Blend.One, Blend.SrcAlpha, Blend.OneMinusSrcAlpha];
 const BLEND_OPERATIONS: readonly BlendEnum[] = [Blend.EquationFuncAdd, Blend.Min, Blend.Max];
 const CULL_MODES: readonly CullMode[] = ['none', 'back', 'front'];
+/** In the order of the WebGL comparison functions (`gl.NEVER` + index), which is also their ordinal in the key. */
+const DEPTH_COMPARES: readonly DepthCompare[] = [
+  'never',
+  'less',
+  'equal',
+  'less-equal',
+  'greater',
+  'not-equal',
+  'greater-equal',
+  'always',
+];
+
+/**
+ * The WebGL comparison function of a depth compare.
+ * @internal
+ */
+export function _getWebGLDepthFunc(depthCompare: DepthCompare): number {
+  return 0x0200 + DEPTH_COMPARES.indexOf(depthCompare); // gl.NEVER, gl.LESS, ...
+}
+
+/**
+ * Whether the draws with this depth state leave the same result whatever their order among each other: they write
+ * depth and compare with `'less'` or `'less-equal'`, so the nearest surface wins. The renderer may reorder these draws
+ * (multi-draw batching) and draw them depth-only first (the WebGPU depth prepass); the others keep their order.
+ * @internal
+ */
+export function _isDepthOrderIndependent(renderState: MaterialRenderState): boolean {
+  return renderState.depthWrite && (renderState.depthCompare === 'less' || renderState.depthCompare === 'less-equal');
+}
 
 /** Premultiplied alpha, as the Rhodonite shaders output it. */
 const DEFAULT_BLEND: BlendComponent = Object.freeze({
@@ -80,16 +123,19 @@ function checkBlendComponent(name: string, current: BlendComponent, value: Parti
 
 /**
  * The fixed-function state a material draws with (`material.renderState`): culling, color write mask, blending,
- * depth writes of blended materials and alpha to coverage. Every property is an accessor: setting one updates the
+ * the depth test and depth writes, and alpha to coverage. Every property is an accessor: setting one updates the
  * material's render state key, which the renderers use to cache their pipelines, so the state is always in sync.
  *
  * ```ts
  * material.renderState.cullMode = 'none'; // double sided
  * material.renderState.colorWriteMask = [true, true, false, false];
  * material.renderState.blendColor = { srcFactor: Blend.SrcAlpha, dstFactor: Blend.OneMinusSrcAlpha };
+ * material.renderState.depthCompare = 'always'; // drawn over everything (e.g. a gizmo)
  * ```
  *
- * The blend state applies to materials whose `alphaMode` is `AlphaMode.Blend`.
+ * The blend state applies to materials whose `alphaMode` is `AlphaMode.Blend`. The render pass has the last word on
+ * depth: a pass without the depth test (`isDepthTest = false`) draws every material with `'always'` and no depth
+ * writes, and a pass with `depthWriteMask = false` writes no depth.
  */
 export class MaterialRenderState {
   private __owner: RenderStateOwner;
@@ -98,6 +144,8 @@ export class MaterialRenderState {
   private __colorWriteMask: ColorWriteMask = ALL_CHANNELS;
   private __blendColor: BlendComponent = DEFAULT_BLEND;
   private __blendAlpha: BlendComponent = DEFAULT_BLEND;
+  private __depthCompare: DepthCompare = 'less';
+  private __depthWrite = true;
   private __depthWriteWhenBlend = false;
   private __alphaToCoverage = false;
 
@@ -182,6 +230,41 @@ export class MaterialRenderState {
     }
   }
 
+  /** How a fragment's depth is compared with the stored depth. Defaults to `'less'`. */
+  get depthCompare(): DepthCompare {
+    return this.__depthCompare;
+  }
+
+  set depthCompare(value: DepthCompare) {
+    if (!DEPTH_COMPARES.includes(value)) {
+      throw new TypeError(
+        `renderState.depthCompare must be one of ${DEPTH_COMPARES.map(name => `'${name}'`).join(', ')}, but '${value}' was given.`
+      );
+    }
+    if (value !== this.__depthCompare) {
+      this.__depthCompare = value;
+      this.__owner._onRenderStateChanged();
+    }
+  }
+
+  /**
+   * Whether the material writes depth. Defaults to true. A blended material writes depth only when
+   * {@link depthWriteWhenBlend} is true as well.
+   */
+  get depthWrite(): boolean {
+    return this.__depthWrite;
+  }
+
+  set depthWrite(value: boolean) {
+    if (typeof value !== 'boolean') {
+      throw new TypeError('renderState.depthWrite needs a boolean.');
+    }
+    if (value !== this.__depthWrite) {
+      this.__depthWrite = value;
+      this.__owner._onRenderStateChanged();
+    }
+  }
+
   /** Whether a blended material writes depth (it is then drawn in the blend queue with depth writes). Defaults to false. */
   get depthWriteWhenBlend(): boolean {
     return this.__depthWriteWhenBlend;
@@ -216,7 +299,7 @@ export class MaterialRenderState {
   }
 
   /**
-   * Packs the state into the low 28 bits of the material's render state key.
+   * Packs the state into the low {@link RENDER_STATE_KEY_BITS} bits of the material's render state key.
    * @internal
    */
   _pack(): number {
@@ -227,7 +310,9 @@ export class MaterialRenderState {
       this.__blendColor,
       this.__blendAlpha,
       this.__depthWriteWhenBlend,
-      this.__alphaToCoverage
+      this.__alphaToCoverage,
+      this.__depthCompare,
+      this.__depthWrite
     );
   }
 }
@@ -251,7 +336,9 @@ function packRenderState(
   blendColor: BlendComponent,
   blendAlpha: BlendComponent,
   depthWriteWhenBlend: boolean,
-  alphaToCoverage: boolean
+  alphaToCoverage: boolean,
+  depthCompare: DepthCompare,
+  depthWrite: boolean
 ): number {
   let key = CULL_MODES.indexOf(cullMode); // 2 bits
   key |= (frontFace === 'cw' ? 1 : 0) << 2;
@@ -260,8 +347,16 @@ function packRenderState(
   key |= packBlend(blendAlpha) << 16; // 9 bits
   key |= (depthWriteWhenBlend ? 1 : 0) << 25;
   key |= (alphaToCoverage ? 1 : 0) << 26;
-  return key;
+  // The bits from 27 are added arithmetically: a key goes beyond the 32 bits of the bitwise operators.
+  return key + DEPTH_COMPARES.indexOf(depthCompare) * 2 ** 27 + (depthWrite ? 0 : 1) * 2 ** 30; // 3 + 1 bits
 }
+
+/**
+ * The number of bits of the material's render state key that {@link MaterialRenderState} packs; the material adds its
+ * own state above them.
+ * @internal
+ */
+export const RENDER_STATE_KEY_BITS = 31;
 
 let defaultRenderStateBits: number | undefined;
 
@@ -270,6 +365,16 @@ let defaultRenderStateBits: number | undefined;
  * @internal
  */
 export function _getDefaultRenderStateBits(): number {
-  defaultRenderStateBits ??= packRenderState('back', 'ccw', ALL_CHANNELS, DEFAULT_BLEND, DEFAULT_BLEND, false, false);
+  defaultRenderStateBits ??= packRenderState(
+    'back',
+    'ccw',
+    ALL_CHANNELS,
+    DEFAULT_BLEND,
+    DEFAULT_BLEND,
+    false,
+    false,
+    'less',
+    true
+  );
   return defaultRenderStateBits;
 }
