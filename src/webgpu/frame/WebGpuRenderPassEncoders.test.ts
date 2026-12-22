@@ -389,6 +389,27 @@ describe('WebGpuRenderPassEncoders stencil', () => {
     });
   });
 
+  test('defers a depth and stencil clear of a canvas without a stencil like a depth clear', () => {
+    const context = setup();
+    context.encoders.clearFrameBuffer(
+      context.engine,
+      renderPass({ toClearDepthBuffer: true, toClearStencilBuffer: true }),
+      0
+    );
+    context.encoders.deferPendingSystemDepthClearForFlush();
+    context.encoders.flushRenderPassWork();
+    expect(context.commandEncoder.beginRenderPass).not.toHaveBeenCalled();
+
+    context.encoders.createRenderPassEncoder(context.engine, renderPass(), 0);
+    expect(context.passes[0].desc.depthStencilAttachment).toMatchObject({ depthLoadOp: 'clear', depthClearValue: 0.5 });
+
+    // A stencil clear alone has nothing to clear there.
+    const other = setup();
+    other.encoders.clearFrameBuffer(other.engine, renderPass({ toClearStencilBuffer: true }), 0);
+    other.encoders.flushRenderPassWork();
+    expect(other.commandEncoder.beginRenderPass).not.toHaveBeenCalled();
+  });
+
   test('sets the stencil reference of each pass, executing the bundles batched for the previous one first', () => {
     const context = setup({ systemDepthFormat: 'depth24plus-stencil8' });
 

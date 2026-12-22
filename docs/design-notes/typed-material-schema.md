@@ -881,8 +881,10 @@ Breaking: `material.params.<name>TransformScale` and the other members are no lo
   stencil buffer, and a warning is logged once (also for a framebuffer without a depth buffer). Depth attachments with a stencil aspect get `stencilLoadOp` (`'clear'`
   with `toClearStencilBuffer`, `'load'` otherwise) and `stencilStoreOp`; the others get none, which WebGPU requires.
   Stencil clears are deferred and merged like the color and depth clears, but a pending stencil clear is not deferred
-  to the next frame with a lone depth clear. A stencil clear of a framebuffer without a depth attachment clears
-  nothing (the immediate clear of an MSAA pass would otherwise reach the canvas depth buffer).
+  to the next frame with a lone depth clear. A stencil clear of a target without a stencil (a framebuffer without a
+  depth attachment, a depth format without a stencil aspect, the canvas without `stencil: true`) is dropped when it is
+  requested, so that it neither keeps a depth clear of the canvas from being deferred nor reaches the canvas depth
+  buffer through the immediate clear of an MSAA pass.
 - WebGL: every draw applies its material's stencil state through the cache (`setStencilState`; the test disabled and
   the mask 255 without stencil), with the pass's reference (`setStencilReference`). The end of a pass and a stencil
   clear restore the defaults (`resetStencilState`): the stencil write mask also masks the clear.

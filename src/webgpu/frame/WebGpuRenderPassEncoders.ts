@@ -634,6 +634,24 @@ export class WebGpuRenderPassEncoders {
   }
 
   /**
+   * Whether the depth buffer that a clear of the render pass would attach has a stencil. A framebuffer without a depth
+   * attachment has none: the system depth buffer that an MSAA pass attaches then is not its.
+   */
+  private __hasStencilToClear(renderPass: RenderPass) {
+    const framebuffer = renderPass.getFramebuffer();
+    if (framebuffer == null) {
+      return hasStencilAspect(this.__webGpuDeviceWrapper!.systemDepthFormat);
+    }
+    const depthAttachment = framebuffer.depthAttachment;
+    if (depthAttachment == null) {
+      return false;
+    }
+    const depthTexture = this.__getResource(depthAttachment._textureResourceUid) as GPUTexture | undefined;
+    // Without its texture the format is not known here; the stencil ops of the attachment then decide.
+    return depthTexture == null || hasStencilAspect(depthTexture.format);
+  }
+
+  /**
    * Clears the framebuffer with the specified clear values.
    * This method is executed when the render pass has no entities to render,
    * but still needs to perform clear operations.
@@ -647,7 +665,9 @@ export class WebGpuRenderPassEncoders {
     // this method is executed when the renderPass has no entities.
     // If the renderPass has entities, the clear operation is executed in the createRenderPassEncoder method.
 
-    if (!renderPass.toClearColorBuffer && !renderPass.toClearDepthBuffer && !renderPass.toClearStencilBuffer) {
+    // A target without a stencil has none to clear (the stencil request must not keep a depth clear from deferring).
+    const toClearStencil = renderPass.toClearStencilBuffer && this.__hasStencilToClear(renderPass);
+    if (!renderPass.toClearColorBuffer && !renderPass.toClearDepthBuffer && !toClearStencil) {
       return;
     }
 
@@ -691,17 +711,10 @@ export class WebGpuRenderPassEncoders {
         pendingClear.isDepthClear = true;
         pendingClear.clearDepth = renderPass.clearDepth;
       }
-      if (renderPass.toClearStencilBuffer) {
+      if (toClearStencil) {
         pendingClear.isStencilClear = true;
         pendingClear.clearStencil = renderPass.clearStencil;
       }
-      return;
-    }
-    const clearFramebuffer = renderPass.getFramebuffer();
-    // A framebuffer without a depth attachment has no stencil to clear: the system depth buffer below is not its.
-    const toClearStencil =
-      renderPass.toClearStencilBuffer && (clearFramebuffer == null || clearFramebuffer.depthAttachment != null);
-    if (!renderPass.toClearColorBuffer && !renderPass.toClearDepthBuffer && !toClearStencil) {
       return;
     }
     // A MSAA pass would resolve into its resolve target at the end of the pass, which the
@@ -764,7 +777,7 @@ export class WebGpuRenderPassEncoders {
     if (renderPass.toClearDepthBuffer || toClearStencil) {
       const depthLoadOp: GPULoadOp = renderPass.toClearDepthBuffer ? 'clear' : 'load';
       const stencilClearValue = toClearStencil ? renderPass.clearStencil : undefined;
-      const framebuffer = clearFramebuffer;
+      const framebuffer = renderPass.getFramebuffer();
       let depthFormat: GPUTextureFormat;
       if (framebuffer != null && framebuffer.depthAttachment != null) {
         const depthTextureView = this.__getResource(
