@@ -47,6 +47,7 @@ const material = ({
   depthCompare = 'less',
   depthWrite = true,
   stencil = DEFAULT_STENCIL as StencilState,
+  stencilKeyId = 0,
 } = {}) =>
   ({
     materialTypeName: 'TestMaterial',
@@ -55,6 +56,7 @@ const material = ({
     alphaMode: AlphaMode.Opaque,
     renderState: { frontFace: 'ccw', cullMode: 'none', colorWriteMask, depthCompare, depthWrite, stencil },
     _renderStateKey: renderStateKey,
+    _stencilKeyId: stencilKeyId,
   }) as any;
 
 const primitive = () =>
@@ -201,6 +203,8 @@ describe('WebGpuRenderPipelines.getOrCreateRenderPipeline', () => {
     const [second, secondCreated] = createPipeline(context, { material: material() });
     const [third, thirdCreated] = createPipeline(context, { material: material({ renderStateKey: 2 }) });
     const [fourth, fourthCreated] = createPipeline(context, { material: material({ shaderProgramUid: 6 }) });
+    // The stencil has a key of its own.
+    const [sixth, sixthCreated] = createPipeline(context, { material: material({ stencilKeyId: 1 }) });
     // Back to the first state: the cached pipeline is still there.
     const [fifth, fifthCreated] = createPipeline(context, { material: material() });
 
@@ -213,7 +217,9 @@ describe('WebGpuRenderPipelines.getOrCreateRenderPipeline', () => {
     expect(fourth).not.toBe(first);
     expect(fifthCreated).toBe(false);
     expect(fifth).toBe(first);
-    expect(context.device.createRenderPipeline).toHaveBeenCalledTimes(3);
+    expect(sixthCreated).toBe(true);
+    expect(sixth).not.toBe(first);
+    expect(context.device.createRenderPipeline).toHaveBeenCalledTimes(4);
   });
 
   test('uses the depth-only fragment module and masks the color writes with depthOnly', () => {
@@ -329,12 +335,24 @@ describe('WebGpuRenderPipelines.getOrCreateRenderPipeline', () => {
     expect(depthOnly).toEqual({ depthWriteEnabled: true, depthCompare: 'less-equal', format: 'depth24plus-stencil8' });
   });
 
-  test('leaves the stencil out where the depth buffer has none, with one warning', () => {
+  test('leaves the stencil out where there is no depth buffer or it has no stencil, with one warning', () => {
     const context = setup();
     addShaderModules(context.resources);
+    context.resources.set(7, { format: 'rgba8unorm' });
     const warn = vi.spyOn(Logger.default, 'warn').mockImplementation(() => {});
     const state = new MaterialRenderState({ _onRenderStateChanged() {} });
     state.stencil = { passOp: 'replace' };
+    const stencilWarnings = () =>
+      warn.mock.calls.filter(([message]) => String(message).includes('renderState.stencil')).length;
+
+    // Drawn first, so that the warning (logged once) comes from the framebuffer without a depth buffer.
+    createPipeline(context, {
+      material: material({ renderStateKey: 4, stencil: state.stencil }),
+      renderPass: renderPass({ framebuffer: { colorAttachments: [{ _textureResourceUid: 7 }] } }),
+    });
+    expect(context.device.createRenderPipeline.mock.calls[0][0].depthStencil).toBeUndefined();
+    expect(stencilWarnings()).toBe(1);
+    context.device.createRenderPipeline.mockClear();
 
     createPipeline(context, { material: material({ stencil: state.stencil }) });
     createPipeline(context, { material: material({ renderStateKey: 3, stencil: state.stencil }) });
@@ -346,7 +364,7 @@ describe('WebGpuRenderPipelines.getOrCreateRenderPipeline', () => {
         format: 'depth32float',
       });
     }
-    expect(warn.mock.calls.filter(([message]) => String(message).includes('renderState.stencil'))).toHaveLength(1);
+    expect(stencilWarnings()).toBe(1);
   });
 });
 

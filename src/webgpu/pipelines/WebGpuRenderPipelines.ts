@@ -70,21 +70,22 @@ let isStencilWithoutBufferWarned = false;
 
 /**
  * The stencil part of a pipeline's depth-stencil state. A material's stencil applies only on a format with a stencil
- * aspect (WebGPU requires the default stencil state otherwise); elsewhere it draws as if the test passed, like WebGL
- * without a stencil buffer, and a warning is logged once.
+ * aspect (WebGPU requires the default stencil state otherwise); elsewhere, and without a depth buffer, it draws as if
+ * the test passed, like WebGL without a stencil buffer, and a warning is logged once.
  */
 export function getStencilPipelineState(
   stencil: StencilState,
-  format: GPUTextureFormat
+  format: GPUTextureFormat | undefined
 ): Pick<GPUDepthStencilState, 'stencilFront' | 'stencilBack' | 'stencilReadMask' | 'stencilWriteMask'> | undefined {
   if (!_isStencilUsed(stencil)) {
     return undefined;
   }
-  if (!hasStencilAspect(format)) {
+  if (format == null || !hasStencilAspect(format)) {
     if (!isStencilWithoutBufferWarned) {
       isStencilWithoutBufferWarned = true;
+      const target = format == null ? 'a framebuffer without a depth buffer' : `a '${format}' depth buffer`;
       Logger.default.warn(
-        `A material with renderState.stencil is drawn to a '${format}' depth buffer, which has no stencil: its stencil is ignored. Create the engine with Engine.init({ stencil: true }) or give the framebuffer a depth-stencil attachment.`
+        `A material with renderState.stencil is drawn to ${target}, which has no stencil: its stencil is ignored. Create the engine with Engine.init({ stencil: true }) or give the framebuffer a depth-stencil attachment.`
       );
     }
     return undefined;
@@ -234,11 +235,11 @@ export class WebGpuRenderPipelines {
     const depthWriteEnabled = depthOnly ? true : zWrite && renderState.depthWrite;
     const depthCompare = getDepthCompare(renderState.depthCompare, renderPass.isDepthTest, depthOnly, allowEqualDepth);
     // The key holds everything the pipeline is made of: the shader program (a new program gets a new handle), the
-    // material's render state key, the primitive and render pass parts (renderPipelineId), the pipeline layout and
+    // material's render state keys, the primitive and render pass parts (renderPipelineId), the pipeline layout and
     // the depth state. Pipelines are independent of bind group objects and only depend on their layouts, which are
     // shared by every bind group with the same layout. Materials with the same key share the pipeline.
     const shaderProgramUid = material.getShaderProgramUid(primitive);
-    const pipelineKey = `${renderPipelineId}|${shaderProgramUid}|${material._renderStateKey}|${pipelineLayoutKey}|${
+    const pipelineKey = `${renderPipelineId}|${shaderProgramUid}|${material._renderStateKey}|${material._stencilKeyId}|${pipelineLayoutKey}|${
       depthOnly ? 'depthOnly' : 'color'
     }|${depthWriteEnabled ? 'write' : 'noWrite'}|${depthCompare}`;
     const cachedPipeline = this.__webGpuRenderPipelineMap.get(pipelineKey);
@@ -350,6 +351,8 @@ export class WebGpuRenderPipelines {
       }
     }
 
+    // The depth prepass draws no material that uses the stencil (_isDrawnInDepthPrepass).
+    const stencilState = depthOnly ? undefined : getStencilPipelineState(renderState.stencil, depthStencilFormat);
     const pipeline = gpuDevice.createRenderPipeline({
       layout: pipelineLayout,
       vertex: {
@@ -375,8 +378,7 @@ export class WebGpuRenderPipelines {
               depthWriteEnabled,
               depthCompare,
               format: depthStencilFormat,
-              // The depth prepass draws no material that uses the stencil (_isDrawnInDepthPrepass).
-              ...(depthOnly ? undefined : getStencilPipelineState(renderState.stencil, depthStencilFormat)),
+              ...stencilState,
             },
       multisample: {
         count:

@@ -231,8 +231,9 @@ function checkStencilState(current: StencilState, value: Partial<StencilState>):
 }
 
 /**
- * The ids of the stencil states in the render state key: a state has 28 bits, which do not fit next to the others
- * below 2^53, and a scene uses few distinct ones. The default state is 0. Ids are never reused.
+ * The ids of the stencil states (`Material._stencilKeyId`): a state has 28 bits, which do not fit next to the others in
+ * the numeric render state key below 2^53, so the stencil has a key of its own. The default state is 0. Ids are never
+ * reused.
  */
 const stencilKeyIds = new Map<string, number>();
 

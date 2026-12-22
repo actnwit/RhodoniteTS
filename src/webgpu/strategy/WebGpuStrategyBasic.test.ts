@@ -147,6 +147,60 @@ describe('WebGpuStrategyBasic', () => {
     vi.restoreAllMocks();
   });
 
+  test('runs no depth prepass in a render pass with an opaque draw that uses the stencil', () => {
+    const draw = vi.fn();
+    const engine = {
+      webGpuResourceRepository: { draw, setDrawParameters: vi.fn() },
+      config: { isDepthPrepassEnabled: true },
+    } as unknown as Engine;
+    const strategy = WebGpuStrategyBasic.init(engine);
+    const createMaterial = (stencilKeyId: number) => ({
+      _isOverTextureLimit: false,
+      isShaderProgramReady: () => true,
+      _shaderSamplerAssignmentKey: '',
+      _getSamplerAssignment: () => ({ bindings: new Map(), count: 0, key: '' }),
+      getShaderProgramUid: () => 1,
+      alphaMode: AlphaMode.Opaque,
+      isShaderDefine: () => false,
+      _stencilKeyId: stencilKeyId,
+      renderState: { alphaToCoverage: false, depthWrite: true, depthCompare: 'less', stencil: DEFAULT_STENCIL },
+    });
+    const plain = createMaterial(0);
+    const materials = new Map<number, ReturnType<typeof createMaterial>>([
+      [1, plain],
+      [2, plain],
+    ]);
+    vi.spyOn(Primitive, 'getPrimitive').mockImplementation(
+      uid => ({ primitiveUid: uid, material: materials.get(uid), targets: [] }) as unknown as Primitive
+    );
+    const renderPass = {
+      isBufferLessRenderingMode: () => false,
+      material: undefined,
+      isDepthTest: true,
+      depthWriteMask: true,
+      getFramebuffer: () => undefined,
+      _toRenderOpaquePrimitives: true,
+      _lastOpaqueIndex: 1,
+      isVrRendering: false,
+      cameraComponent: { componentSID: 0 },
+      getAppropriateMaterial: (primitive: { material: unknown }) => primitive.material,
+      _getEffectiveEnvironment: () => ({ environmentSID: 0 }),
+    } as unknown as RenderPass;
+    const depthOnlyDraws = () => draw.mock.calls.filter(call => call[7]?.depthOnly).length;
+
+    strategy.common_$render([1, 2], renderPass, 0, 0);
+    expect(depthOnlyDraws()).toBe(2);
+
+    // The stencil ops of the draw depend on the depth of the draws before it, which the prepass would write first.
+    materials.set(2, createMaterial(1));
+    draw.mockClear();
+    strategy.common_$render([1, 2], renderPass, 0, 0);
+    expect(depthOnlyDraws()).toBe(0);
+    expect(draw).toHaveBeenCalledTimes(2);
+    expect(draw.mock.calls.every(call => !call[7]?.allowEqualDepth)).toBe(true);
+    vi.restoreAllMocks();
+  });
+
   describe('sampler assignment', () => {
     function setupStrategy(maxSamplers: number) {
       const error = vi.fn();

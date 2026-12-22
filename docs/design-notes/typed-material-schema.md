@@ -866,14 +866,17 @@ Breaking: `material.params.<name>TransformScale` and the other members are no lo
   `depth32float` without stencil, so the other samples are unchanged. A framebuffer gets a stencil with a depth
   attachment of a depth-stencil format (`createFrameBuffer({ depthTextureFormat: TextureFormat.Depth24Stencil8 })`):
   WebGPU already takes the format from the texture, and WebGL now attaches such a texture or renderbuffer to
-  `DEPTH_STENCIL_ATTACHMENT` (`IRenderable._internalFormat`). `depthStencilAttachment` stays ignored on WebGPU: the
+  `DEPTH_STENCIL_ATTACHMENT` (`IRenderable._internalFormat`), which sets the stencil attachment as well: replacing it
+  with a depth-only buffer detaches that stencil, unless a stencil or depth-stencil attachment set after it owns the
+  stencil. `depthStencilAttachment` stays ignored on WebGPU: the
   shadow system's texture arrays use it, and drawing them with that depth buffer would change their rendering.
-- The render state key holds an interned id of the stencil state above the 34 bits of the other state (a stencil state
-  has 28 bits, which do not fit below 2^53 with the rest; a scene has few distinct ones). The WebGL draw-state cache
-  compares the id.
+- The stencil state has a key of its own, `Material._stencilKeyId`: an interned id next to the numeric render state key
+  (a stencil state has 28 bits, which do not fit below 2^53 with the 34 bits of the rest). Folding the id into the
+  numeric key would make it inexact once enough distinct states were interned, since ids are never reused. The WebGPU
+  pipeline key and the multi-draw key hold both keys, and the WebGL draw-state cache compares the id.
 - WebGPU: a pipeline applies the stencil only where the depth format has a stencil aspect (`hasStencilAspect`); WebGPU
   requires the default stencil state elsewhere, so the material draws as if its test passed, as on WebGL without a
-  stencil buffer, and a warning is logged once. Depth attachments with a stencil aspect get `stencilLoadOp` (`'clear'`
+  stencil buffer, and a warning is logged once (also for a framebuffer without a depth buffer). Depth attachments with a stencil aspect get `stencilLoadOp` (`'clear'`
   with `toClearStencilBuffer`, `'load'` otherwise) and `stencilStoreOp`; the others get none, which WebGPU requires.
   Stencil clears are deferred and merged like the color and depth clears, but a pending stencil clear is not deferred
   to the next frame with a lone depth clear.
@@ -882,7 +885,10 @@ Breaking: `material.params.<name>TransformScale` and the other members are no lo
   clear restore the defaults (`resetStencilState`): the stencil write mask also masks the clear.
 - Draw order: a draw that uses the stencil is order dependent (`_isDrawOrderIndependent` is false), since its test
   reads what the draws before wrote: the multi-draw reorder keeps its place and the WebGPU depth prepass leaves it out
-  (the prepass would write depth where the stencil test fails). Within a pass the sort order still decides which of
+  (the prepass would write depth where the stencil test fails). A render pass with an opaque draw that uses the stencil
+  runs no prepass at all: its stencil ops depend on the depth of the draws before it (`depthFailOp`, or a `passOp`
+  that runs only where the depth test passes), which the prepass would write ahead of it, so its stencil would differ.
+  The translucent and blended draws come after every opaque draw anyway. Within a pass the sort order still decides which of
   two stencil draws comes first, so a mask and what it masks go in separate passes.
 - E2E sample `RenderStateStencil` (both backends, the canvas with `stencil: true` and a framebuffer with a
   `Depth24Stencil8` depth attachment, depth prepass on): an invisible sphere writes 2, a green plane drawn with

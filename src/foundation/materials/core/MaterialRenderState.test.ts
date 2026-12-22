@@ -328,6 +328,7 @@ describe('renderState.stencil', () => {
     const b = RenderStateTest.create(engine);
     const plain = RenderStateTest.create(engine);
     const keyBefore = a._renderStateKey;
+    const stencilKeyBefore = a._stencilKeyId;
     a.renderState.stencil = { passOp: 'replace' };
     a.renderState.stencil = { writeMask: 0x0f };
     expect(a.renderState.stencil).toEqual({
@@ -338,15 +339,22 @@ describe('renderState.stencil', () => {
       readMask: 255,
       writeMask: 0x0f,
     });
-    expect(a._renderStateKey).not.toBe(keyBefore);
-    expect(Number.isSafeInteger(a._renderStateKey)).toBe(true);
+    // The stencil has a key of its own: the numeric key, exact below 2^53, does not depend on how many stencil states
+    // were created.
+    expect(a._stencilKeyId).not.toBe(stencilKeyBefore);
+    expect(a._stencilKeyId).toBe(a.renderState._stencilKeyId);
+    expect(a._renderStateKey).toBe(keyBefore);
     b.renderState.stencil = { writeMask: 0x0f, passOp: 'replace' };
-    expect(b._renderStateKey).toBe(a._renderStateKey);
+    expect(b._stencilKeyId).toBe(a._stencilKeyId);
     b.renderState.stencil = { readMask: 1 };
-    expect(b._renderStateKey).not.toBe(a._renderStateKey);
-    // Setting the default state back restores the key of a material without stencil.
+    expect(b._stencilKeyId).not.toBe(a._stencilKeyId);
+    // The other state still changes the numeric key of a material with a stencil.
+    a.renderState.cullMode = 'none';
+    expect(a._renderStateKey).not.toBe(keyBefore);
+    a.renderState.cullMode = 'back';
+    // Setting the default state back restores the keys of a material without stencil.
     a.renderState.stencil = { passOp: 'keep', writeMask: 255 };
-    expect(a.renderState._stencilKeyId).toBe(0);
+    expect(a._stencilKeyId).toBe(0);
     expect(a._renderStateKey).toBe(plain._renderStateKey);
   });
 

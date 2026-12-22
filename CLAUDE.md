@@ -233,10 +233,12 @@ src/xr/                 # WebXR support
   (`isDepthTest = false` draws with `'always'`, `depthWriteMask = false` writes none); WebGL applies a material's
   depth state on every draw (`setDepthState`, since the depth writes a pass allows change between its queues). Only
   draws that write depth, compare with `'less'` / `'less-equal'` and use no stencil (`_isDrawOrderIndependent`) may be reordered or
-  drawn in the WebGPU depth prepass; the WebGL2 multi-draw reorder keeps the others in place. Buffer-less draws apply
+  drawn in the WebGPU depth prepass, and a render pass with an opaque draw that uses the stencil runs no prepass; the
+  WebGL2 multi-draw reorder keeps the others in place. Buffer-less draws apply
   the blend opt-in of depth writes themselves (`Material._isQueueDepthWritable`). The stencil reference is the render
   pass's (`RenderPass.stencilReference`; a WebGPU bundle cannot set it); the canvas has a stencil buffer only with
-  `Engine.init({ stencil: true })`, a framebuffer with a depth attachment of a depth-stencil format. `setParameter`, `getParameter`, `setTextureParameter`, `getTextureParameter` and
+  `Engine.init({ stencil: true })`, a framebuffer with a depth attachment of a depth-stencil format. The stencil has a key of its own next to the
+  numeric one (`Material._stencilKeyId`). `setParameter`, `getParameter`, `setTextureParameter`, `getTextureParameter` and
   `setTextureParameterAsPromise` have been removed (`scripts/codemods/material-params.mjs` rewrites an application's
   calls; renderer code that needs a texture's slot uses the internal `Material._getTextureBinding`). Tests that import
   `dist` must not use API newer than the tracked `dist`, which CI type-checks them against: declare such functions

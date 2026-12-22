@@ -42,6 +42,11 @@ export interface WebGLFramebufferResources {
  */
 export class WebGLFramebuffers {
   private __resources: WebGLFramebufferResources;
+  /**
+   * The framebuffers whose depth attachment has a depth-stencil format, which attached its stencil as well
+   * (`attachDepthBufferToFrameBufferObject`).
+   */
+  private __depthBufferStencils = new WeakSet<FrameBuffer>();
 
   constructor(resources: WebGLFramebufferResources) {
     this.__resources = resources;
@@ -143,6 +148,26 @@ export class WebGLFramebuffers {
     const format = renderable._internalFormat;
     const isDepthStencil = format === TextureFormat.Depth24Stencil8 || format === TextureFormat.Depth32FStencil8;
     this.__attachRenderable(framebuffer, renderable, isDepthStencil ? DEPTH_STENCIL_ATTACHMENT : DEPTH_ATTACHMENT);
+    if (isDepthStencil) {
+      this.__depthBufferStencils.add(framebuffer);
+    } else if (this.__depthBufferStencils.delete(framebuffer)) {
+      // The depth buffer set before attached its stencil too, which a depth-only one does not replace.
+      this.__detach(framebuffer, STENCIL_ATTACHMENT);
+    }
+  }
+
+  /**
+   * Detaches whatever is attached to an attachment point of a framebuffer object (nothing happens if it has none).
+   *
+   * @param framebuffer - The framebuffer
+   * @param attachment - The attachment point
+   */
+  private __detach(framebuffer: FrameBuffer, attachment: number) {
+    const gl = this.__glw.getRawContextAsWebGL2();
+    const fbo = this.__resources.getWebGLResource(framebuffer.framebufferUID) as WebGLFramebuffer;
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+    gl.framebufferRenderbuffer(gl.FRAMEBUFFER, attachment, gl.RENDERBUFFER, null);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   }
 
   /**
@@ -152,6 +177,8 @@ export class WebGLFramebuffers {
    * @param renderable - The stencil texture or renderbuffer to attach
    */
   attachStencilBufferToFrameBufferObject(framebuffer: FrameBuffer, renderable: IRenderable) {
+    // The stencil is now the stencil attachment's, which a later depth buffer must not detach.
+    this.__depthBufferStencils.delete(framebuffer);
     this.__attachRenderable(framebuffer, renderable, STENCIL_ATTACHMENT);
   }
 
@@ -162,6 +189,7 @@ export class WebGLFramebuffers {
    * @param renderable - The depth-stencil texture or renderbuffer to attach
    */
   attachDepthStencilBufferToFrameBufferObject(framebuffer: FrameBuffer, renderable: IRenderable) {
+    this.__depthBufferStencils.delete(framebuffer);
     this.__attachRenderable(framebuffer, renderable, DEPTH_STENCIL_ATTACHMENT);
   }
 
