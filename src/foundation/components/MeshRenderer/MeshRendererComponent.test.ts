@@ -172,10 +172,14 @@ describe('MeshRendererComponent.sort_$render cache', () => {
     expect(scratch.depthOrderVersion).toBe(4);
     expect(MeshRendererComponent.sort_$render(engine, renderPass)).toBe(sorted);
 
-    // A changed material override of the pass sorts again too.
+    // A changed material override of the pass sorts again too, and counts as a changed result even with the same
+    // primitives, so that the WebGPU render bundles recorded with the previous materials are recorded again.
     renderPass._materialOverrideVersion = 1;
+    renderPass._isChangedSortRenderResult = false;
     const sortedAfterOverride = MeshRendererComponent.sort_$render(engine, renderPass);
     expect(sortedAfterOverride).not.toBe(sorted);
+    expect(sortedAfterOverride).toEqual(sorted);
+    expect(renderPass._isChangedSortRenderResult).toBe(true);
     expect(MeshRendererComponent.sort_$render(engine, renderPass)).toBe(sortedAfterOverride);
   });
 });

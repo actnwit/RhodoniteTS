@@ -819,7 +819,9 @@ Breaking: `material.params.<name>TransformScale` and the other members are no lo
   draws whose depth state depends on the order, which keep their place, and the WebGPU depth prepass leaves those
   out. The sorted draw order of a pass is computed again when a material's order dependence changes
   (`MaterialRepository._depthOrderVersion`) and when a material override of the pass changes (`setMaterial`,
-  `setMaterialForPrimitive`; `RenderPass._materialOverrideVersion`). Both backends draw the opaque range from its end
+  `setMaterialForPrimitive`, the buffer-less setters, or a collected `setMaterialForPrimitive` override, which is held
+  weakly; `RenderPass._materialOverrideVersion`). Such a change also counts as a changed sort result, so WebGPU
+  records the pass's render bundles again instead of replaying the previous materials. Both backends draw the opaque range from its end
   to its start, so a later render queue draws earlier there: an opaque draw that has to come after others goes in a
   later render pass.
 - E2E sample `RenderStateDepth` (both backends, depth prepass on): a sphere with `'always'` is drawn over a wall, one

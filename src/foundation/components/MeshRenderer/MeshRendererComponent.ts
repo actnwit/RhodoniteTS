@@ -296,6 +296,9 @@ export class MeshRendererComponent extends Component {
     scratch.isComputeSkinningEnabled = engine.config.isComputeSkinningEnabled;
     // The multi-draw reorder keeps the draws whose depth state depends on the order in place.
     scratch.depthOrderVersion = depthOrderVersion;
+    // A changed override changes what the pass draws without changing the primitives, so it counts as a changed
+    // result below: the WebGPU render bundles recorded with the previous materials must not be replayed.
+    const isMaterialOverrideChanged = renderPass._materialOverrideVersion !== scratch.materialOverrideVersion;
     scratch.materialOverrideVersion = renderPass._materialOverrideVersion;
 
     // get CameraComponent
@@ -399,7 +402,7 @@ export class MeshRendererComponent extends Component {
 
     const primitiveUids = MeshRendererComponent.__createPrimitiveUids(primitives);
 
-    let resultChanged = false;
+    let resultChanged = isMaterialOverrideChanged;
     if (_lastOpaqueIndex !== renderPass._lastOpaqueIndex) {
       renderPass._lastOpaqueIndex = _lastOpaqueIndex;
       resultChanged ||= true;

@@ -269,7 +269,7 @@ export class RenderPass extends RnObject {
   ) {
     this._primitiveModeForBufferLessRendering = primitiveMode;
     this._drawVertexNumberForBufferLessRendering = drawVertexNumberWithoutEntities;
-    this.__material = material;
+    this.__setDefaultMaterial(material);
 
     // Ensure this render pass is processed on the next frame
     // This is necessary because the render pass may have been skipped previously
@@ -287,7 +287,7 @@ export class RenderPass extends RnObject {
   setBufferLessFullScreenRendering(material: Material) {
     this._primitiveModeForBufferLessRendering = PrimitiveMode.Triangles;
     this._drawVertexNumberForBufferLessRendering = 3;
-    this.__material = material;
+    this.__setDefaultMaterial(material);
 
     // Ensure this render pass is processed on the next frame
     // This is necessary because the render pass may have been skipped previously
@@ -823,11 +823,7 @@ export class RenderPass extends RnObject {
    * @param material - The default material to use for all primitives
    */
   setMaterial(material: Material) {
-    if (this.__material === material) {
-      return;
-    }
-    this.__material = material;
-    this._materialOverrideVersion++;
+    this.__setDefaultMaterial(material);
 
     // this.__setupMaterial(material);
   }
@@ -848,7 +844,30 @@ export class RenderPass extends RnObject {
    * @internal
    */
   _getMaterialOf(primitive: Primitive) {
-    return this.__primitiveMaterial.get(primitive.objectUID)?.deref();
+    const materialRef = this.__primitiveMaterial.get(primitive.objectUID);
+    if (materialRef === undefined) {
+      return undefined;
+    }
+    const material = materialRef.deref();
+    if (material === undefined) {
+      // The override was collected, so the primitive falls back to another material: the sorted draw order and the
+      // recorded WebGPU render bundles were made for the override, and are made again from the next frame on.
+      this.__primitiveMaterial.delete(primitive.objectUID);
+      this._materialOverrideVersion++;
+    }
+    return material;
+  }
+
+  /**
+   * Sets the material for all primitives (`setMaterial`) or of the buffer-less rendering, and records the change of the
+   * override (see `_materialOverrideVersion`).
+   */
+  private __setDefaultMaterial(material: Material) {
+    if (this.__material === material) {
+      return;
+    }
+    this.__material = material;
+    this._materialOverrideVersion++;
   }
 
   /**
