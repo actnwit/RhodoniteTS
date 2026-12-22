@@ -49,10 +49,15 @@ export class WebGpuRenderBundles {
   private __bundleIndexBuffer?: BufferRangeBinding;
   private __bundleIndexFormat?: GPUIndexFormat;
   private __renderBundleEncoder?: GPURenderBundleEncoder;
+  /** The attachment state (formats and sample count) of the render bundle encoder. See __toAttachmentStateKey. */
   private __renderBundleEncoderKey?: string;
   private __renderBundleEncoderOwner?: RenderPass;
   private __renderBundleEncoderDisplayIdx = -1;
-  private __renderBundles: Map<string, GPURenderBundle> = new Map();
+  /**
+   * The cached render bundles by render pass and display, with the attachment state they were recorded for: a bundle
+   * can only be executed in a render pass with the same attachment formats and sample count.
+   */
+  private __renderBundles: Map<string, { renderBundle: GPURenderBundle; attachmentStateKey: string }> = new Map();
   /** Render bundles waiting to be executed in the open render pass. See __executeRenderBundle(). */
   private __pendingRenderBundles: GPURenderBundle[] = [];
 
@@ -250,14 +255,37 @@ export class WebGpuRenderBundles {
     return descriptor;
   }
 
+  /** A key of the attachment state of a render bundle descriptor: the color and depth formats and the sample count. */
+  private static __toAttachmentStateKey(descriptor: GPURenderBundleEncoderDescriptor) {
+    return `${Array.from(descriptor.colorFormats).join(',')}|${descriptor.depthStencilFormat ?? ''}|${descriptor.sampleCount}`;
+  }
+
+  /** The attachment state the render pass has now (it changes when the render pass is retargeted). */
+  private __getAttachmentStateKey(engine: Engine, renderPass: RenderPass, displayIdx: number) {
+    return WebGpuRenderBundles.__toAttachmentStateKey(this.__getRenderBundleDescriptor(engine, renderPass, displayIdx));
+  }
+
+  /**
+   * The attachment state of the render bundle encoder being recorded, which the render pipelines recorded into it are
+   * created for (so the pipeline cache keys them by it).
+   */
+  getRenderBundleEncoderAttachmentStateKey(): string | undefined {
+    return this.__renderBundleEncoderKey;
+  }
+
+  /** The cached render bundle of the render pass, if it was recorded for the attachment state the pass has now. */
+  private __getCachedRenderBundle(engine: Engine, renderPass: RenderPass, displayIdx: number) {
+    const cached = this.__renderBundles.get(`${renderPass.renderPassUID}-${displayIdx}`);
+    if (cached == null || cached.attachmentStateKey !== this.__getAttachmentStateKey(engine, renderPass, displayIdx)) {
+      return undefined;
+    }
+    return cached.renderBundle;
+  }
+
   createRenderBundleEncoder(engine: Engine, renderPass: RenderPass, displayIdx: number) {
     const gpuDevice = this.__webGpuDeviceWrapper!.gpuDevice;
     const renderBundleDescriptor = this.__getRenderBundleDescriptor(engine, renderPass, displayIdx);
-    const descriptorKey = JSON.stringify({
-      colorFormats: renderBundleDescriptor.colorFormats,
-      depthStencilFormat: renderBundleDescriptor.depthStencilFormat ?? null,
-      sampleCount: renderBundleDescriptor.sampleCount,
-    });
+    const descriptorKey = WebGpuRenderBundles.__toAttachmentStateKey(renderBundleDescriptor);
 
     this.__renderBundleEncoderOwner = renderPass;
     this.__renderBundleEncoderDisplayIdx = displayIdx;
@@ -322,7 +350,7 @@ export class WebGpuRenderBundles {
   private __cacheRenderBundle(engine: Engine, renderBundleKey: string, renderBundle: GPURenderBundle) {
     if (engine.config.cacheWebGpuRenderBundles) {
       this.__getGpuCulling()?.finishRecording(renderBundleKey);
-      this.__renderBundles.set(renderBundleKey, renderBundle);
+      this.__renderBundles.set(renderBundleKey, { renderBundle, attachmentStateKey: this.__renderBundleEncoderKey! });
     } else {
       this.__getGpuCulling()?.finishRecording(undefined);
       this.__resources.clearRenderBundleCache();
@@ -335,8 +363,8 @@ export class WebGpuRenderBundles {
       this.__resources.clearRenderBundleCache();
     }
 
-    const renderBundleKey = `${renderPass.renderPassUID}-${displayIdx}`;
-    let renderBundle = this.__renderBundles.get(renderBundleKey);
+    // A bundle recorded for other attachment formats is recorded again (and replaces the cached one).
+    const renderBundle = this.__getCachedRenderBundle(engine, renderPass, displayIdx);
     if (renderBundle != null) {
       this.__resources.ensureRenderPassEncoder(engine, renderPass, displayIdx);
 
@@ -361,8 +389,7 @@ export class WebGpuRenderBundles {
       this.__resources.clearRenderBundleCache();
     }
 
-    const renderBundleKey = `${renderPass.renderPassUID}-${displayIdx}`;
-    const renderBundle = this.__renderBundles.get(renderBundleKey);
+    const renderBundle = this.__getCachedRenderBundle(engine, renderPass, displayIdx);
     if (renderBundle != null) {
       this.__resources.ensureRenderPassEncoder(engine, renderPass, displayIdx);
 

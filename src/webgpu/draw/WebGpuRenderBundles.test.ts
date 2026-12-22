@@ -266,6 +266,31 @@ describe('WebGpuRenderBundles lifetime', () => {
     expect(context.executed).toEqual([[bundle], [bundle]]);
   });
 
+  test('records the bundle again for a render pass retargeted to attachments of other formats', () => {
+    const context = setup({ systemDepthFormat: 'depth32float' });
+    context.renderBundles.createRenderBundleEncoder(context.engine, context.renderPass, 0);
+    context.renderBundles.finishRenderBundleEncoder(context.engine, context.renderPass, 0);
+    // Same attachment state: the cached bundle is replayed.
+    expect(context.renderBundles.renderWithRenderBundle(context.engine, context.renderPass, 0)).toBe(true);
+
+    context.resources.set(10, { format: 'rgba16float' });
+    let framebuffer: any = { colorAttachments: [{ _textureResourceUid: 10 }], depthAttachment: null };
+    const retargeted = { ...context.renderPass, getFramebuffer: () => framebuffer } as unknown as RenderPass;
+    expect(context.renderBundles.renderWithRenderBundle(context.engine, retargeted, 0)).toBe(false);
+    expect(context.renderBundles.renderWithRenderBundleAndKeepRenderPass(context.engine, retargeted, 0)).toBe(
+      undefined
+    );
+
+    // Recorded for the new formats, it replaces the cached bundle; a framebuffer of the same formats replays it.
+    context.renderBundles.createRenderBundleEncoder(context.engine, retargeted, 0);
+    expect(context.renderBundles.getRenderBundleEncoderAttachmentStateKey()).toBe('rgba16float||1');
+    context.renderBundles.finishRenderBundleEncoder(context.engine, retargeted, 0);
+    context.resources.set(11, { format: 'rgba16float' });
+    framebuffer = { colorAttachments: [{ _textureResourceUid: 11 }], depthAttachment: null };
+    expect(context.renderBundles.renderWithRenderBundle(context.engine, retargeted, 0)).toBe(true);
+    expect(context.renderBundles.renderWithRenderBundle(context.engine, context.renderPass, 0)).toBe(false);
+  });
+
   test('does not cache the bundle when caching is disabled', () => {
     const context = setup({ cacheBundles: false });
     context.renderBundles.createRenderBundleEncoder(context.engine, context.renderPass, 0);
