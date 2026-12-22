@@ -153,7 +153,7 @@ describe('MeshRendererComponent.sort_$render cache', () => {
       _lastCameraControllerComponentsUpdateCount: 0,
       _lastSceneGraphComponentsUpdateCount: 0,
       _lastMultiDrawGroupVersion: 0,
-      _materialOverrideVersion: 0,
+      _drawStateVersion: 0,
       _lastPrimitiveUids: cachedUids,
       isBufferLessRenderingMode: () => false,
     } as any;
@@ -162,7 +162,7 @@ describe('MeshRendererComponent.sort_$render cache', () => {
     scratch.isGpuCullingActive = false;
     scratch.isComputeSkinningEnabled = false;
     scratch.depthOrderVersion = 3;
-    scratch.materialOverrideVersion = 0;
+    scratch.drawStateVersion = 0;
 
     expect(MeshRendererComponent.sort_$render(engine, renderPass)).toBe(cachedUids);
 
@@ -174,7 +174,7 @@ describe('MeshRendererComponent.sort_$render cache', () => {
 
     // A changed material override of the pass sorts again too, and counts as a changed result even with the same
     // primitives, so that the WebGPU render bundles recorded with the previous materials are recorded again.
-    renderPass._materialOverrideVersion = 1;
+    renderPass._drawStateVersion = 1;
     renderPass._isChangedSortRenderResult = false;
     const sortedAfterOverride = MeshRendererComponent.sort_$render(engine, renderPass);
     expect(sortedAfterOverride).not.toBe(sorted);

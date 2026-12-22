@@ -66,8 +66,8 @@ type MeshRendererSortScratch = {
   isComputeSkinningEnabled: boolean | undefined;
   /** `MaterialRepository._depthOrderVersion` of the latest sort (the multi-draw reorder depends on it); -1 before the first. */
   depthOrderVersion: number;
-  /** `RenderPass._materialOverrideVersion` of the latest sort (the multi-draw reorder depends on it); -1 before the first. */
-  materialOverrideVersion: number;
+  /** `RenderPass._drawStateVersion` of the latest sort (the multi-draw reorder depends on it); -1 before the first. */
+  drawStateVersion: number;
   /**
    * The culled mesh components of the latest culling whose mesh is shared by other instances. Their primitives are
    * still drawn when another instance of the mesh is visible (see `__appendPrimitivesOfCulledInstancedMeshes`).
@@ -287,7 +287,7 @@ export class MeshRendererComponent extends Component {
       isGpuCullingActive === scratch.isGpuCullingActive &&
       engine.config.isComputeSkinningEnabled === scratch.isComputeSkinningEnabled &&
       depthOrderVersion === scratch.depthOrderVersion &&
-      renderPass._materialOverrideVersion === scratch.materialOverrideVersion
+      renderPass._drawStateVersion === scratch.drawStateVersion
     ) {
       return renderPass._lastPrimitiveUids;
     }
@@ -296,10 +296,11 @@ export class MeshRendererComponent extends Component {
     scratch.isComputeSkinningEnabled = engine.config.isComputeSkinningEnabled;
     // The multi-draw reorder keeps the draws whose depth state depends on the order in place.
     scratch.depthOrderVersion = depthOrderVersion;
-    // A changed override changes what the pass draws without changing the primitives, so it counts as a changed
-    // result below: the WebGPU render bundles recorded with the previous materials must not be replayed.
-    const isMaterialOverrideChanged = renderPass._materialOverrideVersion !== scratch.materialOverrideVersion;
-    scratch.materialOverrideVersion = renderPass._materialOverrideVersion;
+    // A changed material override or depth flag of the pass changes what it draws with without changing the
+    // primitives, so it counts as a changed result below: the WebGPU render bundles recorded before must not be
+    // replayed.
+    const isDrawStateChanged = renderPass._drawStateVersion !== scratch.drawStateVersion;
+    scratch.drawStateVersion = renderPass._drawStateVersion;
 
     // get CameraComponent
     let cameraComponent = renderPass.cameraComponent;
@@ -402,7 +403,7 @@ export class MeshRendererComponent extends Component {
 
     const primitiveUids = MeshRendererComponent.__createPrimitiveUids(primitives);
 
-    let resultChanged = isMaterialOverrideChanged;
+    let resultChanged = isDrawStateChanged;
     if (_lastOpaqueIndex !== renderPass._lastOpaqueIndex) {
       renderPass._lastOpaqueIndex = _lastOpaqueIndex;
       resultChanged ||= true;
@@ -898,7 +899,7 @@ export class MeshRendererComponent extends Component {
         isGpuCullingActive: undefined,
         isComputeSkinningEnabled: undefined,
         depthOrderVersion: -1,
-        materialOverrideVersion: -1,
+        drawStateVersion: -1,
         culledInstancedMeshComponents: [],
         meshAppendTick: new WeakMap(),
       };
