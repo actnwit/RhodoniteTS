@@ -11,6 +11,8 @@ const commonMethodMocks = vi.hoisted(() => ({
   setWebGLParameters: vi.fn(),
   setDepthWriteAllowed: vi.fn(),
   setDepthState: vi.fn(),
+  setStencilReference: vi.fn(),
+  setStencilState: vi.fn(),
   setVRViewport: vi.fn(),
   getDisplayCount: vi.fn(),
 }));
@@ -138,6 +140,7 @@ function renderPassFor(primitive: any, material = primitive.material, environmen
     getAppropriateMaterial: () => material,
     getViewport: () => undefined,
     depthWriteMask: true,
+    stencilReference: 0,
     material,
     _dummyPrimitiveForBufferLessRendering: primitive,
     _primitiveModeForBufferLessRendering: { index: GL.TRIANGLES },

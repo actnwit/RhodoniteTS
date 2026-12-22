@@ -70,6 +70,15 @@ interface EngineInitDescription {
    * It can also be enabled later with `await engine.enableXR()`.
    */
   xr?: boolean;
+  /**
+   * Gives the canvas a stencil buffer, which the materials' `renderState.stencil` uses. Defaults to false. On WebGPU
+   * the canvas depth buffer becomes `'depth32float-stencil8'` (or `'depth24plus-stencil8'` where the adapter lacks the
+   * `depth32float-stencil8` feature); on WebGL2 the context is created with `stencil: true`. Framebuffers get a stencil
+   * buffer with a depth-stencil attachment (`TextureFormat.Depth24Stencil8` / `Depth32FStencil8`) instead, whatever
+   * this option is; on WebGPU, `Depth32FStencil8` needs an adapter with the `depth32float-stencil8` feature (requested
+   * whenever the adapter has it), while `Depth24Stencil8` works on every adapter.
+   */
+  stencil?: boolean;
 }
 
 /**
@@ -758,6 +767,18 @@ export class Engine extends RnObject {
       addFeature('texture-compression-astc');
       // Used by the GPU timer (Engine.gpuTimerEnabled). Enabling the feature has no cost until it is used.
       addFeature('timestamp-query');
+      // Lets framebuffers use TextureFormat.Depth32FStencil8, also without the canvas stencil. Enabling the feature has
+      // no cost until it is used.
+      addFeature('depth32float-stencil8');
+      let systemDepthFormat: GPUTextureFormat = 'depth32float';
+      if (desc.stencil) {
+        // Keeps the 32-bit float depth of the default where the adapter can.
+        if (adapter!.features.has('depth32float-stencil8')) {
+          systemDepthFormat = 'depth32float-stencil8';
+        } else {
+          systemDepthFormat = 'depth24plus-stencil8';
+        }
+      }
 
       const device = await adapter!.requestDevice({
         requiredFeatures: features,
@@ -770,7 +791,7 @@ export class Engine extends RnObject {
         },
       });
       maxGPUDataStorageSize = maxStorageBufferBindingSize;
-      const webGpuDeviceWrapper = new WebGpuDeviceWrapperClass(desc.canvas, adapter!, device);
+      const webGpuDeviceWrapper = new WebGpuDeviceWrapperClass(desc.canvas, adapter!, device, systemDepthFormat);
       webGpuResourceRepository.addWebGpuDeviceWrapper(webGpuDeviceWrapper);
       webGpuResourceRepository.recreateSystemDepthTexture();
       webGpuResourceRepository.createBindGroupLayoutForDrawParameters();
@@ -784,7 +805,7 @@ export class Engine extends RnObject {
         desc.config ?? new Config(),
         desc.canvas,
         true,
-        desc.webglOption
+        desc.stencil ? { ...desc.webglOption, stencil: true } : desc.webglOption
       );
       (cgApiResourceRepository as WebGLResourceRepository).switchDepthTest(true);
       maxGPUDataStorageSize =

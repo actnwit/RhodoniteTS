@@ -7,11 +7,14 @@ import { RenderBackend } from '../../foundation/definitions/RenderBackend';
 import { ShaderType } from '../../foundation/definitions/ShaderType';
 import { Primitive } from '../../foundation/geometry/Primitive';
 import type { Material } from '../../foundation/materials/core/Material';
-import type { DepthCompare, MaterialRenderState } from '../../foundation/materials/core/MaterialRenderState';
+import { type DepthCompare, MaterialRenderState } from '../../foundation/materials/core/MaterialRenderState';
 import { Logger } from '../../foundation/misc/Logger';
 import type { RenderPass } from '../../foundation/renderer/RenderPass';
 import { Engine } from '../../foundation/system/Engine';
 import { _isDepthPrepassCompatible, _isDrawnInDepthPrepass, WebGpuStrategyBasic } from './WebGpuStrategyBasic';
+
+/** The stencil state of a material that does not use the stencil. */
+const DEFAULT_STENCIL = new MaterialRenderState({ _onRenderStateChanged() {} }).stencil;
 
 describe('WebGpuStrategyBasic', () => {
   test('declares the buffer view offset tables at module scope', async () => {
@@ -114,7 +117,7 @@ describe('WebGpuStrategyBasic', () => {
       getShaderProgramUid: () => 1,
       alphaMode: AlphaMode.Opaque,
       isShaderDefine: () => false,
-      renderState: { alphaToCoverage: false, depthWrite: true, depthCompare: 'less' },
+      renderState: { alphaToCoverage: false, depthWrite: true, depthCompare: 'less', stencil: DEFAULT_STENCIL },
     };
     const primitive = { primitiveUid: 1, material, targets: [] };
     vi.spyOn(Primitive, 'getPrimitive').mockImplementation(() => primitive as unknown as Primitive);
@@ -141,6 +144,60 @@ describe('WebGpuStrategyBasic', () => {
     const drawCount = draw.mock.calls.length;
     expect(strategy.renderInner(1, renderPass, true, 0, { depthOnly: true })).toBe(false);
     expect(draw).toHaveBeenCalledTimes(drawCount);
+    vi.restoreAllMocks();
+  });
+
+  test('runs no depth prepass in a render pass with an opaque draw that uses the stencil', () => {
+    const draw = vi.fn();
+    const engine = {
+      webGpuResourceRepository: { draw, setDrawParameters: vi.fn() },
+      config: { isDepthPrepassEnabled: true },
+    } as unknown as Engine;
+    const strategy = WebGpuStrategyBasic.init(engine);
+    const createMaterial = (stencilKeyId: number) => ({
+      _isOverTextureLimit: false,
+      isShaderProgramReady: () => true,
+      _shaderSamplerAssignmentKey: '',
+      _getSamplerAssignment: () => ({ bindings: new Map(), count: 0, key: '' }),
+      getShaderProgramUid: () => 1,
+      alphaMode: AlphaMode.Opaque,
+      isShaderDefine: () => false,
+      _stencilKeyId: stencilKeyId,
+      renderState: { alphaToCoverage: false, depthWrite: true, depthCompare: 'less', stencil: DEFAULT_STENCIL },
+    });
+    const plain = createMaterial(0);
+    const materials = new Map<number, ReturnType<typeof createMaterial>>([
+      [1, plain],
+      [2, plain],
+    ]);
+    vi.spyOn(Primitive, 'getPrimitive').mockImplementation(
+      uid => ({ primitiveUid: uid, material: materials.get(uid), targets: [] }) as unknown as Primitive
+    );
+    const renderPass = {
+      isBufferLessRenderingMode: () => false,
+      material: undefined,
+      isDepthTest: true,
+      depthWriteMask: true,
+      getFramebuffer: () => undefined,
+      _toRenderOpaquePrimitives: true,
+      _lastOpaqueIndex: 1,
+      isVrRendering: false,
+      cameraComponent: { componentSID: 0 },
+      getAppropriateMaterial: (primitive: { material: unknown }) => primitive.material,
+      _getEffectiveEnvironment: () => ({ environmentSID: 0 }),
+    } as unknown as RenderPass;
+    const depthOnlyDraws = () => draw.mock.calls.filter(call => call[7]?.depthOnly).length;
+
+    strategy.common_$render([1, 2], renderPass, 0, 0);
+    expect(depthOnlyDraws()).toBe(2);
+
+    // The stencil ops of the draw depend on the depth of the draws before it, which the prepass would write first.
+    materials.set(2, createMaterial(1));
+    draw.mockClear();
+    strategy.common_$render([1, 2], renderPass, 0, 0);
+    expect(depthOnlyDraws()).toBe(0);
+    expect(draw).toHaveBeenCalledTimes(2);
+    expect(draw.mock.calls.every(call => !call[7]?.allowEqualDepth)).toBe(true);
     vi.restoreAllMocks();
   });
 
@@ -309,7 +366,7 @@ describe('WebGpuStrategyBasic', () => {
 describe('_isDepthPrepassCompatible', () => {
   test('lets only materials that write depth and compare with less or less-equal into the depth prepass', () => {
     const state = (depthCompare: DepthCompare, depthWrite = true) =>
-      ({ depthCompare, depthWrite }) as MaterialRenderState;
+      ({ depthCompare, depthWrite, stencil: DEFAULT_STENCIL }) as MaterialRenderState;
     expect(_isDepthPrepassCompatible(state('less'))).toBe(true);
     expect(_isDepthPrepassCompatible(state('less-equal'))).toBe(true);
     expect(_isDepthPrepassCompatible(state('less', false))).toBe(false);
@@ -327,11 +384,12 @@ describe('_isDrawnInDepthPrepass', () => {
       wireframe = false,
       depthCompare = 'less' as DepthCompare,
       depthWrite = true,
+      stencil = DEFAULT_STENCIL,
     } = {}) =>
       ({
         alphaMode,
         isShaderDefine: (name: string) => wireframe && name === 'RN_USE_WIREFRAME',
-        renderState: { alphaToCoverage, depthCompare, depthWrite },
+        renderState: { alphaToCoverage, depthCompare, depthWrite, stencil },
       }) as unknown as Material;
     expect(_isDrawnInDepthPrepass(material())).toBe(true);
     expect(_isDrawnInDepthPrepass(material({ depthCompare: 'less-equal' }))).toBe(true);
@@ -340,5 +398,9 @@ describe('_isDrawnInDepthPrepass', () => {
     expect(_isDrawnInDepthPrepass(material({ wireframe: true }))).toBe(false);
     expect(_isDrawnInDepthPrepass(material({ depthWrite: false }))).toBe(false);
     expect(_isDrawnInDepthPrepass(material({ depthCompare: 'greater' }))).toBe(false);
+    // The prepass would write depth where the stencil test fails.
+    const state = new MaterialRenderState({ _onRenderStateChanged() {} });
+    state.stencil = { compare: 'equal' };
+    expect(_isDrawnInDepthPrepass(material({ stencil: state.stencil }))).toBe(false);
   });
 });

@@ -35,7 +35,7 @@ import type { MaterialTypeSchema } from '../schema/defineMaterialType';
 import type { AbstractMaterialContent } from './AbstractMaterialContent';
 import {
   _getDefaultRenderStateBits,
-  _isDepthOrderIndependent,
+  _isDrawOrderIndependent,
   MaterialRenderState,
   RENDER_STATE_KEY_BITS,
 } from './MaterialRenderState';
@@ -195,8 +195,11 @@ export class Material extends RnObject {
   private __renderState: MaterialRenderState | undefined = undefined;
   // The key of the default state (the alpha mode Opaque has index 0).
   private __renderStateKey = _getDefaultRenderStateBits();
-  // Whether the draws of the material may be reordered (the default depth state: depth writes, 'less').
-  private __isDepthOrderIndependent = true;
+  // The interned id of the stencil state (0 without stencil). Kept out of the numeric key, which it would make inexact
+  // above 2^53: the ids grow with the distinct stencil states created.
+  private __stencilKeyId = 0;
+  // Whether the draws of the material may be reordered (the default state: depth writes, 'less', no stencil).
+  private __isDrawOrderIndependent = true;
 
   private __stateVersion = 0;
   // Incremented only when the render pipeline configuration changes (shader
@@ -311,27 +314,39 @@ export class Material extends RnObject {
       (this.__renderState?._pack() ?? _getDefaultRenderStateBits()) +
       this.__alphaMode.index * 2 ** RENDER_STATE_KEY_BITS +
       (this.__isTranslucent ? 1 : 0) * 2 ** (RENDER_STATE_KEY_BITS + 2);
-    if (key !== this.__renderStateKey) {
+    const stencilKeyId = this.__renderState?._stencilKeyId ?? 0;
+    if (key !== this.__renderStateKey || stencilKeyId !== this.__stencilKeyId) {
       this.__renderStateKey = key;
+      this.__stencilKeyId = stencilKeyId;
       this.__stateVersion++;
       this.__engine.materialRepository._incrementStateVersion();
       this.__incrementPipelineStateVersion();
-      const isDepthOrderIndependent = this.__renderState == null || _isDepthOrderIndependent(this.__renderState);
-      if (isDepthOrderIndependent !== this.__isDepthOrderIndependent) {
-        this.__isDepthOrderIndependent = isDepthOrderIndependent;
+      const isDrawOrderIndependent = this.__renderState == null || _isDrawOrderIndependent(this.__renderState);
+      if (isDrawOrderIndependent !== this.__isDrawOrderIndependent) {
+        this.__isDrawOrderIndependent = isDrawOrderIndependent;
         // The sorted draw order of the render passes (the multi-draw reorder) depends on it.
-        this.__engine.materialRepository._incrementDepthOrderVersion();
+        this.__engine.materialRepository._incrementDrawOrderVersion();
       }
     }
   }
 
   /**
-   * A number that identifies the render state of the material (its {@link renderState}, alpha mode and translucency):
-   * materials with the same key and the same shader program can share a render pipeline.
+   * A number that identifies the render state of the material (its {@link renderState}, alpha mode and translucency)
+   * except the stencil, which {@link _stencilKeyId} identifies: materials with the same keys and the same shader
+   * program can share a render pipeline.
    * @internal For the renderers
    */
   get _renderStateKey(): number {
     return this.__renderStateKey;
+  }
+
+  /**
+   * The id of the material's stencil state (`renderState.stencil`; 0 for the default state, which uses no stencil).
+   * Equal ids are equal states.
+   * @internal For the renderers
+   */
+  get _stencilKeyId(): number {
+    return this.__stencilKeyId;
   }
 
   private __incrementPipelineStateVersion() {
@@ -414,7 +429,7 @@ export class Material extends RnObject {
       ...this.__shaderDefines,
     ]
       .sort()
-      .join(',')}|${this.__renderStateKey}|${this._getTextureBindingSignature()}`;
+      .join(',')}|${this.__renderStateKey}|${this.__stencilKeyId}|${this._getTextureBindingSignature()}`;
     this.__multiDrawStateKeyVersion = this.__stateVersion;
     return this.__multiDrawStateKey;
   }

@@ -118,6 +118,8 @@ export class WebGLDrawState {
       bufferBit |= gl.DEPTH_BUFFER_BIT;
     }
     if (renderPass.toClearStencilBuffer && !(isCanvasTarget && !this.__getCanvasContextAttributes().stencil)) {
+      // The stencil write mask also masks the clear: the default stencil state writes every bit.
+      WebGLStrategyCommonMethod.resetStencilState(engine, gl);
       gl.clearStencil(renderPass.clearStencil);
       bufferBit |= gl.STENCIL_BUFFER_BIT;
     }

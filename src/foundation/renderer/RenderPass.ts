@@ -71,6 +71,7 @@ export class RenderPass extends RnObject {
   public toClearStencilBuffer = false;
   private __isDepthTest = true;
   private __depthWriteMask = true;
+  private __stencilReference = 0;
 
   /** The color value used to clear the color buffer (RGBA format) */
   public clearColor = Vector4.fromCopyArray([1, 1, 1, 1]);
@@ -319,6 +320,7 @@ export class RenderPass extends RnObject {
     renderPass.clearColor = this.clearColor.clone();
     renderPass.clearDepth = this.clearDepth;
     renderPass.clearStencil = this.clearStencil;
+    renderPass.__stencilReference = this.__stencilReference;
     renderPass.cameraComponent = this.cameraComponent;
     renderPass.__environment = this.__environment;
     renderPass.__material = this.__material;
@@ -830,6 +832,21 @@ export class RenderPass extends RnObject {
     this.__setDefaultMaterial(material);
 
     // this.__setupMaterial(material);
+  }
+
+  /**
+   * The stencil reference of the draws of this pass (0 to 255): the value their material's `renderState.stencil`
+   * compares with and writes with `'replace'`. Defaults to 0. A pass that needs other references is split into passes.
+   */
+  get stencilReference(): number {
+    return this.__stencilReference;
+  }
+
+  set stencilReference(value: number) {
+    if (!Number.isInteger(value) || value < 0 || value > 0xff) {
+      throw new TypeError(`RenderPass.stencilReference must be an integer from 0 to 255, but ${value} was given.`);
+    }
+    this.__stencilReference = value;
   }
 
   /** Whether to enable depth testing during rendering */

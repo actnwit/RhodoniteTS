@@ -222,6 +222,63 @@ describe('WebGLFramebuffers attachments', () => {
   });
 
   test.each([
+    [TextureFormat.Depth24Stencil8, GL.DEPTH_STENCIL_ATTACHMENT],
+    [TextureFormat.Depth32FStencil8, GL.DEPTH_STENCIL_ATTACHMENT],
+    [TextureFormat.Depth32F, GL.DEPTH_ATTACHMENT],
+  ] as const)('attachDepthBufferToFrameBufferObject attaches a %s depth buffer to %i', (format, attachment) => {
+    const { framebuffers, calls, registerTexture } = setup();
+    const framebuffer = framebufferOf(framebuffers.createFrameBufferObject());
+    const texture = renderable(RenderTargetTexture, registerTexture());
+    const renderBuffer = renderable(RenderBuffer, framebuffers.createRenderBuffer(4, 4, format, false, 1));
+    // The internal formats the renderables were created with.
+    Object.defineProperty(texture, '__internalFormat', { value: format });
+    Object.defineProperty(renderBuffer, '__internalFormat', { value: format });
+
+    calls.length = 0;
+    framebuffers.attachDepthBufferToFrameBufferObject(framebuffer, texture);
+    framebuffers.attachDepthBufferToFrameBufferObject(framebuffer, renderBuffer);
+    expect(calls.filter(call => call[0] !== 'bindFramebuffer').map(call => call[2])).toEqual([attachment, attachment]);
+  });
+
+  test('a depth-only depth buffer detaches the stencil the depth-stencil one before it attached, and only that one', () => {
+    const { framebuffers, calls, registerTexture } = setup();
+    const framebuffer = framebufferOf(framebuffers.createFrameBufferObject());
+    const depthStencil = renderable(RenderTargetTexture, registerTexture());
+    Object.defineProperty(depthStencil, '__internalFormat', { value: TextureFormat.Depth24Stencil8 });
+    const depth = renderable(RenderTargetTexture, registerTexture());
+    Object.defineProperty(depth, '__internalFormat', { value: TextureFormat.Depth32F });
+    const stencil = renderable(
+      RenderBuffer,
+      framebuffers.createRenderBuffer(4, 4, TextureFormat.Depth24Stencil8, false, 1)
+    );
+    const attachments = () =>
+      calls.filter(call => call[0] !== 'bindFramebuffer').map(call => [call[0], call[2], call[4]]);
+
+    calls.length = 0;
+    framebuffers.attachDepthBufferToFrameBufferObject(framebuffer, depthStencil);
+    framebuffers.attachDepthBufferToFrameBufferObject(framebuffer, depth);
+    // Once only: the stencil is detached already.
+    framebuffers.attachDepthBufferToFrameBufferObject(framebuffer, depth);
+    expect(attachments()).toEqual([
+      ['framebufferTexture2D', GL.DEPTH_STENCIL_ATTACHMENT, 'Texture#2'],
+      ['framebufferTexture2D', GL.DEPTH_ATTACHMENT, 'Texture#3'],
+      ['framebufferRenderbuffer', GL.STENCIL_ATTACHMENT, null],
+      ['framebufferTexture2D', GL.DEPTH_ATTACHMENT, 'Texture#3'],
+    ]);
+
+    // A stencil attachment set after the depth-stencil buffer is the framebuffer's own: it stays.
+    calls.length = 0;
+    framebuffers.attachDepthBufferToFrameBufferObject(framebuffer, depthStencil);
+    framebuffers.attachStencilBufferToFrameBufferObject(framebuffer, stencil);
+    framebuffers.attachDepthBufferToFrameBufferObject(framebuffer, depth);
+    expect(attachments().map(([, attachment]) => attachment)).toEqual([
+      GL.DEPTH_STENCIL_ATTACHMENT,
+      GL.STENCIL_ATTACHMENT,
+      GL.DEPTH_ATTACHMENT,
+    ]);
+  });
+
+  test.each([
     [
       'multisampled',
       ['framebufferTextureMultisampleMultiviewOVR', GL.DRAW_FRAMEBUFFER, GL.DEPTH_ATTACHMENT, 'Texture#2', 0, 4, 0, 3],

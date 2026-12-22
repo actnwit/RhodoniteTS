@@ -5,6 +5,8 @@ import { WebGLStrategyWebGL2 } from './WebGLStrategyWebGL2';
 const commonMethodMocks = vi.hoisted(() => ({
   setDepthWriteAllowed: vi.fn(),
   resetDepthState: vi.fn(),
+  setStencilReference: vi.fn(),
+  resetStencilState: vi.fn(),
   isVrMainPass: vi.fn(() => false),
   getDisplayCount: vi.fn(() => 1),
 }));
@@ -40,6 +42,7 @@ function renderPass(depthWriteMask: boolean, toRenderOpaque: boolean) {
     _lastPrimitiveUids: [],
     _lastPrimitives: [],
     depthWriteMask,
+    stencilReference: 0,
     _toRenderOpaquePrimitives: toRenderOpaque,
     _toRenderTranslucentPrimitives: true,
     _toRenderBlendWithZWritePrimitives: true,

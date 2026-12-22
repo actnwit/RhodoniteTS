@@ -1,13 +1,21 @@
 import { describe, expect, test } from 'vitest';
 import {
   GL_ALWAYS,
+  GL_DECR,
+  GL_DECR_WRAP,
   GL_EQUAL,
   GL_GEQUAL,
   GL_GREATER,
+  GL_INCR,
+  GL_INCR_WRAP,
+  GL_INVERT,
+  GL_KEEP,
   GL_LEQUAL,
   GL_LESS,
   GL_NEVER,
   GL_NOTEQUAL,
+  GL_REPLACE,
+  GL_ZERO,
 } from '../../../types/WebGLConstants';
 import { AlphaMode } from '../../definitions/AlphaMode';
 import { Blend } from '../../definitions/Blend';
@@ -16,7 +24,15 @@ import { ModelConverter } from '../../importer/ModelConverter';
 import { Engine } from '../../system/Engine';
 import { defineMaterialType } from '../schema/defineMaterialType';
 import { param } from '../schema/MaterialParams';
-import { _getWebGLDepthFunc, _isDepthOrderIndependent, type CullMode, type DepthCompare } from './MaterialRenderState';
+import {
+  _getWebGLDepthFunc,
+  _getWebGLStencilOp,
+  _isDrawOrderIndependent,
+  _isStencilUsed,
+  type CullMode,
+  type DepthCompare,
+  type StencilOperation,
+} from './MaterialRenderState';
 
 const engine = await Engine.init({
   backend: RenderBackend.None,
@@ -256,26 +272,26 @@ describe('_getWebGLDepthFunc', () => {
   });
 });
 
-describe('_isDepthOrderIndependent', () => {
+describe('_isDrawOrderIndependent', () => {
   test('holds only for materials that write depth and compare with less or less-equal', () => {
     const material = RenderStateTest.create(engine);
     const state = material.renderState;
-    expect(_isDepthOrderIndependent(state)).toBe(true);
+    expect(_isDrawOrderIndependent(state)).toBe(true);
     state.depthCompare = 'less-equal';
-    expect(_isDepthOrderIndependent(state)).toBe(true);
+    expect(_isDrawOrderIndependent(state)).toBe(true);
     state.depthWrite = false;
-    expect(_isDepthOrderIndependent(state)).toBe(false);
+    expect(_isDrawOrderIndependent(state)).toBe(false);
     state.depthWrite = true;
     for (const compare of ['never', 'equal', 'greater', 'not-equal', 'greater-equal', 'always'] as const) {
       state.depthCompare = compare;
-      expect(_isDepthOrderIndependent(state)).toBe(false);
+      expect(_isDrawOrderIndependent(state)).toBe(false);
     }
   });
 
   test('bumps the depth order version of the repository only when the order dependence changes', () => {
     const material = RenderStateTest.create(engine);
     const state = material.renderState;
-    const version = () => engine.materialRepository._depthOrderVersion;
+    const version = () => engine.materialRepository._drawOrderVersion;
     const start = version();
     state.depthCompare = 'less-equal';
     state.cullMode = 'none';
@@ -288,6 +304,127 @@ describe('_isDepthOrderIndependent', () => {
     expect(version()).toBe(start + 1);
     state.depthWrite = true;
     expect(version()).toBe(start + 2);
+  });
+});
+
+describe('renderState.stencil', () => {
+  test('defaults to a test that always passes and writes nothing', () => {
+    const state = RenderStateTest.create(engine).renderState;
+    expect(state.stencil).toEqual({
+      compare: 'always',
+      passOp: 'keep',
+      failOp: 'keep',
+      depthFailOp: 'keep',
+      readMask: 255,
+      writeMask: 255,
+    });
+    expect(Object.isFrozen(state.stencil)).toBe(true);
+    expect(_isStencilUsed(state.stencil)).toBe(false);
+    expect(state._stencilKeyId).toBe(0);
+  });
+
+  test('keeps the omitted fields and gives materials with the same stencil the same key', () => {
+    const a = RenderStateTest.create(engine);
+    const b = RenderStateTest.create(engine);
+    const plain = RenderStateTest.create(engine);
+    const keyBefore = a._renderStateKey;
+    const stencilKeyBefore = a._stencilKeyId;
+    a.renderState.stencil = { passOp: 'replace' };
+    a.renderState.stencil = { writeMask: 0x0f };
+    expect(a.renderState.stencil).toEqual({
+      compare: 'always',
+      passOp: 'replace',
+      failOp: 'keep',
+      depthFailOp: 'keep',
+      readMask: 255,
+      writeMask: 0x0f,
+    });
+    // The stencil has a key of its own: the numeric key, exact below 2^53, does not depend on how many stencil states
+    // were created.
+    expect(a._stencilKeyId).not.toBe(stencilKeyBefore);
+    expect(a._stencilKeyId).toBe(a.renderState._stencilKeyId);
+    expect(a._renderStateKey).toBe(keyBefore);
+    b.renderState.stencil = { writeMask: 0x0f, passOp: 'replace' };
+    expect(b._stencilKeyId).toBe(a._stencilKeyId);
+    b.renderState.stencil = { readMask: 1 };
+    expect(b._stencilKeyId).not.toBe(a._stencilKeyId);
+    // The other state still changes the numeric key of a material with a stencil.
+    a.renderState.cullMode = 'none';
+    expect(a._renderStateKey).not.toBe(keyBefore);
+    a.renderState.cullMode = 'back';
+    // Setting the default state back restores the keys of a material without stencil.
+    a.renderState.stencil = { passOp: 'keep', writeMask: 255 };
+    expect(a._stencilKeyId).toBe(0);
+    expect(a._renderStateKey).toBe(plain._renderStateKey);
+  });
+
+  test('bumps the pipeline version only when the stencil changes', () => {
+    const material = RenderStateTest.create(engine);
+    const version = material.pipelineStateVersion;
+    material.renderState.stencil = {};
+    material.renderState.stencil = { compare: 'always' };
+    expect(material.pipelineStateVersion).toBe(version);
+    material.renderState.stencil = { compare: 'equal' };
+    expect(material.pipelineStateVersion).toBe(version + 1);
+  });
+
+  test('rejects invalid values and leaves the stencil unchanged', () => {
+    const state = RenderStateTest.create(engine).renderState;
+    state.stencil = { compare: 'equal' };
+    const stencil = state.stencil;
+    const invalid: unknown[] = [
+      null,
+      'equal',
+      { compare: 'less-than' },
+      { compare: null },
+      { passOp: 'increment' },
+      { failOp: undefined, depthFailOp: 'wrap' },
+      { readMask: 256 },
+      { writeMask: -1 },
+      { writeMask: 1.5 },
+      { reference: 1 },
+    ];
+    for (const value of invalid) {
+      expect(() => {
+        state.stencil = value as never;
+      }).toThrow(TypeError);
+      expect(state.stencil).toBe(stencil);
+    }
+  });
+
+  test('makes the draws order dependent and bumps the draw order version', () => {
+    const material = RenderStateTest.create(engine);
+    const state = material.renderState;
+    const version = () => engine.materialRepository._drawOrderVersion;
+    const start = version();
+    // Only testing the stencil reads what the draws before wrote.
+    state.stencil = { compare: 'equal' };
+    expect(_isDrawOrderIndependent(state)).toBe(false);
+    expect(version()).toBe(start + 1);
+    state.stencil = { compare: 'always', passOp: 'replace' };
+    expect(_isDrawOrderIndependent(state)).toBe(false);
+    expect(version()).toBe(start + 1);
+    state.stencil = { passOp: 'keep' };
+    expect(_isDrawOrderIndependent(state)).toBe(true);
+    expect(version()).toBe(start + 2);
+  });
+});
+
+describe('_getWebGLStencilOp', () => {
+  test('gives the WebGL operation of each stencil operation', () => {
+    const expected: [StencilOperation, number][] = [
+      ['keep', GL_KEEP],
+      ['zero', GL_ZERO],
+      ['replace', GL_REPLACE],
+      ['invert', GL_INVERT],
+      ['increment-clamp', GL_INCR],
+      ['decrement-clamp', GL_DECR],
+      ['increment-wrap', GL_INCR_WRAP],
+      ['decrement-wrap', GL_DECR_WRAP],
+    ];
+    for (const [operation, glOperation] of expected) {
+      expect(_getWebGLStencilOp(operation)).toBe(glOperation);
+    }
   });
 });
 

@@ -14,10 +14,7 @@ import type {
 import { ShaderType, type ShaderTypeEnum } from '../../foundation/definitions/ShaderType';
 import { Primitive } from '../../foundation/geometry/Primitive';
 import type { Material } from '../../foundation/materials/core/Material';
-import {
-  _isDepthOrderIndependent,
-  type MaterialRenderState,
-} from '../../foundation/materials/core/MaterialRenderState';
+import { _isDrawOrderIndependent, type MaterialRenderState } from '../../foundation/materials/core/MaterialRenderState';
 import { Logger } from '../../foundation/misc/Logger';
 import type { CGAPIStrategy } from '../../foundation/renderer/CGAPIStrategy';
 import { isSkipDrawing } from '../../foundation/renderer/RenderingCommonMethods';
@@ -51,12 +48,13 @@ import { WebGpuStrategyStorage } from './WebGpuStrategyStorage';
  * ```
  */
 /**
- * Whether a material's depth state is the one the depth prepass draws with: it writes depth and compares with `'less'`
- * or `'less-equal'`.
+ * Whether a material's state is one the depth prepass draws: it writes depth, compares with `'less'` or
+ * `'less-equal'`, and uses no stencil (the prepass would write depth where the stencil test fails; a render pass with
+ * such an opaque draw runs no prepass at all).
  * @internal Exported for the tests
  */
 export function _isDepthPrepassCompatible(renderState: MaterialRenderState): boolean {
-  return _isDepthOrderIndependent(renderState);
+  return _isDrawOrderIndependent(renderState);
 }
 
 /**
@@ -389,7 +387,7 @@ export class WebGpuStrategyBasic implements CGAPIStrategy {
     this.__isSamplerLimitSkipInPass = false;
     let renderedSomething = false;
     const isZWrite = renderPass.isDepthTest && renderPass.depthWriteMask;
-    const useDepthPrepass = this.__isDepthPrepassAvailable(renderPass);
+    const useDepthPrepass = this.__isDepthPrepassAvailable(primitiveUids, renderPass);
     // Draw the opaque primitives depth-only first, so the color pass can reject hidden fragments before shading.
     if (useDepthPrepass) {
       for (let i = renderPass._lastOpaqueIndex; i >= 0; i--) {
@@ -479,9 +477,10 @@ export class WebGpuStrategyBasic implements CGAPIStrategy {
 
   /**
    * Whether the depth prepass can run for the render pass: it must be enabled, draw the scene itself (render passes
-   * with a material override such as shadow maps and post effects are excluded), and write depth.
+   * with a material override such as shadow maps and post effects are excluded), write depth, and draw no opaque
+   * primitive that uses the stencil.
    */
-  private __isDepthPrepassAvailable(renderPass: RenderPass) {
+  private __isDepthPrepassAvailable(primitiveUids: PrimitiveUID[], renderPass: RenderPass) {
     const framebuffer = renderPass.getFramebuffer();
     return (
       this.__engine.config.isDepthPrepassEnabled &&
@@ -490,8 +489,29 @@ export class WebGpuStrategyBasic implements CGAPIStrategy {
       renderPass.depthWriteMask &&
       (framebuffer == null || framebuffer.depthAttachment != null) &&
       renderPass._toRenderOpaquePrimitives &&
-      renderPass._lastOpaqueIndex >= 0
+      renderPass._lastOpaqueIndex >= 0 &&
+      !this.__hasOpaqueStencilDraw(primitiveUids, renderPass)
     );
+  }
+
+  /**
+   * Whether an opaque primitive of the render pass uses the stencil. Its stencil ops depend on the depth of the draws
+   * before it (a depth-fail op, or a pass op that runs only where the depth test passes), so the prepass, which writes
+   * the depth of every other opaque draw first, would change the stencil it writes. The translucent and blended
+   * draws come after every opaque one anyway.
+   */
+  private __hasOpaqueStencilDraw(primitiveUids: PrimitiveUID[], renderPass: RenderPass): boolean {
+    for (let i = renderPass._lastOpaqueIndex; i >= 0; i--) {
+      const primitiveUid = primitiveUids[i];
+      if (primitiveUid === -1) {
+        continue;
+      }
+      const primitive = Primitive.getPrimitive(primitiveUid);
+      if (primitive != null && renderPass.getAppropriateMaterial(primitive)._stencilKeyId !== 0) {
+        return true;
+      }
+    }
+    return false;
   }
 
   /**
