@@ -183,14 +183,19 @@ export class WebGpuRenderPipelines {
   ): [GPURenderPipeline, boolean] {
     const depthOnly = options.depthOnly ?? false;
     const allowEqualDepth = options.allowEqualDepth ?? false;
+    const renderState = material.renderState;
+    // Resolved here, so that the key holds them: the render pass is in the key by its identity only, and its
+    // isDepthTest can change while the pass is reused.
+    const depthWriteEnabled = depthOnly ? true : zWrite && renderState.depthWrite;
+    const depthCompare = getDepthCompare(renderState.depthCompare, renderPass.isDepthTest, depthOnly, allowEqualDepth);
     // The key holds everything the pipeline is made of: the shader program (a new program gets a new handle), the
-    // material's render state key, the primitive and render pass parts (renderPipelineId) and the pipeline layout.
-    // Pipelines are independent of bind group objects and only depend on their layouts, which are shared by every
-    // bind group with the same layout. Materials with the same key share the pipeline.
+    // material's render state key, the primitive and render pass parts (renderPipelineId), the pipeline layout and
+    // the depth state. Pipelines are independent of bind group objects and only depend on their layouts, which are
+    // shared by every bind group with the same layout. Materials with the same key share the pipeline.
     const shaderProgramUid = material.getShaderProgramUid(primitive);
     const pipelineKey = `${renderPipelineId}|${shaderProgramUid}|${material._renderStateKey}|${pipelineLayoutKey}|${
       depthOnly ? 'depthOnly' : 'color'
-    }|${allowEqualDepth ? 'equal' : 'less'}`;
+    }|${depthWriteEnabled ? 'write' : 'noWrite'}|${depthCompare}`;
     const cachedPipeline = this.__webGpuRenderPipelineMap.get(pipelineKey);
     if (cachedPipeline != null) {
       return [cachedPipeline, false];
@@ -245,7 +250,6 @@ export class WebGpuRenderPipelines {
       });
     });
 
-    const renderState = material.renderState;
     let blend: GPUBlendState | undefined;
     if (material.isBlend()) {
       if (material.alphaMode === AlphaMode.Blend) {
@@ -322,13 +326,8 @@ export class WebGpuRenderPipelines {
         depthStencilFormat == null
           ? undefined
           : {
-              depthWriteEnabled: depthOnly ? true : zWrite && renderState.depthWrite,
-              depthCompare: getDepthCompare(
-                renderState.depthCompare,
-                renderPass.isDepthTest,
-                depthOnly,
-                allowEqualDepth
-              ),
+              depthWriteEnabled,
+              depthCompare,
               format: depthStencilFormat,
             },
       multisample: {

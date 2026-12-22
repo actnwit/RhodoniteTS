@@ -243,6 +243,37 @@ describe('WebGpuRenderPipelines.getOrCreateRenderPipeline', () => {
     expect(withoutDepthTest.depthCompare).toBe('always');
   });
 
+  test('creates another pipeline when the depth test of a reused render pass changes', () => {
+    const context = setup();
+    addShaderModules(context.resources);
+    // The same render pass object (one renderPipelineId), without depth writes, so zWrite stays false.
+    const pass = renderPass();
+    const never = material({ depthCompare: 'never' });
+    const create = () =>
+      context.pipelines.getOrCreateRenderPipeline(
+        'pipelineId',
+        'layoutKey',
+        { id: 'pipelineLayout' } as any,
+        primitive(),
+        never,
+        pass,
+        false
+      );
+
+    const [withTest] = create();
+    pass.isDepthTest = false;
+    const [withoutTest, created] = create();
+    pass.isDepthTest = true;
+    const [withTestAgain, createdAgain] = create();
+
+    expect(created).toBe(true);
+    expect(withoutTest).not.toBe(withTest);
+    expect((withoutTest as any).desc.depthStencil.depthCompare).toBe('always');
+    expect(createdAgain).toBe(false);
+    expect(withTestAgain).toBe(withTest);
+    expect((withTest as any).desc.depthStencil.depthCompare).toBe('never');
+  });
+
   test('takes the target and depth formats from the framebuffer', () => {
     const context = setup();
     addShaderModules(context.resources);

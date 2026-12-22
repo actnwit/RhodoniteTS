@@ -136,6 +136,42 @@ describe('MeshRendererComponent.__reorderOpaqueForMultiDraw', () => {
   });
 });
 
+describe('MeshRendererComponent.sort_$render cache', () => {
+  test('sorts again when the depth order dependence of a material changes', () => {
+    const engine = {
+      webglResourceRepository: null,
+      materialRepository: { _depthOrderVersion: 3 },
+      config: { isGpuCullingEnabled: false, isComputeSkinningEnabled: false, isMultiDrawEnabled: false },
+      engineState: { currentRenderBackend: undefined },
+    } as any;
+    const cachedUids = [-1];
+    const renderPass = {
+      cameraComponent: { updateFrustum: () => {}, frustum: { culling: () => true } },
+      isVrRendering: false,
+      _optimizedMeshComponents: [],
+      _lastTransformComponentsUpdateCount: 0,
+      _lastCameraControllerComponentsUpdateCount: 0,
+      _lastSceneGraphComponentsUpdateCount: 0,
+      _lastMultiDrawGroupVersion: 0,
+      _lastPrimitiveUids: cachedUids,
+      isBufferLessRenderingMode: () => false,
+    } as any;
+    // The state of a previous sort with depth order version 3.
+    const scratch = helpers.__getSortScratch(renderPass);
+    scratch.isGpuCullingActive = false;
+    scratch.isComputeSkinningEnabled = false;
+    scratch.depthOrderVersion = 3;
+
+    expect(MeshRendererComponent.sort_$render(engine, renderPass)).toBe(cachedUids);
+
+    engine.materialRepository._depthOrderVersion = 4;
+    const sorted = MeshRendererComponent.sort_$render(engine, renderPass);
+    expect(sorted).not.toBe(cachedUids);
+    expect(scratch.depthOrderVersion).toBe(4);
+    expect(MeshRendererComponent.sort_$render(engine, renderPass)).toBe(sorted);
+  });
+});
+
 describe('MeshRendererComponent.__comparePrimitives', () => {
   test('sorts by sortkey and falls back to view depth', () => {
     const primitives = [

@@ -33,7 +33,12 @@ import type { AbstractTexture } from '../../textures/AbstractTexture';
 import type { Sampler } from '../../textures/Sampler';
 import type { MaterialTypeSchema } from '../schema/defineMaterialType';
 import type { AbstractMaterialContent } from './AbstractMaterialContent';
-import { _getDefaultRenderStateBits, MaterialRenderState, RENDER_STATE_KEY_BITS } from './MaterialRenderState';
+import {
+  _getDefaultRenderStateBits,
+  _isDepthOrderIndependent,
+  MaterialRenderState,
+  RENDER_STATE_KEY_BITS,
+} from './MaterialRenderState';
 import { assignSamplerBindings, type SamplerAssignment } from './MaterialSamplerAssignment';
 import type { MaterialTypeName, ShaderVariable } from './MaterialTypes';
 
@@ -190,6 +195,8 @@ export class Material extends RnObject {
   private __renderState: MaterialRenderState | undefined = undefined;
   // The key of the default state (the alpha mode Opaque has index 0).
   private __renderStateKey = _getDefaultRenderStateBits();
+  // Whether the draws of the material may be reordered (the default depth state: depth writes, 'less').
+  private __isDepthOrderIndependent = true;
 
   private __stateVersion = 0;
   // Incremented only when the render pipeline configuration changes (shader
@@ -309,6 +316,12 @@ export class Material extends RnObject {
       this.__stateVersion++;
       this.__engine.materialRepository._incrementStateVersion();
       this.__incrementPipelineStateVersion();
+      const isDepthOrderIndependent = this.__renderState == null || _isDepthOrderIndependent(this.__renderState);
+      if (isDepthOrderIndependent !== this.__isDepthOrderIndependent) {
+        this.__isDepthOrderIndependent = isDepthOrderIndependent;
+        // The sorted draw order of the render passes (the multi-draw reorder) depends on it.
+        this.__engine.materialRepository._incrementDepthOrderVersion();
+      }
     }
   }
 

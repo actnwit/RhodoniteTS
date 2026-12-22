@@ -271,6 +271,24 @@ describe('_isDepthOrderIndependent', () => {
       expect(_isDepthOrderIndependent(state)).toBe(false);
     }
   });
+
+  test('bumps the depth order version of the repository only when the order dependence changes', () => {
+    const material = RenderStateTest.create(engine);
+    const state = material.renderState;
+    const version = () => engine.materialRepository._depthOrderVersion;
+    const start = version();
+    state.depthCompare = 'less-equal';
+    state.cullMode = 'none';
+    expect(version()).toBe(start);
+    state.depthCompare = 'always';
+    expect(version()).toBe(start + 1);
+    state.depthWrite = false;
+    expect(version()).toBe(start + 1);
+    state.depthCompare = 'less';
+    expect(version()).toBe(start + 1);
+    state.depthWrite = true;
+    expect(version()).toBe(start + 2);
+  });
 });
 
 describe('Material._isQueueDepthWritable', () => {

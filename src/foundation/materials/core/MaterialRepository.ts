@@ -48,6 +48,11 @@ export class MaterialRepository {
    * bump this, so render bundles stay reusable across frames.
    */
   private __bindingStateVersion = 0;
+  /**
+   * Incremented when a material's draws change between depth-order independent and dependent
+   * (`_isDepthOrderIndependent`), which decides whether the multi-draw reorder may move them.
+   */
+  private __depthOrderVersion = 0;
   private static __materialTidCount = -1;
   private static __materialUidCount = -1;
 
@@ -555,5 +560,22 @@ export class MaterialRepository {
    */
   _incrementBindingStateVersion(): void {
     this.__bindingStateVersion++;
+  }
+
+  /**
+   * The version of the depth order dependence of the materials (see `_isDepthOrderIndependent`). The sorted draw
+   * order of a render pass is reused while it is unchanged.
+   * @internal
+   */
+  get _depthOrderVersion(): number {
+    return this.__depthOrderVersion;
+  }
+
+  /**
+   * Increments the depth order version.
+   * @internal Called by {@link Material} when its depth state changes the order dependence of its draws
+   */
+  _incrementDepthOrderVersion(): void {
+    this.__depthOrderVersion++;
   }
 }

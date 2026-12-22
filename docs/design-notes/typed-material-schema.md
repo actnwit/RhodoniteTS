@@ -796,7 +796,8 @@ Breaking: `material.params.<name>TransformScale` and the other members are no lo
   it passes the depth the prepass wrote. Materials whose depth state is not the prepass's (`depthWrite = false`, or a
   compare other than `'less'` / `'less-equal'`) stay out of the prepass, like masked materials: a material that writes
   no depth would otherwise hide what is drawn behind it later, and a `'greater'` material would write depth where it
-  draws nothing.
+  draws nothing. The pipeline cache key holds the resolved depth write and compare: the render pass is in the key by
+  its identity only, and its `isDepthTest` can change while it is reused.
 - WebGL: the queues of a render pass set whether depth may be written (`setDepthWriteAllowed`; the blend queue
   without depth writes and a pass with `depthWriteMask = false` forbid it) instead of calling `gl.depthMask`, and
   every draw applies `allowed && depthWrite` and its `depthFunc` through a cache (`setDepthState`). It runs on every
@@ -806,11 +807,14 @@ Breaking: `material.params.<name>TransformScale` and the other members are no lo
   first (`clearFrameBuffer`): the depth mask masks the clear, and a pass whose draw threw has not restored it.
 - Buffer-less draws have no render queue, so on both backends they apply the blend opt-in themselves
   (`Material._isQueueDepthWritable`: a blended material writes depth only with `depthWriteWhenBlend`).
-- Draw order: draws that write depth and compare with `'less'` / `'less-equal'` give the same result in any order
-  (`_isDepthOrderIndependent`). Only they may be reordered: the WebGL2 multi-draw reorder of the opaque range groups
-  draws by material only between draws whose depth state depends on the order, which keep their place, and the WebGPU
-  depth prepass leaves those out. Their order within the opaque range is the sort order (render queue, material,
-  view depth); a draw that has to come after others goes in a later render queue or render pass.
+- Draw order: draws that write depth and compare with `'less'` / `'less-equal'` (`_isDepthOrderIndependent`) give the
+  same result in any order where their depths differ; where two are equal, the first (`'less'`) or the last
+  (`'less-equal'`) wins, and in a pass without the depth test (every draw compares with `'always'`) the order decides
+  everything. Only they may be reordered: the WebGL2 multi-draw reorder of the opaque range groups draws by material
+  only between draws whose depth state depends on the order, which keep their place, and the WebGPU depth prepass
+  leaves those out. The sorted draw order of a pass is computed again when a material's order dependence changes
+  (`MaterialRepository._depthOrderVersion`). Both backends draw the opaque range from its end to its start, so a
+  later render queue draws earlier there: an opaque draw that has to come after others goes in a later render pass.
 - E2E sample `RenderStateDepth` (both backends, depth prepass on): a sphere with `'always'` is drawn over a wall, one
   with `'greater'` only where it is behind the wall, and one without depth writes lets a sphere behind it, drawn in a
   later pass, show through. With the prepass exclusion removed, the sphere without depth writes hides the later one
