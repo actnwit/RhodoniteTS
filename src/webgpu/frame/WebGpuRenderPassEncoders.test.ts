@@ -433,4 +433,37 @@ describe('WebGpuRenderPassEncoders stencil', () => {
     expect(context.passes[1].setStencilReference).toHaveBeenCalledWith(3);
     expect(context.passes[0].setStencilReference).toHaveBeenCalledTimes(1);
   });
+
+  test('begins a new encoder for a pass retargeted to another framebuffer, leaving the previous target alone', () => {
+    const context = setup();
+    const framebufferWith = (colorUid: number, depthUid: number) => {
+      context.resources.set(colorUid, { id: `color${colorUid}` });
+      context.resources.set(depthUid, { format: 'depth24plus-stencil8' });
+      context.resources.set(depthUid + 1, { id: `depth${depthUid}` });
+      return {
+        colorAttachments: [{ _textureViewAsRenderTargetResourceUid: colorUid }],
+        depthAttachment: { _textureResourceUid: depthUid, _textureViewAsRenderTargetResourceUid: depthUid + 1 },
+      };
+    };
+    const first = framebufferWith(10, 20);
+    const second = framebufferWith(30, 40);
+    let framebuffer = first;
+    let stencilReference = 1;
+    const pass = { ...renderPass(), getFramebuffer: () => framebuffer } as unknown as RenderPass;
+    Object.defineProperty(pass, 'stencilReference', { get: () => stencilReference });
+
+    context.encoders.createRenderPassEncoder(context.engine, pass, 0);
+    // Still the same target: the open encoder is kept.
+    context.encoders.createRenderPassEncoder(context.engine, pass, 0);
+    expect(context.commandEncoder.beginRenderPass).toHaveBeenCalledTimes(1);
+
+    framebuffer = second;
+    stencilReference = 2;
+    context.encoders.createRenderPassEncoder(context.engine, pass, 0);
+    expect(context.commandEncoder.beginRenderPass).toHaveBeenCalledTimes(2);
+    expect(context.passes[0].end).toHaveBeenCalled();
+    expect(context.passes[0].setStencilReference).not.toHaveBeenCalledWith(2);
+    expect(context.passes[1].desc.colorAttachments[0].view).toEqual({ id: 'color30' });
+    expect(context.passes[1].setStencilReference).toHaveBeenCalledWith(2);
+  });
 });

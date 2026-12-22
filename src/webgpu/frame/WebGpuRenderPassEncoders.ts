@@ -167,17 +167,22 @@ export class WebGpuRenderPassEncoders {
    * @param displayIdx - The display index for stereo rendering (0 for left eye, 1 for right eye)
    */
   createRenderPassEncoder(engine: Engine, renderPass: RenderPass, displayIdx: number) {
+    const targetViews = this.__candidateRenderPassTargetViews;
+    const targetKind = this.__collectRenderPassTargetViews(engine, renderPass, targetViews);
+    // The render pass keeps its open encoder only while it still targets the encoder's attachments: retargeted (e.g.
+    // to another framebuffer), it begins a new one, so that it neither draws into nor sets the stencil reference of
+    // the previous target.
     if (
       this.__renderPassEncoder != null &&
       this.__renderPassEncoderOwner === renderPass &&
       this.__renderPassEncoderDisplayIdx === displayIdx &&
-      !this.__pendingClear.active
+      !this.__pendingClear.active &&
+      targetKind === this.__renderPassEncoderTargetKind &&
+      WebGpuRenderPassEncoders.__isSameTargetViews(targetViews, this.__renderPassEncoderTargetViews)
     ) {
       this.__applyStencilReference(renderPass);
       return;
     }
-    const targetViews = this.__candidateRenderPassTargetViews;
-    const targetKind = this.__collectRenderPassTargetViews(engine, renderPass, targetViews);
 
     let mergePendingClear = false;
     const pendingClear = this.__pendingClear;

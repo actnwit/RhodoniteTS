@@ -858,9 +858,11 @@ Breaking: `material.params.<name>TransformScale` and the other members are no lo
   the pass encoder when the pass begins or is merged into the open encoder, executing the bundles batched for the
   previous reference first, so the bundles are unchanged. A per-material reference would need the bundles split at
   every change of reference with `setStencilReference` between them. Draws that need other references go in other
-  passes.
+  passes. A render pass keeps its open encoder only while it targets the same attachment views: retargeted to another
+  framebuffer in the same frame, it begins a new encoder, so that its reference is not set on the previous target.
 - Opt-in stencil buffer: `Engine.init({ stencil: true })` gives the canvas one (WebGPU: the system depth texture
-  becomes `'depth32float-stencil8'`, requesting the feature where the adapter has it, or `'depth24plus-stencil8'`;
+  becomes `'depth32float-stencil8'` where the adapter has the feature, or `'depth24plus-stencil8'`; the feature is
+  requested whenever the adapter has it, so that framebuffers can use `Depth32FStencil8` without the canvas stencil;
   the pipelines, the bundle descriptors and the WebXR projection layer read the format from
   `WebGpuDeviceWrapper.systemDepthFormat`; WebGL: the context attribute `stencil: true`). The default stays
   `depth32float` without stencil, so the other samples are unchanged. A framebuffer gets a stencil with a depth
