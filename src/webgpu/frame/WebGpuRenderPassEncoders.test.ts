@@ -341,6 +341,29 @@ describe('WebGpuRenderPassEncoders stencil', () => {
     });
   });
 
+  test('does not clear the stencil of the system depth buffer for an MSAA framebuffer without a depth attachment', () => {
+    const context = setup({ systemDepthFormat: 'depth24plus-stencil8' });
+    context.resources.set(10, { id: 'colorView' });
+    context.resources.set(11, { id: 'resolveView' });
+    const msaaPass = (options: { toClearColorBuffer?: boolean; toClearStencilBuffer?: boolean }) =>
+      renderPass({
+        framebuffer: { colorAttachments: [{ _textureViewAsRenderTargetResourceUid: 10 }], depthAttachment: null },
+        resolveFramebuffer: { colorAttachments: [{ _textureViewAsRenderTargetResourceUid: 11 }] },
+        ...options,
+      });
+
+    // The canvas stencil is not the framebuffer's: a stencil clear alone encodes nothing.
+    context.encoders.clearFrameBuffer(context.engine, msaaPass({ toClearStencilBuffer: true }), 0);
+    expect(context.commandEncoder.beginRenderPass).not.toHaveBeenCalled();
+
+    context.encoders.clearFrameBuffer(
+      context.engine,
+      msaaPass({ toClearColorBuffer: true, toClearStencilBuffer: true }),
+      0
+    );
+    expect(context.passes[0].desc.depthStencilAttachment).toBeUndefined();
+  });
+
   test('folds a pending stencil clear into the next pass and does not defer it with the depth clear', () => {
     const context = setup({ systemDepthFormat: 'depth24plus-stencil8' });
     context.encoders.clearFrameBuffer(context.engine, renderPass({ toClearStencilBuffer: true }), 0);

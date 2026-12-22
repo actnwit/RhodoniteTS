@@ -868,8 +868,9 @@ Breaking: `material.params.<name>TransformScale` and the other members are no lo
   WebGPU already takes the format from the texture, and WebGL now attaches such a texture or renderbuffer to
   `DEPTH_STENCIL_ATTACHMENT` (`IRenderable._internalFormat`), which sets the stencil attachment as well: replacing it
   with a depth-only buffer detaches that stencil, unless a stencil or depth-stencil attachment set after it owns the
-  stencil. `depthStencilAttachment` stays ignored on WebGPU: the
-  shadow system's texture arrays use it, and drawing them with that depth buffer would change their rendering.
+  stencil. `FrameBuffer.resize` attaches such a depth buffer last when it was set after the stencil attachments, so
+  that it stays the stencil. `depthStencilAttachment` stays ignored on WebGPU: the shadow system's texture arrays use
+  it, and drawing them with that depth buffer would change their rendering.
 - The stencil state has a key of its own, `Material._stencilKeyId`: an interned id next to the numeric render state key
   (a stencil state has 28 bits, which do not fit below 2^53 with the 34 bits of the rest). Folding the id into the
   numeric key would make it inexact once enough distinct states were interned, since ids are never reused. The WebGPU
@@ -879,7 +880,8 @@ Breaking: `material.params.<name>TransformScale` and the other members are no lo
   stencil buffer, and a warning is logged once (also for a framebuffer without a depth buffer). Depth attachments with a stencil aspect get `stencilLoadOp` (`'clear'`
   with `toClearStencilBuffer`, `'load'` otherwise) and `stencilStoreOp`; the others get none, which WebGPU requires.
   Stencil clears are deferred and merged like the color and depth clears, but a pending stencil clear is not deferred
-  to the next frame with a lone depth clear.
+  to the next frame with a lone depth clear. A stencil clear of a framebuffer without a depth attachment clears
+  nothing (the immediate clear of an MSAA pass would otherwise reach the canvas depth buffer).
 - WebGL: every draw applies its material's stencil state through the cache (`setStencilState`; the test disabled and
   the mask 255 without stencil), with the pass's reference (`setStencilReference`). The end of a pass and a stencil
   clear restore the defaults (`resetStencilState`): the stencil write mask also masks the clear.

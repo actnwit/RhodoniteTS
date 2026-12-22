@@ -2,6 +2,7 @@ import type { CGAPIResourceHandle, Index, Size } from '../../types/CommonTypes';
 import { RnObject } from '../core/RnObject';
 import { RenderBackend } from '../definitions/RenderBackend';
 import { RenderBufferTarget, type RenderBufferTargetEnum } from '../definitions/RenderBufferTarget';
+import { TextureFormat } from '../definitions/TextureFormat';
 import type { Engine } from '../system/Engine';
 import type { IRenderable } from '../textures/IRenderable';
 import { RenderTargetTexture } from '../textures/RenderTargetTexture';
@@ -20,6 +21,9 @@ export class FrameBuffer extends RnObject {
   private __depthAttachment?: IRenderable;
   private __stencilAttachment?: IRenderable;
   private __depthStencilAttachment?: IRenderable;
+  // Whether the depth attachment has a depth-stencil format and was set after the stencil and depth-stencil
+  // attachments: WebGL then attaches it as the stencil too, which resize must keep.
+  private __isStencilOfDepthAttachment = false;
   public cgApiResourceUid: CGAPIResourceHandle = CGAPIResourceRepository.InvalidCGAPIResourceUid;
   public width: Size = 0;
   public height: Size = 0;
@@ -214,6 +218,9 @@ export class FrameBuffer extends RnObject {
       return false;
     }
     this.__depthAttachment = renderable;
+    const format = renderable._internalFormat;
+    this.__isStencilOfDepthAttachment =
+      format === TextureFormat.Depth24Stencil8 || format === TextureFormat.Depth32FStencil8;
 
     const cgApiResourceRepository = this.__engine.cgApiResourceRepository;
     cgApiResourceRepository.attachDepthBufferToFrameBufferObject(this, renderable);
@@ -231,6 +238,7 @@ export class FrameBuffer extends RnObject {
       return false;
     }
     this.__stencilAttachment = renderable;
+    this.__isStencilOfDepthAttachment = false;
 
     const cgApiResourceRepository = this.__engine.cgApiResourceRepository;
     cgApiResourceRepository.attachStencilBufferToFrameBufferObject(this, renderable);
@@ -248,6 +256,7 @@ export class FrameBuffer extends RnObject {
       return false;
     }
     this.__depthStencilAttachment = renderable;
+    this.__isStencilOfDepthAttachment = false;
 
     const cgApiResourceRepository = this.__engine.cgApiResourceRepository;
     cgApiResourceRepository.attachDepthStencilBufferToFrameBufferObject(this, renderable);
@@ -269,7 +278,9 @@ export class FrameBuffer extends RnObject {
     this.width = 0;
     this.height = 0;
     this.create(width, height);
-    if (this.depthAttachment) {
+    // A depth attachment that holds the stencil (set last) is attached last again, so that it stays the stencil.
+    const isStencilOfDepthAttachment = this.__isStencilOfDepthAttachment;
+    if (this.depthAttachment && !isStencilOfDepthAttachment) {
       this.depthAttachment.resize(width, height);
       this.setDepthAttachment(this.depthAttachment);
     }
@@ -282,6 +293,11 @@ export class FrameBuffer extends RnObject {
     if (this.stencilAttachment) {
       this.stencilAttachment.resize(width, height);
       this.setStencilAttachment(this.stencilAttachment);
+    }
+
+    if (this.depthAttachment && isStencilOfDepthAttachment) {
+      this.depthAttachment.resize(width, height);
+      this.setDepthAttachment(this.depthAttachment);
     }
 
     for (let i = 0; i < this.colorAttachments.length; i++) {
