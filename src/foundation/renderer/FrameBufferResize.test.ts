@@ -23,16 +23,24 @@ const renderable = (name: string, format: TextureFormatEnum) =>
   ({ name, width: 4, height: 4, _internalFormat: format, resize: vi.fn() }) as unknown as IRenderable;
 
 describe('FrameBuffer.resize', () => {
-  test('attaches a depth-stencil depth attachment set after the stencil attachment last, so that it stays the stencil', () => {
+  test('does not attach the stencil attachments again that a depth-stencil depth attachment set after them replaced', () => {
     const { engine, attachments } = createEngine();
     const framebuffer = new FrameBuffer(engine);
     framebuffer.create(4, 4);
+    framebuffer.setDepthStencilAttachment(renderable('depthStencil', TextureFormat.Depth24Stencil8));
     framebuffer.setStencilAttachment(renderable('stencil', TextureFormat.Depth24Stencil8));
     framebuffer.setDepthAttachment(renderable('packed', TextureFormat.Depth24Stencil8));
 
     attachments.length = 0;
     framebuffer.resize(4, 4);
-    expect(attachments).toEqual(['stencil:stencil', 'depth:packed']);
+    expect(attachments).toEqual(['depth:packed']);
+    framebuffer.resize(4, 4);
+
+    // A depth-only depth attachment detaches the stencil on WebGL: resize must not bring the replaced one back.
+    framebuffer.setDepthAttachment(renderable('depth', TextureFormat.Depth32F));
+    attachments.length = 0;
+    framebuffer.resize(4, 4);
+    expect(attachments).toEqual(['depth:depth']);
   });
 
   test('keeps a stencil attachment set after the depth attachment, and a depth-only depth attachment, in place', () => {

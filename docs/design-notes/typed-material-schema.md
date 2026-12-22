@@ -868,8 +868,9 @@ Breaking: `material.params.<name>TransformScale` and the other members are no lo
   WebGPU already takes the format from the texture, and WebGL now attaches such a texture or renderbuffer to
   `DEPTH_STENCIL_ATTACHMENT` (`IRenderable._internalFormat`), which sets the stencil attachment as well: replacing it
   with a depth-only buffer detaches that stencil, unless a stencil or depth-stencil attachment set after it owns the
-  stencil. `FrameBuffer.resize` attaches such a depth buffer last when it was set after the stencil attachments, so
-  that it stays the stencil. `depthStencilAttachment` stays ignored on WebGPU: the shadow system's texture arrays use
+  stencil. `FrameBuffer.resize` does not attach again the stencil and depth-stencil attachments that such a depth
+  buffer set after them replaced (it only resizes them), so that it stays the stencil, and a depth-only buffer that
+  later replaces it leaves the framebuffer without a stencil, as before the resize. `depthStencilAttachment` stays ignored on WebGPU: the shadow system's texture arrays use
   it, and drawing them with that depth buffer would change their rendering.
 - The stencil state has a key of its own, `Material._stencilKeyId`: an interned id next to the numeric render state key
   (a stencil state has 28 bits, which do not fit below 2^53 with the 34 bits of the rest). Folding the id into the

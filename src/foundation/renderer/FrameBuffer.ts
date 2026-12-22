@@ -21,9 +21,11 @@ export class FrameBuffer extends RnObject {
   private __depthAttachment?: IRenderable;
   private __stencilAttachment?: IRenderable;
   private __depthStencilAttachment?: IRenderable;
-  // Whether the depth attachment has a depth-stencil format and was set after the stencil and depth-stencil
-  // attachments: WebGL then attaches it as the stencil too, which resize must keep.
-  private __isStencilOfDepthAttachment = false;
+  // Whether a depth attachment of a depth-stencil format was set after the stencil (depth-stencil) attachment:
+  // WebGL then attaches it as the stencil too, so that attachment no longer holds the stencil, and resize must not
+  // attach it again (not even after the depth attachment is replaced with a depth-only one, which detaches the stencil).
+  private __isStencilAttachmentReplaced = false;
+  private __isDepthStencilAttachmentReplaced = false;
   public cgApiResourceUid: CGAPIResourceHandle = CGAPIResourceRepository.InvalidCGAPIResourceUid;
   public width: Size = 0;
   public height: Size = 0;
@@ -219,8 +221,10 @@ export class FrameBuffer extends RnObject {
     }
     this.__depthAttachment = renderable;
     const format = renderable._internalFormat;
-    this.__isStencilOfDepthAttachment =
-      format === TextureFormat.Depth24Stencil8 || format === TextureFormat.Depth32FStencil8;
+    if (format === TextureFormat.Depth24Stencil8 || format === TextureFormat.Depth32FStencil8) {
+      this.__isStencilAttachmentReplaced = this.__stencilAttachment != null;
+      this.__isDepthStencilAttachmentReplaced = this.__depthStencilAttachment != null;
+    }
 
     const cgApiResourceRepository = this.__engine.cgApiResourceRepository;
     cgApiResourceRepository.attachDepthBufferToFrameBufferObject(this, renderable);
@@ -238,7 +242,7 @@ export class FrameBuffer extends RnObject {
       return false;
     }
     this.__stencilAttachment = renderable;
-    this.__isStencilOfDepthAttachment = false;
+    this.__isStencilAttachmentReplaced = false;
 
     const cgApiResourceRepository = this.__engine.cgApiResourceRepository;
     cgApiResourceRepository.attachStencilBufferToFrameBufferObject(this, renderable);
@@ -256,7 +260,7 @@ export class FrameBuffer extends RnObject {
       return false;
     }
     this.__depthStencilAttachment = renderable;
-    this.__isStencilOfDepthAttachment = false;
+    this.__isDepthStencilAttachmentReplaced = false;
 
     const cgApiResourceRepository = this.__engine.cgApiResourceRepository;
     cgApiResourceRepository.attachDepthStencilBufferToFrameBufferObject(this, renderable);
@@ -278,26 +282,29 @@ export class FrameBuffer extends RnObject {
     this.width = 0;
     this.height = 0;
     this.create(width, height);
-    // A depth attachment that holds the stencil (set last) is attached last again, so that it stays the stencil.
-    const isStencilOfDepthAttachment = this.__isStencilOfDepthAttachment;
-    if (this.depthAttachment && !isStencilOfDepthAttachment) {
+    // Attachments whose stencil a depth attachment of a depth-stencil format replaced are resized but not attached
+    // again: they were set before it, so attaching them after it would take the stencil back.
+    const isStencilAttachmentReplaced = this.__isStencilAttachmentReplaced;
+    const isDepthStencilAttachmentReplaced = this.__isDepthStencilAttachmentReplaced;
+    if (this.depthAttachment) {
       this.depthAttachment.resize(width, height);
       this.setDepthAttachment(this.depthAttachment);
     }
+    this.__isStencilAttachmentReplaced = isStencilAttachmentReplaced;
+    this.__isDepthStencilAttachmentReplaced = isDepthStencilAttachmentReplaced;
 
     if (this.depthStencilAttachment) {
       this.depthStencilAttachment.resize(width, height);
-      this.setDepthStencilAttachment(this.depthStencilAttachment);
+      if (!isDepthStencilAttachmentReplaced) {
+        this.setDepthStencilAttachment(this.depthStencilAttachment);
+      }
     }
 
     if (this.stencilAttachment) {
       this.stencilAttachment.resize(width, height);
-      this.setStencilAttachment(this.stencilAttachment);
-    }
-
-    if (this.depthAttachment && isStencilOfDepthAttachment) {
-      this.depthAttachment.resize(width, height);
-      this.setDepthAttachment(this.depthAttachment);
+      if (!isStencilAttachmentReplaced) {
+        this.setStencilAttachment(this.stencilAttachment);
+      }
     }
 
     for (let i = 0; i < this.colorAttachments.length; i++) {
