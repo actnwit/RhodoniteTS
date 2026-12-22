@@ -89,6 +89,8 @@ export class WebGpuRenderPassEncoders {
     clearDepth: 1,
     clearStencil: 0,
   };
+  /** Whether a render pass recorded since the last submission attaches the current system depth texture. */
+  private __isSystemDepthTextureRecorded = false;
   /** A depth clear of the system depth texture deferred to the next render pass attaching it. See flush(). */
   private __deferredSystemDepthClearValue: number | undefined;
   /** The canvas texture view of this frame, created once and invalidated after the frame is submitted. */
@@ -151,6 +153,24 @@ export class WebGpuRenderPassEncoders {
   /** A recreated system depth texture starts empty, so a deferred clear of the old one is dropped. */
   resetDeferredSystemDepthClear() {
     this.__deferredSystemDepthClearValue = undefined;
+  }
+
+  /**
+   * Whether commands recorded and not submitted yet (render passes, or the pending clear) attach the current system
+   * depth texture, which must then stay alive until they are submitted.
+   */
+  isSystemDepthTextureReferenced(): boolean {
+    if (this.__isSystemDepthTextureRecorded) {
+      return true;
+    }
+    const pendingClear = this.__pendingClear;
+    const systemDepthTextureView = this.__resources.getSystemDepthTextureView();
+    return pendingClear.active && pendingClear.targetViews.includes(systemDepthTextureView);
+  }
+
+  /** Called after a submission and when the system depth texture is replaced (nothing recorded attaches the new one). */
+  resetRecordedSystemDepthTexture() {
+    this.__isSystemDepthTextureRecorded = false;
   }
 
   /** The canvas texture view of the frame is dropped after the frame is submitted. */
@@ -372,13 +392,15 @@ export class WebGpuRenderPassEncoders {
    * texture (see flush()) is applied here to the first render pass that attaches it.
    */
   private __beginRenderPass(renderPassDescriptor: GPURenderPassDescriptor): GPURenderPassEncoder {
+    const depthStencilAttachment = renderPassDescriptor.depthStencilAttachment;
+    const isSystemDepthTextureAttached =
+      depthStencilAttachment != null && depthStencilAttachment.view === this.__resources.getSystemDepthTextureView();
+    if (isSystemDepthTextureAttached) {
+      this.__isSystemDepthTextureRecorded = true;
+    }
     const deferredDepthClearValue = this.__deferredSystemDepthClearValue;
     if (deferredDepthClearValue !== undefined) {
-      const depthStencilAttachment = renderPassDescriptor.depthStencilAttachment;
-      if (
-        depthStencilAttachment != null &&
-        depthStencilAttachment.view === this.__resources.getSystemDepthTextureView()
-      ) {
+      if (isSystemDepthTextureAttached) {
         if (depthStencilAttachment.depthLoadOp === 'load') {
           depthStencilAttachment.depthLoadOp = 'clear';
           depthStencilAttachment.depthClearValue = deferredDepthClearValue;

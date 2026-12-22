@@ -271,6 +271,35 @@ describe('WebGpuRenderPassEncoders depth clear deferral', () => {
   });
 });
 
+describe('WebGpuRenderPassEncoders system depth texture references', () => {
+  test('reports the system depth texture referenced by a recorded pass or the pending clear until reset', () => {
+    const context = setup();
+    expect(context.encoders.isSystemDepthTextureReferenced()).toBe(false);
+
+    // A pending canvas clear attaches it.
+    context.encoders.clearFrameBuffer(context.engine, renderPass({ toClearColorBuffer: true }), 0);
+    expect(context.encoders.isSystemDepthTextureReferenced()).toBe(true);
+    // Encoded, it is a recorded pass.
+    context.encoders.flushRenderPassWork();
+    expect(context.encoders.isSystemDepthTextureReferenced()).toBe(true);
+    context.encoders.resetRecordedSystemDepthTexture();
+    expect(context.encoders.isSystemDepthTextureReferenced()).toBe(false);
+
+    // A framebuffer pass without a depth attachment does not attach it.
+    context.resources.set(10, { id: 'colorView' });
+    context.encoders.createRenderPassEncoder(
+      context.engine,
+      renderPass({
+        framebuffer: { colorAttachments: [{ _textureViewAsRenderTargetResourceUid: 10 }], depthAttachment: null },
+      }),
+      0
+    );
+    expect(context.encoders.isSystemDepthTextureReferenced()).toBe(false);
+    context.encoders.createRenderPassEncoder(context.engine, renderPass(), 0);
+    expect(context.encoders.isSystemDepthTextureReferenced()).toBe(true);
+  });
+});
+
 describe('WebGpuRenderPassEncoders flush and external rendering', () => {
   test('does not defer a pending color clear', () => {
     const context = setup();
