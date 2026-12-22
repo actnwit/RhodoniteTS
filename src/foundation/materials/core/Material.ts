@@ -35,7 +35,7 @@ import type { MaterialTypeSchema } from '../schema/defineMaterialType';
 import type { AbstractMaterialContent } from './AbstractMaterialContent';
 import {
   _getDefaultRenderStateBits,
-  _isDepthOrderIndependent,
+  _isDrawOrderIndependent,
   MaterialRenderState,
   RENDER_STATE_KEY_BITS,
 } from './MaterialRenderState';
@@ -195,8 +195,8 @@ export class Material extends RnObject {
   private __renderState: MaterialRenderState | undefined = undefined;
   // The key of the default state (the alpha mode Opaque has index 0).
   private __renderStateKey = _getDefaultRenderStateBits();
-  // Whether the draws of the material may be reordered (the default depth state: depth writes, 'less').
-  private __isDepthOrderIndependent = true;
+  // Whether the draws of the material may be reordered (the default state: depth writes, 'less', no stencil).
+  private __isDrawOrderIndependent = true;
 
   private __stateVersion = 0;
   // Incremented only when the render pipeline configuration changes (shader
@@ -310,17 +310,19 @@ export class Material extends RnObject {
     const key =
       (this.__renderState?._pack() ?? _getDefaultRenderStateBits()) +
       this.__alphaMode.index * 2 ** RENDER_STATE_KEY_BITS +
-      (this.__isTranslucent ? 1 : 0) * 2 ** (RENDER_STATE_KEY_BITS + 2);
+      (this.__isTranslucent ? 1 : 0) * 2 ** (RENDER_STATE_KEY_BITS + 2) +
+      // The interned stencil state id (0 without stencil) takes the bits up to 2^53.
+      (this.__renderState?._stencilKeyId ?? 0) * 2 ** (RENDER_STATE_KEY_BITS + 3);
     if (key !== this.__renderStateKey) {
       this.__renderStateKey = key;
       this.__stateVersion++;
       this.__engine.materialRepository._incrementStateVersion();
       this.__incrementPipelineStateVersion();
-      const isDepthOrderIndependent = this.__renderState == null || _isDepthOrderIndependent(this.__renderState);
-      if (isDepthOrderIndependent !== this.__isDepthOrderIndependent) {
-        this.__isDepthOrderIndependent = isDepthOrderIndependent;
+      const isDrawOrderIndependent = this.__renderState == null || _isDrawOrderIndependent(this.__renderState);
+      if (isDrawOrderIndependent !== this.__isDrawOrderIndependent) {
+        this.__isDrawOrderIndependent = isDrawOrderIndependent;
         // The sorted draw order of the render passes (the multi-draw reorder) depends on it.
-        this.__engine.materialRepository._incrementDepthOrderVersion();
+        this.__engine.materialRepository._incrementDrawOrderVersion();
       }
     }
   }

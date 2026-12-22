@@ -133,6 +133,14 @@ export abstract class AbstractTexture extends RnObject {
   }
 
   /**
+   * The internal format of the texture.
+   * @internal Read by the renderers (e.g. to attach a depth-stencil format with its stencil)
+   */
+  get _internalFormat(): TextureFormatEnum {
+    return this.__internalFormat;
+  }
+
+  /**
    * Gets the width of the texture in pixels.
    *
    * @returns The texture width

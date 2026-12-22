@@ -14,10 +14,7 @@ import type {
 import { ShaderType, type ShaderTypeEnum } from '../../foundation/definitions/ShaderType';
 import { Primitive } from '../../foundation/geometry/Primitive';
 import type { Material } from '../../foundation/materials/core/Material';
-import {
-  _isDepthOrderIndependent,
-  type MaterialRenderState,
-} from '../../foundation/materials/core/MaterialRenderState';
+import { _isDrawOrderIndependent, type MaterialRenderState } from '../../foundation/materials/core/MaterialRenderState';
 import { Logger } from '../../foundation/misc/Logger';
 import type { CGAPIStrategy } from '../../foundation/renderer/CGAPIStrategy';
 import { isSkipDrawing } from '../../foundation/renderer/RenderingCommonMethods';
@@ -51,12 +48,12 @@ import { WebGpuStrategyStorage } from './WebGpuStrategyStorage';
  * ```
  */
 /**
- * Whether a material's depth state is the one the depth prepass draws with: it writes depth and compares with `'less'`
- * or `'less-equal'`.
+ * Whether a material's state is one the depth prepass draws: it writes depth, compares with `'less'` or
+ * `'less-equal'`, and uses no stencil (the prepass would write depth where the stencil test fails).
  * @internal Exported for the tests
  */
 export function _isDepthPrepassCompatible(renderState: MaterialRenderState): boolean {
-  return _isDepthOrderIndependent(renderState);
+  return _isDrawOrderIndependent(renderState);
 }
 
 /**

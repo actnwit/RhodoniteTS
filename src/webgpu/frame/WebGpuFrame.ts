@@ -5,8 +5,6 @@ import type { WebGpuGpuCulling } from '../gpuDriven/WebGpuGpuCulling';
 import { WebGpuGpuTimer } from './WebGpuGpuTimer';
 import type { WebGpuRenderPassEncoders } from './WebGpuRenderPassEncoders';
 
-const DEFAULT_DEPTH_FORMAT = 'depth32float' as GPUTextureFormat;
-
 /**
  * What `WebGpuFrame` needs from the resource repository that owns it.
  */
@@ -96,7 +94,7 @@ export class WebGpuFrame {
     }
     this.__systemDepthTexture = gpuDevice.createTexture({
       size: [canvas.width, canvas.height],
-      format: DEFAULT_DEPTH_FORMAT,
+      format: this.__webGpuDeviceWrapper!.systemDepthFormat,
       usage: GPUTextureUsage.RENDER_ATTACHMENT,
     });
     this.__systemDepthTextureView = this.__systemDepthTexture.createView();

@@ -37,6 +37,14 @@ export class RenderBuffer extends RnObject implements IRenderable {
     super();
     this.__engine = engine;
   }
+
+  /**
+   * The internal format of the render buffer.
+   * @internal Read by the renderers (e.g. to attach a depth-stencil format with its stencil)
+   */
+  get _internalFormat(): TextureFormatEnum {
+    return this.__internalFormat;
+  }
   /**
    * Sets the associated frame buffer object.
    * @param fbo - The frame buffer object to associate with this render buffer

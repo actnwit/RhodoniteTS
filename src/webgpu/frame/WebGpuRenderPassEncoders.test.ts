@@ -5,11 +5,17 @@ import type { WebGpuDeviceWrapper } from '../context/WebGpuDeviceWrapper';
 import { WebGpuRenderPassEncoders } from './WebGpuRenderPassEncoders';
 
 /** Creates the module over fake WebGPU objects and records the render passes that are begun. */
-function setup() {
-  const passes: { desc: any; end: ReturnType<typeof vi.fn> }[] = [];
+function setup({ systemDepthFormat = 'depth32float' as GPUTextureFormat } = {}) {
+  /** The stencil references set and the pending bundles executed, in order. */
+  const log: unknown[][] = [];
+  const passes: { desc: any; end: ReturnType<typeof vi.fn>; setStencilReference: ReturnType<typeof vi.fn> }[] = [];
   const commandEncoder = {
     beginRenderPass: vi.fn((desc: any) => {
-      const pass = { desc, end: vi.fn() };
+      const pass = {
+        desc,
+        end: vi.fn(),
+        setStencilReference: vi.fn((reference: number) => log.push(['setStencilReference', reference])),
+      };
       passes.push(pass);
       return pass;
     }),
@@ -24,12 +30,13 @@ function setup() {
   const resources = new Map<number, any>();
   const systemDepthView = { id: 'systemDepthView' };
   const renderBundles = {
-    executePendingBundles: vi.fn(),
+    executePendingBundles: vi.fn(() => log.push(['executePendingBundles'])),
     finishIntoPass: vi.fn(),
     clearRenderBundleEncoder: vi.fn(),
   };
   const encoders = new WebGpuRenderPassEncoders({
-    getDeviceWrapper: () => ({ gpuDevice, context: gpuDevice.context }) as unknown as WebGpuDeviceWrapper,
+    getDeviceWrapper: () =>
+      ({ gpuDevice, context: gpuDevice.context, systemDepthFormat }) as unknown as WebGpuDeviceWrapper,
     getCommandEncoder: () => commandEncoder as unknown as GPUCommandEncoder,
     getResource: handle => resources.get(handle),
     getSystemDepthTextureView: () => systemDepthView as unknown as GPUTextureView,
@@ -41,6 +48,7 @@ function setup() {
     encoders,
     commandEncoder,
     passes,
+    log,
     canvasView,
     systemDepthView,
     resources,
@@ -56,6 +64,8 @@ const renderPass = ({
   resolveFramebuffer = null as any,
   toClearColorBuffer = false,
   toClearDepthBuffer = false,
+  toClearStencilBuffer = false,
+  stencilReference = 0,
 } = {}) =>
   ({
     uniqueName: 'pass',
@@ -65,8 +75,11 @@ const renderPass = ({
     getResolveFramebuffer: () => resolveFramebuffer,
     toClearColorBuffer,
     toClearDepthBuffer,
+    toClearStencilBuffer,
     clearColor: { x: 0.1, y: 0.2, z: 0.3, w: 0.4 },
     clearDepth: 0.5,
+    clearStencil: 7,
+    stencilReference,
   }) as unknown as RenderPass;
 
 beforeEach(() => {
@@ -280,5 +293,100 @@ describe('WebGpuRenderPassEncoders flush and external rendering', () => {
     context.encoders.flushRenderPassWork();
     context.encoders.createRenderPassEncoder(context.engine, renderPass(), 0);
     expect(context.getCurrentTexture).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('WebGpuRenderPassEncoders stencil', () => {
+  test('gives a depth buffer with a stencil its stencil ops, clearing the stencil only when asked', () => {
+    const context = setup({ systemDepthFormat: 'depth24plus-stencil8' });
+
+    context.encoders.createRenderPassEncoder(context.engine, renderPass({ toClearStencilBuffer: true }), 0);
+    context.encoders.createRenderPassEncoder(context.engine, renderPass({ toClearDepthBuffer: true }), 0);
+
+    expect(context.passes[0].desc.depthStencilAttachment).toMatchObject({
+      depthLoadOp: 'load',
+      stencilLoadOp: 'clear',
+      stencilStoreOp: 'store',
+      stencilClearValue: 7,
+    });
+    expect(context.passes[1].desc.depthStencilAttachment).toMatchObject({
+      depthLoadOp: 'clear',
+      stencilLoadOp: 'load',
+      stencilStoreOp: 'store',
+    });
+    expect(context.passes[1].desc.depthStencilAttachment.stencilClearValue).toBeUndefined();
+  });
+
+  test('gives a depth buffer without a stencil no stencil ops (WebGPU forbids them)', () => {
+    const context = setup();
+    context.encoders.createRenderPassEncoder(context.engine, renderPass({ toClearStencilBuffer: true }), 0);
+    const attachment = context.passes[0].desc.depthStencilAttachment;
+    expect('stencilLoadOp' in attachment || 'stencilStoreOp' in attachment).toBe(false);
+  });
+
+  test('takes the stencil ops from the format of a framebuffer depth attachment', () => {
+    const context = setup();
+    context.resources.set(10, { id: 'colorView' });
+    context.resources.set(20, { format: 'depth32float-stencil8' });
+    context.resources.set(21, { id: 'depthStencilView' });
+    const framebuffer = {
+      colorAttachments: [{ _textureViewAsRenderTargetResourceUid: 10 }],
+      depthAttachment: { _textureResourceUid: 20, _textureViewAsRenderTargetResourceUid: 21 },
+    };
+    context.encoders.createRenderPassEncoder(context.engine, renderPass({ framebuffer }), 0);
+    expect(context.passes[0].desc.depthStencilAttachment).toMatchObject({
+      view: { id: 'depthStencilView' },
+      stencilLoadOp: 'load',
+      stencilStoreOp: 'store',
+    });
+  });
+
+  test('folds a pending stencil clear into the next pass and does not defer it with the depth clear', () => {
+    const context = setup({ systemDepthFormat: 'depth24plus-stencil8' });
+    context.encoders.clearFrameBuffer(context.engine, renderPass({ toClearStencilBuffer: true }), 0);
+    expect(context.commandEncoder.beginRenderPass).not.toHaveBeenCalled();
+    context.encoders.createRenderPassEncoder(context.engine, renderPass(), 0);
+    expect(context.passes[0].desc.depthStencilAttachment).toMatchObject({
+      stencilLoadOp: 'clear',
+      stencilClearValue: 7,
+    });
+
+    // A depth and stencil clear with nothing drawn after it is encoded on its own at the flush.
+    const other = setup({ systemDepthFormat: 'depth24plus-stencil8' });
+    other.encoders.clearFrameBuffer(
+      other.engine,
+      renderPass({ toClearDepthBuffer: true, toClearStencilBuffer: true }),
+      0
+    );
+    other.encoders.deferPendingSystemDepthClearForFlush();
+    other.encoders.flushRenderPassWork();
+    expect(other.passes[0].desc.depthStencilAttachment).toMatchObject({
+      depthLoadOp: 'clear',
+      stencilLoadOp: 'clear',
+    });
+  });
+
+  test('sets the stencil reference of each pass, executing the bundles batched for the previous one first', () => {
+    const context = setup({ systemDepthFormat: 'depth24plus-stencil8' });
+
+    // A new encoder starts with the reference 0.
+    context.encoders.createRenderPassEncoder(context.engine, renderPass(), 0);
+    expect(context.log).toEqual([]);
+    // A pass merged into the open encoder with another reference.
+    context.encoders.createRenderPassEncoder(context.engine, renderPass({ stencilReference: 1 }), 0);
+    context.encoders.createRenderPassEncoder(context.engine, renderPass({ stencilReference: 1 }), 0);
+    expect(context.log).toEqual([['executePendingBundles'], ['setStencilReference', 1]]);
+    expect(context.commandEncoder.beginRenderPass).toHaveBeenCalledTimes(1);
+
+    // A new encoder for a pass with a reference sets it once it has begun.
+    context.log.length = 0;
+    context.encoders.createRenderPassEncoder(
+      context.engine,
+      renderPass({ toClearColorBuffer: true, stencilReference: 3 }),
+      0
+    );
+    expect(context.commandEncoder.beginRenderPass).toHaveBeenCalledTimes(2);
+    expect(context.passes[1].setStencilReference).toHaveBeenCalledWith(3);
+    expect(context.passes[0].setStencilReference).toHaveBeenCalledTimes(1);
   });
 });

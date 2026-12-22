@@ -1,4 +1,5 @@
 import { RenderBufferTarget } from '../../foundation/definitions/RenderBufferTarget';
+import { TextureFormat } from '../../foundation/definitions/TextureFormat';
 import type { TextureParameterEnum } from '../../foundation/definitions/TextureParameter';
 import { Is } from '../../foundation/misc/Is';
 import type { FrameBuffer } from '../../foundation/renderer/FrameBuffer';
@@ -137,7 +138,11 @@ export class WebGLFramebuffers {
    * @param renderable - The depth texture or renderbuffer to attach
    */
   attachDepthBufferToFrameBufferObject(framebuffer: FrameBuffer, renderable: IRenderable) {
-    this.__attachRenderable(framebuffer, renderable, DEPTH_ATTACHMENT);
+    // A depth buffer with a stencil format is attached with its stencil, as WebGPU uses it (materials'
+    // renderState.stencil).
+    const format = renderable._internalFormat;
+    const isDepthStencil = format === TextureFormat.Depth24Stencil8 || format === TextureFormat.Depth32FStencil8;
+    this.__attachRenderable(framebuffer, renderable, isDepthStencil ? DEPTH_STENCIL_ATTACHMENT : DEPTH_ATTACHMENT);
   }
 
   /**

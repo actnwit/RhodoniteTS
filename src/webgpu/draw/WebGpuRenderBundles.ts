@@ -6,8 +6,6 @@ import type { WebGpuDeviceWrapper } from '../context/WebGpuDeviceWrapper';
 import type { WebGpuGpuCulling } from '../gpuDriven/WebGpuGpuCulling';
 import type { WebGpuResource } from '../resources/WebGpuResourceRepository';
 
-const DEFAULT_DEPTH_FORMAT = 'depth32float' as GPUTextureFormat;
-
 /** The part of a buffer range that a vertex or index buffer binding needs. */
 export type BufferRangeBinding = { buffer: GPUBuffer; offset: number; size: number };
 
@@ -235,7 +233,8 @@ export class WebGpuRenderBundles {
     } else {
       colorFormats = [navigator.gpu.getPreferredCanvasFormat()];
       const systemDepthTexture = this.__resources.getSystemDepthTexture();
-      depthStencilFormat = systemDepthTexture != null ? systemDepthTexture.format : DEFAULT_DEPTH_FORMAT;
+      depthStencilFormat =
+        systemDepthTexture != null ? systemDepthTexture.format : this.__webGpuDeviceWrapper!.systemDepthFormat;
     }
 
     if (colorFormats.length === 0) {

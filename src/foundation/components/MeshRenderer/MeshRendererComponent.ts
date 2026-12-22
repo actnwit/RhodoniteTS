@@ -19,7 +19,7 @@ import { ProcessStage } from '../../definitions/ProcessStage';
 import { RenderBackend, type RenderBackendEnum } from '../../definitions/RenderBackend';
 import type { Primitive } from '../../geometry/Primitive';
 import { isBlend, isBlendWithoutZWrite, isBlendWithZWrite, isTranslucent } from '../../geometry/types/GeometryTypes';
-import { _isDepthOrderIndependent } from '../../materials/core/MaterialRenderState';
+import { _isDrawOrderIndependent } from '../../materials/core/MaterialRenderState';
 import type { CGAPIStrategy } from '../../renderer/CGAPIStrategy';
 import type { RenderPass } from '../../renderer/RenderPass';
 import type { Engine } from '../../system/Engine';
@@ -64,8 +64,8 @@ type MeshRendererSortScratch = {
   isGpuCullingActive: boolean | undefined;
   /** `Config.isComputeSkinningEnabled` of the latest sort; undefined before the first. */
   isComputeSkinningEnabled: boolean | undefined;
-  /** `MaterialRepository._depthOrderVersion` of the latest sort (the multi-draw reorder depends on it); -1 before the first. */
-  depthOrderVersion: number;
+  /** `MaterialRepository._drawOrderVersion` of the latest sort (the multi-draw reorder depends on it); -1 before the first. */
+  drawOrderVersion: number;
   /** `RenderPass._drawStateVersion` of the latest sort (the multi-draw reorder depends on it); -1 before the first. */
   drawStateVersion: number;
   /**
@@ -278,7 +278,7 @@ export class MeshRendererComponent extends Component {
       webglResourceRepository != null ? webglResourceRepository.getMultiDrawRepository(engine).version : 0;
     const scratch = MeshRendererComponent.__getSortScratch(renderPass);
     const isGpuCullingActive = MeshRendererComponent._isGpuCullingActive(engine, renderPass);
-    const depthOrderVersion = engine.materialRepository._depthOrderVersion;
+    const drawOrderVersion = engine.materialRepository._drawOrderVersion;
     if (
       TransformComponent.getUpdateCount(engine) === renderPass._lastTransformComponentsUpdateCount &&
       _getCameraControllerUpdateCount(engine) === renderPass._lastCameraControllerComponentsUpdateCount &&
@@ -286,7 +286,7 @@ export class MeshRendererComponent extends Component {
       multiDrawGroupVersion === renderPass._lastMultiDrawGroupVersion &&
       isGpuCullingActive === scratch.isGpuCullingActive &&
       engine.config.isComputeSkinningEnabled === scratch.isComputeSkinningEnabled &&
-      depthOrderVersion === scratch.depthOrderVersion &&
+      drawOrderVersion === scratch.drawOrderVersion &&
       renderPass._drawStateVersion === scratch.drawStateVersion
     ) {
       return renderPass._lastPrimitiveUids;
@@ -295,7 +295,7 @@ export class MeshRendererComponent extends Component {
     // Mesh._isGpuCullable of the deformed meshes depends on it.
     scratch.isComputeSkinningEnabled = engine.config.isComputeSkinningEnabled;
     // The multi-draw reorder keeps the draws whose depth state depends on the order in place.
-    scratch.depthOrderVersion = depthOrderVersion;
+    scratch.drawOrderVersion = drawOrderVersion;
     // A changed material override or depth flag of the pass changes what it draws with without changing the
     // primitives, so it counts as a changed result below: the WebGPU render bundles recorded before must not be
     // replayed.
@@ -819,7 +819,7 @@ export class MeshRendererComponent extends Component {
   /**
    * Reorders the opaque range (`primitives[0, opaqueCount)`) by effective material and multi-draw group, so that
    * consecutive draws share their GPU state and can be merged. A draw whose depth state depends on the draw order
-   * (`_isDepthOrderIndependent`) keeps its place: the draws before and after it are reordered separately.
+   * (`_isDrawOrderIndependent`) keeps its place: the draws before and after it are reordered separately.
    */
   private static __reorderOpaqueForMultiDraw(
     primitives: Primitive[],
@@ -839,7 +839,7 @@ export class MeshRendererComponent extends Component {
     for (let i = 0; i < opaqueCount; i++) {
       const primitive = primitives[i];
       const material = renderPass.getAppropriateMaterial(primitive);
-      const isOrderDependent = !_isDepthOrderIndependent(material.renderState);
+      const isOrderDependent = !_isDrawOrderIndependent(material.renderState);
       if (isOrderDependent) {
         segment++;
       }
@@ -898,7 +898,7 @@ export class MeshRendererComponent extends Component {
         keyedPrimitives: [],
         isGpuCullingActive: undefined,
         isComputeSkinningEnabled: undefined,
-        depthOrderVersion: -1,
+        drawOrderVersion: -1,
         drawStateVersion: -1,
         culledInstancedMeshComponents: [],
         meshAppendTick: new WeakMap(),

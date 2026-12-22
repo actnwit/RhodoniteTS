@@ -20,7 +20,11 @@ function setup({ canvasSize = { width: 100, height: 50 } } = {}) {
       createView: () => ({ id: 'depthView' }),
     })),
   };
-  const wrapper = { gpuDevice: device, canvas: { ...canvasSize } } as unknown as WebGpuDeviceWrapper;
+  const wrapper = {
+    gpuDevice: device,
+    canvas: { ...canvasSize },
+    systemDepthFormat: 'depth32float',
+  } as unknown as WebGpuDeviceWrapper;
   const encoders = {
     deferPendingSystemDepthClearForFlush: vi.fn(),
     flushRenderPassWork: vi.fn(),

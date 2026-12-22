@@ -4,7 +4,7 @@ import { CompositionType } from '../../foundation/definitions/CompositionType';
 import { ShaderType } from '../../foundation/definitions/ShaderType';
 import type { Primitive } from '../../foundation/geometry/Primitive';
 import type { Material } from '../../foundation/materials/core/Material';
-import { _getWebGLDepthFunc } from '../../foundation/materials/core/MaterialRenderState';
+import { _getWebGLDepthFunc, _getWebGLStencilOp } from '../../foundation/materials/core/MaterialRenderState';
 import { Scalar } from '../../foundation/math/Scalar';
 import { Vector3 } from '../../foundation/math/Vector3';
 import type { Vector4 } from '../../foundation/math/Vector4';
@@ -36,6 +36,13 @@ interface WebGLStateCache {
   /** The applied depth mask and depth function; undefined when they must be applied again. */
   lastDepthMask?: boolean;
   lastDepthFunc?: number;
+  /** The stencil reference of the current render pass. */
+  stencilReference: number;
+  /**
+   * The id of the applied stencil state (`MaterialRenderState._stencilKeyId`; 0 with the stencil test disabled), or
+   * undefined when it must be applied again.
+   */
+  lastStencilKeyId?: number;
 }
 
 /** WebGL state caches managed per-Engine. Key is Engine.objectUID */
@@ -55,6 +62,7 @@ function __getStateCache(engine: Engine): WebGLStateCache {
       lastAlphaToCoverage: false,
       lastColorWriteMask: [true, true, true, true],
       depthWriteAllowed: true,
+      stencilReference: 0,
     };
     __webGLStateCachePerEngine.set(engine.objectUID, cache);
   }
@@ -113,6 +121,69 @@ function resetDepthState(engine: Engine, gl: WebGLRenderingContext) {
   gl.depthMask(true);
   gl.depthFunc(gl.LESS);
   setDepthWriteAllowed(engine, true);
+}
+
+/**
+ * Sets the stencil reference of the draws that follow (the render pass's `stencilReference`).
+ *
+ * @param engine - The engine instance
+ * @param reference - The stencil reference
+ */
+function setStencilReference(engine: Engine, reference: number) {
+  const cache = __getStateCache(engine);
+  if (reference !== cache.stencilReference) {
+    cache.stencilReference = reference;
+    cache.lastStencilKeyId = undefined;
+  }
+}
+
+/**
+ * Restores the default stencil state (the test disabled, all bits writable) at the end of a render pass and before a
+ * stencil clear, which the stencil write mask also masks.
+ *
+ * @param engine - The engine instance
+ * @param gl - The WebGL rendering context
+ */
+function resetStencilState(engine: Engine, gl: WebGLRenderingContext) {
+  const cache = __getStateCache(engine);
+  if (cache.lastStencilKeyId !== 0) {
+    gl.disable(gl.STENCIL_TEST);
+    gl.stencilMask(0xff);
+    cache.lastStencilKeyId = 0;
+  }
+  cache.stencilReference = 0;
+}
+
+/**
+ * Applies the stencil state of a material for a draw. Without a stencil buffer the test always passes and nothing is
+ * written, as on WebGPU.
+ *
+ * @param engine - The engine instance
+ * @param material - The material to draw with
+ * @param gl - The WebGL rendering context
+ */
+function setStencilState(engine: Engine, material: Material, gl: WebGLRenderingContext) {
+  const cache = __getStateCache(engine);
+  const renderState = material.renderState;
+  const stencilKeyId = renderState._stencilKeyId;
+  if (stencilKeyId === cache.lastStencilKeyId) {
+    return;
+  }
+  cache.lastStencilKeyId = stencilKeyId;
+  if (stencilKeyId === 0) {
+    gl.disable(gl.STENCIL_TEST);
+    gl.stencilMask(0xff);
+    return;
+  }
+  const stencil = renderState.stencil;
+  gl.enable(gl.STENCIL_TEST);
+  gl.stencilFunc(_getWebGLDepthFunc(stencil.compare), cache.stencilReference, stencil.readMask);
+  gl.stencilOp(
+    _getWebGLStencilOp(stencil.failOp),
+    _getWebGLStencilOp(stencil.depthFailOp),
+    _getWebGLStencilOp(stencil.passOp)
+  );
+  gl.stencilMask(stencil.writeMask);
 }
 
 /**
@@ -452,6 +523,9 @@ export default Object.freeze({
   setDepthWriteAllowed,
   setDepthState,
   resetDepthState,
+  setStencilReference,
+  setStencilState,
+  resetStencilState,
   setVRViewport,
   getViewport,
   getDisplayCount,

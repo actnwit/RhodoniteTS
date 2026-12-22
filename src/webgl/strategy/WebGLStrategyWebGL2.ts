@@ -426,6 +426,7 @@ export class WebGLStrategyWebGL2 implements CGAPIStrategy, WebGLStrategy {
       // later with setMaterial.
       this.__drawer.renderWithoutBuffers(gl, renderPass, isVRMainPass);
       WebGLStrategyCommonMethod.resetDepthState(this.__engine, gl);
+      WebGLStrategyCommonMethod.resetStencilState(this.__engine, gl);
       return true;
     }
 
@@ -435,6 +436,8 @@ export class WebGLStrategyWebGL2 implements CGAPIStrategy, WebGLStrategy {
     // The draws combine the depth writes allowed here with their material's (WebGLStrategyCommonMethod.setDepthState).
     // The pass's depth write mask holds for every queue, also when the opaque queue is not drawn.
     WebGLStrategyCommonMethod.setDepthWriteAllowed(this.__engine, renderPass.depthWriteMask);
+    // The draws test their material's stencil state against the pass's reference.
+    WebGLStrategyCommonMethod.setStencilReference(this.__engine, renderPass.stencilReference);
 
     // For opaque primitives
     if (renderPass._toRenderOpaquePrimitives) {
@@ -505,6 +508,7 @@ export class WebGLStrategyWebGL2 implements CGAPIStrategy, WebGLStrategy {
     }
 
     WebGLStrategyCommonMethod.resetDepthState(this.__engine, gl);
+    WebGLStrategyCommonMethod.resetStencilState(this.__engine, gl);
 
     // Draws leave their VAO bound (see WebGLStrategyMeshDrawer.renderInner), so detach once per pass to keep the VAO state
     // isolated from external renderers (e.g. Effekseer) and from other passes.

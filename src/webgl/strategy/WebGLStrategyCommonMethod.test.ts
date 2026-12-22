@@ -1,8 +1,20 @@
 import { describe, expect, test, vi } from 'vitest';
 import type { Material } from '../../foundation/materials/core/Material';
-import type { DepthCompare } from '../../foundation/materials/core/MaterialRenderState';
+import {
+  type DepthCompare,
+  MaterialRenderState,
+  type StencilState,
+} from '../../foundation/materials/core/MaterialRenderState';
 import type { Engine } from '../../foundation/system/Engine';
-import { GL_ALWAYS, GL_GREATER, GL_LESS } from '../../types/WebGLConstants';
+import {
+  GL_ALWAYS,
+  GL_EQUAL,
+  GL_GREATER,
+  GL_KEEP,
+  GL_LESS,
+  GL_REPLACE,
+  GL_STENCIL_TEST,
+} from '../../types/WebGLConstants';
 import WebGLStrategyCommonMethod, { _cleanupWebGLStatesCacheForEngine } from './WebGLStrategyCommonMethod';
 
 let nextEngineUid = 1000;
@@ -68,6 +80,92 @@ describe('WebGLStrategyCommonMethod depth state', () => {
     WebGLStrategyCommonMethod.setDepthState(engine, material, gl);
     expect(gl.depthMask).toHaveBeenLastCalledWith(false);
     expect(gl.depthFunc).toHaveBeenLastCalledWith(GL_GREATER);
+    _cleanupWebGLStatesCacheForEngine(engine);
+  });
+});
+
+describe('WebGLStrategyCommonMethod stencil state', () => {
+  /** A WebGL context that records the stencil calls. */
+  function stencilGl() {
+    const calls: unknown[][] = [];
+    const record =
+      (name: string) =>
+      (...args: unknown[]) =>
+        calls.push([name, ...args]);
+    const gl = {
+      STENCIL_TEST: GL_STENCIL_TEST,
+      enable: record('enable'),
+      disable: record('disable'),
+      stencilFunc: record('stencilFunc'),
+      stencilOp: record('stencilOp'),
+      stencilMask: record('stencilMask'),
+    } as unknown as WebGLRenderingContext;
+    return { gl, calls };
+  }
+
+  /** A material with the given stencil (its key id is what the state cache compares). */
+  function materialWithStencil(stencil: Partial<StencilState>) {
+    const renderState = new MaterialRenderState({ _onRenderStateChanged() {} });
+    renderState.stencil = stencil;
+    return { renderState } as unknown as Material;
+  }
+
+  test("applies a material's stencil with the pass's reference, and only when it changes", () => {
+    const { engine } = setup();
+    const { gl, calls } = stencilGl();
+    const mask = materialWithStencil({ passOp: 'replace', writeMask: 0x0f });
+    const masked = materialWithStencil({ compare: 'equal', readMask: 0x03 });
+    WebGLStrategyCommonMethod.setStencilReference(engine, 2);
+    WebGLStrategyCommonMethod.setStencilState(engine, mask, gl);
+    WebGLStrategyCommonMethod.setStencilState(engine, mask, gl);
+    expect(calls).toEqual([
+      ['enable', GL_STENCIL_TEST],
+      ['stencilFunc', GL_ALWAYS, 2, 0xff],
+      ['stencilOp', GL_KEEP, GL_KEEP, GL_REPLACE],
+      ['stencilMask', 0x0f],
+    ]);
+    calls.length = 0;
+    WebGLStrategyCommonMethod.setStencilState(engine, masked, gl);
+    expect(calls).toEqual([
+      ['enable', GL_STENCIL_TEST],
+      ['stencilFunc', GL_EQUAL, 2, 0x03],
+      ['stencilOp', GL_KEEP, GL_KEEP, GL_KEEP],
+      ['stencilMask', 0xff],
+    ]);
+    calls.length = 0;
+    // A new reference applies the state again.
+    WebGLStrategyCommonMethod.setStencilReference(engine, 5);
+    WebGLStrategyCommonMethod.setStencilState(engine, masked, gl);
+    expect(calls[1]).toEqual(['stencilFunc', GL_EQUAL, 5, 0x03]);
+    _cleanupWebGLStatesCacheForEngine(engine);
+  });
+
+  test('disables the stencil test for a material without stencil and restores the defaults at the end of a pass', () => {
+    const { engine } = setup();
+    const { gl, calls } = stencilGl();
+    const plain = materialWithStencil({});
+    const mask = materialWithStencil({ passOp: 'invert', writeMask: 1 });
+    WebGLStrategyCommonMethod.setStencilState(engine, mask, gl);
+    calls.length = 0;
+    WebGLStrategyCommonMethod.setStencilState(engine, plain, gl);
+    WebGLStrategyCommonMethod.setStencilState(engine, plain, gl);
+    expect(calls).toEqual([
+      ['disable', GL_STENCIL_TEST],
+      ['stencilMask', 0xff],
+    ]);
+    WebGLStrategyCommonMethod.setStencilReference(engine, 3);
+    WebGLStrategyCommonMethod.setStencilState(engine, mask, gl);
+    calls.length = 0;
+    // The reset disables the test, lets a clear write every bit, and goes back to the reference 0.
+    WebGLStrategyCommonMethod.resetStencilState(engine, gl);
+    WebGLStrategyCommonMethod.resetStencilState(engine, gl);
+    expect(calls).toEqual([
+      ['disable', GL_STENCIL_TEST],
+      ['stencilMask', 0xff],
+    ]);
+    calls.length = 0;
+    WebGLStrategyCommonMethod.setStencilState(engine, mask, gl);
+    expect(calls[1]).toEqual(['stencilFunc', GL_ALWAYS, 0, 0xff]);
     _cleanupWebGLStatesCacheForEngine(engine);
   });
 });

@@ -20,6 +20,42 @@ export type DepthCompare =
   | 'greater-equal'
   | 'always';
 
+/**
+ * The stencil test of a material: a fragment passes when the render pass's stencil reference, masked with the read
+ * mask, compares to the masked stored value this way (the WebGPU `GPUCompareFunction` names).
+ */
+export type StencilCompare = DepthCompare;
+
+/** What a stencil test outcome does to the stored value (the WebGPU `GPUStencilOperation` names). */
+export type StencilOperation =
+  | 'keep'
+  | 'zero'
+  | 'replace'
+  | 'invert'
+  | 'increment-clamp'
+  | 'decrement-clamp'
+  | 'increment-wrap'
+  | 'decrement-wrap';
+
+/**
+ * The stencil state of a material, the same for front and back faces. The reference value belongs to the render pass
+ * (`RenderPass.stencilReference`).
+ */
+export type StencilState = {
+  /** How the masked reference compares with the masked stored value. Defaults to `'always'`. */
+  readonly compare: StencilCompare;
+  /** What a fragment that passes the stencil and the depth test does to the stored value. Defaults to `'keep'`. */
+  readonly passOp: StencilOperation;
+  /** What a fragment that fails the stencil test does to the stored value. Defaults to `'keep'`. */
+  readonly failOp: StencilOperation;
+  /** What a fragment that passes the stencil test but fails the depth test does. Defaults to `'keep'`. */
+  readonly depthFailOp: StencilOperation;
+  /** The bits of the reference and the stored value that are compared (0 to 255). Defaults to 255. */
+  readonly readMask: number;
+  /** The bits of the stored value that the operations write (0 to 255). Defaults to 255. */
+  readonly writeMask: number;
+};
+
 /** Which color channels (R, G, B, A) a material writes. */
 export type ColorWriteMask = readonly [boolean, boolean, boolean, boolean];
 
@@ -59,8 +95,48 @@ const DEPTH_COMPARES: readonly DepthCompare[] = [
   'always',
 ];
 
+const STENCIL_OPERATIONS: readonly StencilOperation[] = [
+  'keep',
+  'zero',
+  'replace',
+  'invert',
+  'increment-clamp',
+  'decrement-clamp',
+  'increment-wrap',
+  'decrement-wrap',
+];
+/** The WebGL operation of each stencil operation, in the order of {@link STENCIL_OPERATIONS}. */
+const WEBGL_STENCIL_OPERATIONS: readonly number[] = [
+  0x1e00, // gl.KEEP
+  0x0000, // gl.ZERO
+  0x1e01, // gl.REPLACE
+  0x150a, // gl.INVERT
+  0x1e02, // gl.INCR
+  0x1e03, // gl.DECR
+  0x8507, // gl.INCR_WRAP
+  0x8508, // gl.DECR_WRAP
+];
+const STENCIL_FIELDS: readonly (keyof StencilState)[] = [
+  'compare',
+  'passOp',
+  'failOp',
+  'depthFailOp',
+  'readMask',
+  'writeMask',
+];
+
+/** A stencil state whose test always passes and that writes nothing: the state of a material without stencil. */
+const DEFAULT_STENCIL: StencilState = Object.freeze({
+  compare: 'always',
+  passOp: 'keep',
+  failOp: 'keep',
+  depthFailOp: 'keep',
+  readMask: 0xff,
+  writeMask: 0xff,
+});
+
 /**
- * The WebGL comparison function of a depth compare.
+ * The WebGL comparison function of a depth or stencil compare.
  * @internal
  */
 export function _getWebGLDepthFunc(depthCompare: DepthCompare): number {
@@ -68,13 +144,109 @@ export function _getWebGLDepthFunc(depthCompare: DepthCompare): number {
 }
 
 /**
- * Whether the draws with this depth state leave the same result whatever their order among each other: they write
- * depth and compare with `'less'` or `'less-equal'`, so the nearest surface wins. The renderer may reorder these draws
- * (multi-draw batching) and draw them depth-only first (the WebGPU depth prepass); the others keep their order.
+ * The WebGL operation of a stencil operation.
  * @internal
  */
-export function _isDepthOrderIndependent(renderState: MaterialRenderState): boolean {
-  return renderState.depthWrite && (renderState.depthCompare === 'less' || renderState.depthCompare === 'less-equal');
+export function _getWebGLStencilOp(operation: StencilOperation): number {
+  return WEBGL_STENCIL_OPERATIONS[STENCIL_OPERATIONS.indexOf(operation)];
+}
+
+/**
+ * Whether a stencil state has an effect: its test can fail or it can change the stored value.
+ * @internal
+ */
+export function _isStencilUsed(stencil: StencilState): boolean {
+  return stencil !== DEFAULT_STENCIL && !isSameStencil(stencil, DEFAULT_STENCIL);
+}
+
+/**
+ * Whether the draws with this state leave the same result whatever their order among each other: they write depth and
+ * compare with `'less'` or `'less-equal'`, so the nearest surface wins, and use no stencil (a stencil test reads what
+ * the draws before wrote). The renderer may reorder these draws (multi-draw batching) and draw them depth-only first
+ * (the WebGPU depth prepass); the others keep their order.
+ * @internal
+ */
+export function _isDrawOrderIndependent(renderState: MaterialRenderState): boolean {
+  return (
+    renderState.depthWrite &&
+    (renderState.depthCompare === 'less' || renderState.depthCompare === 'less-equal') &&
+    !_isStencilUsed(renderState.stencil)
+  );
+}
+
+function isSameStencil(a: StencilState, b: StencilState): boolean {
+  return (
+    a.compare === b.compare &&
+    a.passOp === b.passOp &&
+    a.failOp === b.failOp &&
+    a.depthFailOp === b.depthFailOp &&
+    a.readMask === b.readMask &&
+    a.writeMask === b.writeMask
+  );
+}
+
+function checkStencilState(current: StencilState, value: Partial<StencilState>): StencilState {
+  if (value == null || typeof value !== 'object') {
+    throw new TypeError(`renderState.stencil needs { ${STENCIL_FIELDS.map(field => `${field}?`).join(', ')} }.`);
+  }
+  for (const key of Object.keys(value)) {
+    if (!STENCIL_FIELDS.includes(key as keyof StencilState)) {
+      throw new TypeError(`renderState.stencil has no field '${key}' (${STENCIL_FIELDS.join(', ')}).`);
+    }
+  }
+  // Only an omitted (undefined) field keeps its value: null is rejected like any other invalid value.
+  const pick = <K extends keyof StencilState>(field: K): StencilState[K] =>
+    value[field] === undefined ? current[field] : (value[field] as StencilState[K]);
+  const compare = pick('compare');
+  if (!DEPTH_COMPARES.includes(compare)) {
+    throw new TypeError(
+      `renderState.stencil.compare must be one of ${DEPTH_COMPARES.map(name => `'${name}'`).join(', ')}, but '${compare}' was given.`
+    );
+  }
+  const passOp = pick('passOp');
+  const failOp = pick('failOp');
+  const depthFailOp = pick('depthFailOp');
+  for (const [field, operation] of [
+    ['passOp', passOp],
+    ['failOp', failOp],
+    ['depthFailOp', depthFailOp],
+  ] as const) {
+    if (!STENCIL_OPERATIONS.includes(operation)) {
+      throw new TypeError(
+        `renderState.stencil.${field} must be one of ${STENCIL_OPERATIONS.map(name => `'${name}'`).join(', ')}, but '${operation}' was given.`
+      );
+    }
+  }
+  const readMask = pick('readMask');
+  const writeMask = pick('writeMask');
+  for (const [field, mask] of [
+    ['readMask', readMask],
+    ['writeMask', writeMask],
+  ] as const) {
+    if (!Number.isInteger(mask) || mask < 0 || mask > 0xff) {
+      throw new TypeError(`renderState.stencil.${field} must be an integer from 0 to 255, but ${mask} was given.`);
+    }
+  }
+  return Object.freeze({ compare, passOp, failOp, depthFailOp, readMask, writeMask });
+}
+
+/**
+ * The ids of the stencil states in the render state key: a state has 28 bits, which do not fit next to the others
+ * below 2^53, and a scene uses few distinct ones. The default state is 0. Ids are never reused.
+ */
+const stencilKeyIds = new Map<string, number>();
+
+function getStencilKeyId(stencil: StencilState): number {
+  if (!_isStencilUsed(stencil)) {
+    return 0;
+  }
+  const key = `${stencil.compare}|${stencil.passOp}|${stencil.failOp}|${stencil.depthFailOp}|${stencil.readMask}|${stencil.writeMask}`;
+  let id = stencilKeyIds.get(key);
+  if (id === undefined) {
+    id = stencilKeyIds.size + 1;
+    stencilKeyIds.set(key, id);
+  }
+  return id;
 }
 
 /** Premultiplied alpha, as the Rhodonite shaders output it. */
@@ -123,7 +295,7 @@ function checkBlendComponent(name: string, current: BlendComponent, value: Parti
 
 /**
  * The fixed-function state a material draws with (`material.renderState`): culling, color write mask, blending,
- * the depth test and depth writes, and alpha to coverage. Every property is an accessor: setting one updates the
+ * the depth test and depth writes, the stencil, and alpha to coverage. Every property is an accessor: setting one updates the
  * material's render state key, which the renderers use to cache their pipelines, so the state is always in sync.
  *
  * ```ts
@@ -131,6 +303,7 @@ function checkBlendComponent(name: string, current: BlendComponent, value: Parti
  * material.renderState.colorWriteMask = [true, true, false, false];
  * material.renderState.blendColor = { srcFactor: Blend.SrcAlpha, dstFactor: Blend.OneMinusSrcAlpha };
  * material.renderState.depthCompare = 'always'; // drawn over everything (e.g. a gizmo)
+ * material.renderState.stencil = { compare: 'equal' }; // drawn where the stencil holds the pass's reference
  * ```
  *
  * The blend state applies to materials whose `alphaMode` is `AlphaMode.Blend`. The render pass has the last word on
@@ -148,6 +321,8 @@ export class MaterialRenderState {
   private __depthWrite = true;
   private __depthWriteWhenBlend = false;
   private __alphaToCoverage = false;
+  private __stencil: StencilState = DEFAULT_STENCIL;
+  private __stencilKeyId = 0;
 
   /** @internal Created by the material */
   constructor(owner: RenderStateOwner) {
@@ -296,6 +471,43 @@ export class MaterialRenderState {
       this.__alphaToCoverage = value;
       this.__owner._onRenderStateChanged();
     }
+  }
+
+  /**
+   * The stencil test and the operations on the stored value, the same for front and back faces. Setting it takes the
+   * fields to change (omitted ones are kept). Defaults to a test that always passes and writes nothing:
+   * `{ compare: 'always', passOp: 'keep', failOp: 'keep', depthFailOp: 'keep', readMask: 255, writeMask: 255 }`.
+   * The reference value is the render pass's (`RenderPass.stencilReference`).
+   *
+   * The stencil has an effect only on a target with a stencil buffer: a framebuffer whose depth attachment has a
+   * stencil format, or the canvas of an engine created with `Engine.init({ stencil: true })`. Elsewhere the material
+   * draws as if its stencil test passed. A material that uses the stencil is drawn in its sorted order (it is not
+   * reordered for batching nor drawn in the WebGPU depth prepass): a stencil test reads what the draws before wrote.
+   *
+   * ```ts
+   * mask.renderState.stencil = { passOp: 'replace' };        // writes the reference where it is drawn
+   * masked.renderState.stencil = { compare: 'equal' };       // drawn only there
+   * ```
+   */
+  get stencil(): StencilState {
+    return this.__stencil;
+  }
+
+  set stencil(value: Partial<StencilState>) {
+    const stencil = checkStencilState(this.__stencil, value);
+    if (!isSameStencil(stencil, this.__stencil)) {
+      this.__stencil = _isStencilUsed(stencil) ? stencil : DEFAULT_STENCIL;
+      this.__stencilKeyId = getStencilKeyId(stencil);
+      this.__owner._onRenderStateChanged();
+    }
+  }
+
+  /**
+   * The id of the stencil state in the material's render state key (0 for the default state).
+   * @internal
+   */
+  get _stencilKeyId(): number {
+    return this.__stencilKeyId;
   }
 
   /**

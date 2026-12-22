@@ -3,8 +3,13 @@ import { AlphaMode } from '../../foundation/definitions/AlphaMode';
 import { VertexAttribute } from '../../foundation/definitions/VertexAttribute';
 import type { Primitive } from '../../foundation/geometry/Primitive';
 import type { Material } from '../../foundation/materials/core/Material';
-import type { DepthCompare } from '../../foundation/materials/core/MaterialRenderState';
+import {
+  _isStencilUsed,
+  type DepthCompare,
+  type StencilState,
+} from '../../foundation/materials/core/MaterialRenderState';
 import type { Accessor } from '../../foundation/memory/Accessor';
+import { Logger } from '../../foundation/misc/Logger';
 import { MiscUtil } from '../../foundation/misc/MiscUtil';
 import type { RenderPass } from '../../foundation/renderer/RenderPass';
 import type { Engine } from '../../foundation/system/Engine';
@@ -15,8 +20,6 @@ import type { WebGpuDeviceWrapper } from '../context/WebGpuDeviceWrapper';
 import type { WebGpuResource } from '../resources/WebGpuResourceRepository';
 
 type RenderPipelineId = string;
-
-const DEFAULT_DEPTH_FORMAT = 'depth32float' as GPUTextureFormat;
 
 /**
  * What `WebGpuRenderPipelines` needs from the resource repository that owns it.
@@ -56,6 +59,48 @@ export function getDepthCompare(
     return 'less-equal';
   }
   return materialCompare;
+}
+
+/** Whether a depth-stencil format has a stencil aspect. */
+export function hasStencilAspect(format: GPUTextureFormat): boolean {
+  return format === 'depth24plus-stencil8' || format === 'depth32float-stencil8' || format === 'stencil8';
+}
+
+let isStencilWithoutBufferWarned = false;
+
+/**
+ * The stencil part of a pipeline's depth-stencil state. A material's stencil applies only on a format with a stencil
+ * aspect (WebGPU requires the default stencil state otherwise); elsewhere it draws as if the test passed, like WebGL
+ * without a stencil buffer, and a warning is logged once.
+ */
+export function getStencilPipelineState(
+  stencil: StencilState,
+  format: GPUTextureFormat
+): Pick<GPUDepthStencilState, 'stencilFront' | 'stencilBack' | 'stencilReadMask' | 'stencilWriteMask'> | undefined {
+  if (!_isStencilUsed(stencil)) {
+    return undefined;
+  }
+  if (!hasStencilAspect(format)) {
+    if (!isStencilWithoutBufferWarned) {
+      isStencilWithoutBufferWarned = true;
+      Logger.default.warn(
+        `A material with renderState.stencil is drawn to a '${format}' depth buffer, which has no stencil: its stencil is ignored. Create the engine with Engine.init({ stencil: true }) or give the framebuffer a depth-stencil attachment.`
+      );
+    }
+    return undefined;
+  }
+  const face: GPUStencilFaceState = {
+    compare: stencil.compare,
+    passOp: stencil.passOp,
+    failOp: stencil.failOp,
+    depthFailOp: stencil.depthFailOp,
+  };
+  return {
+    stencilFront: face,
+    stencilBack: face,
+    stencilReadMask: stencil.readMask,
+    stencilWriteMask: stencil.writeMask,
+  };
 }
 
 export class WebGpuRenderPipelines {
@@ -285,7 +330,8 @@ export class WebGpuRenderPipelines {
         blend,
       },
     ];
-    let depthStencilFormat: GPUTextureFormat | undefined = DEFAULT_DEPTH_FORMAT;
+    // The canvas and WebXR draw with the system depth buffer.
+    let depthStencilFormat: GPUTextureFormat | undefined = this.__webGpuDeviceWrapper!.systemDepthFormat;
     if (framebuffer != null) {
       targets = [];
       for (let colorAttachment of framebuffer.colorAttachments) {
@@ -329,6 +375,8 @@ export class WebGpuRenderPipelines {
               depthWriteEnabled,
               depthCompare,
               format: depthStencilFormat,
+              // The depth prepass draws no material that uses the stencil (_isDrawnInDepthPrepass).
+              ...(depthOnly ? undefined : getStencilPipelineState(renderState.stencil, depthStencilFormat)),
             },
       multisample: {
         count:

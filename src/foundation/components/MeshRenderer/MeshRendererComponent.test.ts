@@ -1,5 +1,9 @@
 import { describe, expect, test } from 'vitest';
+import { MaterialRenderState } from '../../materials/core/MaterialRenderState';
 import { MeshRendererComponent } from './MeshRendererComponent';
+
+/** The stencil state of a material that does not use the stencil. */
+const DEFAULT_STENCIL = new MaterialRenderState({ _onRenderStateChanged() {} }).stencil;
 
 type Scratch = {
   primitives: unknown[];
@@ -98,7 +102,7 @@ describe('MeshRendererComponent.__reorderOpaqueForMultiDraw', () => {
     return {
       primitiveUid,
       _multiDrawGroup: null,
-      material: { materialUID, renderState: { depthCompare, depthWrite } },
+      material: { materialUID, renderState: { depthCompare, depthWrite, stencil: DEFAULT_STENCIL } },
     };
   }
 
@@ -140,7 +144,7 @@ describe('MeshRendererComponent.sort_$render cache', () => {
   test('sorts again when the depth order dependence of a material or a material override changes', () => {
     const engine = {
       webglResourceRepository: null,
-      materialRepository: { _depthOrderVersion: 3 },
+      materialRepository: { _drawOrderVersion: 3 },
       config: { isGpuCullingEnabled: false, isComputeSkinningEnabled: false, isMultiDrawEnabled: false },
       engineState: { currentRenderBackend: undefined },
     } as any;
@@ -161,15 +165,15 @@ describe('MeshRendererComponent.sort_$render cache', () => {
     const scratch = helpers.__getSortScratch(renderPass);
     scratch.isGpuCullingActive = false;
     scratch.isComputeSkinningEnabled = false;
-    scratch.depthOrderVersion = 3;
+    scratch.drawOrderVersion = 3;
     scratch.drawStateVersion = 0;
 
     expect(MeshRendererComponent.sort_$render(engine, renderPass)).toBe(cachedUids);
 
-    engine.materialRepository._depthOrderVersion = 4;
+    engine.materialRepository._drawOrderVersion = 4;
     const sorted = MeshRendererComponent.sort_$render(engine, renderPass);
     expect(sorted).not.toBe(cachedUids);
-    expect(scratch.depthOrderVersion).toBe(4);
+    expect(scratch.drawOrderVersion).toBe(4);
     expect(MeshRendererComponent.sort_$render(engine, renderPass)).toBe(sorted);
 
     // A changed material override of the pass sorts again too, and counts as a changed result even with the same

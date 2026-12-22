@@ -49,10 +49,10 @@ export class MaterialRepository {
    */
   private __bindingStateVersion = 0;
   /**
-   * Incremented when a material's draws change between depth-order independent and dependent
-   * (`_isDepthOrderIndependent`), which decides whether the multi-draw reorder may move them.
+   * Incremented when a material's draws change between draw-order independent and dependent
+   * (`_isDrawOrderIndependent`), which decides whether the multi-draw reorder may move them.
    */
-  private __depthOrderVersion = 0;
+  private __drawOrderVersion = 0;
   private static __materialTidCount = -1;
   private static __materialUidCount = -1;
 
@@ -563,19 +563,19 @@ export class MaterialRepository {
   }
 
   /**
-   * The version of the depth order dependence of the materials (see `_isDepthOrderIndependent`). The sorted draw
+   * The version of the draw order dependence of the materials (see `_isDrawOrderIndependent`). The sorted draw
    * order of a render pass is reused while it is unchanged.
    * @internal
    */
-  get _depthOrderVersion(): number {
-    return this.__depthOrderVersion;
+  get _drawOrderVersion(): number {
+    return this.__drawOrderVersion;
   }
 
   /**
-   * Increments the depth order version.
+   * Increments the draw order version.
    * @internal Called by {@link Material} when its depth state changes the order dependence of its draws
    */
-  _incrementDepthOrderVersion(): void {
-    this.__depthOrderVersion++;
+  _incrementDrawOrderVersion(): void {
+    this.__drawOrderVersion++;
   }
 }

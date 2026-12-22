@@ -147,6 +147,8 @@ export class WebGLStrategyMeshDrawer {
       renderPass.depthWriteMask && material._isQueueDepthWritable()
     );
     WebGLStrategyCommonMethod.setDepthState(this.__engine, material, gl);
+    WebGLStrategyCommonMethod.setStencilReference(this.__engine, renderPass.stencilReference);
+    WebGLStrategyCommonMethod.setStencilState(this.__engine, material, gl);
 
     // A buffer-less draw binds no vertex buffer, so the shader reads the generic value of the
     // materialSID attribute. Full-screen shaders (blur, luminance detection, tone mapping, ...)
@@ -377,6 +379,7 @@ export class WebGLStrategyMeshDrawer {
 
     // Every draw: the depth writes a render pass allows change between its queues.
     WebGLStrategyCommonMethod.setDepthState(this.__engine, material, gl);
+    WebGLStrategyCommonMethod.setStencilState(this.__engine, material, gl);
 
     for (let displayIdx = 0; displayIdx < displayCount; displayIdx++) {
       if (isVRMainPass) {

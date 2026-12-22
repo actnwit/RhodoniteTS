@@ -267,7 +267,8 @@ export class WebXRSystem {
         this.__xrGpuBinding = xrGpuBinding;
         const projectionLayer = xrGpuBinding.createProjectionLayer({
           colorFormat: xrGpuBinding.getPreferredColorFormat(),
-          depthStencilFormat: 'depth32float',
+          // The format of the canvas depth buffer, which the render pipelines of the passes without a framebuffer use.
+          depthStencilFormat: webgpuDeviceWrapper.systemDepthFormat,
         });
         this.__xrProjectionLayerWebGPU = projectionLayer;
         await this.__setupWebGPULayer(xrSession, projectionLayer, callbackOnXrSessionStart);

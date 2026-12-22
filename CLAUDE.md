@@ -226,15 +226,17 @@ src/xr/                 # WebXR support
   name (`clearcoatTexture`, ...; on by default, `requires` its extension's feature, `RN_USE_<NAME>` around its sampling
   with the fallback value otherwise); the glTF importer enables only those the glTF material has
   (`getGltfTextureFeatures`), so give a new extension texture such a feature too. A texture parameter declares the color space its shader expects (`colorSpace: 'srgb' | 'linear'`;
-  none when only alpha is read); binding a texture whose `AbstractTexture.colorSpace` differs logs a warning once. Textures whose `colorSpace` is `'srgb'` at upload are stored in sRGB formats (`colorSpace` is undefined by default; the glTF and VRM importers set it from the material slots that use each image); each `'srgb'` texture parameter has a hidden `<texture>IsSrgbFormat` flag that the material sets per binding, and the shaders decode with `srgbTexelToLinear(texel, flag)` (use it when adding an sRGB texture to a shader: the texture may be stored in a linear format). `srgbToLinear` / `linearToSrgb` are the exact piecewise sRGB curves, not `pow(x, 2.2)`. The fixed-function state (culling, color write mask, blending, depth compare and depth writes, alpha to
+  none when only alpha is read); binding a texture whose `AbstractTexture.colorSpace` differs logs a warning once. Textures whose `colorSpace` is `'srgb'` at upload are stored in sRGB formats (`colorSpace` is undefined by default; the glTF and VRM importers set it from the material slots that use each image); each `'srgb'` texture parameter has a hidden `<texture>IsSrgbFormat` flag that the material sets per binding, and the shaders decode with `srgbTexelToLinear(texel, flag)` (use it when adding an sRGB texture to a shader: the texture may be stored in a linear format). `srgbToLinear` / `linearToSrgb` are the exact piecewise sRGB curves, not `pow(x, 2.2)`. The fixed-function state (culling, color write mask, blending, depth compare and depth writes, stencil, alpha to
   coverage) is `material.renderState`; its setters keep the numeric `Material._renderStateKey` up to date, which the
   WebGPU pipeline cache and the multi-draw key use (there is no fingerprint to recompute). The key has more than 32
   bits: compose it with arithmetic, not bitwise operators. The render pass has the last word on depth
   (`isDepthTest = false` draws with `'always'`, `depthWriteMask = false` writes none); WebGL applies a material's
   depth state on every draw (`setDepthState`, since the depth writes a pass allows change between its queues). Only
-  draws that write depth and compare with `'less'` / `'less-equal'` (`_isDepthOrderIndependent`) may be reordered or
+  draws that write depth, compare with `'less'` / `'less-equal'` and use no stencil (`_isDrawOrderIndependent`) may be reordered or
   drawn in the WebGPU depth prepass; the WebGL2 multi-draw reorder keeps the others in place. Buffer-less draws apply
-  the blend opt-in of depth writes themselves (`Material._isQueueDepthWritable`). `setParameter`, `getParameter`, `setTextureParameter`, `getTextureParameter` and
+  the blend opt-in of depth writes themselves (`Material._isQueueDepthWritable`). The stencil reference is the render
+  pass's (`RenderPass.stencilReference`; a WebGPU bundle cannot set it); the canvas has a stencil buffer only with
+  `Engine.init({ stencil: true })`, a framebuffer with a depth attachment of a depth-stencil format. `setParameter`, `getParameter`, `setTextureParameter`, `getTextureParameter` and
   `setTextureParameterAsPromise` have been removed (`scripts/codemods/material-params.mjs` rewrites an application's
   calls; renderer code that needs a texture's slot uses the internal `Material._getTextureBinding`). Tests that import
   `dist` must not use API newer than the tracked `dist`, which CI type-checks them against: declare such functions

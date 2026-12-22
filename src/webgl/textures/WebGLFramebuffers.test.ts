@@ -222,6 +222,25 @@ describe('WebGLFramebuffers attachments', () => {
   });
 
   test.each([
+    [TextureFormat.Depth24Stencil8, GL.DEPTH_STENCIL_ATTACHMENT],
+    [TextureFormat.Depth32FStencil8, GL.DEPTH_STENCIL_ATTACHMENT],
+    [TextureFormat.Depth32F, GL.DEPTH_ATTACHMENT],
+  ] as const)('attachDepthBufferToFrameBufferObject attaches a %s depth buffer to %i', (format, attachment) => {
+    const { framebuffers, calls, registerTexture } = setup();
+    const framebuffer = framebufferOf(framebuffers.createFrameBufferObject());
+    const texture = renderable(RenderTargetTexture, registerTexture());
+    const renderBuffer = renderable(RenderBuffer, framebuffers.createRenderBuffer(4, 4, format, false, 1));
+    // The internal formats the renderables were created with.
+    Object.defineProperty(texture, '__internalFormat', { value: format });
+    Object.defineProperty(renderBuffer, '__internalFormat', { value: format });
+
+    calls.length = 0;
+    framebuffers.attachDepthBufferToFrameBufferObject(framebuffer, texture);
+    framebuffers.attachDepthBufferToFrameBufferObject(framebuffer, renderBuffer);
+    expect(calls.filter(call => call[0] !== 'bindFramebuffer').map(call => call[2])).toEqual([attachment, attachment]);
+  });
+
+  test.each([
     [
       'multisampled',
       ['framebufferTextureMultisampleMultiviewOVR', GL.DRAW_FRAMEBUFFER, GL.DEPTH_ATTACHMENT, 'Texture#2', 0, 4, 0, 3],

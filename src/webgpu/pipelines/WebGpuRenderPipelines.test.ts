@@ -3,11 +3,19 @@ import { AlphaMode } from '../../foundation/definitions/AlphaMode';
 import { ComponentType } from '../../foundation/definitions/ComponentType';
 import { CompositionType } from '../../foundation/definitions/CompositionType';
 import { VertexAttribute } from '../../foundation/definitions/VertexAttribute';
+import { MaterialRenderState, type StencilState } from '../../foundation/materials/core/MaterialRenderState';
+import { Logger } from '../../foundation/misc/Logger';
 import type { WebGpuDeviceWrapper } from '../context/WebGpuDeviceWrapper';
 import { getDepthCompare, WebGpuRenderPipelines } from './WebGpuRenderPipelines';
 
+/** The stencil state of a material that does not use the stencil. */
+const DEFAULT_STENCIL = new MaterialRenderState({ _onRenderStateChanged() {} }).stencil;
+
 /** Creates the module over a fake device that records the shader module and pipeline creation. */
-function setup({ messages = [] as { message: string }[] } = {}) {
+function setup({
+  messages = [] as { message: string }[],
+  systemDepthFormat = 'depth32float' as GPUTextureFormat,
+} = {}) {
   let next = 0;
   const device = {
     createShaderModule: vi.fn((desc: any) => ({
@@ -24,7 +32,7 @@ function setup({ messages = [] as { message: string }[] } = {}) {
     return nextHandle;
   });
   const pipelines = new WebGpuRenderPipelines({
-    getDeviceWrapper: () => ({ gpuDevice: device }) as unknown as WebGpuDeviceWrapper,
+    getDeviceWrapper: () => ({ gpuDevice: device, systemDepthFormat }) as unknown as WebGpuDeviceWrapper,
     registerResource,
     getResource: handle => resources.get(handle),
   });
@@ -38,13 +46,14 @@ const material = ({
   shaderProgramUid = 5,
   depthCompare = 'less',
   depthWrite = true,
+  stencil = DEFAULT_STENCIL as StencilState,
 } = {}) =>
   ({
     materialTypeName: 'TestMaterial',
     getShaderProgramUid: () => shaderProgramUid,
     isBlend: () => false,
     alphaMode: AlphaMode.Opaque,
-    renderState: { frontFace: 'ccw', cullMode: 'none', colorWriteMask, depthCompare, depthWrite },
+    renderState: { frontFace: 'ccw', cullMode: 'none', colorWriteMask, depthCompare, depthWrite, stencil },
     _renderStateKey: renderStateKey,
   }) as any;
 
@@ -292,6 +301,52 @@ describe('WebGpuRenderPipelines.getOrCreateRenderPipeline', () => {
     const desc = context.device.createRenderPipeline.mock.calls[0][0] as any;
     expect(desc.fragment.targets).toEqual([{ format: 'rgba8unorm', blend: undefined, writeMask: 0b1101 }]);
     expect(desc.depthStencil.format).toBe('depth24plus');
+  });
+
+  test("applies the material's stencil to both faces where the depth buffer has a stencil", () => {
+    const context = setup({ systemDepthFormat: 'depth24plus-stencil8' });
+    addShaderModules(context.resources);
+    const state = new MaterialRenderState({ _onRenderStateChanged() {} });
+    state.stencil = { compare: 'equal', passOp: 'increment-wrap', readMask: 3, writeMask: 0x0f };
+
+    createPipeline(context, { material: material({ stencil: state.stencil }) });
+    // The depth prepass draws no material with stencil, and its pipelines have none.
+    createPipeline(context, { material: material({ stencil: state.stencil }), depthOnly: true });
+
+    const [color, depthOnly] = context.device.createRenderPipeline.mock.calls.map(
+      call => (call[0] as any).depthStencil
+    );
+    const face = { compare: 'equal', passOp: 'increment-wrap', failOp: 'keep', depthFailOp: 'keep' };
+    expect(color).toEqual({
+      depthWriteEnabled: true,
+      depthCompare: 'less',
+      format: 'depth24plus-stencil8',
+      stencilFront: face,
+      stencilBack: face,
+      stencilReadMask: 3,
+      stencilWriteMask: 0x0f,
+    });
+    expect(depthOnly).toEqual({ depthWriteEnabled: true, depthCompare: 'less-equal', format: 'depth24plus-stencil8' });
+  });
+
+  test('leaves the stencil out where the depth buffer has none, with one warning', () => {
+    const context = setup();
+    addShaderModules(context.resources);
+    const warn = vi.spyOn(Logger.default, 'warn').mockImplementation(() => {});
+    const state = new MaterialRenderState({ _onRenderStateChanged() {} });
+    state.stencil = { passOp: 'replace' };
+
+    createPipeline(context, { material: material({ stencil: state.stencil }) });
+    createPipeline(context, { material: material({ renderStateKey: 3, stencil: state.stencil }) });
+
+    for (const call of context.device.createRenderPipeline.mock.calls) {
+      expect((call[0] as any).depthStencil).toEqual({
+        depthWriteEnabled: true,
+        depthCompare: 'less',
+        format: 'depth32float',
+      });
+    }
+    expect(warn.mock.calls.filter(([message]) => String(message).includes('renderState.stencil'))).toHaveLength(1);
   });
 });
 

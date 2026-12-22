@@ -7,11 +7,14 @@ import { RenderBackend } from '../../foundation/definitions/RenderBackend';
 import { ShaderType } from '../../foundation/definitions/ShaderType';
 import { Primitive } from '../../foundation/geometry/Primitive';
 import type { Material } from '../../foundation/materials/core/Material';
-import type { DepthCompare, MaterialRenderState } from '../../foundation/materials/core/MaterialRenderState';
+import { type DepthCompare, MaterialRenderState } from '../../foundation/materials/core/MaterialRenderState';
 import { Logger } from '../../foundation/misc/Logger';
 import type { RenderPass } from '../../foundation/renderer/RenderPass';
 import { Engine } from '../../foundation/system/Engine';
 import { _isDepthPrepassCompatible, _isDrawnInDepthPrepass, WebGpuStrategyBasic } from './WebGpuStrategyBasic';
+
+/** The stencil state of a material that does not use the stencil. */
+const DEFAULT_STENCIL = new MaterialRenderState({ _onRenderStateChanged() {} }).stencil;
 
 describe('WebGpuStrategyBasic', () => {
   test('declares the buffer view offset tables at module scope', async () => {
@@ -114,7 +117,7 @@ describe('WebGpuStrategyBasic', () => {
       getShaderProgramUid: () => 1,
       alphaMode: AlphaMode.Opaque,
       isShaderDefine: () => false,
-      renderState: { alphaToCoverage: false, depthWrite: true, depthCompare: 'less' },
+      renderState: { alphaToCoverage: false, depthWrite: true, depthCompare: 'less', stencil: DEFAULT_STENCIL },
     };
     const primitive = { primitiveUid: 1, material, targets: [] };
     vi.spyOn(Primitive, 'getPrimitive').mockImplementation(() => primitive as unknown as Primitive);
@@ -309,7 +312,7 @@ describe('WebGpuStrategyBasic', () => {
 describe('_isDepthPrepassCompatible', () => {
   test('lets only materials that write depth and compare with less or less-equal into the depth prepass', () => {
     const state = (depthCompare: DepthCompare, depthWrite = true) =>
-      ({ depthCompare, depthWrite }) as MaterialRenderState;
+      ({ depthCompare, depthWrite, stencil: DEFAULT_STENCIL }) as MaterialRenderState;
     expect(_isDepthPrepassCompatible(state('less'))).toBe(true);
     expect(_isDepthPrepassCompatible(state('less-equal'))).toBe(true);
     expect(_isDepthPrepassCompatible(state('less', false))).toBe(false);
@@ -327,11 +330,12 @@ describe('_isDrawnInDepthPrepass', () => {
       wireframe = false,
       depthCompare = 'less' as DepthCompare,
       depthWrite = true,
+      stencil = DEFAULT_STENCIL,
     } = {}) =>
       ({
         alphaMode,
         isShaderDefine: (name: string) => wireframe && name === 'RN_USE_WIREFRAME',
-        renderState: { alphaToCoverage, depthCompare, depthWrite },
+        renderState: { alphaToCoverage, depthCompare, depthWrite, stencil },
       }) as unknown as Material;
     expect(_isDrawnInDepthPrepass(material())).toBe(true);
     expect(_isDrawnInDepthPrepass(material({ depthCompare: 'less-equal' }))).toBe(true);
@@ -340,5 +344,9 @@ describe('_isDrawnInDepthPrepass', () => {
     expect(_isDrawnInDepthPrepass(material({ wireframe: true }))).toBe(false);
     expect(_isDrawnInDepthPrepass(material({ depthWrite: false }))).toBe(false);
     expect(_isDrawnInDepthPrepass(material({ depthCompare: 'greater' }))).toBe(false);
+    // The prepass would write depth where the stencil test fails.
+    const state = new MaterialRenderState({ _onRenderStateChanged() {} });
+    state.stencil = { compare: 'equal' };
+    expect(_isDrawnInDepthPrepass(material({ stencil: state.stencil }))).toBe(false);
   });
 });
