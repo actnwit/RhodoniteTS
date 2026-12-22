@@ -66,12 +66,6 @@ export class WebGpuRenderPassEncoders {
   private __renderPassEncoderOwner?: RenderPass;
   private __renderPassEncoderDisplayIdx = -1;
   private __renderPassEncoderTargetKind = RENDER_PASS_TARGET_KIND_NONE;
-  /**
-   * Whether the open encoder was begun or kept for the current invocation of its owner. Every invocation of a render
-   * pass starts with clearFrameBuffer, which resets it, so that a render pass run again (e.g. twice in a row) does not
-   * take the open encoder of its previous run without its clears.
-   */
-  private __isOwnerInvocationCurrent = false;
   /** The stencil reference set on the open render pass encoder (a new encoder starts with 0). */
   private __stencilReference = 0;
   private __renderPassEncoderTargetViews: (GPUTextureView | undefined)[] = [];
@@ -182,7 +176,6 @@ export class WebGpuRenderPassEncoders {
       this.__renderPassEncoder != null &&
       this.__renderPassEncoderOwner === renderPass &&
       this.__renderPassEncoderDisplayIdx === displayIdx &&
-      this.__isOwnerInvocationCurrent &&
       !this.__pendingClear.active &&
       targetKind === this.__renderPassEncoderTargetKind &&
       WebGpuRenderPassEncoders.__isSameTargetViews(targetViews, this.__renderPassEncoderTargetViews)
@@ -220,7 +213,6 @@ export class WebGpuRenderPassEncoders {
         // Same attachments and nothing to clear: keep drawing into the open render pass.
         this.__renderPassEncoderOwner = renderPass;
         this.__renderPassEncoderDisplayIdx = displayIdx;
-        this.__isOwnerInvocationCurrent = true;
         this.__applyStencilReference(renderPass);
         return;
       }
@@ -235,7 +227,6 @@ export class WebGpuRenderPassEncoders {
     if (this.__renderPassEncoder != null) {
       this.__renderPassEncoderOwner = renderPass;
       this.__renderPassEncoderDisplayIdx = displayIdx;
-      this.__isOwnerInvocationCurrent = true;
       this.__renderPassEncoderTargetKind = targetKind;
       this.__applyStencilReference(renderPass);
       // Swap the scratch arrays instead of copying the views.
@@ -713,8 +704,13 @@ export class WebGpuRenderPassEncoders {
    * @param renderPass - The render pass containing clear settings and target framebuffer
    */
   clearFrameBuffer(engine: Engine, renderPass: RenderPass, displayIdx: number) {
-    // A new invocation of a render pass begins here (see __isOwnerInvocationCurrent).
-    this.__isOwnerInvocationCurrent = false;
+    // Every run of a render pass begins here. An encoder still open from the previous run of this render pass no longer
+    // belongs to it: the same-pass shortcut of createRenderPassEncoder must not keep it (the new run goes through the
+    // merge check, which honors its clears), and ending it must not execute the bundle of the new run into it.
+    if (this.__renderPassEncoderOwner === renderPass) {
+      this.__renderPassEncoderOwner = undefined;
+      this.__renderPassEncoderDisplayIdx = -1;
+    }
     if (renderPass.entities.length > 0) {
       return;
     }

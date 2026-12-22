@@ -107,7 +107,7 @@ describe('WebGpuFrame.recreateSystemDepthTexture', () => {
     expect(context.encoders.resetDeferredSystemDepthClear).toHaveBeenCalledTimes(1);
   });
 
-  test('destroys the previous depth texture and skips a zero canvas size', () => {
+  test('destroys the previous depth texture after the next submission and skips a zero canvas size', () => {
     const context = setup({ canvasSize: { width: 0, height: 0 } });
     const warn = vi.spyOn(Logger.default, 'warn').mockImplementation(() => {});
     context.frame.addDeviceWrapper(context.wrapper);
@@ -122,6 +122,12 @@ describe('WebGpuFrame.recreateSystemDepthTexture', () => {
     sized.frame.recreateSystemDepthTexture();
     const texture = sized.device.createTexture.mock.results[0].value;
     sized.frame.recreateSystemDepthTexture();
+    // Commands recorded before the replacement (e.g. a deferred clear) may still attach it.
+    expect(texture.destroy).not.toHaveBeenCalled();
+    sized.frame.flush();
+    expect(sized.submit).toHaveBeenCalledTimes(1);
+    expect(texture.destroy).toHaveBeenCalledTimes(1);
+    sized.frame.flush();
     expect(texture.destroy).toHaveBeenCalledTimes(1);
   });
 });

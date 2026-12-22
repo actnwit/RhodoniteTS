@@ -229,6 +229,27 @@ describe('WebGpuRenderPassEncoders clearing', () => {
     expect(context.passes[0].end).toHaveBeenCalled();
     expect(context.passes[1].desc.colorAttachments[0]).toMatchObject({ view: context.canvasView, loadOp: 'clear' });
   });
+
+  test('does not execute the bundle of a new run of a pass into the encoder of its previous run', () => {
+    const context = setup();
+    const pass = { ...renderPass({ toClearColorBuffer: true }), entities: [{}] } as unknown as RenderPass;
+    let currentRun = 0;
+    // The bundle of the run being recorded (owned by the pass) goes into the encoder the owner check lets it into.
+    context.renderBundles.finishIntoPass.mockImplementation((encoder: any, owner: unknown) => {
+      if (owner === pass) {
+        context.log.push(['bundle', currentRun, context.passes.indexOf(encoder)]);
+      }
+    });
+
+    for (currentRun = 0; currentRun < 2; currentRun++) {
+      context.encoders.clearFrameBuffer(context.engine, pass, 0);
+      // finishRenderBundleEncoder: the encoder is ensured, then the bundle recorded for this run is executed into it.
+      context.encoders.createRenderPassEncoder(context.engine, pass, 0);
+    }
+
+    expect(context.commandEncoder.beginRenderPass).toHaveBeenCalledTimes(2);
+    expect(context.log.filter(entry => entry[0] === 'bundle')).toEqual([]);
+  });
 });
 
 describe('WebGpuRenderPassEncoders depth clear deferral', () => {

@@ -35,6 +35,11 @@ export class WebGpuFrame {
   private __gpuTimer?: WebGpuGpuTimer;
   private __systemDepthTexture?: GPUTexture;
   private __systemDepthTextureView?: GPUTextureView;
+  /**
+   * Replaced system depth textures, destroyed after the next submission: commands recorded before the replacement
+   * (e.g. a deferred clear) may still attach them, and a destroyed attachment would make the whole submission fail.
+   */
+  private __retiredSystemDepthTextures: GPUTexture[] = [];
 
   constructor(resources: WebGpuFrameResources) {
     this.__resources = resources;
@@ -84,7 +89,9 @@ export class WebGpuFrame {
     const canvas = this.__webGpuDeviceWrapper!.canvas;
 
     if (this.__systemDepthTexture != null) {
-      this.__systemDepthTexture.destroy();
+      this.__retiredSystemDepthTextures.push(this.__systemDepthTexture);
+      this.__systemDepthTexture = undefined;
+      this.__systemDepthTextureView = undefined;
     }
     // A new texture starts with its own (zero) contents, as it did before deferring the clear.
     this.__resources.getRenderPassEncoders().resetDeferredSystemDepthClear();
@@ -123,6 +130,10 @@ export class WebGpuFrame {
     const commands = this.__commandEncoder!.finish();
     this.__gpuQueue!.submit(cullingCommands != null ? [cullingCommands, commands] : [commands]);
     gpuTimer?.afterSubmit();
+    for (const texture of this.__retiredSystemDepthTextures) {
+      texture.destroy();
+    }
+    this.__retiredSystemDepthTextures.length = 0;
     this.__commandEncoder = gpuDevice.createCommandEncoder();
     if (gpuCulling?.afterSubmit()) {
       // The culling buffers bound in the bundles were replaced: re-record every bundle on the next frame.
