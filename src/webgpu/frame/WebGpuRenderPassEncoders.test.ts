@@ -176,6 +176,80 @@ describe('WebGpuRenderPassEncoders clearing', () => {
 
     expect(context.commandEncoder.beginRenderPass).toHaveBeenCalledTimes(1);
   });
+
+  test('encodes a pending clear into the attachments it was requested for, even if the pass was retargeted', () => {
+    const context = setup({ systemDepthFormat: 'depth24plus-stencil8' });
+    context.resources.set(10, { id: 'colorA' });
+    context.resources.set(20, { format: 'depth24plus-stencil8' });
+    context.resources.set(21, { id: 'depthA' });
+    context.resources.set(30, { id: 'colorB' });
+    const framebufferA = {
+      colorAttachments: [{ _textureViewAsRenderTargetResourceUid: 10 }],
+      depthAttachment: { _textureResourceUid: 20, _textureViewAsRenderTargetResourceUid: 21 },
+    };
+    const framebufferB = { colorAttachments: [{ _textureViewAsRenderTargetResourceUid: 30 }], depthAttachment: null };
+    let framebuffer: any = framebufferA;
+    const clearPass = {
+      ...renderPass({ toClearColorBuffer: true, toClearStencilBuffer: true }),
+      getFramebuffer: () => framebuffer,
+    } as unknown as RenderPass;
+
+    context.encoders.clearFrameBuffer(context.engine, clearPass, 0);
+    // E.g. its post-render callback retargets the pass before the clear is encoded.
+    framebuffer = framebufferB;
+    context.encoders.flushRenderPassWork();
+
+    expect(context.passes).toHaveLength(1);
+    expect(context.passes[0].desc.colorAttachments).toEqual([
+      expect.objectContaining({ view: { id: 'colorA' }, loadOp: 'clear' }),
+    ]);
+    expect(context.passes[0].desc.depthStencilAttachment).toMatchObject({
+      view: { id: 'depthA' },
+      depthLoadOp: 'load',
+      stencilLoadOp: 'clear',
+      stencilClearValue: 7,
+    });
+  });
+
+  test('begins a new encoder with its clears for each run of a pass, but keeps it within a run', () => {
+    const context = setup();
+    const pass = { ...renderPass({ toClearColorBuffer: true }), entities: [{}] } as unknown as RenderPass;
+    const run = () => {
+      // Every run of a pass begins with clearFrameBuffer (WebGpuFrameRenderer), which clears nothing for a pass with
+      // entities: its clears are those of the encoder it begins.
+      context.encoders.clearFrameBuffer(context.engine, pass, 0);
+      context.encoders.createRenderPassEncoder(context.engine, pass, 0);
+      context.encoders.createRenderPassEncoder(context.engine, pass, 0);
+    };
+
+    run();
+    expect(context.commandEncoder.beginRenderPass).toHaveBeenCalledTimes(1);
+    run();
+    expect(context.commandEncoder.beginRenderPass).toHaveBeenCalledTimes(2);
+    expect(context.passes[0].end).toHaveBeenCalled();
+    expect(context.passes[1].desc.colorAttachments[0]).toMatchObject({ view: context.canvasView, loadOp: 'clear' });
+  });
+
+  test('does not execute the bundle of a new run of a pass into the encoder of its previous run', () => {
+    const context = setup();
+    const pass = { ...renderPass({ toClearColorBuffer: true }), entities: [{}] } as unknown as RenderPass;
+    let currentRun = 0;
+    // The bundle of the run being recorded (owned by the pass) goes into the encoder the owner check lets it into.
+    context.renderBundles.finishIntoPass.mockImplementation((encoder: any, owner: unknown) => {
+      if (owner === pass) {
+        context.log.push(['bundle', currentRun, context.passes.indexOf(encoder)]);
+      }
+    });
+
+    for (currentRun = 0; currentRun < 2; currentRun++) {
+      context.encoders.clearFrameBuffer(context.engine, pass, 0);
+      // finishRenderBundleEncoder: the encoder is ensured, then the bundle recorded for this run is executed into it.
+      context.encoders.createRenderPassEncoder(context.engine, pass, 0);
+    }
+
+    expect(context.commandEncoder.beginRenderPass).toHaveBeenCalledTimes(2);
+    expect(context.log.filter(entry => entry[0] === 'bundle')).toEqual([]);
+  });
 });
 
 describe('WebGpuRenderPassEncoders depth clear deferral', () => {
@@ -194,6 +268,35 @@ describe('WebGpuRenderPassEncoders depth clear deferral', () => {
     context.encoders.flushRenderPassWork();
     context.encoders.createRenderPassEncoder(context.engine, renderPass(), 0);
     expect(context.passes[1].desc.depthStencilAttachment.depthLoadOp).toBe('load');
+  });
+});
+
+describe('WebGpuRenderPassEncoders system depth texture references', () => {
+  test('reports the system depth texture referenced by a recorded pass or the pending clear until reset', () => {
+    const context = setup();
+    expect(context.encoders.isSystemDepthTextureReferenced()).toBe(false);
+
+    // A pending canvas clear attaches it.
+    context.encoders.clearFrameBuffer(context.engine, renderPass({ toClearColorBuffer: true }), 0);
+    expect(context.encoders.isSystemDepthTextureReferenced()).toBe(true);
+    // Encoded, it is a recorded pass.
+    context.encoders.flushRenderPassWork();
+    expect(context.encoders.isSystemDepthTextureReferenced()).toBe(true);
+    context.encoders.resetRecordedSystemDepthTexture();
+    expect(context.encoders.isSystemDepthTextureReferenced()).toBe(false);
+
+    // A framebuffer pass without a depth attachment does not attach it.
+    context.resources.set(10, { id: 'colorView' });
+    context.encoders.createRenderPassEncoder(
+      context.engine,
+      renderPass({
+        framebuffer: { colorAttachments: [{ _textureViewAsRenderTargetResourceUid: 10 }], depthAttachment: null },
+      }),
+      0
+    );
+    expect(context.encoders.isSystemDepthTextureReferenced()).toBe(false);
+    context.encoders.createRenderPassEncoder(context.engine, renderPass(), 0);
+    expect(context.encoders.isSystemDepthTextureReferenced()).toBe(true);
   });
 });
 

@@ -77,11 +77,11 @@ export class WebGpuRenderPassEncoders {
    */
   private __pendingClear = {
     active: false,
-    engine: undefined as Engine | undefined,
-    renderPass: undefined as RenderPass | undefined,
-    displayIdx: 0,
     targetKind: RENDER_PASS_TARGET_KIND_NONE,
     targetViews: [] as (GPUTextureView | undefined)[],
+    /** The format of the depth view (the last target view), which decides the stencil ops. */
+    depthFormat: undefined as GPUTextureFormat | undefined,
+    label: '',
     isColorClear: false,
     isDepthClear: false,
     isStencilClear: false,
@@ -89,6 +89,8 @@ export class WebGpuRenderPassEncoders {
     clearDepth: 1,
     clearStencil: 0,
   };
+  /** Whether a render pass recorded since the last submission attaches the current system depth texture. */
+  private __isSystemDepthTextureRecorded = false;
   /** A depth clear of the system depth texture deferred to the next render pass attaching it. See flush(). */
   private __deferredSystemDepthClearValue: number | undefined;
   /** The canvas texture view of this frame, created once and invalidated after the frame is submitted. */
@@ -151,6 +153,24 @@ export class WebGpuRenderPassEncoders {
   /** A recreated system depth texture starts empty, so a deferred clear of the old one is dropped. */
   resetDeferredSystemDepthClear() {
     this.__deferredSystemDepthClearValue = undefined;
+  }
+
+  /**
+   * Whether commands recorded and not submitted yet (render passes, or the pending clear) attach the current system
+   * depth texture, which must then stay alive until they are submitted.
+   */
+  isSystemDepthTextureReferenced(): boolean {
+    if (this.__isSystemDepthTextureRecorded) {
+      return true;
+    }
+    const pendingClear = this.__pendingClear;
+    const systemDepthTextureView = this.__resources.getSystemDepthTextureView();
+    return pendingClear.active && pendingClear.targetViews.includes(systemDepthTextureView);
+  }
+
+  /** Called after a submission and when the system depth texture is replaced (nothing recorded attaches the new one). */
+  resetRecordedSystemDepthTexture() {
+    this.__isSystemDepthTextureRecorded = false;
   }
 
   /** The canvas texture view of the frame is dropped after the frame is submitted. */
@@ -372,13 +392,15 @@ export class WebGpuRenderPassEncoders {
    * texture (see flush()) is applied here to the first render pass that attaches it.
    */
   private __beginRenderPass(renderPassDescriptor: GPURenderPassDescriptor): GPURenderPassEncoder {
+    const depthStencilAttachment = renderPassDescriptor.depthStencilAttachment;
+    const isSystemDepthTextureAttached =
+      depthStencilAttachment != null && depthStencilAttachment.view === this.__resources.getSystemDepthTextureView();
+    if (isSystemDepthTextureAttached) {
+      this.__isSystemDepthTextureRecorded = true;
+    }
     const deferredDepthClearValue = this.__deferredSystemDepthClearValue;
     if (deferredDepthClearValue !== undefined) {
-      const depthStencilAttachment = renderPassDescriptor.depthStencilAttachment;
-      if (
-        depthStencilAttachment != null &&
-        depthStencilAttachment.view === this.__resources.getSystemDepthTextureView()
-      ) {
+      if (isSystemDepthTextureAttached) {
         if (depthStencilAttachment.depthLoadOp === 'load') {
           depthStencilAttachment.depthLoadOp = 'clear';
           depthStencilAttachment.depthClearValue = deferredDepthClearValue;
@@ -414,20 +436,49 @@ export class WebGpuRenderPassEncoders {
       return;
     }
     this.__endRenderPassEncoder();
-    // The pending clear carries the (possibly merged) clear ops. The render pass is only used for
-    // its attachments, its own clears are already part of the pending clear.
-    this.__beginRenderPassEncoder(pendingClear.engine!, pendingClear.renderPass!, pendingClear.displayIdx, true, false);
+    // The attachments are the views recorded when the clear was requested (the colors, then the depth): the render
+    // pass may have been retargeted since then (e.g. by its post-render callback).
+    const targetViews = pendingClear.targetViews;
+    const colorCount = targetViews.length - 1;
+    const colorAttachments: GPURenderPassColorAttachment[] = [];
+    const c = pendingClear.clearColor;
+    for (let i = 0; i < colorCount; i++) {
+      colorAttachments.push({
+        view: targetViews[i] as GPUTextureView,
+        clearValue: pendingClear.isColorClear ? { r: c.r, g: c.g, b: c.b, a: c.a } : undefined,
+        loadOp: pendingClear.isColorClear ? 'clear' : 'load',
+        storeOp: 'store',
+      });
+    }
+    const depthView = targetViews[colorCount];
+    let depthStencilAttachment: GPURenderPassDepthStencilAttachment | undefined;
+    if (depthView != null) {
+      depthStencilAttachment = {
+        view: depthView,
+        depthClearValue: pendingClear.isDepthClear ? pendingClear.clearDepth : undefined,
+        depthLoadOp: pendingClear.isDepthClear ? 'clear' : 'load',
+        depthStoreOp: 'store',
+      };
+      setStencilOps(
+        depthStencilAttachment,
+        pendingClear.depthFormat!,
+        pendingClear.isStencilClear ? pendingClear.clearStencil : undefined
+      );
+    }
+    const renderPassEncoder = this.__beginRenderPass({
+      colorAttachments,
+      depthStencilAttachment,
+      label: pendingClear.label,
+    });
     this.__resetPendingClear();
-    this.__renderPassEncoder?.end();
-    this.__renderPassEncoder = undefined;
+    renderPassEncoder.end();
   }
 
   private __resetPendingClear() {
     const pendingClear = this.__pendingClear;
     pendingClear.active = false;
-    pendingClear.engine = undefined;
-    pendingClear.renderPass = undefined;
     pendingClear.targetViews.length = 0;
+    pendingClear.depthFormat = undefined;
     pendingClear.isColorClear = false;
     pendingClear.isDepthClear = false;
     pendingClear.isStencilClear = false;
@@ -472,8 +523,7 @@ export class WebGpuRenderPassEncoders {
     engine: Engine,
     renderPass: RenderPass,
     displayIdx: number,
-    mergePendingClear: boolean,
-    useOwnClears = true
+    mergePendingClear: boolean
   ) {
     const framebuffer = renderPass.getFramebuffer();
     const resolveFramebuffer = renderPass.getResolveFramebuffer();
@@ -482,7 +532,7 @@ export class WebGpuRenderPassEncoders {
     // The render pass' own clears win because they would have been executed after the pending one.
     const pendingClear = mergePendingClear ? this.__pendingClear : undefined;
     let clearValue: GPUColorDict | undefined;
-    if (useOwnClears && renderPass.toClearColorBuffer) {
+    if (renderPass.toClearColorBuffer) {
       clearValue = {
         r: renderPass.clearColor.x,
         g: renderPass.clearColor.y,
@@ -494,13 +544,13 @@ export class WebGpuRenderPassEncoders {
       clearValue = { r: c.r, g: c.g, b: c.b, a: c.a };
     }
     let depthClearValue: number | undefined;
-    if (useOwnClears && renderPass.toClearDepthBuffer) {
+    if (renderPass.toClearDepthBuffer) {
       depthClearValue = renderPass.clearDepth;
     } else if (pendingClear?.isDepthClear) {
       depthClearValue = pendingClear.clearDepth;
     }
     let stencilClearValue: number | undefined;
-    if (useOwnClears && renderPass.toClearStencilBuffer) {
+    if (renderPass.toClearStencilBuffer) {
       stencilClearValue = renderPass.clearStencil;
     } else if (pendingClear?.isStencilClear) {
       stencilClearValue = pendingClear.clearStencil;
@@ -638,6 +688,18 @@ export class WebGpuRenderPassEncoders {
     }
   }
 
+  /** The format of the depth view that __collectRenderPassTargetViews collects for the render pass, if any. */
+  private __getTargetDepthFormat(renderPass: RenderPass, targetKind: number): GPUTextureFormat | undefined {
+    if (targetKind === RENDER_PASS_TARGET_KIND_CANVAS) {
+      return this.__webGpuDeviceWrapper!.systemDepthFormat;
+    }
+    const depthAttachment = renderPass.getFramebuffer()?.depthAttachment;
+    if (depthAttachment == null) {
+      return undefined;
+    }
+    return (this.__getResource(depthAttachment._textureResourceUid) as GPUTexture | undefined)?.format;
+  }
+
   /**
    * Whether the depth buffer that a clear of the render pass would attach has a stencil. A framebuffer without a depth
    * attachment has none: the system depth buffer that an MSAA pass attaches then is not its.
@@ -664,6 +726,13 @@ export class WebGpuRenderPassEncoders {
    * @param renderPass - The render pass containing clear settings and target framebuffer
    */
   clearFrameBuffer(engine: Engine, renderPass: RenderPass, displayIdx: number) {
+    // Every run of a render pass begins here. An encoder still open from the previous run of this render pass no longer
+    // belongs to it: the same-pass shortcut of createRenderPassEncoder must not keep it (the new run goes through the
+    // merge check, which honors its clears), and ending it must not execute the bundle of the new run into it.
+    if (this.__renderPassEncoderOwner === renderPass) {
+      this.__renderPassEncoderOwner = undefined;
+      this.__renderPassEncoderDisplayIdx = -1;
+    }
     if (renderPass.entities.length > 0) {
       return;
     }
@@ -695,10 +764,9 @@ export class WebGpuRenderPassEncoders {
       }
       if (!pendingClear.active) {
         pendingClear.active = true;
-        pendingClear.engine = engine;
-        pendingClear.renderPass = renderPass;
-        pendingClear.displayIdx = displayIdx;
         pendingClear.targetKind = targetKind;
+        pendingClear.depthFormat = this.__getTargetDepthFormat(renderPass, targetKind);
+        pendingClear.label = renderPass.uniqueName;
         // Swap the scratch arrays instead of copying the views.
         this.__candidateRenderPassTargetViews = pendingClear.targetViews;
         pendingClear.targetViews = targetViews;

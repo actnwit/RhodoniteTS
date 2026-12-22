@@ -35,6 +35,12 @@ export class WebGpuFrame {
   private __gpuTimer?: WebGpuGpuTimer;
   private __systemDepthTexture?: GPUTexture;
   private __systemDepthTextureView?: GPUTextureView;
+  /**
+   * Replaced system depth textures that commands recorded before the replacement (a render pass, a deferred clear)
+   * still attach, destroyed after the next submission: a destroyed attachment would make the whole submission fail.
+   * A replaced texture that nothing recorded attaches is destroyed at once, so resizes without rendering keep none.
+   */
+  private __retiredSystemDepthTextures: GPUTexture[] = [];
 
   constructor(resources: WebGpuFrameResources) {
     this.__resources = resources;
@@ -83,11 +89,19 @@ export class WebGpuFrame {
     const gpuDevice = this.__webGpuDeviceWrapper!.gpuDevice;
     const canvas = this.__webGpuDeviceWrapper!.canvas;
 
+    const renderPassEncoders = this.__resources.getRenderPassEncoders();
     if (this.__systemDepthTexture != null) {
-      this.__systemDepthTexture.destroy();
+      if (renderPassEncoders.isSystemDepthTextureReferenced()) {
+        this.__retiredSystemDepthTextures.push(this.__systemDepthTexture);
+      } else {
+        this.__systemDepthTexture.destroy();
+      }
+      this.__systemDepthTexture = undefined;
+      this.__systemDepthTextureView = undefined;
     }
+    renderPassEncoders.resetRecordedSystemDepthTexture();
     // A new texture starts with its own (zero) contents, as it did before deferring the clear.
-    this.__resources.getRenderPassEncoders().resetDeferredSystemDepthClear();
+    renderPassEncoders.resetDeferredSystemDepthClear();
     if (canvas.width <= 0 || canvas.height <= 0) {
       Logger.default.warn('Skip recreating system depth texture because the canvas size is zero.');
       return;
@@ -123,6 +137,11 @@ export class WebGpuFrame {
     const commands = this.__commandEncoder!.finish();
     this.__gpuQueue!.submit(cullingCommands != null ? [cullingCommands, commands] : [commands]);
     gpuTimer?.afterSubmit();
+    for (const texture of this.__retiredSystemDepthTextures) {
+      texture.destroy();
+    }
+    this.__retiredSystemDepthTextures.length = 0;
+    this.__resources.getRenderPassEncoders().resetRecordedSystemDepthTexture();
     this.__commandEncoder = gpuDevice.createCommandEncoder();
     if (gpuCulling?.afterSubmit()) {
       // The culling buffers bound in the bundles were replaced: re-record every bundle on the next frame.

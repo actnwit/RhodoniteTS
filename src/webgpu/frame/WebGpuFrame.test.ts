@@ -30,6 +30,8 @@ function setup({ canvasSize = { width: 100, height: 50 } } = {}) {
     flushRenderPassWork: vi.fn(),
     resetDeferredSystemDepthClear: vi.fn(),
     resetContextTextureView: vi.fn(),
+    isSystemDepthTextureReferenced: vi.fn(() => false),
+    resetRecordedSystemDepthTexture: vi.fn(),
   };
   const storageBuffers = {
     getStorageBuffer: () => 'storageBuffer',
@@ -107,7 +109,7 @@ describe('WebGpuFrame.recreateSystemDepthTexture', () => {
     expect(context.encoders.resetDeferredSystemDepthClear).toHaveBeenCalledTimes(1);
   });
 
-  test('destroys the previous depth texture and skips a zero canvas size', () => {
+  test('destroys a replaced depth texture at once, or after the next submission while recorded commands attach it', () => {
     const context = setup({ canvasSize: { width: 0, height: 0 } });
     const warn = vi.spyOn(Logger.default, 'warn').mockImplementation(() => {});
     context.frame.addDeviceWrapper(context.wrapper);
@@ -120,8 +122,20 @@ describe('WebGpuFrame.recreateSystemDepthTexture', () => {
     const sized = setup();
     sized.frame.addDeviceWrapper(sized.wrapper);
     sized.frame.recreateSystemDepthTexture();
-    const texture = sized.device.createTexture.mock.results[0].value;
+    // Nothing recorded attaches it: repeated resizes without rendering keep no texture.
+    const unreferenced = sized.device.createTexture.mock.results[0].value;
     sized.frame.recreateSystemDepthTexture();
+    expect(unreferenced.destroy).toHaveBeenCalledTimes(1);
+
+    // Commands recorded before the replacement (e.g. a deferred clear) attach it.
+    sized.encoders.isSystemDepthTextureReferenced.mockReturnValueOnce(true);
+    const texture = sized.device.createTexture.mock.results[1].value;
+    sized.frame.recreateSystemDepthTexture();
+    expect(texture.destroy).not.toHaveBeenCalled();
+    sized.frame.flush();
+    expect(sized.submit).toHaveBeenCalledTimes(1);
+    expect(texture.destroy).toHaveBeenCalledTimes(1);
+    sized.frame.flush();
     expect(texture.destroy).toHaveBeenCalledTimes(1);
   });
 });
