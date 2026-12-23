@@ -26,8 +26,8 @@ var LengthShaderNode = class extends AbstractShaderNode {
       codeGLSL: LengthShaderityObjectGLSL.code,
       codeWGSL: LengthShaderityObjectWGSL.code
     });
-    this.cs.push(new Socket("value", compositionType, componentType));
-    this.fs.push(new Socket("outValue", CompositionType.Scalar, ComponentType.Float));
+    this.Lr.push(new Socket("value", compositionType, componentType));
+    this.Or.push(new Socket("outValue", CompositionType.Scalar, ComponentType.Float));
   }
   /**
    * Gets the input socket for the vector value to compute the length of.
@@ -36,7 +36,7 @@ var LengthShaderNode = class extends AbstractShaderNode {
    * @returns The input socket that accepts the vector for length computation
    */
   getSocketInputValue() {
-    return this.cs[0];
+    return this.Lr[0];
   }
   /**
    * Gets the output socket that provides the computed length value.
@@ -45,7 +45,7 @@ var LengthShaderNode = class extends AbstractShaderNode {
    * @returns The output socket containing the length computation result
    */
   getSocketOutput() {
-    return this.fs[0];
+    return this.Or[0];
   }
   /**
    * Gets the appropriate shader function name based on the current render backend and input type.
@@ -62,23 +62,23 @@ var LengthShaderNode = class extends AbstractShaderNode {
   getShaderFunctionNameDerivative(engine) {
     if (engine.engineState.currentRenderBackend === RenderBackend.WebGPU) {
       let suffix = "f";
-      if (this.cs[0].componentType === ComponentType.Int) {
+      if (this.Lr[0].componentType === ComponentType.Int) {
         suffix = "i";
-      } else if (this.cs[0].componentType === ComponentType.UnsignedInt) {
+      } else if (this.Lr[0].componentType === ComponentType.UnsignedInt) {
         suffix = "u";
       }
-      if (this.cs[0].compositionType === CompositionType.Vec2) {
-        return `${this.es}Vec2${suffix}`;
+      if (this.Lr[0].compositionType === CompositionType.Vec2) {
+        return `${this.Nr}Vec2${suffix}`;
       }
-      if (this.cs[0].compositionType === CompositionType.Vec3) {
-        return `${this.es}Vec3${suffix}`;
+      if (this.Lr[0].compositionType === CompositionType.Vec3) {
+        return `${this.Nr}Vec3${suffix}`;
       }
-      if (this.cs[0].compositionType === CompositionType.Vec4) {
-        return `${this.es}Vec4${suffix}`;
+      if (this.Lr[0].compositionType === CompositionType.Vec4) {
+        return `${this.Nr}Vec4${suffix}`;
       }
       throw new Error("Not supported composition type.");
     }
-    return this.es;
+    return this.Nr;
   }
 };
 export {

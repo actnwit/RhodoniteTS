@@ -15,12 +15,12 @@ var TwistYShaderNode = class extends AbstractShaderNode {
       codeWGSL: TwistYShaderityObjectWGSL.code
     });
     this.setShaderStage("Fragment");
-    this.cs.push(new Socket("position", CompositionType.Vec3, ComponentType.Float));
-    this.cs.push(new Socket("strength", CompositionType.Scalar, ComponentType.Float, Scalar.fromCopyNumber(0.5)));
-    this.fs.push(new Socket("outPosition", CompositionType.Vec3, ComponentType.Float));
+    this.Lr.push(new Socket("position", CompositionType.Vec3, ComponentType.Float));
+    this.Lr.push(new Socket("strength", CompositionType.Scalar, ComponentType.Float, Scalar.fromCopyNumber(0.5)));
+    this.Or.push(new Socket("outPosition", CompositionType.Vec3, ComponentType.Float));
   }
   getSocketOutput() {
-    return this.fs[0];
+    return this.Or[0];
   }
 };
 export {

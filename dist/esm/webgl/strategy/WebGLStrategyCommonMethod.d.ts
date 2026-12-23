@@ -25,6 +25,56 @@ export declare function _cleanupWebGLStatesCacheForEngine(engine: Engine): void;
  */
 declare function setWebGLParameters(engine: Engine, material: Material, gl: WebGLRenderingContext): void;
 /**
+ * Sets whether the draws that follow may write depth (the render pass's depth write mask and render queue); each draw
+ * combines it with its material's `renderState.depthWrite` ({@link setDepthState}). The applied depth state is
+ * forgotten, so that the next draw applies it again even if other code changed it in between.
+ *
+ * @param engine - The engine instance
+ * @param allowed - Whether depth may be written
+ */
+declare function setDepthWriteAllowed(engine: Engine, allowed: boolean): void;
+/**
+ * Restores the default depth state (depth writes on, `gl.LESS`) at the end of a render pass, for the clears of the next
+ * pass and for other renderers.
+ *
+ * @param engine - The engine instance
+ * @param gl - The WebGL rendering context
+ */
+declare function resetDepthState(engine: Engine, gl: WebGLRenderingContext): void;
+/**
+ * Sets the stencil reference of the draws that follow (the render pass's `stencilReference`).
+ *
+ * @param engine - The engine instance
+ * @param reference - The stencil reference
+ */
+declare function setStencilReference(engine: Engine, reference: number): void;
+/**
+ * Restores the default stencil state (the test disabled, all bits writable) at the end of a render pass and before a
+ * stencil clear, which the stencil write mask also masks.
+ *
+ * @param engine - The engine instance
+ * @param gl - The WebGL rendering context
+ */
+declare function resetStencilState(engine: Engine, gl: WebGLRenderingContext): void;
+/**
+ * Applies the stencil state of a material for a draw. Without a stencil buffer the test always passes and nothing is
+ * written, as on WebGPU.
+ *
+ * @param engine - The engine instance
+ * @param material - The material to draw with
+ * @param gl - The WebGL rendering context
+ */
+declare function setStencilState(engine: Engine, material: Material, gl: WebGLRenderingContext): void;
+/**
+ * Applies the depth function and depth mask of a material for a draw. Called for every draw (not only when the
+ * material changes), since the depth writes the render pass allows change between its queues.
+ *
+ * @param engine - The engine instance
+ * @param material - The material to draw with
+ * @param gl - The WebGL rendering context
+ */
+declare function setDepthState(engine: Engine, material: Material, gl: WebGLRenderingContext): void;
+/**
  * Gets the viewport configuration for the given render pass.
  * If the render pass doesn't specify a viewport, returns the default viewport from the WebGL context.
  *
@@ -146,6 +196,12 @@ export declare function setupShaderProgram(material: Material, primitive: Primit
  */
 declare const _default: Readonly<{
     setWebGLParameters: typeof setWebGLParameters;
+    setDepthWriteAllowed: typeof setDepthWriteAllowed;
+    setDepthState: typeof setDepthState;
+    resetDepthState: typeof resetDepthState;
+    setStencilReference: typeof setStencilReference;
+    setStencilState: typeof setStencilState;
+    resetStencilState: typeof resetStencilState;
     setVRViewport: typeof setVRViewport;
     getViewport: typeof getViewport;
     getDisplayCount: typeof getDisplayCount;

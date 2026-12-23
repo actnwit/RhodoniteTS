@@ -16,10 +16,10 @@ var _DiscardShader = class _DiscardShader extends StandardShaderPart {
    * @returns The singleton DiscardShader instance
    */
   static getInstance() {
-    if (!this.kj) {
-      this.kj = new _DiscardShader();
+    if (!this.bj) {
+      this.bj = new _DiscardShader();
     }
-    return this.kj;
+    return this.bj;
   }
   /**
    * Gets the vertex shader function definitions.

@@ -3,6 +3,7 @@ import type { ComponentTypeEnum } from './ComponentType';
 import { type CompositionTypeEnum } from './CompositionType';
 import type { ShaderSemanticsName } from './ShaderSemantics';
 import type { ShaderTypeEnum } from './ShaderType';
+import type { TextureColorSpace } from './TextureColorSpace';
 export type ShaderSemanticsInfo = {
     semantic: ShaderSemanticsName;
     compositionType: CompositionTypeEnum;
@@ -16,6 +17,7 @@ export type ShaderSemanticsInfo = {
     arrayLength?: Count;
     soloDatum?: boolean;
     needUniformInDataTextureMode?: boolean;
+    colorSpace?: TextureColorSpace;
     valueStep?: number;
     xName?: string;
     yName?: string;

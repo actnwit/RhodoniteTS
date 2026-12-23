@@ -49,9 +49,14 @@ export declare class WebGpuRenderBundles {
     private __bundleIndexBuffer?;
     private __bundleIndexFormat?;
     private __renderBundleEncoder?;
+    /** The attachment state (formats and sample count) of the render bundle encoder. See __toAttachmentStateKey. */
     private __renderBundleEncoderKey?;
     private __renderBundleEncoderOwner?;
     private __renderBundleEncoderDisplayIdx;
+    /**
+     * The cached render bundles by render pass and display, with the attachment state they were recorded for: a bundle
+     * can only be executed in a render pass with the same attachment formats and sample count.
+     */
     private __renderBundles;
     /** Render bundles waiting to be executed in the open render pass. See __executeRenderBundle(). */
     private __pendingRenderBundles;
@@ -92,6 +97,17 @@ export declare class WebGpuRenderBundles {
      * @param renderPass - The render pass that will use this render bundle encoder
      */
     private __getRenderBundleDescriptor;
+    /** A key of the attachment state of a render bundle descriptor: the color and depth formats and the sample count. */
+    private static __toAttachmentStateKey;
+    /** The attachment state the render pass has now (it changes when the render pass is retargeted). */
+    private __getAttachmentStateKey;
+    /**
+     * The attachment state of the render bundle encoder being recorded, which the render pipelines recorded into it are
+     * created for (so the pipeline cache keys them by it).
+     */
+    getRenderBundleEncoderAttachmentStateKey(): string | undefined;
+    /** The cached render bundle of the render pass, if it was recorded for the attachment state the pass has now. */
+    private __getCachedRenderBundle;
     createRenderBundleEncoder(engine: Engine, renderPass: RenderPass, displayIdx: number): void;
     /**
      * Forgets the state recorded into the render bundle encoder. A new encoder starts without any

@@ -1,5 +1,6 @@
 import type { CGAPIResourceHandle, Index, Size } from '../../types/CommonTypes';
 import { RnObject } from '../core/RnObject';
+import { type TextureFormatEnum } from '../definitions/TextureFormat';
 import type { TextureParameterEnum } from '../definitions/TextureParameter';
 import type { FrameBuffer } from '../renderer/FrameBuffer';
 import type { Engine } from '../system/Engine';
@@ -30,6 +31,11 @@ export declare class RenderBuffer extends RnObject implements IRenderable {
     /** The number of samples used for MSAA */
     private __sampleCountMSAA;
     constructor(engine: Engine);
+    /**
+     * The internal format of the render buffer.
+     * @internal Read by the renderers (e.g. to attach a depth-stencil format with its stencil)
+     */
+    get _internalFormat(): TextureFormatEnum;
     /**
      * Sets the associated frame buffer object.
      * @param fbo - The frame buffer object to associate with this render buffer

@@ -23,7 +23,6 @@ import { createParaboloidDepthMomentEncodeMaterial } from './materials/createPar
 import { createPbrUberMaterial } from './materials/createPbrUberMaterial';
 import { createPrefilterIBLMaterial } from './materials/createPrefilterIBLMaterial';
 import { createShadowMapDecodeClassicSingleMaterial } from './materials/createShadowMapDecodeClassicSingleMaterial';
-import { createSummedAreaTableMaterial } from './materials/createSummedAreaTableMaterial';
 import { createSynthesizeHDRMaterial } from './materials/createSynthesizeHDRMaterial';
 import { createToneMappingMaterial } from './materials/createToneMappingMaterial';
 import { createVarianceShadowMapDecodeClassicSingleMaterial } from './materials/createVarianceShadowMapDecodeClassicSingleMaterial';
@@ -55,7 +54,6 @@ export declare const MaterialHelper: Readonly<{
     createToneMappingMaterial: typeof createToneMappingMaterial;
     createPanoramaToCubeMaterial: typeof createPanoramaToCubeMaterial;
     createPrefilterIBLMaterial: typeof createPrefilterIBLMaterial;
-    createSummedAreaTableMaterial: typeof createSummedAreaTableMaterial;
     createVarianceShadowMapDecodeClassicSingleMaterial: typeof createVarianceShadowMapDecodeClassicSingleMaterial;
     createEntityUIDOutputMaterial: typeof createEntityUIDOutputMaterial;
     createMToon0xMaterial: typeof createMToon0xMaterial;

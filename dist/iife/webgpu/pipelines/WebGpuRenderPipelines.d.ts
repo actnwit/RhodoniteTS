@@ -1,6 +1,7 @@
 import type { Config } from '../../foundation/core/Config';
 import type { Primitive } from '../../foundation/geometry/Primitive';
 import type { Material } from '../../foundation/materials/core/Material';
+import { type DepthCompare, type StencilState } from '../../foundation/materials/core/MaterialRenderState';
 import type { RenderPass } from '../../foundation/renderer/RenderPass';
 import type { Engine } from '../../foundation/system/Engine';
 import type { WebGPUResourceHandle } from '../../types/CommonTypes';
@@ -24,17 +25,31 @@ export interface WebGpuRenderPipelineResources {
  *
  * Owned by `WebGpuResourceRepository`, which exposes these operations through its public methods.
  */
+/**
+ * The depth compare of a pipeline. A render pass without the depth test passes every fragment. The depth prepass and
+ * the color pass after it compare with `'less-equal'`, so that the color pass passes the depth the prepass wrote;
+ * `allowEqualDepth` is given only for the materials drawn in the prepass (`_isDrawnInDepthPrepass`), and any other
+ * compare is kept.
+ */
+export declare function getDepthCompare(materialCompare: DepthCompare, isDepthTest: boolean, depthOnly: boolean, allowEqualDepth: boolean): GPUCompareFunction;
+/** Whether a depth-stencil format has a stencil aspect. */
+export declare function hasStencilAspect(format: GPUTextureFormat): boolean;
+/**
+ * The stencil part of a pipeline's depth-stencil state. A material's stencil applies only on a format with a stencil
+ * aspect (WebGPU requires the default stencil state otherwise); elsewhere, and without a depth buffer, it draws as if
+ * the test passed, like WebGL without a stencil buffer, and a warning is logged once.
+ */
+export declare function getStencilPipelineState(stencil: StencilState, format: GPUTextureFormat | undefined): Pick<GPUDepthStencilState, 'stencilFront' | 'stencilBack' | 'stencilReadMask' | 'stencilWriteMask'> | undefined;
 export declare class WebGpuRenderPipelines {
     private __resources;
     private __webGpuRenderPipelineMap;
-    private __materialStateVersionMap;
     private __depthOnlyFragmentModule?;
     constructor(resources: WebGpuRenderPipelineResources);
     private get __webGpuDeviceWrapper();
     private __registerResource;
     private __getResource;
     /**
-     * Clears the cached render pipelines and their material state versions.
+     * Clears the cached render pipelines.
      */
     clearCache(): void;
     /**

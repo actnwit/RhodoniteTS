@@ -3,52 +3,52 @@ import { ComponentType } from "../../foundation/definitions/ComponentType.js";
 var EmptyAccessOption = {};
 var AttributeReader = class {
   constructor(accessor) {
-    this.OG = 0;
-    this.PG = 4;
-    this.ku = 1;
-    this.NG = false;
-    this.MG = false;
-    this.gm = accessor;
+    this.gH = 0;
+    this.hH = 4;
+    this.gu = 1;
+    this.fH = false;
+    this.eH = false;
+    this._l = accessor;
     if (accessor === void 0) {
       return;
     }
-    this.OG = Math.min(accessor.numberOfComponents, 4);
-    this.PG = accessor.componentSizeInBytes;
+    this.gH = Math.min(accessor.numberOfComponents, 4);
+    this.hH = accessor.componentSizeInBytes;
     const componentType = accessor.componentType;
     const hasNormalizedFormat = accessor.numberOfComponents === 2 || accessor.numberOfComponents === 4;
     if (accessor.normalized && hasNormalizedFormat) {
       if (componentType === ComponentType.UnsignedByte) {
-        this.MG = true;
-        this.ku = 255;
+        this.eH = true;
+        this.gu = 255;
       } else if (componentType === ComponentType.Byte) {
-        this.MG = true;
-        this.ku = 127;
-        this.NG = true;
+        this.eH = true;
+        this.gu = 127;
+        this.fH = true;
       } else if (componentType === ComponentType.UnsignedShort) {
-        this.MG = true;
-        this.ku = 65535;
+        this.eH = true;
+        this.gu = 65535;
       } else if (componentType === ComponentType.Short) {
-        this.MG = true;
-        this.ku = 32767;
-        this.NG = true;
+        this.eH = true;
+        this.gu = 32767;
+        this.fH = true;
       }
     }
   }
   get exists() {
-    return this.gm !== void 0;
+    return this._l !== void 0;
   }
   /** Reads the component `c` of the element `i`. */
   read(i, c) {
-    const accessor = this.gm;
-    if (accessor === void 0 || c >= this.OG) {
+    const accessor = this._l;
+    if (accessor === void 0 || c >= this.gH) {
       return c === 3 ? 1 : 0;
     }
-    const value = accessor.getScalarAt(i, c * this.PG, EmptyAccessOption);
-    if (!this.MG) {
+    const value = accessor.getScalarAt(i, c * this.hH, EmptyAccessOption);
+    if (!this.eH) {
       return value;
     }
-    const normalized = value / this.ku;
-    return this.NG ? Math.max(normalized, -1) : normalized;
+    const normalized = value / this.gu;
+    return this.fH ? Math.max(normalized, -1) : normalized;
   }
 };
 export {

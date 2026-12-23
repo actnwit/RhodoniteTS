@@ -5,8 +5,6 @@ import { type EntityRepository } from '../../core/EntityRepository';
 import { type RenderBackendEnum } from '../../definitions/RenderBackend';
 import type { RenderPass } from '../../renderer/RenderPass';
 import type { Engine } from '../../system/Engine';
-import type { CubeTexture } from '../../textures/CubeTexture';
-import type { RenderTargetTextureCube } from '../../textures/RenderTargetTextureCube';
 import type { ComponentToComponentMethods } from '../ComponentTypes';
 /**
  * Culling result of a render pass for per-instance culling of instanced draw calls.
@@ -22,16 +20,10 @@ export type InstanceCullingState = {
 };
 /**
  * MeshRendererComponent is a component that manages the rendering of a mesh entity.
- * It handles mesh rendering pipeline, IBL (Image-Based Lighting) cube maps, frustum culling,
- * and rendering optimization through various strategies.
+ * It handles the mesh rendering pipeline, frustum culling, and rendering optimization through various
+ * strategies. The image-based lighting comes from the environment of the render pass (see `Environment`).
  */
 export declare class MeshRendererComponent extends Component {
-    private __diffuseCubeMap?;
-    private __specularCubeMap?;
-    private __sheenCubeMap?;
-    private __diffuseCubeMapContribution;
-    private __specularCubeMapContribution;
-    private __rotationOfCubeMap;
     private static __cgApiRenderingStrategyMap;
     static __shaderProgramHandleOfPrimitiveObjectUids: Map<ObjectUID, CGAPIResourceHandle>;
     private __updateCount;
@@ -39,15 +31,6 @@ export declare class MeshRendererComponent extends Component {
     static _isFrustumCullingEnabled: boolean;
     /** Monotonic id of the latest culling pass, used as a per-mesh visit stamp. */
     private static __cullingIdCounter;
-    private __fingerPrint;
-    private __fingerPrintId;
-    /**
-     * Interned ids of mesh renderer fingerprints. The fingerprint changes only when the IBL cube
-     * maps change, and two mesh renderers with the same cube maps must share a multi-draw batch,
-     * so the id is interned by value instead of being unique per component.
-     */
-    private static __fingerPrintIds;
-    private static __nextFingerPrintId;
     /**
      * Renderers whose mesh was assigned, replaced or whose vertex data changed and that still
      * have to visit the Load stage. Reported to the Engine so that the Load stage runs even while
@@ -78,21 +61,6 @@ export declare class MeshRendererComponent extends Component {
      * @returns The component type ID
      */
     get componentTID(): ComponentTID;
-    /**
-     * Gets the diffuse cube map used for IBL lighting.
-     * @returns The diffuse cube map texture or undefined if not set
-     */
-    get diffuseCubeMap(): CubeTexture | RenderTargetTextureCube | undefined;
-    /**
-     * Gets the specular cube map used for IBL lighting.
-     * @returns The specular cube map texture or undefined if not set
-     */
-    get specularCubeMap(): CubeTexture | RenderTargetTextureCube | undefined;
-    /**
-     * Gets the sheen cube map used for IBL lighting.
-     * @returns The sheen cube map texture or undefined if not set
-     */
-    get sheenCubeMap(): CubeTexture | RenderTargetTextureCube | undefined;
     /**
      * Gets the update count for this component instance.
      * @returns The current update count
@@ -125,60 +93,6 @@ export declare class MeshRendererComponent extends Component {
      * Removes this renderer from the set that keeps the Load stage running.
      */
     private __clearPendingLoad;
-    /**
-     * Gets the contribution factor for the diffuse cube map in IBL calculations.
-     * @returns The diffuse cube map contribution factor (0.0 to 1.0)
-     */
-    get diffuseCubeMapContribution(): number;
-    /**
-     * Sets the contribution factor for the diffuse cube map in IBL calculations.
-     * @param contribution - The contribution factor (0.0 to 1.0)
-     */
-    set diffuseCubeMapContribution(contribution: number);
-    /**
-     * Gets the contribution factor for the specular cube map in IBL calculations.
-     * @returns The specular cube map contribution factor (0.0 to 1.0)
-     */
-    get specularCubeMapContribution(): number;
-    /**
-     * Sets the contribution factor for the specular cube map in IBL calculations.
-     * @param contribution - The contribution factor (0.0 to 1.0)
-     */
-    set specularCubeMapContribution(contribution: number);
-    /**
-     * Gets the rotation angle of the cube map in radians.
-     * @returns The rotation angle in radians
-     */
-    get rotationOfCubeMap(): number;
-    /**
-     * Sets the rotation angle of the cube map in radians.
-     * @param rotation - The rotation angle in radians
-     */
-    set rotationOfCubeMap(rotation: number);
-    /**
-     * Calculates and updates the fingerprint for this component based on current cube map settings.
-     * The fingerprint is used for caching and optimization purposes.
-     */
-    calcFingerPrint(): void;
-    private static __internFingerPrintId;
-    /**
-     * Gets the current fingerprint of this component.
-     * @returns The fingerprint string
-     */
-    getFingerPrint(): string;
-    /**
-     * Gets the interned numeric id of the fingerprint. Numeric ids keep the per-frame
-     * multi-draw state keys cheap to compare.
-     * @returns The fingerprint id
-     */
-    getFingerPrintId(): number;
-    /**
-     * Sets the IBL (Image-Based Lighting) cube maps for this mesh renderer.
-     * @param diffuseCubeTexture - The diffuse cube map texture for IBL
-     * @param specularCubeTexture - The specular cube map texture for IBL
-     * @param sheenCubeTexture - Optional sheen cube map texture for IBL
-     */
-    setIBLCubeMap(diffuseCubeTexture: CubeTexture | RenderTargetTextureCube, specularCubeTexture: CubeTexture | RenderTargetTextureCube, sheenCubeTexture?: CubeTexture | RenderTargetTextureCube): void;
     /**
      * Common loading method that initializes the rendering strategy based on the render backend.
      * This method sets up either WebGPU or WebGL rendering strategies.
@@ -281,6 +195,15 @@ export declare class MeshRendererComponent extends Component {
      * duplicates. `primitives.length` is updated to the deduplicated length.
      */
     private static __removeDuplicatedPrimitives;
+    /**
+     * Reorders the opaque range (`primitives[0, opaqueCount)`) by effective material and multi-draw group, so that
+     * consecutive draws share their GPU state and can be merged. A draw whose depth state depends on the draw order
+     * (`_isDrawOrderIndependent`) keeps its place: the draws before and after it are reordered separately. So does a
+     * draw that does not write every color channel when the range has draws with other color write masks (see
+     * `_isColorWriteMaskFull`); draws that all write the same channels (e.g. the moments of a point light shadow map)
+     * are still reordered.
+     */
+    private static __reorderOpaqueForMultiDraw;
     /** Sort comparator shared by every render pass (avoids allocating a closure per frame). */
     private static __comparePrimitives;
     /**
@@ -325,7 +248,7 @@ export declare class MeshRendererComponent extends Component {
      * Copies cube map settings and contributions without deep cloning the textures.
      * @param component_ - The source component to copy from
      */
-    _shallowCopyFrom(component_: Component): void;
+    _shallowCopyFrom(_component: Component): void;
     /**
      * Destroys this component and cleans up its resources.
      * Clears cube map references and calls the parent destroy method.

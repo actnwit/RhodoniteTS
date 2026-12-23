@@ -29,6 +29,12 @@ export declare class MaterialRepository {
      * bump this, so render bundles stay reusable across frames.
      */
     private __bindingStateVersion;
+    /**
+     * Incremented when a material's draws change between draw-order independent and dependent
+     * (`_isDrawOrderIndependent`) or when its color write mask changes (the reorder compares the masks of the draws,
+     * see `_isColorWriteMaskFull`), which decide whether the multi-draw reorder may move them.
+     */
+    private __drawOrderVersion;
     private static __materialTidCount;
     private static __materialUidCount;
     /**
@@ -187,4 +193,16 @@ export declare class MaterialRepository {
      * @internal
      */
     _incrementBindingStateVersion(): void;
+    /**
+     * The version of the draw order dependence of the materials (see `_isDrawOrderIndependent`) and of their color
+     * write masks. The sorted draw
+     * order of a render pass is reused while it is unchanged.
+     * @internal
+     */
+    get _drawOrderVersion(): number;
+    /**
+     * Increments the draw order version.
+     * @internal Called by {@link Material} when its depth state changes the order dependence of its draws
+     */
+    _incrementDrawOrderVersion(): void;
 }

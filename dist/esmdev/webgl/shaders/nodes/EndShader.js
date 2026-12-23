@@ -16,10 +16,10 @@ var _EndShader = class _EndShader extends StandardShaderPart {
    * @returns The singleton EndShader instance
    */
   static getInstance() {
-    if (!this.kj) {
-      this.kj = new _EndShader();
+    if (!this.bj) {
+      this.bj = new _EndShader();
     }
-    return this.kj;
+    return this.bj;
   }
   /**
    * Gets the vertex shader function definitions for position output.

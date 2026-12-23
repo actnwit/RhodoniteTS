@@ -24,7 +24,8 @@ struct UniformDrawParameters {
   morphTargetNumber: u32,
   // The index of the first deformed vertex of the drawn primitive in the deformed vertices of its mesh instance
   deformedVertexOffset: u32,
-  padding0: u32,
+  // The slot of the environment table (see Environment) of the render pass
+  environmentSID: u32,
   padding1: u32,
   padding2: u32,
 }
@@ -413,12 +414,22 @@ var<private> g_isFront: bool = true;
   #endif
 #endif
 
+// The sRGB transfer functions (IEC 61966-2-1), the curves the samplers and render targets of sRGB formats use.
+// select picks per component, so the branch that is not taken cannot spread a NaN.
 fn srgbToLinear(srgbColor: vec3f) -> vec3f {
-  return pow(srgbColor, vec3f(2.2));
+  let high = pow((max(srgbColor, vec3f(0.0)) + 0.055) / 1.055, vec3f(2.4));
+  return select(high, srgbColor / 12.92, srgbColor <= vec3f(0.04045));
+}
+
+// Decodes a texel of a texture that holds sRGB data, unless the texture is stored in an sRGB format
+// (isSrgbFormat is 1.0), whose sampler has decoded it already.
+fn srgbTexelToLinear(texel: vec3f, isSrgbFormat: f32) -> vec3f {
+  return select(srgbToLinear(texel), texel, isSrgbFormat > 0.5);
 }
 
 fn linearToSrgb(linearColor: vec3f) -> vec3f {
-  return pow(linearColor, vec3f(1.0/2.2));
+  let high = 1.055 * pow(max(linearColor, vec3f(0.0)), vec3f(1.0 / 2.4)) - 0.055;
+  return select(high, linearColor * 12.92, linearColor <= vec3f(0.0031308));
 }
 
 #if defined(RN_USE_WIREFRAME) && defined(RN_IS_PIXEL_SHADER)

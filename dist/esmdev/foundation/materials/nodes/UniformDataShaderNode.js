@@ -11,9 +11,9 @@ var UniformDataShaderNode = class extends AbstractShaderNode {
    */
   constructor(compositionType, componentType) {
     super("uniformData", {});
-    this.es += `_${this.is}`;
-    this.ds = new UniformDataShader(this.es, compositionType, componentType);
-    this.fs.push(new Socket("outValue", compositionType, componentType));
+    this.Nr += `_${this.Rr}`;
+    this.Mr = new UniformDataShader(this.Nr, compositionType, componentType);
+    this.Or.push(new Socket("outValue", compositionType, componentType));
   }
   /**
    * Sets the default input value for the specified input parameter.
@@ -24,7 +24,7 @@ var UniformDataShaderNode = class extends AbstractShaderNode {
    */
   setDefaultInputValue(inputName, value) {
     if (inputName === "value") {
-      this.ds.setDefaultValue(value);
+      this.Mr.setDefaultValue(value);
     }
   }
   /**
@@ -34,7 +34,7 @@ var UniformDataShaderNode = class extends AbstractShaderNode {
    * @param value - The variable name to use for the uniform data in the shader
    */
   setUniformDataName(value) {
-    this.ds.setVariableName(value);
+    this.Mr.setVariableName(value);
   }
 };
 export {

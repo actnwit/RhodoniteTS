@@ -15,12 +15,12 @@ var RaymarchTBNShaderNode = class extends AbstractShaderNode {
       codeWGSL: RaymarchTBNShaderityObjectWGSL.code
     });
     this.setShaderStage("Fragment");
-    this.fs.push(
+    this.Or.push(
       new Socket("outValue", CompositionType.Mat3, ComponentType.Float, Matrix33.identity())
     );
   }
   getSocketOutput() {
-    return this.fs[0];
+    return this.Or[0];
   }
 };
 export {

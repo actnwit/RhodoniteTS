@@ -15,6 +15,8 @@ export declare class FrameBuffer extends RnObject {
     private __depthAttachment?;
     private __stencilAttachment?;
     private __depthStencilAttachment?;
+    private __isStencilAttachmentReplaced;
+    private __isDepthStencilAttachmentReplaced;
     cgApiResourceUid: CGAPIResourceHandle;
     width: Size;
     height: Size;

@@ -8,39 +8,39 @@ var ComponentMemoryRegistry = class {
      * Stores accessors using composite keys.
      * Key format: "ComponentTID:MemberName:IndexOfBufferView"
      */
-    this.Ui = /* @__PURE__ */ new Map();
+    this.Ki = /* @__PURE__ */ new Map();
     /**
      * Tracks which accessor keys exist for each component class and member name.
      * This enables efficient iteration over all buffer view indices for a given member.
      */
-    this.Pi = /* @__PURE__ */ new Map();
+    this.Fi = /* @__PURE__ */ new Map();
     /**
      * Stores the number of components per buffer view for each component class.
      */
-    this.Ri = /* @__PURE__ */ new Map();
+    this.Hi = /* @__PURE__ */ new Map();
     /**
      * Stores byte offsets using composite keys.
      * Key format: "ComponentTID:MemberName:IndexOfBufferView"
      */
-    this.Vi = /* @__PURE__ */ new Map();
+    this.Li = /* @__PURE__ */ new Map();
     /**
      * Tracks which byte offset keys exist for each component class and member name.
      */
-    this.Qi = /* @__PURE__ */ new Map();
+    this.Gi = /* @__PURE__ */ new Map();
     /**
      * Chunks of variable-length array members, per component SID.
      * Key format: "ComponentTID:MemberName:ComponentSID"
      */
-    this.Wi = /* @__PURE__ */ new Map();
+    this.Mi = /* @__PURE__ */ new Map();
     /**
      * Chunks of variable-length array members which are no longer used, per member.
      * Key format: "ComponentTID:MemberName"
      */
-    this.Si = /* @__PURE__ */ new Map();
+    this.Ii = /* @__PURE__ */ new Map();
     /**
      * The state version, incremented when component memory layout changes.
      */
-    this.Ti = 0;
+    this.Ji = 0;
   }
   // ==================== Accessor Methods ====================
   /**
@@ -53,7 +53,7 @@ var ComponentMemoryRegistry = class {
    */
   getAccessor(componentClass, memberName, indexOfBufferView) {
     const key = createAccessorKey(componentClass, memberName, indexOfBufferView);
-    return this.Ui.get(key);
+    return this.Ki.get(key);
   }
   /**
    * Sets an accessor for a specific component member and buffer view index.
@@ -65,16 +65,16 @@ var ComponentMemoryRegistry = class {
    */
   setAccessor(componentClass, memberName, indexOfBufferView, accessor) {
     const key = createAccessorKey(componentClass, memberName, indexOfBufferView);
-    this.Ui.set(key, accessor);
-    if (!this.Pi.has(componentClass)) {
-      this.Pi.set(componentClass, /* @__PURE__ */ new Map());
+    this.Ki.set(key, accessor);
+    if (!this.Fi.has(componentClass)) {
+      this.Fi.set(componentClass, /* @__PURE__ */ new Map());
     }
-    const memberMap = this.Pi.get(componentClass);
+    const memberMap = this.Fi.get(componentClass);
     if (!memberMap.has(memberName)) {
       memberMap.set(memberName, /* @__PURE__ */ new Set());
     }
     memberMap.get(memberName).add(indexOfBufferView);
-    this.Ti++;
+    this.Ji++;
   }
   /**
    * Gets all accessors for a specific component member across all buffer view indices.
@@ -85,7 +85,7 @@ var ComponentMemoryRegistry = class {
    */
   getAccessorsForMember(componentClass, memberName) {
     const result = /* @__PURE__ */ new Map();
-    const memberMap = this.Pi.get(componentClass);
+    const memberMap = this.Fi.get(componentClass);
     if (memberMap == null) {
       return result;
     }
@@ -108,7 +108,7 @@ var ComponentMemoryRegistry = class {
    * @returns True if accessors exist for the component class
    */
   hasAccessorsForComponent(componentClass) {
-    return this.Pi.has(componentClass);
+    return this.Fi.has(componentClass);
   }
   /**
    * Ensures accessor tracking maps are initialized for a component class.
@@ -116,8 +116,8 @@ var ComponentMemoryRegistry = class {
    * @param componentClass - The component class
    */
   ensureAccessorMapsForComponent(componentClass) {
-    if (!this.Pi.has(componentClass)) {
-      this.Pi.set(componentClass, /* @__PURE__ */ new Map());
+    if (!this.Fi.has(componentClass)) {
+      this.Fi.set(componentClass, /* @__PURE__ */ new Map());
     }
   }
   // ==================== Component Count Methods ====================
@@ -128,7 +128,7 @@ var ComponentMemoryRegistry = class {
    * @returns The count or undefined if not set
    */
   getComponentCountPerBufferView(componentClass) {
-    return this.Ri.get(componentClass);
+    return this.Hi.get(componentClass);
   }
   /**
    * Sets the number of components per buffer view for a component class.
@@ -137,7 +137,7 @@ var ComponentMemoryRegistry = class {
    * @param count - The number of components per buffer view
    */
   setComponentCountPerBufferView(componentClass, count) {
-    this.Ri.set(componentClass, count);
+    this.Hi.set(componentClass, count);
   }
   /**
    * Gets all component count per buffer view entries.
@@ -145,7 +145,7 @@ var ComponentMemoryRegistry = class {
    * @returns A copy of the component count map
    */
   getAllComponentCountPerBufferView() {
-    return new Map(this.Ri);
+    return new Map(this.Hi);
   }
   // ==================== Byte Offset Methods ====================
   /**
@@ -158,7 +158,7 @@ var ComponentMemoryRegistry = class {
    */
   getByteOffset(componentClass, memberName, indexOfBufferView) {
     const key = createAccessorKey(componentClass, memberName, indexOfBufferView);
-    return this.Vi.get(key);
+    return this.Li.get(key);
   }
   /**
    * Sets the byte offset for a specific component member and buffer view index.
@@ -170,11 +170,11 @@ var ComponentMemoryRegistry = class {
    */
   setByteOffset(componentClass, memberName, indexOfBufferView, byteOffset) {
     const key = createAccessorKey(componentClass, memberName, indexOfBufferView);
-    this.Vi.set(key, byteOffset);
-    if (!this.Qi.has(componentClass)) {
-      this.Qi.set(componentClass, /* @__PURE__ */ new Map());
+    this.Li.set(key, byteOffset);
+    if (!this.Gi.has(componentClass)) {
+      this.Gi.set(componentClass, /* @__PURE__ */ new Map());
     }
-    const memberMap = this.Qi.get(componentClass);
+    const memberMap = this.Gi.get(componentClass);
     if (!memberMap.has(memberName)) {
       memberMap.set(memberName, /* @__PURE__ */ new Set());
     }
@@ -189,7 +189,7 @@ var ComponentMemoryRegistry = class {
    */
   getByteOffsetsForMember(componentClass, memberName) {
     const result = /* @__PURE__ */ new Map();
-    const memberMap = this.Qi.get(componentClass);
+    const memberMap = this.Gi.get(componentClass);
     if (memberMap == null) {
       return void 0;
     }
@@ -212,7 +212,7 @@ var ComponentMemoryRegistry = class {
    * @returns True if byte offset data exists
    */
   hasByteOffsetsForComponent(componentClass) {
-    return this.Qi.has(componentClass);
+    return this.Gi.has(componentClass);
   }
   // ==================== Variable-Length Chunk Methods ====================
   /**
@@ -224,7 +224,7 @@ var ComponentMemoryRegistry = class {
    * @returns The chunk or undefined if not allocated yet
    */
   getVariableLengthChunk(componentClass, memberName, componentSID) {
-    return this.Wi.get(`${componentClass.componentTID}:${memberName}:${componentSID}`);
+    return this.Mi.get(`${componentClass.componentTID}:${memberName}:${componentSID}`);
   }
   /**
    * Sets the chunk of a variable-length array member of a component.
@@ -236,7 +236,7 @@ var ComponentMemoryRegistry = class {
    * @param chunk - The chunk to set
    */
   setVariableLengthChunk(componentClass, memberName, componentSID, chunk) {
-    this.Wi.set(`${componentClass.componentTID}:${memberName}:${componentSID}`, chunk);
+    this.Mi.set(`${componentClass.componentTID}:${memberName}:${componentSID}`, chunk);
   }
   /**
    * Puts a chunk which is no longer used into the free list so that it can be reused.
@@ -247,10 +247,10 @@ var ComponentMemoryRegistry = class {
    */
   releaseVariableLengthChunk(componentClass, memberName, chunk) {
     const key = `${componentClass.componentTID}:${memberName}`;
-    let freeChunks = this.Si.get(key);
+    let freeChunks = this.Ii.get(key);
     if (freeChunks == null) {
       freeChunks = [];
-      this.Si.set(key, freeChunks);
+      this.Ii.set(key, freeChunks);
     }
     freeChunks.push(chunk);
   }
@@ -263,7 +263,7 @@ var ComponentMemoryRegistry = class {
    * @returns The chunk, or undefined if there is no suitable free chunk
    */
   takeFreeVariableLengthChunk(componentClass, memberName, byteLength) {
-    const freeChunks = this.Si.get(`${componentClass.componentTID}:${memberName}`);
+    const freeChunks = this.Ii.get(`${componentClass.componentTID}:${memberName}`);
     if (freeChunks == null) {
       return void 0;
     }
@@ -287,7 +287,7 @@ var ComponentMemoryRegistry = class {
    * @returns The current state version
    */
   getStateVersion() {
-    return this.Ti;
+    return this.Ji;
   }
   /**
    * Increments and returns the new state version.
@@ -295,21 +295,21 @@ var ComponentMemoryRegistry = class {
    * @returns The new state version
    */
   incrementStateVersion() {
-    return ++this.Ti;
+    return ++this.Ji;
   }
   /**
    * Clears all stored data and resets the registry to its initial state.
    * Should be called when the engine is being destroyed.
    */
   destroy() {
-    this.Ui.clear();
-    this.Pi.clear();
-    this.Ri.clear();
-    this.Vi.clear();
-    this.Qi.clear();
-    this.Wi.clear();
-    this.Si.clear();
-    this.Ti = 0;
+    this.Ki.clear();
+    this.Fi.clear();
+    this.Hi.clear();
+    this.Li.clear();
+    this.Gi.clear();
+    this.Mi.clear();
+    this.Ii.clear();
+    this.Ji = 0;
   }
 };
 export {

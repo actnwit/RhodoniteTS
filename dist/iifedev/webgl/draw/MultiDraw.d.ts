@@ -95,20 +95,15 @@ export declare function getMultiDrawAttributes(primitive: Primitive): MultiDrawA
  */
 export declare function buildMultiDrawGroups(primitives: Primitive[]): MergedMultiDrawGroup[];
 /**
- * Numeric version of the mesh renderer fingerprint. Fingerprints are interned to ids by
- * `MeshRendererComponent`, so comparing ids is equivalent to comparing the strings and
- * avoids building/compare work in the per-frame planning loops.
- */
-export declare function getPrimitiveMeshRendererFingerPrintId(primitive: Primitive): number;
-/**
  * Key used to decide whether two consecutive primitives can be drawn with one
  * multi-draw call. Material parameters are read through the per-vertex materialSID,
  * so different materials can share a run as long as their render state (program,
- * pipeline state, texture bindings, IBL cube maps) is identical.
+ * pipeline state, texture bindings) is identical. The IBL cube maps belong to the render pass, so every
+ * primitive of a pass shares them.
  *
  * `null` means the primitive must use the legacy draw path.
  */
-export declare function makeMultiDrawRenderStateKey(primitive: Primitive, material: Material, meshRendererFingerPrintId: number): string | null;
+export declare function makeMultiDrawRenderStateKey(primitive: Primitive, material: Material): string | null;
 /**
  * Returns a numeric id for the full multi-draw render state key.
  *
@@ -119,7 +114,7 @@ export declare function makeMultiDrawRenderStateKey(primitive: Primitive, materi
  * groups without rebuilding strings. The material's state key is cached by
  * `Material.stateVersion`, so a cache hit costs a WeakMap lookup plus field compares.
  */
-export declare function getMultiDrawStateKeyId(primitive: Primitive, material: Material, meshRendererFingerPrintId: number): number | null;
+export declare function getMultiDrawStateKeyId(primitive: Primitive, material: Material): number | null;
 /** Draw arguments filled by WebGLStrategyWebGL2 when a draw is deferred into a batch. */
 export type DeferredMultiDraw = {
     primitive: Primitive;

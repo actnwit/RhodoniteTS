@@ -31,6 +31,7 @@ export declare const WebGLExtension: Readonly<{
     GMAN_WEBGL_MEMORY: EnumIO;
     ClipControl: EnumIO;
     MultiDraw: EnumIO;
+    CompressedTextureS3tcSrgb: EnumIO;
     from: typeof from;
 }>;
 export {};

@@ -1,45 +1,49 @@
+import type { Count, Index } from '../../types/CommonTypes';
+import { type RangeHandle } from '../resources/RangeAllocator';
 /**
  * A cull group: the instances of one mesh drawn with one view (camera) in one render bundle.
  *
- * The group owns the instance slots `[rangeBase, rangeBase + instanceCount)`. The culling compute shader tests the
- * instances stored in those slots and writes the visible ones, compacted and in their original order, to the same
- * slots of the visible instance buffer. Every draw of the mesh in the bundle (each primitive, and the depth prepass)
- * binds that range as its instance vertex buffer and takes its instance count from the group.
+ * The group owns the instance slots `[instanceRange.offset, instanceRange.offset + instanceCount)`. The culling
+ * compute shader tests the instances stored in those slots and writes the visible ones, compacted and in their
+ * original order, to the same slots of the visible instance buffer. Every draw of the mesh in the bundle (each
+ * primitive, and the depth prepass) binds that range as its instance vertex buffer and takes its instance count
+ * from the group.
  */
 export interface GpuCullingGroup {
     /** The slot of the group in the group table. */
-    readonly index: number;
-    /** The first instance slot of the group. */
-    readonly rangeBase: number;
+    readonly index: Index;
+    /** The owned instance slot range. Its offset is the first instance slot of the group. */
+    readonly instanceRange: RangeHandle;
     /** The number of instance slots of the group. */
-    readonly instanceCount: number;
+    readonly instanceCount: Count;
     /** The view (camera frustum) the instances are culled with. */
-    readonly viewIndex: number;
+    readonly viewIndex: Index;
     /**
-     * The first chunk slot of the group. The instances are culled in chunks of `GpuCullingChunkSize` consecutive
-     * instances, one workgroup per chunk, so that a group with many instances is culled in parallel.
+     * The owned chunk slot range. Its offset is the first chunk slot of the group. The instances are culled in chunks
+     * of `GpuCullingChunkSize` consecutive instances, one workgroup per chunk, so that a group with many instances is
+     * culled in parallel.
      */
-    readonly chunkBase: number;
+    readonly chunkRange: RangeHandle;
     /** The number of chunk slots of the group (`ceil(instanceCount / GpuCullingChunkSize)`). */
-    readonly chunkCount: number;
+    readonly chunkCount: Count;
 }
 /** The number of instances culled by one workgroup. */
-export declare const GpuCullingChunkSize = 64;
+export declare const GpuCullingChunkSize: Count;
 /** The allocations released by `releaseRetired`, so that the caller can clear their GPU table entries. */
 export interface GpuCullingReleased {
     groups: GpuCullingGroup[];
-    draws: number[];
+    draws: Index[];
 }
 /** The capacities of the registry tables. */
 export interface GpuCullingCapacities {
     /** The number of instance slots. */
-    instances: number;
+    instances: Count;
     /** The number of cull groups. */
-    groups: number;
+    groups: Count;
     /** The number of indirect draw slots. */
-    draws: number;
-    /** The number of chunk slots (see `GpuCullingGroup.chunkBase`). */
-    chunks: number;
+    draws: Count;
+    /** The number of chunk slots (see `GpuCullingGroup.chunkRange`). */
+    chunks: Count;
 }
 /**
  * The CPU bookkeeping of the WebGPU GPU culling: instance slot ranges, cull groups and indirect draw slots.
@@ -81,13 +85,13 @@ export declare class GpuCullingRegistry {
     /** The capacities of the tables. */
     get capacities(): Readonly<GpuCullingCapacities>;
     /** One past the highest group slot that was ever allocated since the last reset (the dispatch size). */
-    get groupHighWater(): number;
+    get groupHighWater(): Count;
     /** One past the highest chunk slot that was ever allocated since the last reset (the dispatch size). */
-    get chunkHighWater(): number;
+    get chunkHighWater(): Count;
     /** One past the highest draw slot that was ever allocated since the last reset (the dispatch size). */
-    get drawHighWater(): number;
+    get drawHighWater(): Count;
     /** The number of the live (not released) groups. */
-    get liveGroupCount(): number;
+    get liveGroupCount(): Count;
     /** Incremented whenever an allocation is made or released, so that the GPU tables are known to be stale. */
     get version(): number;
     /** Whether an allocation failed because a table was full since the last reset. */
@@ -111,12 +115,12 @@ export declare class GpuCullingRegistry {
      * @param instanceCount - The number of instances of the mesh
      * @returns The group, or undefined when no bundle is being recorded or a table is full
      */
-    getOrAllocateGroup(key: object, viewIndex: number, instanceCount: number): GpuCullingGroup | undefined;
+    getOrAllocateGroup(key: object, viewIndex: Index, instanceCount: Count): GpuCullingGroup | undefined;
     /**
      * Allocates an indirect draw slot in the bundle being recorded.
      * @returns The draw slot, or -1 when no bundle is being recorded or the draw table is full
      */
-    allocateDraw(): number;
+    allocateDraw(): Index;
     /**
      * Finishes the recording of a bundle.
      * @param bundleKey - The key the bundle is cached with. The allocations of the bundle previously cached with the

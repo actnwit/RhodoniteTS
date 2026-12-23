@@ -30,7 +30,7 @@ void main() {
 }
 `}getMaterialSIDForWebGL(){return`
   uint materialSID = uint(u_currentComponentSIDs[0]); // index 0 data is the materialSID
-`}getVertexPrerequisites(r,t){if(r.engineState.currentRenderBackend===c.WebGPU){let i=this.y_(t),n="";return n+=`
+`}getVertexPrerequisites(r,t){if(r.engineState.currentRenderBackend===c.WebGPU){let i=this.d_(t),n="";return n+=`
 /* shaderity: @{definitions} */
 #define RN_IS_NODE_SHADER
 
@@ -82,8 +82,8 @@ in vec4 a_weight;
 in vec4 a_baryCentricCoord;
 in vec4 a_tangent;
 flat out uvec4 v_instanceIds;
-`,e+="/* shaderity: @{getters} */",e+="/* shaderity: @{matricesGetters} */",e+="/* shaderity: @{opticalDefinition} */",e+="/* shaderity: @{shadowDefinition} */",e+="/* shaderity: @{pbrDefinition} */",e+="/* shaderity: @{iblDefinition} */",e}y_(r){let t=[],e=new Set;for(let n=0;n<r.length;n++){let o=r[n];for(let a=0;a<o.inputConnections.length;a++){let d=o.inputConnections[a];if(d==null)continue;let s=o.getInputs()[a],u=g.getShaderNodeByUid(d.shaderNodeUid);if(u.getShaderStage()==="Vertex"&&o.getShaderStage()==="Fragment"){let m=s.compositionType.toWGSLType(s.componentType),p=`${u.shaderFunctionName}_${u.shaderNodeUid}_${d.outputNameOfPrev}`;if(e.has(p))continue;e.add(p);let f=s.componentType.isInteger()||s.componentType.isUnsignedInteger()||s.componentType===y.Bool;t.push({type:m,name:p,needsFlat:f})}}}t.sort((n,o)=>n.name<o.name?-1:1);let i="";for(let n=0;n<t.length;n++){let o=t[n].needsFlat?" @interpolate(flat)":"";i+=`@location(${n})${o} ${t[n].name}: ${t[n].type},
-`}return i+=`@location(${t.length}) @interpolate(flat) instanceIds: vec4<u32>,`,i}getPixelPrerequisites(r,t){if(r.engineState.currentRenderBackend===c.WebGPU){let i=this.y_(t),n="";return n+=`
+`,e+="/* shaderity: @{getters} */",e+="/* shaderity: @{matricesGetters} */",e+="/* shaderity: @{opticalDefinition} */",e+="/* shaderity: @{shadowDefinition} */",e+="/* shaderity: @{pbrDefinition} */",e+="/* shaderity: @{iblDefinition} */",e}d_(r){let t=[],e=new Set;for(let n=0;n<r.length;n++){let o=r[n];for(let a=0;a<o.inputConnections.length;a++){let d=o.inputConnections[a];if(d==null)continue;let s=o.getInputs()[a],u=g.getShaderNodeByUid(d.shaderNodeUid);if(u.getShaderStage()==="Vertex"&&o.getShaderStage()==="Fragment"){let m=s.compositionType.toWGSLType(s.componentType),p=`${u.shaderFunctionName}_${u.shaderNodeUid}_${d.outputNameOfPrev}`;if(e.has(p))continue;e.add(p);let f=s.componentType.isInteger()||s.componentType.isUnsignedInteger()||s.componentType===y.Bool;t.push({type:m,name:p,needsFlat:f})}}}t.sort((n,o)=>n.name<o.name?-1:1);let i="";for(let n=0;n<t.length;n++){let o=t[n].needsFlat?" @interpolate(flat)":"";i+=`@location(${n})${o} ${t[n].name}: ${t[n].type},
+`}return i+=`@location(${t.length}) @interpolate(flat) instanceIds: vec4<u32>,`,i}getPixelPrerequisites(r,t){if(r.engineState.currentRenderBackend===c.WebGPU){let i=this.d_(t),n="";return n+=`
 /* shaderity: @{definitions} */
 #define RN_IS_NODE_SHADER
 

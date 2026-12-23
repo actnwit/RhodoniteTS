@@ -1,25 +1,25 @@
-import{RenderBackend as e}from"../../../foundation/definitions/RenderBackend.js";import{StandardShaderPart as r}from"../StandardShaderPart.js";var i=class extends r{constructor(t,a,s){super();this.qS=t;this.p_=a;this.c_=s;this.HS="";this.t$=""}setVariableName(t){this.HS=t}setDefaultValue(t){this.t$=t.toString()}getVertexShaderDefinitions(t){return t.engineState.currentRenderBackend===e.WebGPU?`
-// #param ${this.HS}: ${this.p_.toWGSLType(this.c_)}; // initialValue=${this.t$}
-fn ${this.qS}(outValue: ptr<function, ${this.p_.toWGSLType(this.c_)}>) {
-  *outValue = get_${this.HS}(uniformDrawParameters.materialSid, 0u);
+import{RenderBackend as e}from"../../../foundation/definitions/RenderBackend.js";import{StandardShaderPart as r}from"../StandardShaderPart.js";var i=class extends r{constructor(t,a,s){super();this.pA=t;this.t_=a;this.n_=s;this.uV="";this.t$=""}setVariableName(t){this.uV=t}setDefaultValue(t){this.t$=t.toString()}getVertexShaderDefinitions(t){return t.engineState.currentRenderBackend===e.WebGPU?`
+// #param ${this.uV}: ${this.t_.toWGSLType(this.n_)}; // initialValue=${this.t$}
+fn ${this.pA}(outValue: ptr<function, ${this.t_.toWGSLType(this.n_)}>) {
+  *outValue = get_${this.uV}(uniformDrawParameters.materialSid, 0u);
 }
 `:`
-uniform ${this.p_.getGlslStr(this.c_)} u_${this.HS}; // initialValue=${this.t$}
-void ${this.qS}(out ${this.p_.getGlslStr(this.c_)} outValue) {
+uniform ${this.t_.getGlslStr(this.n_)} u_${this.uV}; // initialValue=${this.t$}
+void ${this.pA}(out ${this.t_.getGlslStr(this.n_)} outValue) {
   ${this.getMaterialSIDForWebGL()}
 
-  outValue = get_${this.HS}(materialSID, 0u);
+  outValue = get_${this.uV}(materialSID, 0u);
 }
 `}getPixelShaderDefinitions(t){return t.engineState.currentRenderBackend===e.WebGPU?`
-// #param ${this.HS}: ${this.p_.toWGSLType(this.c_)}; // initialValue=${this.t$}
-fn ${this.qS}(outValue: ptr<function, ${this.p_.toWGSLType(this.c_)}>) {
-  *outValue = get_${this.HS}(uniformDrawParameters.materialSid, 0u);
+// #param ${this.uV}: ${this.t_.toWGSLType(this.n_)}; // initialValue=${this.t$}
+fn ${this.pA}(outValue: ptr<function, ${this.t_.toWGSLType(this.n_)}>) {
+  *outValue = get_${this.uV}(uniformDrawParameters.materialSid, 0u);
 }
 `:`
-uniform ${this.p_.getGlslStr(this.c_)} u_${this.HS}; // initialValue=${this.t$}
-void ${this.qS}(out ${this.p_.getGlslStr(this.c_)} outValue) {
+uniform ${this.t_.getGlslStr(this.n_)} u_${this.uV}; // initialValue=${this.t$}
+void ${this.pA}(out ${this.t_.getGlslStr(this.n_)} outValue) {
   ${this.getMaterialSIDForWebGL()}
 
-outValue = get_${this.HS}(materialSID, 0u);
+outValue = get_${this.uV}(materialSID, 0u);
     }
     `}get attributeNames(){return[]}get attributeSemantics(){return[]}get attributeCompositions(){return[]}};export{i as UniformDataShader};

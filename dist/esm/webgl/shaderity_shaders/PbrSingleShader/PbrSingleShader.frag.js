@@ -1,4 +1,4 @@
-var o=`
+var r=`
 
 /* shaderity: @{glslPrecision} */
 
@@ -8,163 +8,7 @@ var o=`
 
 /* shaderity: @{prerequisites} */
 
-uniform vec3 u_wireframe; // initialValue=(0,0,1), min=0, max=1, valueStep=0.001
-
-uniform vec4 u_baseColorFactor; // initialValue=(1,1,1,1), min=0, max=1, valueStep=0.001
-uniform sampler2D u_baseColorTexture; // initialValue=(1,white)
-uniform float u_metallicFactor; // initialValue=1, min=0, max=1, valueStep=0.001
-uniform float u_roughnessFactor; // initialValue=1, min=0, max=1, valueStep=0.001
-uniform sampler2D u_metallicRoughnessTexture; // initialValue=(2,white)
-uniform bool u_isOutputHDR; // initialValue=0, min=0, max=1, valueStep=1
-uniform bool u_makeOutputSrgb; // initialValue=1, min=0, max=1, valueStep=1
-uniform vec4 u_iblParameter; // initialValue=(1,1,1,1), isInternalSetting=true, min=0, max=10, valueStep=0.001
-uniform float u_iblMipLevelSkip; // initialValue=0, isInternalSetting=true, min=0, max=10, valueStep=0.1
-uniform ivec2 u_hdriFormat; // initialValue=(0,0), isInternalSetting=true, min=0, max=5, valueStep=1
-uniform samplerCube u_diffuseEnvTexture; // initialValue=(6,black), isInternalSetting=true
-uniform samplerCube u_specularEnvTexture; // initialValue=(7,black), isInternalSetting=true
-uniform vec2 u_baseColorTextureTransformScale; // initialValue=(1,1), min=0, max=10, valueStep=0.001
-uniform vec2 u_baseColorTextureTransformOffset; // initialValue=(0,0), min=-10, max=10, valueStep=0.001
-uniform float u_baseColorTextureTransformRotation; // initialValue=0, min=-6.2832, max=6.2832, valueStep=0.001
-uniform vec2 u_metallicRoughnessTextureTransformScale; // initialValue=(1,1), min=0, max=10, valueStep=0.001
-uniform vec2 u_metallicRoughnessTextureTransformOffset; // initialValue=(0,0), min=-10, max=10, valueStep=0.001
-uniform float u_metallicRoughnessTextureTransformRotation; // initialValue=0, min=-6.2832, max=6.2832, valueStep=0.001
-uniform int u_baseColorTexcoordIndex; // initialValue=0, min=0, max=7, valueStep=1
-uniform int u_metallicRoughnessTexcoordIndex; // initialValue=0, min=0, max=7, valueStep=1
-#ifdef RN_USE_OCCLUSION_TEXTURE
-  uniform int u_occlusionTexcoordIndex; // initialValue=0, min=0, max=7, valueStep=1
-  uniform vec2 u_occlusionTextureTransformScale; // initialValue=(1,1), min=0, max=10, valueStep=0.001
-  uniform vec2 u_occlusionTextureTransformOffset; // initialValue=(0,0), min=-10, max=10, valueStep=0.001
-  uniform float u_occlusionTextureTransformRotation; // initialValue=0, min=-6.2832, max=6.2832, valueStep=0.001
-  uniform sampler2D u_occlusionTexture; // initialValue=(4,white)
-  uniform float u_occlusionStrength; // initialValue=1, min=0, max=1, valueStep=0.001
-#endif
-#ifdef RN_USE_EMISSIVE_TEXTURE
-  uniform sampler2D u_emissiveTexture; // initialValue=(5,white)
-  uniform int u_emissiveTexcoordIndex; // initialValue=0, min=0, max=7, valueStep=1
-  uniform vec2 u_emissiveTextureTransformScale; // initialValue=(1,1), min=0, max=10, valueStep=0.001
-  uniform vec2 u_emissiveTextureTransformOffset; // initialValue=(0,0), min=-10, max=10, valueStep=0.001
-  uniform float u_emissiveTextureTransformRotation; // initialValue=0, min=-6.2832, max=6.2832, valueStep=0.001
-#endif
-uniform vec3 u_emissiveFactor; // initialValue=(0,0,0), min=0, max=1, valueStep=0.001
-#ifdef RN_USE_EMISSIVE_STRENGTH
-  uniform float u_emissiveStrength; // initialValue=1, min=0, max=100, valueStep=0.01
-#endif
-
-uniform bool u_inverseEnvironment; // initialValue=false, min=0, max=1, valueStep=1
-uniform float u_ior; // initialValue=1.5, min=1, max=2.5, valueStep=0.001
-
-#ifdef RN_USE_NORMAL_TEXTURE
-  uniform sampler2D u_normalTexture; // initialValue=(3,black)
-  uniform float u_normalScale; // initialValue=(1), min=0, max=2, valueStep=0.01
-#endif
-  uniform vec2 u_normalTextureTransformScale; // initialValue=(1,1), min=0, max=10, valueStep=0.001
-  uniform vec2 u_normalTextureTransformOffset; // initialValue=(0,0), min=-10, max=10, valueStep=0.001
-  uniform float u_normalTextureTransformRotation; // initialValue=0, min=-6.2832, max=6.2832, valueStep=0.001
-  uniform int u_normalTexcoordIndex; // initialValue=0, min=0, max=7, valueStep=1
-
-#ifdef RN_USE_CLEARCOAT
-  uniform float u_clearcoatFactor; // initialValue=0, min=0, max=1, valueStep=0.001
-  uniform float u_clearcoatRoughnessFactor; // initialValue=0, min=0, max=1, valueStep=0.001
-  uniform vec2 u_clearcoatTextureTransformScale; // initialValue=(1,1), min=0, max=10, valueStep=0.001
-  uniform vec2 u_clearcoatTextureTransformOffset; // initialValue=(0,0), min=-10, max=10, valueStep=0.001
-  uniform float u_clearcoatTextureTransformRotation; // initialValue=0, min=-6.2832, max=6.2832, valueStep=0.001
-  uniform vec2 u_clearcoatRoughnessTextureTransformScale; // initialValue=(1,1), min=0, max=10, valueStep=0.001
-  uniform vec2 u_clearcoatRoughnessTextureTransformOffset; // initialValue=(0,0), min=-10, max=10, valueStep=0.001
-  uniform float u_clearcoatRoughnessTextureTransformRotation; // initialValue=0, min=-6.2832, max=6.2832, valueStep=0.001
-  uniform vec2 u_clearcoatNormalTextureTransformScale; // initialValue=(1,1), min=0, max=10, valueStep=0.001
-  uniform vec2 u_clearcoatNormalTextureTransformOffset; // initialValue=(0,0), min=-10, max=10, valueStep=0.001
-  uniform float u_clearcoatNormalTextureTransformRotation; // initialValue=0, min=-6.2832, max=6.2832, valueStep=0.001
-  uniform int u_clearcoatTexcoordIndex; // initialValue=0, min=0, max=7, valueStep=1
-  uniform int u_clearcoatRoughnessTexcoordIndex; // initialValue=0, min=0, max=7, valueStep=1
-  uniform int u_clearcoatNormalTexcoordIndex; // initialValue=0, min=0, max=7, valueStep=1
-#endif
-
-#ifdef RN_USE_TRANSMISSION
-  uniform float u_transmissionFactor; // initialValue=(0), min=0, max=1, valueStep=0.001
-  uniform vec2 u_transmissionTextureTransformScale; // initialValue=(1,1), min=0, max=10, valueStep=0.001
-  uniform vec2 u_transmissionTextureTransformOffset; // initialValue=(0,0), min=-10, max=10, valueStep=0.001
-  uniform float u_transmissionTextureTransformRotation; // initialValue=0, min=-6.2832, max=6.2832, valueStep=0.001
-  uniform int u_transmissionTexcoordIndex; // initialValue=0, min=0, max=7, valueStep=1
-#endif
-
-#if defined(RN_USE_VOLUME) || defined(RN_USE_TRANSMISSION)
-  uniform float u_thicknessFactor; // initialValue=(0), min=0, max=10, valueStep=0.001
-  uniform float u_attenuationDistance; // initialValue=(0.000001), min=0, max=100, valueStep=0.000001
-  uniform vec3 u_attenuationColor; // initialValue=(1,1,1), min=0, max=1, valueStep=0.001
-  uniform vec2 u_thicknessTextureTransformScale; // initialValue=(1,1), min=0, max=10, valueStep=0.001
-  uniform vec2 u_thicknessTextureTransformOffset; // initialValue=(0,0), min=-10, max=10, valueStep=0.001
-  uniform float u_thicknessTextureTransformRotation; // initialValue=0, min=-6.2832, max=6.2832, valueStep=0.001
-  uniform int u_thicknessTexcoordIndex; // initialValue=0, min=0, max=7, valueStep=1
-#endif
-
-#ifdef RN_USE_SHEEN
-  uniform vec3 u_sheenColorFactor; // initialValue=(0,0,0), min=0, max=1, valueStep=0.001
-  uniform float u_sheenRoughnessFactor; // initialValue=(0), min=0, max=1, valueStep=0.001
-  uniform vec2 u_sheenColorTextureTransformScale; // initialValue=(1,1), min=0, max=10, valueStep=0.001
-  uniform vec2 u_sheenColorTextureTransformOffset; // initialValue=(0,0), min=-10, max=10, valueStep=0.001
-  uniform float u_sheenColorTextureTransformRotation; // initialValue=0, min=-6.2832, max=6.2832, valueStep=0.001
-  uniform int u_sheenColorTexcoordIndex; // initialValue=0, min=0, max=7, valueStep=1
-  uniform vec2 u_sheenRoughnessTextureTransformScale; // initialValue=(1,1), min=0, max=10, valueStep=0.001
-  uniform vec2 u_sheenRoughnessTextureTransformOffset; // initialValue=(0,0), min=-10, max=10, valueStep=0.001
-  uniform float u_sheenRoughnessTextureTransformRotation; // initialValue=0, min=-6.2832, max=6.2832, valueStep=0.001
-  uniform int u_sheenRoughnessTexcoordIndex; // initialValue=0, min=0, max=7, valueStep=1
-#endif
-
-#ifdef RN_USE_SPECULAR
-  uniform float u_specularFactor; // initialValue=1.0, min=0, max=1, valueStep=0.001
-  uniform vec3 u_specularColorFactor; // initialValue=(1,1,1), min=0, max=2, valueStep=0.001
-  uniform vec2 u_specularTextureTransformScale; // initialValue=(1,1), min=0, max=10, valueStep=0.001
-  uniform vec2 u_specularTextureTransformOffset; // initialValue=(0,0), min=-10, max=10, valueStep=0.001
-  uniform float u_specularTextureTransformRotation; // initialValue=0, min=-6.2832, max=6.2832, valueStep=0.001
-  uniform int u_specularTexcoordIndex; // initialValue=0, min=0, max=7, valueStep=1
-  uniform vec2 u_specularColorTextureTransformScale; // initialValue=(1,1), min=0, max=10, valueStep=0.001
-  uniform vec2 u_specularColorTextureTransformOffset; // initialValue=(0,0), min=-10, max=10, valueStep=0.001
-  uniform float u_specularColorTextureTransformRotation; // initialValue=0, min=-6.2832, max=6.2832, valueStep=0.001
-  uniform int u_specularColorTexcoordIndex; // initialValue=0, min=0, max=7, valueStep=1
-#endif
-
-#ifdef RN_USE_IRIDESCENCE
-  uniform float u_iridescenceFactor; // initialValue=0, min=0, max=1, valueStep=0.001
-  uniform float u_iridescenceIor; // initialValue=1.3, min=1, max=2.5, valueStep=0.001
-  uniform float u_iridescenceThicknessMinimum; // initialValue=100, min=0, max=1000, valueStep=1
-  uniform float u_iridescenceThicknessMaximum; // initialValue=400, min=0, max=1000, valueStep=1
-  uniform vec2 u_iridescenceTextureTransformScale; // initialValue=(1,1), min=0, max=10, valueStep=0.001
-  uniform vec2 u_iridescenceTextureTransformOffset; // initialValue=(0,0), min=-10, max=10, valueStep=0.001
-  uniform float u_iridescenceTextureTransformRotation; // initialValue=0, min=-6.2832, max=6.2832, valueStep=0.001
-  uniform int u_iridescenceTexcoordIndex; // initialValue=0, min=0, max=7, valueStep=1
-  uniform vec2 u_iridescenceThicknessTextureTransformScale; // initialValue=(1,1), min=0, max=10, valueStep=0.001
-  uniform vec2 u_iridescenceThicknessTextureTransformOffset; // initialValue=(0,0), min=-10, max=10, valueStep=0.001
-  uniform float u_iridescenceThicknessTextureTransformRotation; // initialValue=0, min=-6.2832, max=6.2832, valueStep=0.001
-  uniform int u_iridescenceThicknessTexcoordIndex; // initialValue=0, min=0, max=7, valueStep=1
-#endif
-
-#ifdef RN_USE_ANISOTROPY
-  uniform float u_anisotropyStrength; // initialValue=0, min=0, max=1, valueStep=0.001
-  uniform vec2 u_anisotropyRotation; // initialValue=(1,0), min=-1, max=1, valueStep=0.001
-  uniform vec2 u_anisotropyTextureTransformScale; // initialValue=(1,1), min=0, max=10, valueStep=0.001
-  uniform vec2 u_anisotropyTextureTransformOffset; // initialValue=(0,0), min=-10, max=10, valueStep=0.001
-  uniform float u_anisotropyTextureTransformRotation; // initialValue=0, min=-6.2832, max=6.2832, valueStep=0.001
-  uniform int u_anisotropyTexcoordIndex; // initialValue=0, min=0, max=7, valueStep=1
-#endif
-
-#ifdef RN_USE_DIFFUSE_TRANSMISSION
-  uniform float u_diffuseTransmissionFactor; // initialValue=0, min=0, max=1, valueStep=0.001
-  uniform vec3 u_diffuseTransmissionColorFactor; // initialValue=(1,1,1), min=0, max=1, valueStep=0.001
-  uniform vec2 u_diffuseTransmissionTextureTransformScale; // initialValue=(1,1), min=0, max=10, valueStep=0.001
-  uniform vec2 u_diffuseTransmissionTextureTransformOffset; // initialValue=(0,0), min=-10, max=10, valueStep=0.001
-  uniform float u_diffuseTransmissionTextureTransformRotation; // initialValue=0, min=-6.2832, max=6.2832, valueStep=0.001
-  uniform int u_diffuseTransmissionTexcoordIndex; // initialValue=0, min=0, max=7, valueStep=1
-  uniform vec2 u_diffuseTransmissionColorTextureTransformScale; // initialValue=(1,1), min=0, max=10, valueStep=0.001
-  uniform vec2 u_diffuseTransmissionColorTextureTransformOffset; // initialValue=(0,0), min=-10, max=10, valueStep=0.001
-  uniform float u_diffuseTransmissionColorTextureTransformRotation; // initialValue=0, min=-6.2832, max=6.2832, valueStep=0.001
-  uniform int u_diffuseTransmissionColorTexcoordIndex; // initialValue=0, min=0, max=7, valueStep=1
-#endif
-
-#ifdef RN_USE_DISPERSION
-  uniform float u_dispersion; // initialValue=0, min=0, max=10, valueStep=0.01
-#endif
-
-uniform float u_alphaCutoff; // initialValue=(0.01), min=0, max=1, valueStep=0.001
+// The material parameters are declared by the PbrUber material type (helpers/materials/PbrUberMaterialType.ts).
 
 /* shaderity: @{renderTargetBegin} */
 
@@ -444,7 +288,7 @@ void main ()
   vec2 baseColorTexcoord = getTexcoord(baseColorTexcoordIndex);
   vec2 baseColorTexUv = uvTransform(baseColorTextureTransformScale, baseColorTextureTransformOffset, baseColorTextureTransformRotation, baseColorTexcoord);
   vec4 textureColor = texture(u_baseColorTexture, baseColorTexUv);
-  baseColor.rgb *= srgbToLinear(textureColor.rgb);
+  baseColor.rgb *= srgbTexelToLinear(textureColor.rgb, get_baseColorTextureIsSrgbFormat(materialSID, 0u));
   baseColor.a *= textureColor.a;
 
   float alpha = baseColor.a;
@@ -494,6 +338,7 @@ void main ()
     float anisotropy = get_anisotropyStrength(materialSID, 0u);
     vec2 anisotropyRotation = get_anisotropyRotation(materialSID, 0u);
     vec2 direction = anisotropyRotation;
+    #ifdef RN_USE_ANISOTROPY_TEXTURE
     vec2 anisotropyTextureTransformScale = get_anisotropyTextureTransformScale(materialSID, 0u);
     vec2 anisotropyTextureTransformOffset = get_anisotropyTextureTransformOffset(materialSID, 0u);
     float anisotropyTextureTransformRotation = get_anisotropyTextureTransformRotation(materialSID, 0u);
@@ -501,6 +346,9 @@ void main ()
     vec2 anisotropyTexcoord = getTexcoord(anisotropyTexcoordIndex);
     vec2 anisotropyTexUv = uvTransform(anisotropyTextureTransformScale, anisotropyTextureTransformOffset, anisotropyTextureTransformRotation, anisotropyTexcoord);
     vec3 anisotropyTex = texture(u_anisotropyTexture, anisotropyTexUv).rgb;
+    #else
+    vec3 anisotropyTex = vec3(1.0, 0.5, 1.0);
+    #endif // RN_USE_ANISOTROPY_TEXTURE
     direction = anisotropyTex.rg * 2.0 - vec2(1.0);
     direction = mat2(anisotropyRotation.x, anisotropyRotation.y, -anisotropyRotation.y, anisotropyRotation.x) * normalize(direction);
     anisotropy *= anisotropyTex.b;
@@ -516,6 +364,7 @@ void main ()
     // Transmission
   #ifdef RN_USE_TRANSMISSION
     float transmissionFactor = get_transmissionFactor(materialSID, 0u);
+    #ifdef RN_USE_TRANSMISSION_TEXTURE
     vec2 transmissionTextureTransformScale = get_transmissionTextureTransformScale(materialSID, 0u);
     vec2 transmissionTextureTransformOffset = get_transmissionTextureTransformOffset(materialSID, 0u);
     float transmissionTextureTransformRotation = get_transmissionTextureTransformRotation(materialSID, 0u);
@@ -523,6 +372,9 @@ void main ()
     vec2 transmissionTexcoord = getTexcoord(transmissionTexcoordIndex);
     vec2 transmissionTexUv = uvTransform(transmissionTextureTransformScale, transmissionTextureTransformOffset, transmissionTextureTransformRotation, transmissionTexcoord);
     float transmissionTexture = texture(u_transmissionTexture, transmissionTexUv).r;
+    #else
+    float transmissionTexture = 1.0;
+    #endif // RN_USE_TRANSMISSION_TEXTURE
     float transmission = transmissionFactor * transmissionTexture;
     // alpha *= transmission;
   #else
@@ -531,6 +383,7 @@ void main ()
 
   SpecularProps specularProps;
   #ifdef RN_USE_SPECULAR
+    #ifdef RN_USE_SPECULAR_TEXTURE
     vec2 specularTextureTransformScale = get_specularTextureTransformScale(materialSID, 0u);
     vec2 specularTextureTransformOffset = get_specularTextureTransformOffset(materialSID, 0u);
     float specularTextureTransformRotation = get_specularTextureTransformRotation(materialSID, 0u);
@@ -538,14 +391,21 @@ void main ()
     vec2 specularTexcoord = getTexcoord(specularTexcoordIndex);
     vec2 specularTexUv = uvTransform(specularTextureTransformScale, specularTextureTransformOffset, specularTextureTransformRotation, specularTexcoord);
     float specularTexture = texture(u_specularTexture, specularTexUv).a;
+    #else
+    float specularTexture = 1.0;
+    #endif // RN_USE_SPECULAR_TEXTURE
     float specularWeight = get_specularFactor(materialSID, 0u) * specularTexture;
+    #ifdef RN_USE_SPECULAR_COLOR_TEXTURE
     vec2 specularColorTextureTransformScale = get_specularColorTextureTransformScale(materialSID, 0u);
     vec2 specularColorTextureTransformOffset = get_specularColorTextureTransformOffset(materialSID, 0u);
     float specularColorTextureTransformRotation = get_specularColorTextureTransformRotation(materialSID, 0u);
     int specularColorTexcoordIndex = get_specularColorTexcoordIndex(materialSID, 0u);
     vec2 specularColorTexcoord = getTexcoord(specularColorTexcoordIndex);
     vec2 specularColorTexUv = uvTransform(specularColorTextureTransformScale, specularColorTextureTransformOffset, specularColorTextureTransformRotation, specularColorTexcoord);
-    vec3 specularColorTexture = srgbToLinear(texture(u_specularColorTexture, specularColorTexUv).rgb);
+    vec3 specularColorTexture = srgbTexelToLinear(texture(u_specularColorTexture, specularColorTexUv).rgb, get_specularColorTextureIsSrgbFormat(materialSID, 0u));
+    #else
+    vec3 specularColorTexture = vec3(1.0);
+    #endif // RN_USE_SPECULAR_COLOR_TEXTURE
     vec3 specularColor = get_specularColorFactor(materialSID, 0u) * specularColorTexture;
     specularProps.specularWeight = specularWeight;
     specularProps.specularColor = specularColor;
@@ -564,6 +424,7 @@ void main ()
   IridescenceProps iridescenceProps;
   #ifdef RN_USE_IRIDESCENCE
     float iridescenceFactor = get_iridescenceFactor(materialSID, 0u);
+    #ifdef RN_USE_IRIDESCENCE_TEXTURE
     vec2 iridescenceTextureTransformScale = get_iridescenceTextureTransformScale(materialSID, 0u);
     vec2 iridescenceTextureTransformOffset = get_iridescenceTextureTransformOffset(materialSID, 0u);
     float iridescenceTextureTransformRotation = get_iridescenceTextureTransformRotation(materialSID, 0u);
@@ -571,9 +432,13 @@ void main ()
     vec2 iridescenceTexcoord = getTexcoord(iridescenceTexcoordIndex);
     vec2 iridescenceTexUv = uvTransform(iridescenceTextureTransformScale, iridescenceTextureTransformOffset, iridescenceTextureTransformRotation, iridescenceTexcoord);
     float iridescenceTexture = texture(u_iridescenceTexture, iridescenceTexUv).r;
+    #else
+    float iridescenceTexture = 1.0;
+    #endif // RN_USE_IRIDESCENCE_TEXTURE
     float iridescence = iridescenceFactor * iridescenceTexture;
     iridescenceProps.iridescence = iridescence;
 
+    #ifdef RN_USE_IRIDESCENCE_THICKNESS_TEXTURE
     vec2 iridescenceThicknessTextureTransformScale = get_iridescenceThicknessTextureTransformScale(materialSID, 0u);
     vec2 iridescenceThicknessTextureTransformOffset = get_iridescenceThicknessTextureTransformOffset(materialSID, 0u);
     float iridescenceThicknessTextureTransformRotation = get_iridescenceThicknessTextureTransformRotation(materialSID, 0u);
@@ -581,6 +446,9 @@ void main ()
     vec2 iridescenceThicknessTexcoord = getTexcoord(iridescenceThicknessTexcoordIndex);
     vec2 iridescenceThicknessTexUv = uvTransform(iridescenceThicknessTextureTransformScale, iridescenceThicknessTextureTransformOffset, iridescenceThicknessTextureTransformRotation, iridescenceThicknessTexcoord);
     float thicknessRatio = texture(u_iridescenceThicknessTexture, iridescenceThicknessTexUv).g;
+    #else
+    float thicknessRatio = 1.0;
+    #endif // RN_USE_IRIDESCENCE_THICKNESS_TEXTURE
     float iridescenceThicknessMinimum = get_iridescenceThicknessMinimum(materialSID, 0u);
     float iridescenceThicknessMaximum = get_iridescenceThicknessMaximum(materialSID, 0u);
     float iridescenceThickness = mix(iridescenceThicknessMinimum, iridescenceThicknessMaximum, thicknessRatio);
@@ -601,6 +469,7 @@ void main ()
   #ifdef RN_USE_CLEARCOAT
     // Clearcoat
     float clearcoatFactor = get_clearcoatFactor(materialSID, 0u);
+    #ifdef RN_USE_CLEARCOAT_TEXTURE
     vec2 clearcoatTextureTransformScale = get_clearcoatTextureTransformScale(materialSID, 0u);
     vec2 clearcoatTextureTransformOffset = get_clearcoatTextureTransformOffset(materialSID, 0u);
     float clearcoatTextureTransformRotation = get_clearcoatTextureTransformRotation(materialSID, 0u);
@@ -608,9 +477,13 @@ void main ()
     vec2 clearcoatTexcoord = getTexcoord(clearcoatTexcoordIndex);
     vec2 clearcoatTexUv = uvTransform(clearcoatTextureTransformScale, clearcoatTextureTransformOffset, clearcoatTextureTransformRotation, clearcoatTexcoord);
     float clearcoatTexture = texture(u_clearcoatTexture, clearcoatTexUv).r;
+    #else
+    float clearcoatTexture = 1.0;
+    #endif // RN_USE_CLEARCOAT_TEXTURE
     clearcoatProps.clearcoat = clearcoatFactor * clearcoatTexture;
 
     float clearcoatRoughnessFactor = get_clearcoatRoughnessFactor(materialSID, 0u);
+    #ifdef RN_USE_CLEARCOAT_ROUGHNESS_TEXTURE
     int clearcoatRoughnessTexcoordIndex = get_clearcoatRoughnessTexcoordIndex(materialSID, 0u);
     vec2 clearcoatRoughnessTexcoord = getTexcoord(clearcoatRoughnessTexcoordIndex);
     vec2 clearcoatRoughnessTextureTransformScale = get_clearcoatRoughnessTextureTransformScale(materialSID, 0u);
@@ -618,8 +491,12 @@ void main ()
     float clearcoatRoughnessTextureTransformRotation = get_clearcoatRoughnessTextureTransformRotation(materialSID, 0u);
     vec2 clearcoatRoughnessTexUv = uvTransform(clearcoatRoughnessTextureTransformScale, clearcoatRoughnessTextureTransformOffset, clearcoatRoughnessTextureTransformRotation, clearcoatRoughnessTexcoord);
     float textureRoughnessTexture = texture(u_clearcoatRoughnessTexture, clearcoatRoughnessTexUv).g;
+    #else
+    float textureRoughnessTexture = 1.0;
+    #endif // RN_USE_CLEARCOAT_ROUGHNESS_TEXTURE
     clearcoatProps.clearcoatRoughness = clearcoatRoughnessFactor * textureRoughnessTexture;
 
+    #ifdef RN_USE_CLEARCOAT_NORMAL_TEXTURE
     int clearcoatNormalTexcoordIndex = get_clearcoatNormalTexcoordIndex(materialSID, 0u);
     vec2 clearcoatNormalTexcoord = getTexcoord(clearcoatNormalTexcoordIndex);
     vec2 clearcoatNormalTextureTransformScale = get_clearcoatNormalTextureTransformScale(materialSID, 0u);
@@ -627,6 +504,9 @@ void main ()
     float clearcoatNormalTextureTransformRotation = get_clearcoatNormalTextureTransformRotation(materialSID, 0u);
     vec2 clearcoatNormalTexUv = uvTransform(clearcoatNormalTextureTransformScale, clearcoatNormalTextureTransformOffset, clearcoatNormalTextureTransformRotation, clearcoatNormalTexcoord);
     vec3 textureNormal_tangent = texture(u_clearcoatNormalTexture, clearcoatNormalTexUv).xyz * vec3(2.0) - vec3(1.0);
+    #else
+    vec3 textureNormal_tangent = vec3(0.0, 0.0, 1.0);
+    #endif // RN_USE_CLEARCOAT_NORMAL_TEXTURE
     clearcoatProps.clearcoatNormal_inTangent = textureNormal_tangent;
   #else
     clearcoatProps.clearcoat = 0.0;
@@ -638,6 +518,7 @@ void main ()
   #ifdef RN_USE_VOLUME
     // Volume
     float thicknessFactor = get_thicknessFactor(materialSID, 0u);
+    #ifdef RN_USE_THICKNESS_TEXTURE
     vec2 thicknessTextureTransformScale = get_thicknessTextureTransformScale(materialSID, 0u);
     vec2 thicknessTextureTransformOffset = get_thicknessTextureTransformOffset(materialSID, 0u);
     float thicknessTextureTransformRotation = get_thicknessTextureTransformRotation(materialSID, 0u);
@@ -645,6 +526,9 @@ void main ()
     vec2 thicknessTexcoord = getTexcoord(thicknessTexcoordIndex);
     vec2 thicknessTexUv = uvTransform(thicknessTextureTransformScale, thicknessTextureTransformOffset, thicknessTextureTransformRotation, thicknessTexcoord);
     float thicknessTexture = texture(u_thicknessTexture, thicknessTexUv).g;
+    #else
+    float thicknessTexture = 1.0;
+    #endif // RN_USE_THICKNESS_TEXTURE
     volumeProps.attenuationDistance = get_attenuationDistance(materialSID, 0u);
     volumeProps.attenuationColor = get_attenuationColor(materialSID, 0u);
     volumeProps.thickness = thicknessFactor * thicknessTexture;
@@ -658,15 +542,21 @@ void main ()
   #ifdef RN_USE_SHEEN
     // Sheen
     vec3 sheenColorFactor = get_sheenColorFactor(materialSID, 0u);
+    #ifdef RN_USE_SHEEN_COLOR_TEXTURE
     vec2 sheenColorTextureTransformScale = get_sheenColorTextureTransformScale(materialSID, 0u);
     vec2 sheenColorTextureTransformOffset = get_sheenColorTextureTransformOffset(materialSID, 0u);
     float sheenColorTextureTransformRotation = get_sheenColorTextureTransformRotation(materialSID, 0u);
     int sheenColorTexcoordIndex = get_sheenColorTexcoordIndex(materialSID, 0u);
     vec2 sheenColorTexcoord = getTexcoord(sheenColorTexcoordIndex);
     vec2 sheenColorTexUv = uvTransform(sheenColorTextureTransformScale, sheenColorTextureTransformOffset, sheenColorTextureTransformRotation, sheenColorTexcoord);
-    vec3 sheenColorTexture = texture(u_sheenColorTexture, sheenColorTexUv).rgb;
+    // KHR_materials_sheen: the sheen color texture is sRGB encoded.
+    vec3 sheenColorTexture = srgbTexelToLinear(texture(u_sheenColorTexture, sheenColorTexUv).rgb, get_sheenColorTextureIsSrgbFormat(materialSID, 0u));
+    #else
+    vec3 sheenColorTexture = vec3(1.0);
+    #endif // RN_USE_SHEEN_COLOR_TEXTURE
 
     float sheenRoughnessFactor = get_sheenRoughnessFactor(materialSID, 0u);
+    #ifdef RN_USE_SHEEN_ROUGHNESS_TEXTURE
     vec2 sheenRoughnessTextureTransformScale = get_sheenRoughnessTextureTransformScale(materialSID, 0u);
     vec2 sheenRoughnessTextureTransformOffset = get_sheenRoughnessTextureTransformOffset(materialSID, 0u);
     float sheenRoughnessTextureTransformRotation = get_sheenRoughnessTextureTransformRotation(materialSID, 0u);
@@ -674,6 +564,9 @@ void main ()
     vec2 sheenRoughnessTexcoord = getTexcoord(sheenRoughnessTexcoordIndex);
     vec2 sheenRoughnessTexUv = uvTransform(sheenRoughnessTextureTransformScale, sheenRoughnessTextureTransformOffset, sheenRoughnessTextureTransformRotation, sheenRoughnessTexcoord);
     float sheenRoughnessTexture = texture(u_sheenRoughnessTexture, sheenRoughnessTexUv).a;
+    #else
+    float sheenRoughnessTexture = 1.0;
+    #endif // RN_USE_SHEEN_ROUGHNESS_TEXTURE
 
     sheenProps.sheenColor = sheenColorFactor * sheenColorTexture;
     sheenProps.sheenRoughness = clamp(sheenRoughnessFactor * sheenRoughnessTexture, 0.000001, 1.0);
@@ -685,6 +578,7 @@ void main ()
   DiffuseTransmissionProps diffuseTransmissionProps;
   #ifdef RN_USE_DIFFUSE_TRANSMISSION
     float diffuseTransmissionFactor = get_diffuseTransmissionFactor(materialSID, 0u);
+    #ifdef RN_USE_DIFFUSE_TRANSMISSION_TEXTURE
     vec2 diffuseTransmissionTextureTransformScale = get_diffuseTransmissionTextureTransformScale(materialSID, 0u);
     vec2 diffuseTransmissionTextureTransformOffset = get_diffuseTransmissionTextureTransformOffset(materialSID, 0u);
     float diffuseTransmissionTextureTransformRotation = get_diffuseTransmissionTextureTransformRotation(materialSID, 0u);
@@ -692,16 +586,24 @@ void main ()
     vec2 diffuseTransmissionTexcoord = getTexcoord(diffuseTransmissionTexcoordIndex);
     vec2 diffuseTransmissionTexUv = uvTransform(diffuseTransmissionTextureTransformScale, diffuseTransmissionTextureTransformOffset, diffuseTransmissionTextureTransformRotation, diffuseTransmissionTexcoord);
     float diffuseTransmissionTexture = texture(u_diffuseTransmissionTexture, diffuseTransmissionTexUv).a;
+    #else
+    float diffuseTransmissionTexture = 1.0;
+    #endif // RN_USE_DIFFUSE_TRANSMISSION_TEXTURE
     diffuseTransmissionProps.diffuseTransmission = diffuseTransmissionFactor * diffuseTransmissionTexture;
 
     vec3 diffuseTransmissionColorFactor = get_diffuseTransmissionColorFactor(materialSID, 0u);
+    #ifdef RN_USE_DIFFUSE_TRANSMISSION_COLOR_TEXTURE
     vec2 diffuseTransmissionColorTextureTransformScale = get_diffuseTransmissionColorTextureTransformScale(materialSID, 0u);
     vec2 diffuseTransmissionColorTextureTransformOffset = get_diffuseTransmissionColorTextureTransformOffset(materialSID, 0u);
     float diffuseTransmissionColorTextureTransformRotation = get_diffuseTransmissionColorTextureTransformRotation(materialSID, 0u);
     int diffuseTransmissionColorTexcoordIndex = get_diffuseTransmissionColorTexcoordIndex(materialSID, 0u);
     vec2 diffuseTransmissionColorTexcoord = getTexcoord(diffuseTransmissionColorTexcoordIndex);
     vec2 diffuseTransmissionColorTexUv = uvTransform(diffuseTransmissionColorTextureTransformScale, diffuseTransmissionColorTextureTransformOffset, diffuseTransmissionColorTextureTransformRotation, diffuseTransmissionColorTexcoord);
-    vec3 diffuseTransmissionColorTexture = texture(u_diffuseTransmissionColorTexture, diffuseTransmissionColorTexUv).rgb;
+    // KHR_materials_diffuse_transmission: the color texture is sRGB encoded.
+    vec3 diffuseTransmissionColorTexture = srgbTexelToLinear(texture(u_diffuseTransmissionColorTexture, diffuseTransmissionColorTexUv).rgb, get_diffuseTransmissionColorTextureIsSrgbFormat(materialSID, 0u));
+    #else
+    vec3 diffuseTransmissionColorTexture = vec3(1.0);
+    #endif // RN_USE_DIFFUSE_TRANSMISSION_COLOR_TEXTURE
     diffuseTransmissionProps.diffuseTransmissionColor = diffuseTransmissionColorFactor * diffuseTransmissionColorTexture;
 
     diffuseTransmissionProps.diffuseTransmissionThickness = 1.0;
@@ -746,7 +648,7 @@ vec3 emissiveFactor = get_emissiveFactor(materialSID, 0u);
   vec2 emissiveTextureTransformOffset = get_emissiveTextureTransformOffset(materialSID, 0u);
   float emissiveTextureTransformRotation = get_emissiveTextureTransformRotation(materialSID, 0u);
   vec2 emissiveTexUv = uvTransform(emissiveTextureTransformScale, emissiveTextureTransformOffset, emissiveTextureTransformRotation, emissiveTexcoord);
-  vec3 emissive = emissiveFactor * srgbToLinear(texture(u_emissiveTexture, emissiveTexUv).xyz);
+  vec3 emissive = emissiveFactor * srgbTexelToLinear(texture(u_emissiveTexture, emissiveTexUv).xyz, get_emissiveTextureIsSrgbFormat(materialSID, 0u));
 #else
   vec3 emissive = emissiveFactor;
 #endif
@@ -798,4 +700,4 @@ rt3 = rt0;
 
 
 }
-`,r="fragment",i=!0,a={code:o,shaderStage:r,isFragmentShader:i};export{o as code,a as default,i as isFragmentShader,r as shaderStage};
+`,n="fragment",s=!0,t={code:r,shaderStage:n,isFragmentShader:s};export{r as code,t as default,s as isFragmentShader,n as shaderStage};

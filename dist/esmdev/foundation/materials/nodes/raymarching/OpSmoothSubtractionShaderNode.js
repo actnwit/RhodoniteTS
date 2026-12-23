@@ -15,19 +15,19 @@ var OpSmoothSubtractionShaderNode = class extends AbstractShaderNode {
       codeWGSL: OpSmoothSubtractionShaderityObjectWGSL.code
     });
     this.setShaderStage("Fragment");
-    this.cs.push(new Socket("base", CompositionType.Scalar, ComponentType.Float, Scalar.fromCopyNumber(0)));
-    this.cs.push(
+    this.Lr.push(new Socket("base", CompositionType.Scalar, ComponentType.Float, Scalar.fromCopyNumber(0)));
+    this.Lr.push(
       new Socket("subtractor", CompositionType.Scalar, ComponentType.Float, Scalar.fromCopyNumber(0))
     );
-    this.cs.push(
+    this.Lr.push(
       new Socket("smoothness", CompositionType.Scalar, ComponentType.Float, Scalar.fromCopyNumber(0.1))
     );
-    this.fs.push(
+    this.Or.push(
       new Socket("outValue", CompositionType.Scalar, ComponentType.Float, Scalar.fromCopyNumber(0))
     );
   }
   getSocketOutput() {
-    return this.fs[0];
+    return this.Or[0];
   }
 };
 export {

@@ -36,17 +36,17 @@ function getVertexFormat(accessor) {
 }
 var WebGpuVertexBuffers = class _WebGpuVertexBuffers {
   constructor(resources) {
-    this.YG = /* @__PURE__ */ new Map();
-    this.WC = resources;
+    this.qH = /* @__PURE__ */ new Map();
+    this.kD = resources;
   }
-  get QG() {
-    return this.WC.getDeviceWrapper();
+  get iH() {
+    return this.kD.getDeviceWrapper();
   }
-  aH() {
-    return this.WC.getResourceNumber();
+  uH() {
+    return this.kD.getResourceNumber();
   }
-  bH() {
-    this.WC.clearRenderBundleCache();
+  vH() {
+    this.kD.clearRenderBundleCache();
   }
   /**
    * Creates a WebGPU vertex buffer from an accessor containing vertex data.
@@ -56,7 +56,7 @@ var WebGpuVertexBuffers = class _WebGpuVertexBuffers {
    * @returns Handle to the created vertex buffer
    */
   createVertexBuffer(accessor) {
-    return this.ZG(accessor.getUint8Array());
+    return this.rH(accessor.getUint8Array());
   }
   /**
    * Creates a WebGPU vertex buffer from a typed array.
@@ -66,7 +66,7 @@ var WebGpuVertexBuffers = class _WebGpuVertexBuffers {
    * @returns Handle to the created vertex buffer resource
    */
   createVertexBufferFromTypedArray(typedArray) {
-    return this.ZG(
+    return this.rH(
       new Uint8Array(typedArray.buffer, typedArray.byteOffset, typedArray.byteLength)
     );
   }
@@ -79,13 +79,13 @@ var WebGpuVertexBuffers = class _WebGpuVertexBuffers {
    * @returns Handle to the created index buffer resource
    */
   createIndexBuffer(accessor) {
-    return this.ZG(_WebGpuVertexBuffers.$G(accessor));
+    return this.rH(_WebGpuVertexBuffers.tH(accessor));
   }
   /**
    * Returns the index data of an accessor in a format WebGPU accepts.
    * WebGPU does not support 8-bit indices, so they are widened to 16 bits.
    */
-  static $G(accessor) {
+  static tH(accessor) {
     if (accessor.componentType !== ComponentType.UnsignedByte) {
       return accessor.getUint8Array();
     }
@@ -96,22 +96,22 @@ var WebGpuVertexBuffers = class _WebGpuVertexBuffers {
     }
     return new Uint8Array(uint16Array.buffer);
   }
-  cH() {
-    if (this.XG == null) {
-      this.XG = new WebGpuBufferArena(
-        this.QG.gpuDevice,
+  wH() {
+    if (this.pH == null) {
+      this.pH = new WebGpuBufferArena(
+        this.iH.gpuDevice,
         GPUBufferUsage.VERTEX | GPUBufferUsage.INDEX
       );
     }
-    return this.XG;
+    return this.pH;
   }
   /**
    * Uploads vertex or index data into the shared vertex buffer arena and returns a handle to the range.
    */
-  ZG(data) {
-    const range = this.cH().allocate(data);
-    const handle = this.aH();
-    this.YG.set(handle, range);
+  rH(data) {
+    const range = this.wH().allocate(data);
+    const handle = this.uH();
+    this.qH.set(handle, range);
     return handle;
   }
   /**
@@ -119,16 +119,16 @@ var WebGpuVertexBuffers = class _WebGpuVertexBuffers {
    * @internal
    */
   _getVertexBufferRange(resourceHandle) {
-    return this.YG.get(resourceHandle);
+    return this.qH.get(resourceHandle);
   }
-  _G(resourceHandle) {
-    const range = this.YG.get(resourceHandle);
+  sH(resourceHandle) {
+    const range = this.qH.get(resourceHandle);
     if (range == null) {
       return false;
     }
-    this.XG.release(range);
-    this.YG.delete(resourceHandle);
-    this.bH();
+    this.pH.release(range);
+    this.qH.delete(resourceHandle);
+    this.vH();
     return true;
   }
   /**
@@ -140,11 +140,11 @@ var WebGpuVertexBuffers = class _WebGpuVertexBuffers {
    * @throws Error if the vertex buffer is not found
    */
   updateVertexBuffer(accessor, resourceHandle) {
-    const range = this.YG.get(resourceHandle);
+    const range = this.qH.get(resourceHandle);
     if (Is.not.exist(range)) {
       throw new Error("Not found VBO.");
     }
-    this.XG.write(range, accessor.getUint8Array());
+    this.pH.write(range, accessor.getUint8Array());
   }
   /**
    * Updates the data in an existing index buffer with new data from an accessor.
@@ -155,11 +155,11 @@ var WebGpuVertexBuffers = class _WebGpuVertexBuffers {
    * @throws Error if the index buffer is not found
    */
   updateIndexBuffer(accessor, resourceHandle) {
-    const range = this.YG.get(resourceHandle);
+    const range = this.qH.get(resourceHandle);
     if (Is.not.exist(range)) {
       throw new Error("Not found IBO.");
     }
-    this.XG.write(range, _WebGpuVertexBuffers.$G(accessor));
+    this.pH.write(range, _WebGpuVertexBuffers.tH(accessor));
   }
   /**
    * Deletes a vertex buffer and releases its range of the vertex buffer arena.
@@ -168,7 +168,7 @@ var WebGpuVertexBuffers = class _WebGpuVertexBuffers {
    * @throws Error if the vertex buffer is not found
    */
   deleteVertexBuffer(resourceHandle) {
-    if (!this._G(resourceHandle)) {
+    if (!this.sH(resourceHandle)) {
       throw new Error("Not found VBO.");
     }
   }
@@ -228,10 +228,10 @@ var WebGpuVertexBuffers = class _WebGpuVertexBuffers {
    */
   deleteVertexDataResources(vertexHandles) {
     if (Is.exist(vertexHandles.iboHandle)) {
-      this._G(vertexHandles.iboHandle);
+      this.sH(vertexHandles.iboHandle);
     }
     for (const vboHandle of vertexHandles.vboHandles) {
-      this._G(vboHandle);
+      this.sH(vboHandle);
     }
   }
   /**

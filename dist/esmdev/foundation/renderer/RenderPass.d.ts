@@ -11,7 +11,9 @@ import type { IVector4 } from '../math/IVector';
 import { MutableVector4 } from '../math/MutableVector4';
 import { Vector4 } from '../math/Vector4';
 import type { Engine } from '../system/Engine';
+import type { Environment } from './Environment';
 import type { FrameBuffer } from './FrameBuffer';
+type PrimitiveRnObjectUID = number;
 /**
  * A scissor rectangle in render-target pixels.
  *
@@ -51,6 +53,7 @@ export declare class RenderPass extends RnObject {
     private __viewport?;
     private __scissorRect?;
     private __material?;
+    private __environment?;
     private __primitiveMaterial;
     /** Whether to clear the color buffer before rendering */
     toClearColorBuffer: boolean;
@@ -58,13 +61,9 @@ export declare class RenderPass extends RnObject {
     toClearDepthBuffer: boolean;
     /** Whether to clear the stencil buffer before rendering */
     toClearStencilBuffer: boolean;
-    /** Whether to enable depth testing during rendering */
-    isDepthTest: boolean;
-    /**
-     * Depth write mask for primitives drawing.
-     * When false, depth values are not written to the depth buffer, but depth clear is still performed.
-     */
-    depthWriteMask: boolean;
+    private __isDepthTest;
+    private __depthWriteMask;
+    private __stencilReference;
     /** The color value used to clear the color buffer (RGBA format) */
     clearColor: Vector4;
     /** The depth value used to clear the depth buffer (typically 1.0 for far plane) */
@@ -73,6 +72,22 @@ export declare class RenderPass extends RnObject {
     clearStencil: number;
     /** The camera component used for rendering this pass */
     cameraComponent?: CameraComponent;
+    /**
+     * The image-based lighting environment of the draws of this pass.
+     *
+     * @remarks
+     * Every material drawn by this pass reads the IBL cube maps and settings of this environment. Undefined (the
+     * default) or a destroyed environment draws without image-based lighting (the engine's empty environment).
+     */
+    get environment(): Environment | undefined;
+    set environment(environment: Environment | undefined);
+    /**
+     * The environment that the draws of this pass read: {@link environment}, or the engine's empty environment when
+     * it is undefined or destroyed.
+     *
+     * @internal
+     */
+    _getEffectiveEnvironment(): Environment;
     /**
      * If this value is greater than 1, buffer-less rendering is performed with the specified number of vertices.
      * In this case, registered entities are ignored and not rendered.
@@ -110,6 +125,13 @@ export declare class RenderPass extends RnObject {
     _lastSceneGraphComponentsUpdateCount: number;
     /** @internal Last multi-draw group version for change detection */
     _lastMultiDrawGroupVersion: number;
+    /**
+     * @internal Incremented when what the pass draws with changes without changing what it draws: a material override
+     * (`setMaterial`, `setMaterialForPrimitive`, the buffer-less setters, a collected primitive override), the depth
+     * test or the depth write mask. The sorted draw order depends on the materials (the WebGL2 multi-draw reorder), and
+     * the WebGPU render bundles recorded before are not replayed.
+     */
+    _drawStateVersion: number;
     /** @internal Whether something was rendered in the previous frame */
     _renderedSomethingBefore: boolean;
     /** @internal Whether the sort render result has changed */
@@ -132,6 +154,7 @@ export declare class RenderPass extends RnObject {
     private __postEachRenderFunc?;
     /** @internal Temporary Vector4 for internal calculations */
     private static __tmp_Vector4_0;
+    private static __overrideRegistry;
     /** @internal Static counter for generating unique mesh UIDs */
     static __mesh_uid_count: number;
     /**
@@ -406,6 +429,21 @@ export declare class RenderPass extends RnObject {
      */
     setMaterial(material: Material): void;
     /**
+     * The stencil reference of the draws of this pass (0 to 255): the value their material's `renderState.stencil`
+     * compares with and writes with `'replace'`. Defaults to 0. A pass that needs other references is split into passes.
+     */
+    get stencilReference(): number;
+    set stencilReference(value: number);
+    /** Whether to enable depth testing during rendering */
+    get isDepthTest(): boolean;
+    set isDepthTest(value: boolean);
+    /**
+     * Depth write mask for primitives drawing.
+     * When false, depth values are not written to the depth buffer, but depth clear is still performed.
+     */
+    get depthWriteMask(): boolean;
+    set depthWriteMask(value: boolean);
+    /**
      * Gets the default material assigned to this render pass.
      * @returns The default material, or undefined if none is set
      */
@@ -418,6 +456,23 @@ export declare class RenderPass extends RnObject {
      * @internal
      */
     _getMaterialOf(primitive: Primitive): Material | undefined;
+    /** Created on first use, so that importing the module does no work. */
+    private static __getOverrideRegistry;
+    /**
+     * Called after a material given to `setMaterialForPrimitive` was collected: if the primitive's override is gone (it
+     * was not replaced by a live material since), the primitive falls back to another material, so the pass sorts and
+     * records its WebGPU render bundles again.
+     * @internal Exported for the tests
+     */
+    static _onOverrideCollected({ renderPassRef, primitiveObjectUID, }: {
+        renderPassRef: WeakRef<RenderPass>;
+        primitiveObjectUID: PrimitiveRnObjectUID;
+    }): void;
+    /**
+     * Sets the material for all primitives (`setMaterial`) or of the buffer-less rendering, and records the change of the
+     * override (see `_drawStateVersion`).
+     */
+    private __setDefaultMaterial;
     /**
      * Determines the appropriate material to use for rendering a primitive.
      * The priority order is:
@@ -435,3 +490,4 @@ export declare class RenderPass extends RnObject {
      */
     get renderPassUID(): number;
 }
+export {};

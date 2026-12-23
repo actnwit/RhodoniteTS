@@ -1,6 +1,19 @@
 import { type CompressionTextureTypeEnum } from '../../foundation/definitions/CompressionTextureType';
+import type { TextureColorSpace } from '../../foundation/definitions/TextureColorSpace';
 import type { TextureData } from '../../foundation/renderer/CGAPIResourceRepository';
 import type { Engine } from '../../foundation/system/Engine';
+/**
+ * Returns the color space of a KTX2 data format descriptor's transfer function: `srgb` for KHR_DF_TRANSFER_SRGB,
+ * `linear` for KHR_DF_TRANSFER_LINEAR, undefined for the others (which this engine does not decode).
+ */
+export declare function colorSpaceOfKtx2TransferFunction(transferFunction: number): TextureColorSpace | undefined;
+/**
+ * Returns the sRGB variant of the compressed format that a KTX2 texture is transcoded to, or undefined when the
+ * device cannot sample it. The sRGB S3TC (BC1/BC3) formats need their own WebGL extension
+ * (`WEBGL_compressed_texture_s3tc_srgb`); the other variants come with the extension of their format, and with the
+ * WebGPU feature of their format.
+ */
+export declare function ktx2SrgbCompressionTextureType(type: CompressionTextureTypeEnum, isS3tcSrgbAvailable: boolean): CompressionTextureTypeEnum | undefined;
 /**
  * A texture loader for KTX2 format files that handles transcoding of compressed texture data.
  *
@@ -46,6 +59,9 @@ export declare class KTX2TextureLoader {
      * and transcodes the texture data to a format suitable for the current GPU.
      *
      * @param uint8Array - The KTX2 texture data as a Uint8Array
+     * @param options - Transcoding options
+     * @param options.isSrgbFormatAllowed - Whether sRGB data may be uploaded in an sRGB format; false keeps the format
+     *   the sampler returns the encoded values from
      * @returns A promise that resolves to the transcoded texture data
      * @throws Error if the texture format is not supported (3D textures, array textures, or cube textures)
      *
@@ -55,12 +71,17 @@ export declare class KTX2TextureLoader {
      * const textureData = await loader.transcode(ktx2Data);
      * ```
      */
-    transcode(engine: Engine, uint8Array: Uint8Array): Promise<{
+    transcode(engine: Engine, uint8Array: Uint8Array, { isSrgbFormatAllowed }?: {
+        isSrgbFormatAllowed?: boolean;
+    }): Promise<{
         width: number;
         height: number;
         compressionTextureType: CompressionTextureTypeEnum;
         mipmapData: TextureData[];
         needGammaCorrection: boolean;
+        colorSpace: TextureColorSpace | undefined;
+        /** Whether the data is uploaded in an sRGB format, which the sampler decodes. */
+        isSrgbFormat: boolean;
     }>;
     /**
      * Loads and initializes the MSC (Basis Universal) transcoder module.
@@ -119,6 +140,7 @@ export declare class KTX2TextureLoader {
      * - Managing Basis Universal palette and table data for ETC1S
      *
      * @param ktx2Container - The parsed KTX2 container
+     * @param isSrgbFormatAllowed - Whether sRGB data may be uploaded in an sRGB format
      * @returns The transcoded texture data with all mipmap levels
      * @private
      */

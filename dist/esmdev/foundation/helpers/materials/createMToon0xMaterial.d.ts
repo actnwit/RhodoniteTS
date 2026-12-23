@@ -1,10 +1,15 @@
 import type { Vrm0xMaterialProperty } from '../../../types';
 import type { Count } from '../../../types/CommonTypes';
+import type { MaterialOfType } from '../../materials/schema/defineMaterialType';
 import type { Engine } from '../../system/Engine';
 import type { Sampler } from '../../textures/Sampler';
+import { MToon0x } from './MToon0xMaterialType';
 /**
  * Creates an MToon 0.x material for VRM character rendering with toon shading.
  * This material implements the MToon 0.x specification for anime/toon-style rendering.
+ *
+ * The VRM 0.x material properties (Unity shader properties) set the features (outline, blend and debug modes), the
+ * parameters and the render state (blending, culling, depth write) of the {@link MToon0x} material.
  *
  * @param options - Configuration object for the MToon 0.x material
  * @param options.additionalName - Additional name suffix for the material
@@ -14,14 +19,14 @@ import type { Sampler } from '../../textures/Sampler';
  * @param options.useTangentAttribute - Use tangent attributes for normal mapping
  * @param options.isOutline - Enable outline rendering
  * @param options.materialProperties - MToon material property definitions
- * @param options.textures - Array of textures used by the material
- * @param options.samplers - Array of texture samplers
- * @param options.debugMode - Debug mode settings
+ * @param options.textures - Unused; the importer binds the textures
+ * @param options.samplers - Unused; the importer binds the textures with their samplers
+ * @param options.debugMode - Debug mode settings (overrides `_DebugMode`)
  * @param options.maxInstancesNumber - Maximum number of material instances
  * @param options.makeOutputSrgb - Whether to convert output to sRGB color space
  * @returns A configured MToon 0.x Material instance
  */
-export declare function createMToon0xMaterial(engine: Engine, { additionalName, isMorphing, isSkinning, isLighting, useTangentAttribute, isOutline, materialProperties, textures, samplers, debugMode, maxInstancesNumber, makeOutputSrgb, }: {
+export declare function createMToon0xMaterial(engine: Engine, { additionalName, isMorphing, isSkinning, isLighting, useTangentAttribute, isOutline, materialProperties, debugMode, maxInstancesNumber, makeOutputSrgb, }: {
     additionalName?: string;
     isMorphing?: boolean;
     isSkinning?: boolean;
@@ -34,4 +39,4 @@ export declare function createMToon0xMaterial(engine: Engine, { additionalName, 
     debugMode?: any;
     maxInstancesNumber?: Count;
     makeOutputSrgb?: boolean;
-}): import("../..").Material;
+}): MaterialOfType<typeof MToon0x>;

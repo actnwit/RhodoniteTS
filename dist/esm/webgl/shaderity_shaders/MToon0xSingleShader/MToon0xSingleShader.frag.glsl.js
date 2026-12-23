@@ -1,9 +1,8 @@
-var t=`
+var n=`
 
 /* shaderity: @{glslPrecision} */
 
 /* shaderity: @{definitions} */
-
 
 const float EPS_COL = 0.00001;
 
@@ -20,15 +19,6 @@ in vec3 v_normal_inView;
 /* shaderity: @{pbrDefinition} */
 
 /* shaderity: @{iblDefinition} */
-
-uniform bool u_inverseEnvironment; // initialValue=false, min=0, max=1, valueStep=1
-uniform vec4 u_iblParameter; // initialValue=(1,1,1,1), isInternalSetting=true, min=0, max=10, valueStep=0.001
-uniform float u_iblMipLevelSkip; // initialValue=0, isInternalSetting=true, min=0, max=10, valueStep=0.1
-uniform ivec2 u_hdriFormat; // initialValue=(0,0), isInternalSetting=true, min=0, max=5, valueStep=1
-
-uniform samplerCube u_diffuseEnvTexture; // initialValue=(6,black), isInternalSetting=true
-uniform samplerCube u_specularEnvTexture; // initialValue=(7,black), isInternalSetting=true
-
 
 const float PI_2 = 6.28318530718;
 
@@ -88,7 +78,6 @@ void main (){
     }
   #endif
 
-
   #ifdef RN_MTOON_IS_OUTLINE
     #ifdef RN_MTOON_OUTLINE_COLOR_FIXED
       vec3 outlineColor = get_outlineColor(materialSID, 0u);
@@ -117,7 +106,6 @@ void main (){
     normal_inWorld *= -1.0;
   #endif
 
-
   // Lighting, Direct Light
 
   float shadowAttenuation = 1.0;
@@ -131,9 +119,9 @@ void main (){
   float lightColorAttenuation = get_lightColorAttenuation(materialSID, 0u);
 
   vec3 shadeColorFactor = get_shadeColor(materialSID, 0u);
-  vec3 shadeColor = shadeColorFactor * srgbToLinear(texture(u_shadeColorTexture, mainUv).xyz);
+  vec3 shadeColor = shadeColorFactor * srgbTexelToLinear(texture(u_shadeColorTexture, mainUv).xyz, get_shadeColorTextureIsSrgbFormat(materialSID, 0u));
 
-  vec3 litColor = litColorFactor.xyz * srgbToLinear(litTextureColor.xyz);
+  vec3 litColor = litColorFactor.xyz * srgbTexelToLinear(litTextureColor.xyz, get_litColorTextureIsSrgbFormat(materialSID, 0u));
 
   float shadeShift = get_shadeShift(materialSID, 0u);
   float shadeToony = get_shadeToony(materialSID, 0u);
@@ -183,7 +171,6 @@ void main (){
     vec3 lighting = light.attenuatedIntensity;
     lighting = mix(lighting, vec3(max(EPS_COL, max(lighting.x, max(lighting.y, lighting.z)))), lightColorAttenuation); // color atten
 
-
     if(lightSid > 0){
       lighting *= 0.5; // darken if additional light.
       lighting *= min(0.0, dotNL) + 1.0; // darken dotNL < 0 area by using half lambert
@@ -199,17 +186,16 @@ void main (){
     rt0.xyz += col;
   }
 
-
   // Indirect Light
   float indirectLightIntensity = get_indirectLightIntensity(materialSID, 0u);
   vec3 worldUpVector = vec3(0.0, 1.0, 0.0);
   vec3 worldDownVector = vec3(0.0, -1.0, 0.0);
-  vec4 iblParameter = get_iblParameter(materialSID, 0u);
+  vec4 iblParameter = get_iblParameter(getEnvironmentSID(), 0u);
   float rot = iblParameter.w;
   float IBLDiffuseContribution = iblParameter.y;
   mat3 rotEnvMatrix = mat3(cos(rot), 0.0, -sin(rot), 0.0, 1.0, 0.0, sin(rot), 0.0, cos(rot));
   vec3 normal_forEnv = getNormalForEnv(rotEnvMatrix, normal_inWorld, materialSID);
-  ivec2 hdriFormat = get_hdriFormat(materialSID, 0u);
+  ivec2 hdriFormat = get_hdriFormat(getEnvironmentSID(), 0u);
   vec3 rawGiUp = getIBLIrradiance(worldUpVector, iblParameter, hdriFormat) * IBLDiffuseContribution;
   vec3 rawGiDown = getIBLIrradiance(worldDownVector, iblParameter, hdriFormat) * IBLDiffuseContribution;
   vec3 rawGiNormal = getIBLIrradiance(normal_forEnv, iblParameter, hdriFormat) * IBLDiffuseContribution;
@@ -224,7 +210,6 @@ void main (){
   rt0.xyz += indirectLighting * litColor * RECIPROCAL_PI;
   // rt0.xyz = min(rt0.xyz, litColor); // comment out if you want to PBR absolutely.
 
-
   #ifdef RN_MTOON_IS_OUTLINE
     #ifdef RN_MTOON_OUTLINE_COLOR_MIXED
       vec3 outlineColor = get_outlineColor(materialSID, 0u);
@@ -237,7 +222,7 @@ void main (){
     float rimLift = get_rimLift(materialSID, 0u);
     vec3 rimColorFactor = get_rimColor(materialSID, 0u);
     vec3 rimTextureColor = texture(u_rimTexture, mainUv).xyz;
-    vec3 rimColor = rimColorFactor * srgbToLinear(rimTextureColor);
+    vec3 rimColor = rimColorFactor * srgbTexelToLinear(rimTextureColor, get_rimTextureIsSrgbFormat(materialSID, 0u));
     vec3 rim = pow(clamp(1.0 - dot(normal_inWorld, viewDirection) + rimLift, 0.0, 1.0), rimFresnelPower) * rimColor;
 
     float staticRimLighting = 1.0;
@@ -257,16 +242,14 @@ void main (){
     vec3 worldViewUp = normalize(cameraUp - viewDirection * dot(viewDirection, cameraUp));
     vec3 worldViewRight = normalize(cross(viewDirection, worldViewUp));
     vec2 matcapUv = vec2(dot(worldViewRight, normal_inWorld), dot(worldViewUp, normal_inWorld)) * 0.5 + 0.5;
-    vec3 matCapColor = srgbToLinear(texture(u_matCapTexture, matcapUv).xyz);
+    vec3 matCapColor = srgbTexelToLinear(texture(u_matCapTexture, matcapUv).xyz, get_matCapTextureIsSrgbFormat(materialSID, 0u));
     rt0.xyz += matCapColor;
-
 
     // Emission
     vec3 emissionColor = get_emissionColor(materialSID, 0u);
-    vec3 emission = srgbToLinear(texture(u_emissionTexture, mainUv).xyz) * emissionColor;
+    vec3 emission = srgbTexelToLinear(texture(u_emissionTexture, mainUv).xyz, get_emissionTextureIsSrgbFormat(materialSID, 0u)) * emissionColor;
     rt0.xyz += emission;
   #endif
-
 
   // debug
   #ifdef RN_MTOON_DEBUG_NORMAL
@@ -287,12 +270,10 @@ void main (){
     return;
   #endif
 
-
   // Wireframe
   /* shaderity: @{wireframe} */
 
   /* shaderity: @{outputSrgb} */
 
-
 }
-`,e="fragment",a=!0,r={code:t,shaderStage:e,isFragmentShader:a};export{t as code,r as default,a as isFragmentShader,e as shaderStage};
+`,e="fragment",r=!0,o={code:n,shaderStage:e,isFragmentShader:r};export{n as code,o as default,r as isFragmentShader,e as shaderStage};

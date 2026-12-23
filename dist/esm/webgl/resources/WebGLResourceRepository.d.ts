@@ -884,6 +884,10 @@ export declare class WebGLResourceRepository extends CGAPIResourceRepository imp
     deleteVertexBuffer(vboUid: WebGLResourceHandle): void;
     resizeCanvas(width: Size, height: Size): void;
     getCanvasSize(): [Size, Size];
+    getMaxMaterialTexturesPerShaderStage(): {
+        readonly vertex: number;
+        readonly pixel: number;
+    } | undefined;
     switchDepthTest(flag: boolean): void;
     /**
      * Reads a region of mip level 0 of a 2D texture as RGBA8, through a temporary frame buffer object.

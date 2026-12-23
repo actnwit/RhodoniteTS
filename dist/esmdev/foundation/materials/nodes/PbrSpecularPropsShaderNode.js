@@ -19,19 +19,19 @@ var PbrSpecularPropsShaderNode = class extends AbstractShaderNode {
       codeGLSL: PbrSpecularPropsShaderityObjectGLSL.code,
       codeWGSL: PbrSpecularPropsShaderityObjectWGSL.code
     });
-    this.cs.push(
+    this.Lr.push(
       new Socket("specularFactor", CompositionType.Scalar, ComponentType.Float, Scalar.fromCopyNumber(1))
     );
-    this.cs.push(
+    this.Lr.push(
       new Socket("specularTexture", CompositionType.Vec4, ComponentType.Float, Vector4.fromCopy4(1, 1, 1, 1))
     );
-    this.cs.push(
+    this.Lr.push(
       new Socket("specularColorFactor", CompositionType.Vec3, ComponentType.Float, Vector3.fromCopy3(1, 1, 1))
     );
-    this.cs.push(
+    this.Lr.push(
       new Socket("specularColorTexture", CompositionType.Vec4, ComponentType.Float, Vector4.fromCopy4(1, 1, 1, 1))
     );
-    this.fs.push(new Socket("outSpecularProps", CompositionType.SpecularProps, ComponentType.Unknown));
+    this.Or.push(new Socket("outSpecularProps", CompositionType.SpecularProps, ComponentType.Unknown));
   }
   /**
    * Gets the output socket that contains the result of the specular properties operation.
@@ -39,7 +39,7 @@ var PbrSpecularPropsShaderNode = class extends AbstractShaderNode {
    * @returns The output socket containing the specular properties result
    */
   getSocketOutput() {
-    return this.fs[0];
+    return this.Or[0];
   }
 };
 export {

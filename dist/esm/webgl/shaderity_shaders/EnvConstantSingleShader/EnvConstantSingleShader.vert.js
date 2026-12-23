@@ -10,8 +10,6 @@ var i=`
 
 /* shaderity: @{vertexInOut} */
 
-uniform bool u_enableViewMatrix; // initialValue=true, min=0, max=1, valueStep=1
-
 /* shaderity: @{prerequisites} */
 
 /* shaderity: @{getters} */
@@ -43,4 +41,4 @@ void main(){
   v_texcoord_0 = a_texcoord_0;
 
 }
-`,a="vertex",e=!1,r={code:i,shaderStage:a,isFragmentShader:e};export{i as code,r as default,e as isFragmentShader,a as shaderStage};
+`,a="vertex",r=!1,e={code:i,shaderStage:a,isFragmentShader:r};export{i as code,e as default,r as isFragmentShader,a as shaderStage};

@@ -82,13 +82,13 @@ function isFloatSampleable(format) {
 }
 var WebGpuTextureReadback = class {
   constructor(resources) {
-    this.WC = resources;
+    this.kD = resources;
   }
-  get QG() {
-    return this.WC.getDeviceWrapper();
+  get iH() {
+    return this.kD.getDeviceWrapper();
   }
-  RG(handle) {
-    return this.WC.getResource(handle);
+  jH(handle) {
+    return this.kD.getResource(handle);
   }
   /**
    * Converts a region given in the row order of the WebGL backend into texel rows of the texture.
@@ -98,8 +98,8 @@ var WebGpuTextureReadback = class {
    * @param height - Height of the region
    * @returns The first texel row to read and whether the rows must be returned in reverse order
    */
-  DL(texture, y, height) {
-    if (this.WC.isRenderTarget(texture)) {
+  oM(texture, y, height) {
+    if (this.kD.isRenderTarget(texture)) {
       return { originY: texture.height - y - height, bottomRowFirst: true };
     }
     return { originY: y, bottomRowFirst: false };
@@ -120,16 +120,16 @@ var WebGpuTextureReadback = class {
    * render target
    */
   async getTexturePixelData(textureHandle, width, height, _frameBufferUid, _colorAttachmentIndex) {
-    const gpuTexture = this.RG(textureHandle);
+    const gpuTexture = this.jH(textureHandle);
     if (!gpuTexture || width <= 0 || height <= 0) {
       return new Uint8Array(0);
     }
     const isRgba8 = gpuTexture.format === "rgba8unorm" || gpuTexture.format === "rgba8unorm-srgb";
-    const rows = this.DL(gpuTexture, 0, height);
+    const rows = this.oM(gpuTexture, 0, height);
     if (!isRgba8 || (gpuTexture.usage & GPUTextureUsage.COPY_SRC) === 0 || rows.originY < 0) {
       return this.getPixelDataFromTextureAsync(textureHandle, 0, 0, width, height);
     }
-    const gpuDevice = this.QG.gpuDevice;
+    const gpuDevice = this.iH.gpuDevice;
     return copyRgba8TextureToCpu(gpuDevice, gpuDevice.createCommandEncoder(), gpuTexture, width, height, rows);
   }
   /**
@@ -149,19 +149,19 @@ var WebGpuTextureReadback = class {
    * render target
    */
   async getPixelDataFromTextureAsync(textureHandle, x, y, width, height) {
-    const gpuTexture = this.RG(textureHandle);
+    const gpuTexture = this.jH(textureHandle);
     if (!gpuTexture || width <= 0 || height <= 0) {
       return new Uint8Array(0);
     }
     if (!isFloatSampleable(gpuTexture.format)) {
       throw new Error(`WebGpuTextureReadback: cannot read back a texture of the ${gpuTexture.format} format.`);
     }
-    const gpuDevice = this.QG.gpuDevice;
+    const gpuDevice = this.iH.gpuDevice;
     const originBuffer = gpuDevice.createBuffer({
       size: 8,
       usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST
     });
-    const { originY, bottomRowFirst } = this.DL(gpuTexture, y, height);
+    const { originY, bottomRowFirst } = this.oM(gpuTexture, y, height);
     gpuDevice.queue.writeBuffer(originBuffer, 0, new Int32Array([x, originY]));
     try {
       return await drawRgba8AndReadBack(

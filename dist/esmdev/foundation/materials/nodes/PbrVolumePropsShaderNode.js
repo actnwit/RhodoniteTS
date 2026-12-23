@@ -19,19 +19,19 @@ var PbrVolumePropsShaderNode = class extends AbstractShaderNode {
       codeGLSL: PbrVolumePropsShaderityObjectGLSL.code,
       codeWGSL: PbrVolumePropsShaderityObjectWGSL.code
     });
-    this.cs.push(
+    this.Lr.push(
       new Socket("thicknessFactor", CompositionType.Scalar, ComponentType.Float, Scalar.fromCopyNumber(0))
     );
-    this.cs.push(
+    this.Lr.push(
       new Socket("thicknessTexture", CompositionType.Vec4, ComponentType.Float, Vector4.fromCopy4(1, 1, 1, 1))
     );
-    this.cs.push(
+    this.Lr.push(
       new Socket("attenuationDistance", CompositionType.Scalar, ComponentType.Float, Scalar.fromCopyNumber(1e20))
     );
-    this.cs.push(
+    this.Lr.push(
       new Socket("attenuationColor", CompositionType.Vec3, ComponentType.Float, Vector3.fromCopy3(1, 1, 1))
     );
-    this.fs.push(new Socket("outVolumeProps", CompositionType.VolumeProps, ComponentType.Unknown));
+    this.Or.push(new Socket("outVolumeProps", CompositionType.VolumeProps, ComponentType.Unknown));
   }
   /**
    * Gets the output socket that contains the result of the volume properties operation.
@@ -39,7 +39,7 @@ var PbrVolumePropsShaderNode = class extends AbstractShaderNode {
    * @returns The output socket containing the volume properties result
    */
   getSocketOutput() {
-    return this.fs[0];
+    return this.Or[0];
   }
 };
 export {

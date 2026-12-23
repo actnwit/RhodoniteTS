@@ -73,6 +73,8 @@ export declare class WebGpuResourceRepository extends CGAPIResourceRepository im
     private __lastEntityRepositoryUpdateCount;
     private __lastPrimitivesMaterialVariantUpdateCount;
     private __lastMeshRendererComponentsUpdateCount;
+    /** The environment cube maps and render pass environments are recorded in the render bundles. */
+    private __lastEnvironmentBindingVersion;
     private constructor();
     /**
      * Clears all cached resources including render pipelines, bind groups, and render bundles.
@@ -119,6 +121,15 @@ export declare class WebGpuResourceRepository extends CGAPIResourceRepository im
      * @returns A tuple containing [width, height] of the canvas
      */
     getCanvasSize(): [Size, Size];
+    getMaxMaterialTexturesPerShaderStage(): {
+        readonly vertex: number;
+        readonly pixel: number;
+    } | undefined;
+    /**
+     * Returns how many samplers a shader stage can read. A material whose sampler bindings
+     * (`Material._getSamplerAssignment`) exceed it is not drawn.
+     */
+    getMaxSamplersPerShaderStage(): number;
     /**
      * Creates a WebGPU texture from ImageBitmap data with specified parameters.
      * This method handles texture creation, data upload, and optional mipmap generation.
@@ -526,12 +537,13 @@ export declare class WebGpuResourceRepository extends CGAPIResourceRepository im
      *
      * @param materialSid - The material SID
      * @param cameraSID - The camera component SID
+     * @param environmentSID - The slot of the environment table of the render pass (see `Environment`)
      * @param currentPrimitiveIdx - The index of the primitive among the primitives with morph targets
      * @param morphTargetNumber - The number of morph targets of the primitive
      * @param deformedVertexOffset - The offset of the primitive in the deformed vertices of its mesh instance (see
      *   processGeometry), for a draw of the vertices deformed by the GPU culling's compute shader
      */
-    setDrawParameters(materialSid: Index, cameraSID: Index, currentPrimitiveIdx: Index, morphTargetNumber: Count, deformedVertexOffset?: Index): void;
+    setDrawParameters(materialSid: Index, cameraSID: Index, environmentSID: Index, currentPrimitiveIdx: Index, morphTargetNumber: Count, deformedVertexOffset?: Index): void;
     createUniformMorphOffsetsBuffer(sizeInByte: Count): number;
     updateUniformMorphOffsetsBuffer(inputArray: Uint32Array, elementNum: Count): void;
     createUniformMorphWeightsBuffer(sizeInByte: Count): number;

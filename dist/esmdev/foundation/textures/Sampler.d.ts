@@ -35,6 +35,12 @@ export declare class Sampler {
     private __shadowCompareMode;
     private __samplerResourceUid;
     /**
+     * Identifies the sampling state (filters, wrap modes, anisotropy, comparison): samplers with the same key sample
+     * identically. WebGPU binds one sampler per key for a material (`Material._getSamplerAssignment`).
+     * @internal
+     */
+    readonly _descriptorKey: string;
+    /**
      * Creates a new Sampler instance with the specified configuration.
      * @param desc - The sampler descriptor containing filtering and wrapping parameters
      */

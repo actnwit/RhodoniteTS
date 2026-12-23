@@ -10,9 +10,6 @@ var e=`
 
 /* shaderity: @{vertexInOut} */
 
-uniform float u_pointSize; // initialValue=30, min=0, max=100, valueStep=0.1
-uniform vec3 u_pointDistanceAttenuation; // initialValue=(0,0.1,0.01), min=0, max=1, valueStep=0.001
-
 #ifdef RN_IS_MORPHING
 uniform int u_currentPrimitiveIdx; // initialValue=0, isInternalSetting=true, soloDatum=false, needUniformInDataTextureMode=true, min=0, max=1024, valueStep=1
 #endif
@@ -54,7 +51,6 @@ void main()
 
   gl_Position = projectionMatrix * viewMatrix * v_position_inWorld;
 
-
   v_color = a_color;
   v_normal_inWorld = normalMatrix * a_normal;
   v_texcoord_0 = a_texcoord_0;
@@ -66,4 +62,4 @@ void main()
     gl_Position = vec4(0.0);
   }
 }
-`,t="vertex",a=!1,r={code:e,shaderStage:t,isFragmentShader:a};export{e as code,r as default,a as isFragmentShader,t as shaderStage};
+`,t="vertex",r=!1,a={code:e,shaderStage:t,isFragmentShader:r};export{e as code,a as default,r as isFragmentShader,t as shaderStage};

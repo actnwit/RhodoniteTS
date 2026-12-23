@@ -15,10 +15,10 @@ var RaymarchHitDistanceShaderNode = class extends AbstractShaderNode {
       codeWGSL: RaymarchHitDistanceShaderityObjectWGSL.code
     });
     this.setShaderStage("Fragment");
-    this.fs.push(new Socket("outValue", CompositionType.Scalar, ComponentType.Float, Scalar.fromCopyNumber(0)));
+    this.Or.push(new Socket("outValue", CompositionType.Scalar, ComponentType.Float, Scalar.fromCopyNumber(0)));
   }
   getSocketOutput() {
-    return this.fs[0];
+    return this.Or[0];
   }
 };
 export {

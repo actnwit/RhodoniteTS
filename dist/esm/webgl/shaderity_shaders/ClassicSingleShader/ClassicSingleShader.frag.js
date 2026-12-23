@@ -8,15 +8,6 @@ var o=`
 
 /* shaderity: @{prerequisites} */
 
-uniform int u_shadingModel; // initialValue=0, min=0, max=3, valueStep=1
-uniform float u_alphaCutoff; // initialValue=0.01, min=0, max=1, valueStep=0.001
-uniform float u_shininess; // initialValue=5, min=0, max=100, valueStep=0.1
-uniform vec4 u_diffuseColorFactor; // initialValue=(1,1,1,1), min=0, max=1, valueStep=0.001
-uniform sampler2D u_diffuseColorTexture; // initialValue=(1,white)
-uniform sampler2D u_normalTexture; // initialValue=(2,blue)
-uniform vec4 u_diffuseColorTextureTransform; // initialValue=(1,1,0,0), min=-10, max=10, valueStep=0.001
-uniform float u_diffuseColorTextureRotation; // initialValue=0, min=-6.2832, max=6.2832, valueStep=0.001
-
 /* shaderity: @{renderTargetBegin} */
 // #pragma shaderity: require(../common/deliot2019SeamlessTexture.glsl)
 // uniform sampler2D u_tInvTexture; // initialValue=(1,white)
@@ -166,4 +157,4 @@ void main ()
   // Pre-multiplied alpha
   rt0 = vec4(shadingColor.rgb * shadingColor.a, shadingColor.a);
 }
-`,i="fragment",t=!0,a={code:o,shaderStage:i,isFragmentShader:t};export{o as code,a as default,t as isFragmentShader,i as shaderStage};
+`,i="fragment",t=!0,r={code:o,shaderStage:i,isFragmentShader:t};export{o as code,r as default,t as isFragmentShader,i as shaderStage};

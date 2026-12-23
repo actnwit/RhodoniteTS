@@ -15,13 +15,13 @@ var RaymarchObjectIdShaderNode = class extends AbstractShaderNode {
       codeWGSL: RaymarchObjectIdShaderityObjectWGSL.code
     });
     this.setShaderStage("Fragment");
-    this.fs.push(new Socket("outValue", CompositionType.Scalar, ComponentType.Float, Scalar.fromCopyNumber(0)));
+    this.Or.push(new Socket("outValue", CompositionType.Scalar, ComponentType.Float, Scalar.fromCopyNumber(0)));
   }
   /**
    * Gets the output socket that contains the hit object id.
    */
   getSocketOutput() {
-    return this.fs[0];
+    return this.Or[0];
   }
 };
 export {

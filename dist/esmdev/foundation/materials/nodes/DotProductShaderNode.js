@@ -26,17 +26,17 @@ var DotProductShaderNode = class extends AbstractShaderNode {
       codeGLSL: DotProductShaderityObjectGLSL.code,
       codeWGSL: DotProductShaderityObjectWGSL.code
     });
-    this.cs.push({
+    this.Lr.push({
       compositionType,
       componentType,
       name: "lhs"
     });
-    this.cs.push({
+    this.Lr.push({
       compositionType,
       componentType: ComponentType.Float,
       name: "rhs"
     });
-    this.fs.push({
+    this.Or.push({
       compositionType: CompositionType.Scalar,
       componentType,
       name: "outValue"
@@ -65,18 +65,18 @@ var DotProductShaderNode = class extends AbstractShaderNode {
    */
   getShaderFunctionNameDerivative(engine) {
     if (engine.engineState.currentRenderBackend === RenderBackend.WebGPU) {
-      if (this.cs[0].compositionType === CompositionType.Vec2) {
-        return `${this.es}Vec2f`;
+      if (this.Lr[0].compositionType === CompositionType.Vec2) {
+        return `${this.Nr}Vec2f`;
       }
-      if (this.cs[0].compositionType === CompositionType.Vec3) {
-        return `${this.es}Vec3f`;
+      if (this.Lr[0].compositionType === CompositionType.Vec3) {
+        return `${this.Nr}Vec3f`;
       }
-      if (this.cs[0].compositionType === CompositionType.Vec4) {
-        return `${this.es}Vec4f`;
+      if (this.Lr[0].compositionType === CompositionType.Vec4) {
+        return `${this.Nr}Vec4f`;
       }
       throw new Error("Not supported composition type.");
     }
-    return this.es;
+    return this.Nr;
   }
 };
 export {

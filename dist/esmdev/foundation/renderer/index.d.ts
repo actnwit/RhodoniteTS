@@ -1,4 +1,6 @@
 export * from './CGAPIResourceRepository';
+export * from './Environment';
+export * from './EnvironmentRepository';
 export * from './Expression';
 export * from './Frame';
 export * from './FrameBuffer';

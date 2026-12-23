@@ -4,14 +4,14 @@ import { CompositionType } from "./CompositionType.js";
 var _ShaderSemanticsClass = class _ShaderSemanticsClass extends EnumClass {
   constructor({ str }) {
     super({
-      index: ++_ShaderSemanticsClass.Mj * _ShaderSemanticsClass._scale,
+      index: ++_ShaderSemanticsClass.Dj * _ShaderSemanticsClass._scale,
       str,
       noCheckStrUnique: true
     });
-    _ShaderSemanticsClass.Nj[this.index] = this;
+    _ShaderSemanticsClass.Ej[this.index] = this;
   }
   static getShaderSemanticByIndex(index) {
-    return this.Nj[Math.abs(index) - Math.abs(index) % this._scale];
+    return this.Ej[Math.abs(index) - Math.abs(index) % this._scale];
   }
   static isNonArrayShaderSemanticIndex(index) {
     if (index >= this._scale) {
@@ -32,12 +32,12 @@ var _ShaderSemanticsClass = class _ShaderSemanticsClass extends EnumClass {
     return false;
   }
   static getIndexCount() {
-    return _ShaderSemanticsClass.Mj;
+    return _ShaderSemanticsClass.Dj;
   }
 };
-_ShaderSemanticsClass.Mj = -1;
+_ShaderSemanticsClass.Dj = -1;
 _ShaderSemanticsClass._scale = 1e4;
-_ShaderSemanticsClass.Nj = [];
+_ShaderSemanticsClass.Ej = [];
 var ShaderSemanticsClass = _ShaderSemanticsClass;
 var WorldMatrix = new ShaderSemanticsClass({
   str: "worldMatrix"

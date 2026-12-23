@@ -1,4 +1,4 @@
-var o=`/* shaderity: @{definitions} */
+var n=`/* shaderity: @{definitions} */
 /* shaderity: @{vertexOutput} */
 /* shaderity: @{prerequisites} */
 
@@ -7,17 +7,6 @@ var o=`/* shaderity: @{definitions} */
 
 /* shaderity: @{opticalDefinition} */
 /* shaderity: @{shadowDefinition} */
-
-// #param shadingModel: u32; // initialValue=0, min=0, max=3, valueStep=1
-// #param alphaCutoff: f32; // initialValue=0.01, min=0, max=1, valueStep=0.001
-// #param shininess: f32; // initialValue=5, min=0, max=100, valueStep=0.1
-// #param diffuseColorFactor: vec4<f32>; // initialValue=(1,1,1,1), min=0, max=1, valueStep=0.001
-@group(1) @binding(1) var diffuseColorTexture: texture_2d<f32>; // initialValue=white
-@group(2) @binding(1) var diffuseColorSampler: sampler;
-@group(1) @binding(2) var normalTexture: texture_2d<f32>; // initialValue=blue
-@group(2) @binding(2) var normalSampler: sampler;
-// #param diffuseColorTextureTransform: vec4<f32>; // initialValue=(1,1,0,0), min=-10, max=10, valueStep=0.001
-// #param diffuseColorTextureRotation: f32; // initialValue=0, min=-6.2832, max=6.2832, valueStep=0.001
 
 fn classicShader(vertexColor: vec4<f32>, diffuseColorFactor: vec4<f32>, diffuseTextureColor: vec4<f32>, shadingModel: u32, shininess: f32, positionInWorld: vec4<f32>, normalInWorld: vec3<f32>, outColor: ptr<function, vec4<f32>>) {
   var diffuseColor = vertexColor * diffuseColorFactor * diffuseTextureColor;
@@ -154,4 +143,4 @@ fn main (
 
   return shadingColor;
 }
-`,i="fragment",t=!0,a={code:o,shaderStage:i,isFragmentShader:t};export{o as code,a as default,t as isFragmentShader,i as shaderStage};
+`,t="fragment",i=!0,r={code:n,shaderStage:t,isFragmentShader:i};export{n as code,r as default,i as isFragmentShader,t as shaderStage};

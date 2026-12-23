@@ -2,6 +2,12 @@ var r=`// This file includes portions of code from the glTF-Sample-Renderer proj
 // https://github.com/KhronosGroup/glTF-Sample-Renderer
 // Modified by Yuki Shimada
 
+// The slot of the environment table (see Environment) that the image-based lighting of the current render pass
+// is read from. The environment SID follows the component SIDs in u_currentComponentSIDs.
+uint getEnvironmentSID() {
+  return uint(u_currentComponentSIDs[/* shaderity: @{WellKnownComponentTIDs.maxWellKnownTidNumber} */ + 1]);
+}
+
 #ifdef RN_USE_PBR
 
 vec3 getIBLIrradiance(vec3 normal_forEnv, vec4 iblParameter, ivec2 hdriFormat) {
@@ -248,7 +254,7 @@ vec3 IBLContribution(uint materialSID, uint cameraSID,
   DiffuseTransmissionProps diffuseTransmissionProps,
   float dispersion)
 {
-  vec4 iblParameter = get_iblParameter(materialSID, 0u);
+  vec4 iblParameter = get_iblParameter(getEnvironmentSID(), 0u);
   // The diffuse and the specular contribution multiply every IBL term (diffuse, specular, clearcoat and sheen).
   // When both are 0, skip the texture samples and the BRDF work. Transmission adds the backbuffer refraction
   // term, which does not use the contributions, so keep the old path there.
@@ -259,7 +265,7 @@ vec3 IBLContribution(uint materialSID, uint cameraSID,
 #endif
   float rot = iblParameter.w;
   mat3 rotEnvMatrix = mat3(cos(rot), 0.0, -sin(rot), 0.0, 1.0, 0.0, sin(rot), 0.0, cos(rot));
-  ivec2 hdriFormat = get_hdriFormat(materialSID, 0u);
+  ivec2 hdriFormat = get_hdriFormat(getEnvironmentSID(), 0u);
 
   vec3 normal_forEnv = getNormalForEnv(rotEnvMatrix, normal_inWorld, materialSID);
   vec3 reflection = getReflection(rotEnvMatrix, viewDirection, normal_inWorld, materialSID, perceptualRoughness, anisotropyProps.anisotropy, anisotropyProps.anisotropicB);
@@ -282,7 +288,7 @@ vec3 IBLContribution(uint materialSID, uint cameraSID,
 #endif
 
   // take account of anisotropy with reflection
-  vec3 specularMetal = getIBLRadianceGGX(perceptualRoughness, iblParameter, hdriFormat, reflection, get_iblMipLevelSkip(materialSID, 0u));
+  vec3 specularMetal = getIBLRadianceGGX(perceptualRoughness, iblParameter, hdriFormat, reflection, get_iblMipLevelSkip(getEnvironmentSID(), 0u));
   vec3 specularDielectric = specularMetal;
 
   // Calculate fresnel mix
@@ -298,7 +304,7 @@ vec3 IBLContribution(uint materialSID, uint cameraSID,
 
 #ifdef RN_USE_CLEARCOAT
   vec3 clearcoatReflection = getReflection(rotEnvMatrix, viewDirection, clearcoatProps.clearcoatNormal_inWorld, materialSID, clearcoatProps.clearcoatRoughness, 0.0, vec3(0.0));
-  vec3 clearcoatContrib = getIBLRadianceGGX(clearcoatProps.clearcoatRoughness, iblParameter, hdriFormat, clearcoatReflection, get_iblMipLevelSkip(materialSID, 0u));
+  vec3 clearcoatContrib = getIBLRadianceGGX(clearcoatProps.clearcoatRoughness, iblParameter, hdriFormat, clearcoatReflection, get_iblMipLevelSkip(getEnvironmentSID(), 0u));
 #else
   vec3 clearcoatContrib = vec3(0.0);
 #endif

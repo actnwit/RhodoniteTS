@@ -14,30 +14,30 @@ var CompositionTypeClass = class extends EnumClass {
     isArray: isArray2 = false
   }) {
     super({ index, str });
-    this.Ej = numberOfComponents;
-    this.Fj = glslStr;
-    this.Jj = hlslStr;
-    this.Ij = vec4SizeOfProperty;
-    this.Kj = isArray2;
-    this.Hj = webgpu;
-    this.Gj = wgsl;
-    this.Dj = str;
+    this.vj = numberOfComponents;
+    this.wj = glslStr;
+    this.Aj = hlslStr;
+    this.zj = vec4SizeOfProperty;
+    this.Bj = isArray2;
+    this.yj = webgpu;
+    this.xj = wgsl;
+    this.uj = str;
   }
   get webgpu() {
-    return this.Hj;
+    return this.yj;
   }
   get wgsl() {
-    return this.Gj;
+    return this.xj;
   }
   getNumberOfComponents() {
-    return this.Ej;
+    return this.vj;
   }
   getGlslStr(componentType) {
     if (componentType.index === 5126 || // FLOAT
     componentType.index === 5127 || // DOUBLE
     componentType.index === -1 || // UNKNOWN
     this === CompositionType.Texture2D || this === CompositionType.Texture2DShadow || this === CompositionType.Texture2DRect || this === CompositionType.TextureCube || this === CompositionType.Texture2DArray) {
-      return this.Fj;
+      return this.wj;
     }
     if (componentType.index === 5120 || // BYTE
     componentType.index === 5122 || // SHORT
@@ -45,7 +45,7 @@ var CompositionTypeClass = class extends EnumClass {
       if (this === CompositionType.Scalar || this === CompositionType.ScalarArray) {
         return "int";
       }
-      return `i${this.Fj}`;
+      return `i${this.wj}`;
     }
     if (componentType.index === 5121 || // UNSIGNED_BYTE
     componentType.index === 5123 || // UNSIGNED_SHORT
@@ -53,7 +53,7 @@ var CompositionTypeClass = class extends EnumClass {
       if (this === CompositionType.Scalar || this === CompositionType.ScalarArray) {
         return "uint";
       }
-      return `u${this.Fj}`;
+      return `u${this.wj}`;
     }
     if (componentType.index === 35670) {
       return "bool";
@@ -67,19 +67,19 @@ var CompositionTypeClass = class extends EnumClass {
         return "0.0";
       }
       const glslType = this.getGlslStr(componentType);
-      if (this.Ej === 2) {
+      if (this.vj === 2) {
         return `${glslType}(0.0, 0.0)`;
       }
-      if (this.Ej === 3) {
+      if (this.vj === 3) {
         return `${glslType}(0.0, 0.0, 0.0)`;
       }
-      if (this.Ej === 4) {
+      if (this.vj === 4) {
         return `${glslType}(0.0, 0.0, 0.0, 0.0)`;
       }
-      if (this.Ej === 9) {
+      if (this.vj === 9) {
         return `${glslType}(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0)`;
       }
-      if (this.Ej === 16) {
+      if (this.vj === 16) {
         return `${glslType}(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0)`;
       }
     } else if (componentType.index === 5120 || // BYTE
@@ -89,19 +89,19 @@ var CompositionTypeClass = class extends EnumClass {
         return "0";
       }
       const glslType = this.getGlslStr(componentType);
-      if (this.Ej === 2) {
+      if (this.vj === 2) {
         return `${glslType}(0, 0)`;
       }
-      if (this.Ej === 3) {
+      if (this.vj === 3) {
         return `${glslType}(0, 0, 0)`;
       }
-      if (this.Ej === 4) {
+      if (this.vj === 4) {
         return `${glslType}(0, 0, 0, 0)`;
       }
-      if (this.Ej === 9) {
+      if (this.vj === 9) {
         return `${glslType}(0, 0, 0, 0, 0, 0, 0, 0, 0)`;
       }
-      if (this.Ej === 16) {
+      if (this.vj === 16) {
         return `${glslType}(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)`;
       }
     } else if (componentType.index === 5121 || // UNSIGNED_BYTE
@@ -111,33 +111,33 @@ var CompositionTypeClass = class extends EnumClass {
         return "0u";
       }
       const glslType = this.getGlslStr(componentType);
-      if (this.Ej === 2) {
+      if (this.vj === 2) {
         return `${glslType}(0u, 0u)`;
       }
-      if (this.Ej === 3) {
+      if (this.vj === 3) {
         return `${glslType}(0u, 0u, 0u)`;
       }
-      if (this.Ej === 4) {
+      if (this.vj === 4) {
         return `${glslType}(0u, 0u, 0u, 0u)`;
       }
-      if (this.Ej === 9) {
+      if (this.vj === 9) {
         return `${glslType}(0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u)`;
       }
-      if (this.Ej === 16) {
+      if (this.vj === 16) {
         return `${glslType}(0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u)`;
       }
     } else if (componentType.index === 35670) {
       if (this === CompositionType.Scalar) {
         return "false";
       }
-      if (this.Ej === 2) {
-        return `${this.Fj}(false, false)`;
+      if (this.vj === 2) {
+        return `${this.wj}(false, false)`;
       }
-      if (this.Ej === 3) {
-        return `${this.Fj}(false, false, false)`;
+      if (this.vj === 3) {
+        return `${this.wj}(false, false, false)`;
       }
-      if (this.Ej === 4) {
-        return `${this.Fj}(false, false, false, false)`;
+      if (this.vj === 4) {
+        return `${this.wj}(false, false, false, false)`;
       }
     }
     return "unknown";
@@ -149,19 +149,19 @@ var CompositionTypeClass = class extends EnumClass {
       if (this === CompositionType.Scalar) {
         return "0.0";
       }
-      if (this.Ej === 2) {
+      if (this.vj === 2) {
         return `${type}(0.0, 0.0)`;
       }
-      if (this.Ej === 3) {
+      if (this.vj === 3) {
         return `${type}(0.0, 0.0, 0.0)`;
       }
-      if (this.Ej === 4) {
+      if (this.vj === 4) {
         return `${type}(0.0, 0.0, 0.0, 0.0)`;
       }
-      if (this.Ej === 9) {
+      if (this.vj === 9) {
         return `${type}(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0)`;
       }
-      if (this.Ej === 16) {
+      if (this.vj === 16) {
         return `${type}(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0)`;
       }
     } else if (componentType.index === 5120 || // BYTE
@@ -173,46 +173,46 @@ var CompositionTypeClass = class extends EnumClass {
       if (this === CompositionType.Scalar) {
         return "0";
       }
-      if (this.Ej === 2) {
+      if (this.vj === 2) {
         return `${type}(0, 0)`;
       }
-      if (this.Ej === 3) {
+      if (this.vj === 3) {
         return `${type}(0, 0, 0)`;
       }
-      if (this.Ej === 4) {
+      if (this.vj === 4) {
         return `${type}(0, 0, 0, 0)`;
       }
-      if (this.Ej === 9) {
+      if (this.vj === 9) {
         return `${type}(0, 0, 0, 0, 0, 0, 0, 0, 0)`;
       }
-      if (this.Ej === 16) {
+      if (this.vj === 16) {
         return `${type}(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)`;
       }
     } else if (componentType.index === 35670) {
       if (this === CompositionType.Scalar) {
         return "false";
       }
-      if (this.Ej === 2) {
+      if (this.vj === 2) {
         return `${type}(false, false)`;
       }
-      if (this.Ej === 3) {
+      if (this.vj === 3) {
         return `${type}(false, false, false)`;
       }
-      if (this.Ej === 4) {
+      if (this.vj === 4) {
         return `${type}(false, false, false, false)`;
       }
     }
     return "unknown";
   }
   toWGSLType(componentType) {
-    let result = this.Gj.replace("#", componentType.wgsl);
+    let result = this.xj.replace("#", componentType.wgsl);
     if (result.startsWith("struct ")) {
       result = result.replace("struct ", "");
     }
     return result;
   }
   getVec4SizeOfProperty() {
-    return this.Ij;
+    return this.zj;
   }
 };
 var Unknown = new CompositionTypeClass({

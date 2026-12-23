@@ -16,11 +16,11 @@ import {
 var _RaymarchingComponent = class _RaymarchingComponent extends Component {
   constructor(engine, entityUid, componentSid, entityComponent, isReUse) {
     super(engine, entityUid, componentSid, entityComponent, isReUse);
-    this.Je = {
+    this.ze = {
       nodes: [],
       connections: []
     };
-    this.Ne = {
+    this.De = {
       id: "395df09a261a97eb",
       name: "SdSphere",
       outputs: {
@@ -54,7 +54,7 @@ var _RaymarchingComponent = class _RaymarchingComponent extends Component {
         y: -235.13699920478643
       }
     };
-    this.Se = {
+    this.Ie = {
       id: "395df09a261a97eb",
       name: "SdBox",
       outputs: {
@@ -88,7 +88,7 @@ var _RaymarchingComponent = class _RaymarchingComponent extends Component {
         y: -235.13699920478643
       }
     };
-    this.Te = {
+    this.Je = {
       id: "395df09a261a97eb",
       name: "SdTorus",
       outputs: {
@@ -129,7 +129,7 @@ var _RaymarchingComponent = class _RaymarchingComponent extends Component {
         y: -235.13699920478643
       }
     };
-    this.Ue = {
+    this.Ke = {
       id: "395df09a261a97eb",
       name: "SdCapsule",
       outputs: {
@@ -177,7 +177,7 @@ var _RaymarchingComponent = class _RaymarchingComponent extends Component {
         y: -235.13699920478643
       }
     };
-    this.Ve = {
+    this.Le = {
       id: "395df09a261a97eb",
       name: "SdRoundBox",
       outputs: {
@@ -218,7 +218,7 @@ var _RaymarchingComponent = class _RaymarchingComponent extends Component {
         y: -235.13699920478643
       }
     };
-    this.We = {
+    this.Me = {
       nodes: [
         {
           id: "9bb9fc374f4d0600",
@@ -239,7 +239,7 @@ var _RaymarchingComponent = class _RaymarchingComponent extends Component {
             y: -186.78308294802224
           }
         },
-        this.Ne,
+        this.De,
         {
           id: "823515b29e38a2b2",
           name: "OutUnion",
@@ -329,8 +329,8 @@ var _RaymarchingComponent = class _RaymarchingComponent extends Component {
         }
       ]
     };
-    this.Me = SdfShapeType.Custom;
-    this.Ke = [];
+    this.Ce = SdfShapeType.Custom;
+    this.Ae = [];
     /**
      * Whether this raymarching component participates in ray casting.
      */
@@ -365,8 +365,8 @@ var _RaymarchingComponent = class _RaymarchingComponent extends Component {
    * @param rrnJson - The RRN JSON data
    */
   set rrnJson(rrnJson) {
-    this.Je = rrnJson;
-    this.Me = SdfShapeType.Custom;
+    this.ze = rrnJson;
+    this.Ce = SdfShapeType.Custom;
     this.invalidateAABB();
   }
   /**
@@ -374,45 +374,45 @@ var _RaymarchingComponent = class _RaymarchingComponent extends Component {
    * @returns The RRN JSON data
    */
   get rrnJson() {
-    return this.Je;
+    return this.ze;
   }
   /**
    * Gets the SDF shape type for the RaymarchingComponent.
    * @returns The SDF shape type
    */
   get sdfShapeType() {
-    return this.Me;
+    return this.Ce;
   }
   /**
    * Sets the SDF shape type for the RaymarchingComponent.
    * @param sdfShapeType - The SDF shape type
    */
   set sdfShapeType(sdfShapeType) {
-    this.Me = sdfShapeType;
+    this.Ce = sdfShapeType;
     this.invalidateAABB();
-    const rrnJson = JSON.parse(JSON.stringify(this.We));
-    const presetNodeJson = this.Xe(sdfShapeType);
+    const rrnJson = JSON.parse(JSON.stringify(this.Me));
+    const presetNodeJson = this.Ne(sdfShapeType);
     if (presetNodeJson != null) {
       rrnJson.nodes[1] = JSON.parse(JSON.stringify(presetNodeJson));
     }
-    this.Je = rrnJson;
+    this.ze = rrnJson;
   }
   /**
    * Returns the preset SDF node JSON that replaces the template's placeholder node.
    * Custom (a graph authored in the node editor) has no preset node.
    */
-  Xe(sdfShapeType) {
+  Ne(sdfShapeType) {
     switch (sdfShapeType) {
       case SdfShapeType.Sphere:
-        return this.Ne;
+        return this.De;
       case SdfShapeType.Box:
-        return this.Se;
+        return this.Ie;
       case SdfShapeType.Torus:
-        return this.Te;
+        return this.Je;
       case SdfShapeType.Capsule:
-        return this.Ue;
+        return this.Ke;
       case SdfShapeType.RoundBox:
-        return this.Ve;
+        return this.Le;
       default:
         return void 0;
     }
@@ -422,10 +422,10 @@ var _RaymarchingComponent = class _RaymarchingComponent extends Component {
    * Set this when the raymarching material changes uniform values at runtime.
    */
   get uniformValueProvider() {
-    return this.Le;
+    return this.Be;
   }
   set uniformValueProvider(provider) {
-    this.Le = provider;
+    this.Be = provider;
     this.invalidateAABB();
   }
   /**
@@ -434,7 +434,7 @@ var _RaymarchingComponent = class _RaymarchingComponent extends Component {
   invalidateAABB() {
     var _a;
     (_a = this.entity.tryToGetSceneGraph()) == null ? void 0 : _a.setWorldAABBDirtyParentRecursively();
-    _RaymarchingComponent.Oe.set(this.c, _RaymarchingComponent.getAABBVersion(this.c) + 1);
+    _RaymarchingComponent.Ee.set(this.c, _RaymarchingComponent.getAABBVersion(this.c) + 1);
   }
   /**
    * A version that changes whenever any raymarching component's AABB may have changed.
@@ -442,7 +442,7 @@ var _RaymarchingComponent = class _RaymarchingComponent extends Component {
    */
   static getAABBVersion(engine) {
     var _a;
-    return (_a = _RaymarchingComponent.Oe.get(engine)) != null ? _a : 0;
+    return (_a = _RaymarchingComponent.Ee.get(engine)) != null ? _a : 0;
   }
   /**
    * Calculates a conservative world-space AABB of the SDF graph.
@@ -453,7 +453,7 @@ var _RaymarchingComponent = class _RaymarchingComponent extends Component {
     if (sceneGraph == null) {
       return null;
     }
-    const evaluator = new RaymarchingSdfEvaluator(this.Je, sceneGraph.matrixInner, this.Le);
+    const evaluator = new RaymarchingSdfEvaluator(this.ze, sceneGraph.matrixInner, this.Be);
     return evaluator.calcBounds();
   }
   /**
@@ -487,7 +487,7 @@ var _RaymarchingComponent = class _RaymarchingComponent extends Component {
     if (sceneGraph == null) {
       return void 0;
     }
-    const evaluator = new RaymarchingSdfEvaluator(this.Je, sceneGraph.matrixInner, this.Le);
+    const evaluator = new RaymarchingSdfEvaluator(this.ze, sceneGraph.matrixInner, this.Be);
     const hit = evaluator.marchRay(originInWorld, directionInWorld, options);
     if (hit != null) {
       return hit;
@@ -547,7 +547,7 @@ var _RaymarchingComponent = class _RaymarchingComponent extends Component {
    * transformed sphere
    */
   calcLocalSphereCollider() {
-    const evaluator = new RaymarchingSdfEvaluator(this.Je, Matrix44.identity(), this.Le);
+    const evaluator = new RaymarchingSdfEvaluator(this.ze, Matrix44.identity(), this.Be);
     const sphere = evaluator.calcSphere();
     if (sphere == null || !sphere.usesWorldMatrix) {
       return null;
@@ -564,11 +564,11 @@ var _RaymarchingComponent = class _RaymarchingComponent extends Component {
    * @returns The created shape information, or undefined when no finite shape exists
    */
   addColliderShape(options = {}) {
-    const descriptor = this.Pe(options.aabb);
+    const descriptor = this.Fe(options.aabb);
     if (descriptor == null) {
       return void 0;
     }
-    const shapeComponent = this.Qe(options.shapeComponent);
+    const shapeComponent = this.Ge(options.shapeComponent);
     if (shapeComponent == null) {
       return void 0;
     }
@@ -577,11 +577,11 @@ var _RaymarchingComponent = class _RaymarchingComponent extends Component {
         { type: "sphere", radius: descriptor.radius },
         { position: descriptor.center }
       );
-      this.Re(shapeIndex2, shapeComponent);
+      this.He(shapeIndex2, shapeComponent);
       return { shapeIndex: shapeIndex2, shapeType: "sphere", center: descriptor.center, radius: descriptor.radius };
     }
     const shapeIndex = shapeComponent.addBoxFromAabb(descriptor.aabb, { origin: options.origin });
-    this.Re(shapeIndex, shapeComponent);
+    this.He(shapeIndex, shapeComponent);
     return { shapeIndex, shapeType: "box", aabb: descriptor.aabb };
   }
   /**
@@ -595,20 +595,20 @@ var _RaymarchingComponent = class _RaymarchingComponent extends Component {
    * @returns The number of collider shapes that were updated or removed
    */
   updateColliderShapes() {
-    if (this.Ke.length === 0) {
+    if (this.Ae.length === 0) {
       return 0;
     }
     const shapeComponent = this.entity.tryToGetShape();
     if (shapeComponent == null) {
-      this.Ke = [];
+      this.Ae = [];
       return 0;
     }
-    const descriptor = this.Pe();
+    const descriptor = this.Fe();
     const physicsComponent = this.entity.tryToGetPhysics();
     const keptIndices = [];
     let updated = 0;
     let removed = 0;
-    for (const shapeIndex of this.Ke) {
+    for (const shapeIndex of this.Ae) {
       const existing = shapeComponent.getShape(shapeIndex);
       if (existing == null) {
         continue;
@@ -619,7 +619,7 @@ var _RaymarchingComponent = class _RaymarchingComponent extends Component {
         removed++;
         continue;
       }
-      if (_RaymarchingComponent.Ye(existing, descriptor)) {
+      if (_RaymarchingComponent.Oe(existing, descriptor)) {
         keptIndices.push(shapeIndex);
         continue;
       }
@@ -642,13 +642,13 @@ var _RaymarchingComponent = class _RaymarchingComponent extends Component {
       keptIndices.push(shapeIndex);
       updated++;
     }
-    this.Ke = keptIndices;
+    this.Ae = keptIndices;
     if (updated > 0 && physicsComponent != null && physicsComponent.shapeBindingCount > 0 && physicsComponent.strategy != null) {
       physicsComponent.rebuildShapeBindings();
     }
     return updated + removed;
   }
-  Pe(aabb) {
+  Fe(aabb) {
     const sphere = this.calcLocalSphereCollider();
     if (sphere != null) {
       return { shapeType: "sphere", center: sphere.center, radius: sphere.radius };
@@ -662,15 +662,15 @@ var _RaymarchingComponent = class _RaymarchingComponent extends Component {
     }
     return { shapeType: "box", aabb: localAABB };
   }
-  Re(shapeIndex, shapeComponent) {
+  He(shapeIndex, shapeComponent) {
     if (shapeComponent !== this.entity.tryToGetShape()) {
       return;
     }
-    if (!this.Ke.includes(shapeIndex)) {
-      this.Ke.push(shapeIndex);
+    if (!this.Ae.includes(shapeIndex)) {
+      this.Ae.push(shapeIndex);
     }
   }
-  static Ye(instance, descriptor) {
+  static Oe(instance, descriptor) {
     const isNear = (a, b) => Math.abs(a - b) <= 1e-5 * Math.max(1, Math.abs(a), Math.abs(b));
     const isSamePosition = (position) => isNear(instance.localPosition.x, position.x) && isNear(instance.localPosition.y, position.y) && isNear(instance.localPosition.z, position.z);
     if (descriptor.shapeType === "sphere") {
@@ -693,16 +693,16 @@ var _RaymarchingComponent = class _RaymarchingComponent extends Component {
     if (localAABB.sizeX <= 0 || localAABB.sizeY <= 0 || localAABB.sizeZ <= 0) {
       return void 0;
     }
-    const shapeComponent = this.Qe(options.shapeComponent);
+    const shapeComponent = this.Ge(options.shapeComponent);
     if (shapeComponent == null) {
       return void 0;
     }
     return shapeComponent.addBoxFromAabb(localAABB, { origin: options.origin });
   }
-  Qe(shapeComponent) {
+  Ge(shapeComponent) {
     let component = shapeComponent != null ? shapeComponent : this.entity.tryToGetShape();
     if (component == null) {
-      this.Ze.addComponentToEntity(ShapeComponent, this.entity);
+      this.Pe.addComponentToEntity(ShapeComponent, this.entity);
       component = this.entity.tryToGetShape();
     }
     return component;
@@ -715,10 +715,10 @@ var _RaymarchingComponent = class _RaymarchingComponent extends Component {
   _shallowCopyFrom(component) {
     super._shallowCopyFrom(component);
     const raymarchingComponent = component;
-    this.Je = JSON.parse(JSON.stringify(raymarchingComponent.Je));
-    this.Me = raymarchingComponent.Me;
-    this.Le = raymarchingComponent.Le;
-    this.Ke = [...raymarchingComponent.Ke];
+    this.ze = JSON.parse(JSON.stringify(raymarchingComponent.ze));
+    this.Ce = raymarchingComponent.Ce;
+    this.Be = raymarchingComponent.Be;
+    this.Ae = [...raymarchingComponent.Ae];
     this.isPickable = raymarchingComponent.isPickable;
     this.castShadow = raymarchingComponent.castShadow;
     this.invalidateAABB();
@@ -747,7 +747,7 @@ var _RaymarchingComponent = class _RaymarchingComponent extends Component {
     return base;
   }
 };
-_RaymarchingComponent.Oe = /* @__PURE__ */ new WeakMap();
+_RaymarchingComponent.Ee = /* @__PURE__ */ new WeakMap();
 var RaymarchingComponent = _RaymarchingComponent;
 export {
   RaymarchingComponent

@@ -1,7 +1,15 @@
+import type { Count } from '../../../types/CommonTypes';
+import type { MaterialOfType } from '../../materials/schema/defineMaterialType';
 import type { Engine } from '../../system/Engine';
+import { DepthMomentEncode } from './DepthMomentEncodeMaterialType';
 /**
  * Creates a material for encoding depth moments for variance shadow mapping.
  * This material generates depth and depth-squared values for soft shadow techniques.
+ *
+ * This is the option-based entry point of the {@link DepthMomentEncode} material type. It returns a typed material
+ * (`material.params`); the parameters of the features it enables from run-time options are optional.
+ * `DepthMomentEncode.create` creates the same material, and literal feature options there make those parameters
+ * required or absent.
  *
  * @param options - Configuration object for the depth moment material
  * @param options.additionalName - Additional name suffix for the material
@@ -11,8 +19,8 @@ import type { Engine } from '../../system/Engine';
  * @returns A configured Depth Moment Encode Material instance
  */
 export declare function createDepthMomentEncodeMaterial(engine: Engine, { additionalName, isSkinning, isMorphing, maxInstancesNumber, }?: {
-    additionalName?: string | undefined;
-    isMorphing?: boolean | undefined;
-    isSkinning?: boolean | undefined;
-    maxInstancesNumber?: number | undefined;
-}): import("../..").Material;
+    additionalName?: string;
+    isSkinning?: boolean;
+    isMorphing?: boolean;
+    maxInstancesNumber?: Count;
+}): MaterialOfType<typeof DepthMomentEncode>;

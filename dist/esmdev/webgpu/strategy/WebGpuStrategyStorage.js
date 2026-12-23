@@ -7,16 +7,16 @@ import { CGAPIResourceRepository } from "../../foundation/renderer/CGAPIResource
 import { WebGpuLightClusterBuilder } from "../gpuDriven/WebGpuLightClusterBuilder.js";
 var WebGpuStrategyStorage = class {
   constructor(engine) {
-    this.mL = CGAPIResourceRepository.InvalidCGAPIResourceUid;
-    this.nL = CGAPIResourceRepository.InvalidCGAPIResourceUid;
-    this.dD = true;
-    this.pL = -1;
-    this.yG = -1;
-    this.eD = -1;
-    this.iD = -1;
-    this.$C = -1;
-    this.aD = -1;
-    this.qL = -1;
+    this.YL = CGAPIResourceRepository.InvalidCGAPIResourceUid;
+    this.ZL = CGAPIResourceRepository.InvalidCGAPIResourceUid;
+    this.tD = true;
+    this.$L = -1;
+    this.QG = -1;
+    this.uD = -1;
+    this.yD = -1;
+    this.pD = -1;
+    this.qD = -1;
+    this.aM = -1;
     this.c = engine;
   }
   /**
@@ -24,9 +24,9 @@ var WebGpuStrategyStorage = class {
    * from the CPU data (which does not contain the clusters built on the GPU).
    */
   updateLightClusters(lightClusterDataVersion, wasStorageBufferRecreated) {
-    if (wasStorageBufferRecreated || lightClusterDataVersion !== this.pL) {
-      this.sL();
-      this.pL = lightClusterDataVersion;
+    if (wasStorageBufferRecreated || lightClusterDataVersion !== this.$L) {
+      this.cM();
+      this.$L = lightClusterDataVersion;
     }
   }
   /**
@@ -35,23 +35,23 @@ var WebGpuStrategyStorage = class {
   destroy() {
     var _a;
     const webGpuResourceRepository = this.c.webGpuResourceRepository;
-    (_a = this.oL) == null ? void 0 : _a.destroy();
-    this.oL = void 0;
-    if (this.mL !== CGAPIResourceRepository.InvalidCGAPIResourceUid) {
-      webGpuResourceRepository.destroyStorageBuffer(this.mL);
-      this.mL = CGAPIResourceRepository.InvalidCGAPIResourceUid;
+    (_a = this._L) == null ? void 0 : _a.destroy();
+    this._L = void 0;
+    if (this.YL !== CGAPIResourceRepository.InvalidCGAPIResourceUid) {
+      webGpuResourceRepository.destroyStorageBuffer(this.YL);
+      this.YL = CGAPIResourceRepository.InvalidCGAPIResourceUid;
     }
-    if (this.nL !== CGAPIResourceRepository.InvalidCGAPIResourceUid) {
-      webGpuResourceRepository.deleteStorageBlendShapeBuffer(this.nL);
-      this.nL = CGAPIResourceRepository.InvalidCGAPIResourceUid;
+    if (this.ZL !== CGAPIResourceRepository.InvalidCGAPIResourceUid) {
+      webGpuResourceRepository.deleteStorageBlendShapeBuffer(this.ZL);
+      this.ZL = CGAPIResourceRepository.InvalidCGAPIResourceUid;
     }
-    if (this.$C !== CGAPIResourceRepository.InvalidCGAPIResourceUid) {
-      webGpuResourceRepository.deleteUniformBuffer(this.$C);
-      this.$C = CGAPIResourceRepository.InvalidCGAPIResourceUid;
+    if (this.pD !== CGAPIResourceRepository.InvalidCGAPIResourceUid) {
+      webGpuResourceRepository.deleteUniformBuffer(this.pD);
+      this.pD = CGAPIResourceRepository.InvalidCGAPIResourceUid;
     }
-    if (this.aD !== CGAPIResourceRepository.InvalidCGAPIResourceUid) {
-      webGpuResourceRepository.deleteUniformBuffer(this.aD);
-      this.aD = CGAPIResourceRepository.InvalidCGAPIResourceUid;
+    if (this.qD !== CGAPIResourceRepository.InvalidCGAPIResourceUid) {
+      webGpuResourceRepository.deleteUniformBuffer(this.qD);
+      this.qD = CGAPIResourceRepository.InvalidCGAPIResourceUid;
     }
   }
   initMorphUniformBuffers() {
@@ -60,43 +60,43 @@ var WebGpuStrategyStorage = class {
       Math.ceil(morphUniformDataOffsets[morphUniformDataOffsets.length - 1] / 4) * 4 * 4,
       4
     );
-    if (morphOffsetsUniformDataSize !== this.eD) {
+    if (morphOffsetsUniformDataSize !== this.uD) {
       const webGpuResourceRepository = this.c.webGpuResourceRepository;
-      if (this.$C !== CGAPIResourceRepository.InvalidCGAPIResourceUid) {
+      if (this.pD !== CGAPIResourceRepository.InvalidCGAPIResourceUid) {
         webGpuResourceRepository.flush();
         webGpuResourceRepository.clearCache();
-        webGpuResourceRepository.deleteUniformBuffer(this.$C);
-        this.$C = CGAPIResourceRepository.InvalidCGAPIResourceUid;
+        webGpuResourceRepository.deleteUniformBuffer(this.pD);
+        this.pD = CGAPIResourceRepository.InvalidCGAPIResourceUid;
       }
-      this.eD = morphOffsetsUniformDataSize;
-      if (this.$C === CGAPIResourceRepository.InvalidCGAPIResourceUid) {
+      this.uD = morphOffsetsUniformDataSize;
+      if (this.pD === CGAPIResourceRepository.InvalidCGAPIResourceUid) {
         const inputArrayOffsets = new Uint32Array(morphOffsetsUniformDataSize);
-        this.cD = inputArrayOffsets;
-        this.$C = webGpuResourceRepository.createUniformMorphOffsetsBuffer(
+        this.sD = inputArrayOffsets;
+        this.pD = webGpuResourceRepository.createUniformMorphOffsetsBuffer(
           morphOffsetsUniformDataSize * 4
         );
-        this.rL();
+        this.bM();
       }
-      this.eD = morphOffsetsUniformDataSize;
+      this.uD = morphOffsetsUniformDataSize;
     }
     const blendShapeWeightsUniformDataSize = BlendShapeComponent._getMorphWeightsUniformBufferFloatCount(this.c);
-    if (blendShapeWeightsUniformDataSize !== this.iD) {
+    if (blendShapeWeightsUniformDataSize !== this.yD) {
       const webGpuResourceRepository = this.c.webGpuResourceRepository;
-      if (this.aD !== CGAPIResourceRepository.InvalidCGAPIResourceUid) {
+      if (this.qD !== CGAPIResourceRepository.InvalidCGAPIResourceUid) {
         webGpuResourceRepository.flush();
         webGpuResourceRepository.clearCache();
-        webGpuResourceRepository.deleteUniformBuffer(this.aD);
-        this.aD = CGAPIResourceRepository.InvalidCGAPIResourceUid;
+        webGpuResourceRepository.deleteUniformBuffer(this.qD);
+        this.qD = CGAPIResourceRepository.InvalidCGAPIResourceUid;
       }
-      if (this.aD === CGAPIResourceRepository.InvalidCGAPIResourceUid) {
+      if (this.qD === CGAPIResourceRepository.InvalidCGAPIResourceUid) {
         const inputArrayWeights = new Float32Array(blendShapeWeightsUniformDataSize);
-        this.bD = inputArrayWeights;
-        this.aD = webGpuResourceRepository.createUniformMorphWeightsBuffer(
+        this.rD = inputArrayWeights;
+        this.qD = webGpuResourceRepository.createUniformMorphWeightsBuffer(
           blendShapeWeightsUniformDataSize * 4
         );
         this.updateMorphWeightsUniformBuffer(true);
       }
-      this.iD = blendShapeWeightsUniformDataSize;
+      this.yD = blendShapeWeightsUniformDataSize;
     }
   }
   /**
@@ -109,29 +109,29 @@ var WebGpuStrategyStorage = class {
     const gpuInstanceDataBuffers = memoryManager.getBuffers(BufferUse.GPUInstanceData);
     const gpuInstanceDataBufferCount = gpuInstanceDataBuffers.length;
     const webGpuResourceRepository = this.c.webGpuResourceRepository;
-    if (gpuInstanceDataBufferCount !== this.yG) {
-      this.yG = gpuInstanceDataBufferCount;
-      webGpuResourceRepository.destroyStorageBuffer(this.mL);
-      this.mL = CGAPIResourceRepository.InvalidCGAPIResourceUid;
+    if (gpuInstanceDataBufferCount !== this.QG) {
+      this.QG = gpuInstanceDataBufferCount;
+      webGpuResourceRepository.destroyStorageBuffer(this.YL);
+      this.YL = CGAPIResourceRepository.InvalidCGAPIResourceUid;
     }
-    if (this.mL !== CGAPIResourceRepository.InvalidCGAPIResourceUid) {
+    if (this.YL !== CGAPIResourceRepository.InvalidCGAPIResourceUid) {
       const lightClusterSystem = this.c.lightClusterSystem;
       webGpuResourceRepository.updateStorageBuffer(
-        this.mL,
+        this.YL,
         gpuInstanceDataBuffers,
         lightClusterSystem._getExcludedByteRanges()
       );
       const dirtyRanges = lightClusterSystem._takeDirtyByteRanges();
       if (dirtyRanges.length > 0) {
         webGpuResourceRepository.updateStorageBufferRanges(
-          this.mL,
+          this.YL,
           gpuInstanceDataBuffers,
           dirtyRanges
         );
       }
       return false;
     }
-    this.mL = webGpuResourceRepository.createStorageBuffer(gpuInstanceDataBuffers);
+    this.YL = webGpuResourceRepository.createStorageBuffer(gpuInstanceDataBuffers);
     this.c.lightClusterSystem._takeDirtyByteRanges();
     return true;
   }
@@ -139,7 +139,7 @@ var WebGpuStrategyStorage = class {
    * Builds the Clustered Forward light cluster tables with compute shaders when the LightClusterSystem
    * builds them on the GPU. It must run after every upload of the GPU instance data, which overwrites the tables.
    */
-  sL() {
+  cM() {
     var _a, _b;
     const params = this.c.lightClusterSystem._getGpuBuildParams();
     if (params == null) {
@@ -150,11 +150,11 @@ var WebGpuStrategyStorage = class {
     if (storageBuffer == null) {
       return;
     }
-    (_b = this[_a = "oL"]) != null ? _b : this[_a] = new WebGpuLightClusterBuilder(
+    (_b = this[_a = "_L"]) != null ? _b : this[_a] = new WebGpuLightClusterBuilder(
       webGpuResourceRepository.getWebGpuDeviceWrapper().gpuDevice
     );
     const gpuTimer = this.c.gpuTimerEnabled ? webGpuResourceRepository._getGpuTimer() : void 0;
-    this.oL.build(storageBuffer, params, gpuTimer);
+    this._L.build(storageBuffer, params, gpuTimer);
   }
   /**
    * Creates or updates the storage buffer containing blend shape vertex data.
@@ -167,10 +167,10 @@ var WebGpuStrategyStorage = class {
       return;
     }
     const blendShapeDataBufferByteLength = blendShapeDataBuffers.reduce((acc, buffer) => acc + buffer.byteLength, 0);
-    if (blendShapeDataBufferByteLength !== this.qL) {
-      this.c.webGpuResourceRepository.deleteStorageBlendShapeBuffer(this.nL);
-      this.nL = CGAPIResourceRepository.InvalidCGAPIResourceUid;
-      this.qL = blendShapeDataBufferByteLength;
+    if (blendShapeDataBufferByteLength !== this.aM) {
+      this.c.webGpuResourceRepository.deleteStorageBlendShapeBuffer(this.ZL);
+      this.ZL = CGAPIResourceRepository.InvalidCGAPIResourceUid;
+      this.aM = blendShapeDataBufferByteLength;
     }
     const webGpuResourceRepository = this.c.webGpuResourceRepository;
     const float32Array = new Float32Array(blendShapeDataBufferByteLength / 4);
@@ -180,19 +180,19 @@ var WebGpuStrategyStorage = class {
       float32Array.set(new Float32Array(buffer.getArrayBuffer()), offset);
       offset += buffer.byteLength / 4;
     }
-    if (this.nL !== CGAPIResourceRepository.InvalidCGAPIResourceUid) {
+    if (this.ZL !== CGAPIResourceRepository.InvalidCGAPIResourceUid) {
       const componentSizeForDataTexture = blendShapeDataBufferByteLength / 4;
       webGpuResourceRepository.updateStorageBlendShapeBuffer(
-        this.nL,
+        this.ZL,
         float32Array,
         componentSizeForDataTexture
       );
     } else {
-      this.nL = webGpuResourceRepository.createStorageBlendShapeBuffer(float32Array);
+      this.ZL = webGpuResourceRepository.createStorageBlendShapeBuffer(float32Array);
     }
-    this.rL();
+    this.bM();
   }
-  rL() {
+  bM() {
     const webGpuResourceRepository = this.c.webGpuResourceRepository;
     const morphUniformDataOffsets = Primitive.getMorphUniformDataOffsets();
     for (let i = 0; i < Primitive.getPrimitiveCountHasMorph(); i++) {
@@ -205,14 +205,14 @@ var WebGpuStrategyStorage = class {
             BufferUse.GPUVertexData,
             accessor.bufferView.buffer.indexOfTheBufferUsage
           );
-          this.cD[morphUniformDataOffsets[i] + j] = (byteOffsetOfExistingBuffer + accessor.byteOffsetInBuffer) / 4 / 4;
+          this.sD[morphUniformDataOffsets[i] + j] = (byteOffsetOfExistingBuffer + accessor.byteOffsetInBuffer) / 4 / 4;
         }
       } else {
         break;
       }
     }
     const elementNumToCopy = morphUniformDataOffsets[morphUniformDataOffsets.length - 1];
-    webGpuResourceRepository.updateUniformMorphOffsetsBuffer(this.cD, elementNumToCopy);
+    webGpuResourceRepository.updateUniformMorphOffsetsBuffer(this.sD, elementNumToCopy);
   }
   /**
    * Updates uniform buffers containing morph target weights for blend shape animation.
@@ -229,17 +229,17 @@ var WebGpuStrategyStorage = class {
     }
     const elementNumToCopy = BlendShapeComponent._writeMorphWeightsUniformArray(
       this.c,
-      this.bD,
+      this.rD,
       isNewBuffer
     );
-    this.dD = false;
+    this.tD = false;
     if (elementNumToCopy > 0) {
-      this.mD(elementNumToCopy);
+      this.CD(elementNumToCopy);
     }
   }
-  mD(elementNumToCopy) {
+  CD(elementNumToCopy) {
     this.c.webGpuResourceRepository.updateUniformMorphWeightsBuffer(
-      this.bD,
+      this.rD,
       elementNumToCopy
     );
   }
@@ -248,16 +248,16 @@ var WebGpuStrategyStorage = class {
    * the weights stopped changing (temporal anti-aliasing only).
    */
   settlePreviousMorphWeights() {
-    if (this.dD || this.bD == null) {
+    if (this.tD || this.rD == null) {
       return;
     }
-    this.dD = true;
+    this.tD = true;
     const elementNumToCopy = BlendShapeComponent._settlePreviousMorphWeights(
       this.c,
-      this.bD
+      this.rD
     );
     if (elementNumToCopy > 0) {
-      this.mD(elementNumToCopy);
+      this.CD(elementNumToCopy);
     }
   }
 };

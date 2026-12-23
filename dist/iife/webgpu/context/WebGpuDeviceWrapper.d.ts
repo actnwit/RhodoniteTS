@@ -8,6 +8,7 @@ export declare class WebGpuDeviceWrapper {
     private __gpuAdapter;
     private __gpuDevice;
     private __context;
+    private __systemDepthFormat;
     /**
      * Creates a new WebGpuDeviceWrapper instance.
      * Initializes the WebGPU context and configures the canvas with the provided device.
@@ -15,8 +16,10 @@ export declare class WebGpuDeviceWrapper {
      * @param canvas - The HTML canvas element to be used for WebGPU rendering
      * @param gpuAdapter - The WebGPU adapter for the graphics hardware
      * @param gpuDevice - The WebGPU device for executing GPU operations
+     * @param systemDepthFormat - The format of the depth buffer of the canvas (and of WebXR): `'depth32float'`, or a
+     *   format with a stencil aspect when the engine was created with `stencil: true`
      */
-    constructor(canvas: HTMLCanvasElement, gpuAdapter: GPUAdapter, gpuDevice: GPUDevice);
+    constructor(canvas: HTMLCanvasElement, gpuAdapter: GPUAdapter, gpuDevice: GPUDevice, systemDepthFormat?: GPUTextureFormat);
     /**
      * Gets the HTML canvas element associated with this wrapper.
      *
@@ -41,4 +44,6 @@ export declare class WebGpuDeviceWrapper {
      * @returns The configured WebGPU canvas context for rendering
      */
     get context(): GPUCanvasContext;
+    /** The format of the depth buffer of the canvas and of WebXR, which every pipeline drawing there uses. */
+    get systemDepthFormat(): GPUTextureFormat;
 }

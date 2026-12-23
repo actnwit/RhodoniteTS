@@ -11,8 +11,8 @@ import { WellKnownComponentTIDs } from "../WellKnownComponentTIDs.js";
 var _TransformComponent = class _TransformComponent extends Component {
   constructor() {
     super(...arguments);
-    this.fi = new Transform3D();
-    this.hi = 0;
+    this.Xh = new Transform3D();
+    this.Zh = 0;
   }
   /**
    * Gets the number of rendered properties for this component type.
@@ -40,10 +40,10 @@ var _TransformComponent = class _TransformComponent extends Component {
    * @returns The rest transform or current pose
    */
   get restOrPose() {
-    if (this.gi !== void 0) {
-      return this.gi;
+    if (this.Yh !== void 0) {
+      return this.Yh;
     }
-    return this.fi;
+    return this.Xh;
   }
   /**
    * Gets the update counter for transform components of the specified engine.
@@ -70,8 +70,8 @@ var _TransformComponent = class _TransformComponent extends Component {
    * @internal
    */
   _backupTransformAsRest() {
-    if (this.gi === void 0) {
-      this.gi = this.fi.clone();
+    if (this.Yh === void 0) {
+      this.Yh = this.Xh.clone();
       const sceneGraphComponent = this.entity.tryToGetSceneGraph();
       sceneGraphComponent.setWorldMatrixRestDirty();
     }
@@ -81,13 +81,13 @@ var _TransformComponent = class _TransformComponent extends Component {
    * @internal
    */
   _restoreTransformFromRest() {
-    if (this.gi === void 0) {
+    if (this.Yh === void 0) {
       return;
     }
-    this.fi.setTransform(
-      this.gi.positionInner,
-      this.gi.scaleInner,
-      MutableQuaternion.fromCopyQuaternion(this.gi.rotationInner)
+    this.Xh.setTransform(
+      this.Yh.positionInner,
+      this.Yh.scaleInner,
+      MutableQuaternion.fromCopyQuaternion(this.Yh.rotationInner)
     );
   }
   /**
@@ -95,14 +95,14 @@ var _TransformComponent = class _TransformComponent extends Component {
    * @returns The current local transform
    */
   get localTransform() {
-    return this.fi;
+    return this.Xh;
   }
   /**
    * Sets the local transform of this entity.
    * @param transform - The new transform to apply
    */
   set localTransform(transform) {
-    this.fi.setTransform(
+    this.Xh.setTransform(
       transform.positionInner,
       transform.scaleInner,
       MutableQuaternion.fromCopyQuaternion(transform.rotationInner)
@@ -121,10 +121,10 @@ var _TransformComponent = class _TransformComponent extends Component {
    * @param transform - The transform to set as rest pose
    */
   set localTransformRest(transform) {
-    if (Is.undefined(this.gi)) {
-      this.gi = new Transform3D();
+    if (Is.undefined(this.Yh)) {
+      this.Yh = new Transform3D();
     }
-    this.gi.setTransform(
+    this.Yh.setTransform(
       transform.positionInner,
       transform.scaleInner,
       MutableQuaternion.fromCopyQuaternion(transform.rotationInner)
@@ -136,7 +136,7 @@ var _TransformComponent = class _TransformComponent extends Component {
    * @param vec - The new position vector
    */
   set localPosition(vec) {
-    this.fi.position = vec;
+    this.Xh.position = vec;
     const sceneGraph = this.entity.tryToGetSceneGraph();
     if (sceneGraph == null ? void 0 : sceneGraph._hasPhysicsComponentInSubtree) {
       const parent = sceneGraph.parent;
@@ -153,7 +153,7 @@ var _TransformComponent = class _TransformComponent extends Component {
    * @param vec - The new position vector
    */
   set localPositionWithoutPhysics(vec) {
-    this.fi.position = vec;
+    this.Xh.position = vec;
     _TransformComponent.Hd(this.c);
   }
   /**
@@ -161,7 +161,7 @@ var _TransformComponent = class _TransformComponent extends Component {
    * @param array - Array containing [x, y, z] position values
    */
   setLocalPositionAsArray3(array) {
-    this.fi.setPositionAsArray3(array);
+    this.Xh.setPositionAsArray3(array);
     _TransformComponent.Hd(this.c);
   }
   /**
@@ -169,24 +169,24 @@ var _TransformComponent = class _TransformComponent extends Component {
    * @returns A copy of the local position
    */
   get localPosition() {
-    return this.fi.position;
+    return this.Xh.position;
   }
   /**
    * Gets the internal mutable local position vector.
    * @returns The internal mutable position vector
    */
   get localPositionInner() {
-    return this.fi.positionInner;
+    return this.Xh.positionInner;
   }
   /**
    * Sets the local position as rest pose.
    * @param vec - The position vector to set as rest
    */
   set localPositionRest(vec) {
-    if (Is.undefined(this.gi)) {
-      this.gi = this.fi.clone();
+    if (Is.undefined(this.Yh)) {
+      this.Yh = this.Xh.clone();
     }
-    this.gi.position = vec;
+    this.Yh.position = vec;
     _TransformComponent.Hd(this.c);
   }
   /**
@@ -208,7 +208,7 @@ var _TransformComponent = class _TransformComponent extends Component {
    * @param vec - The Euler angles vector (XYZ order)
    */
   set localEulerAngles(vec) {
-    this.fi.eulerAngles = vec;
+    this.Xh.eulerAngles = vec;
     const sceneGraph = this.entity.tryToGetSceneGraph();
     if (sceneGraph == null ? void 0 : sceneGraph._hasPhysicsComponentInSubtree) {
       const sx = Math.sin(vec._v[0] * 0.5);
@@ -237,7 +237,7 @@ var _TransformComponent = class _TransformComponent extends Component {
    * @param vec - The Euler angles vector (XYZ order)
    */
   set localEulerAnglesWithoutPhysics(vec) {
-    this.fi.eulerAngles = vec;
+    this.Xh.eulerAngles = vec;
     _TransformComponent.Hd(this.c);
   }
   /**
@@ -245,24 +245,24 @@ var _TransformComponent = class _TransformComponent extends Component {
    * @returns A copy of the local rotation as Euler angles (XYZ order)
    */
   get localEulerAngles() {
-    return this.fi.eulerAngles;
+    return this.Xh.eulerAngles;
   }
   /**
    * Gets the internal mutable local Euler angles vector.
    * @returns The internal mutable Euler angles vector
    */
   get localEulerAnglesInner() {
-    return this.fi.eulerAnglesInner;
+    return this.Xh.eulerAnglesInner;
   }
   /**
    * Sets the local Euler angles as rest pose.
    * @param vec - The Euler angles vector to set as rest (XYZ order)
    */
   set localEulerAnglesRest(vec) {
-    if (Is.undefined(this.gi)) {
-      this.gi = this.fi.clone();
+    if (Is.undefined(this.Yh)) {
+      this.Yh = this.Xh.clone();
     }
-    this.gi.eulerAngles = vec;
+    this.Yh.eulerAngles = vec;
     _TransformComponent.Hd(this.c);
   }
   /**
@@ -284,11 +284,11 @@ var _TransformComponent = class _TransformComponent extends Component {
    * @param vec - The new scale vector
    */
   set localScale(vec) {
-    this.fi.scale = vec;
+    this.Xh.scale = vec;
     const sceneGraph = this.entity.tryToGetSceneGraph();
     if (sceneGraph == null ? void 0 : sceneGraph._hasPhysicsComponentInSubtree) {
       const parent = sceneGraph.parent;
-      const worldMatrix = parent === void 0 ? this.fi.matrixInner : Matrix44.multiply(parent.matrixInner, this.fi.matrixInner);
+      const worldMatrix = parent === void 0 ? this.Xh.matrixInner : Matrix44.multiply(parent.matrixInner, this.Xh.matrixInner);
       sceneGraph.setScaleToPhysics(sceneGraph._getPhysicsWorldScale(worldMatrix));
     }
     _TransformComponent.Hd(this.c);
@@ -298,7 +298,7 @@ var _TransformComponent = class _TransformComponent extends Component {
    * @param vec - The new scale vector
    */
   set localScaleWithoutPhysics(vec) {
-    this.fi.scale = vec;
+    this.Xh.scale = vec;
     _TransformComponent.Hd(this.c);
   }
   /**
@@ -306,7 +306,7 @@ var _TransformComponent = class _TransformComponent extends Component {
    * @param array - Array containing [x, y, z] scale values
    */
   setLocalScaleAsArray3(array) {
-    this.fi.setScaleAsArray3(array);
+    this.Xh.setScaleAsArray3(array);
     _TransformComponent.Hd(this.c);
   }
   /**
@@ -314,24 +314,24 @@ var _TransformComponent = class _TransformComponent extends Component {
    * @returns A copy of the local scale
    */
   get localScale() {
-    return this.fi.scale;
+    return this.Xh.scale;
   }
   /**
    * Gets the internal mutable local scale vector.
    * @returns The internal mutable scale vector
    */
   get localScaleInner() {
-    return this.fi.scaleInner;
+    return this.Xh.scaleInner;
   }
   /**
    * Sets the local scale as rest pose.
    * @param vec - The scale vector to set as rest
    */
   set localScaleRest(vec) {
-    if (Is.undefined(this.gi)) {
-      this.gi = this.fi.clone();
+    if (Is.undefined(this.Yh)) {
+      this.Yh = this.Xh.clone();
     }
-    this.gi.scale = vec;
+    this.Yh.scale = vec;
     _TransformComponent.Hd(this.c);
   }
   /**
@@ -353,7 +353,7 @@ var _TransformComponent = class _TransformComponent extends Component {
    * @param quat - The new rotation quaternion
    */
   set localRotation(quat) {
-    this.fi.rotation = quat;
+    this.Xh.rotation = quat;
     const sceneGraph = this.entity.tryToGetSceneGraph();
     if (sceneGraph == null ? void 0 : sceneGraph._hasPhysicsComponentInSubtree) {
       const parent = sceneGraph.parent;
@@ -370,7 +370,7 @@ var _TransformComponent = class _TransformComponent extends Component {
    * @param quat - The new rotation quaternion
    */
   set localRotationWithoutPhysics(quat) {
-    this.fi.rotation = quat;
+    this.Xh.rotation = quat;
     _TransformComponent.Hd(this.c);
   }
   /**
@@ -378,7 +378,7 @@ var _TransformComponent = class _TransformComponent extends Component {
    * @param array - Array containing [x, y, z, w] quaternion values
    */
   setLocalRotationAsArray4(array) {
-    this.fi.setRotationAsArray4(array);
+    this.Xh.setRotationAsArray4(array);
     _TransformComponent.Hd(this.c);
   }
   /**
@@ -386,24 +386,24 @@ var _TransformComponent = class _TransformComponent extends Component {
    * @returns A copy of the local rotation quaternion
    */
   get localRotation() {
-    return this.fi.rotation;
+    return this.Xh.rotation;
   }
   /**
    * Gets the internal local rotation quaternion.
    * @returns The internal rotation quaternion
    */
   get localRotationInner() {
-    return this.fi.rotationInner;
+    return this.Xh.rotationInner;
   }
   /**
    * Sets the local rotation as rest pose.
    * @param quat - The rotation quaternion to set as rest
    */
   set localRotationRest(quat) {
-    if (Is.undefined(this.gi)) {
-      this.gi = this.fi.clone();
+    if (Is.undefined(this.Yh)) {
+      this.Yh = this.Xh.clone();
     }
-    this.gi.rotation = quat;
+    this.Yh.rotation = quat;
     _TransformComponent.Hd(this.c);
   }
   /**
@@ -425,7 +425,7 @@ var _TransformComponent = class _TransformComponent extends Component {
    * @param mat - The new transformation matrix
    */
   set localMatrix(mat) {
-    this.fi.matrix = mat;
+    this.Xh.matrix = mat;
     const sceneGraph = this.entity.tryToGetSceneGraph();
     if (sceneGraph == null ? void 0 : sceneGraph._hasPhysicsComponentInSubtree) {
       const parent = sceneGraph.parent;
@@ -438,7 +438,7 @@ var _TransformComponent = class _TransformComponent extends Component {
     _TransformComponent.Hd(this.c);
   }
   set localMatrixWithoutPhysics(mat) {
-    this.fi.matrix = mat;
+    this.Xh.matrix = mat;
     _TransformComponent.Hd(this.c);
   }
   /**
@@ -446,31 +446,31 @@ var _TransformComponent = class _TransformComponent extends Component {
    * @returns A copy of the local transform matrix
    */
   get localMatrix() {
-    return this.fi.matrix;
+    return this.Xh.matrix;
   }
   /**
    * Gets the internal local transformation matrix.
    * @returns The internal local transform matrix
    */
   get localMatrixInner() {
-    return this.fi.matrixInner;
+    return this.Xh.matrixInner;
   }
   /**
    * Copies the local transformation matrix to the provided matrix object.
    * @param mat - The target matrix to copy the local matrix into
    */
   getLocalMatrixInnerTo(mat) {
-    this.fi.getMatrixInnerTo(mat);
+    this.Xh.getMatrixInnerTo(mat);
   }
   /**
    * Sets the local transformation matrix as rest pose.
    * @param mat - The transformation matrix to set as rest
    */
   set localMatrixRest(mat) {
-    if (Is.undefined(this.gi)) {
-      this.gi = this.fi.clone();
+    if (Is.undefined(this.Yh)) {
+      this.Yh = this.Xh.clone();
     }
-    this.gi.matrix = mat;
+    this.Yh.matrix = mat;
     _TransformComponent.Hd(this.c);
   }
   /**
@@ -500,9 +500,9 @@ var _TransformComponent = class _TransformComponent extends Component {
    * @internal
    */
   $logic() {
-    if (this.hi !== this.fi.updateCount) {
+    if (this.Zh !== this.Xh.updateCount) {
       this.entity.tryToGetSceneGraph().setWorldMatrixDirty();
-      this.hi = this.fi.updateCount;
+      this.Zh = this.Xh.updateCount;
     }
   }
   /**
@@ -512,11 +512,11 @@ var _TransformComponent = class _TransformComponent extends Component {
    */
   _shallowCopyFrom(component_) {
     const component = component_;
-    this.fi = component.fi.clone();
-    if (component.gi != null) {
-      this.gi = component.gi.clone();
+    this.Xh = component.Xh.clone();
+    if (component.Yh != null) {
+      this.Yh = component.Yh.clone();
     }
-    this.hi = component.hi;
+    this.Zh = component.Zh;
     _TransformComponent.Hd(this.c);
   }
   /**
@@ -549,12 +549,12 @@ var _TransformComponent = class _TransformComponent extends Component {
        * @returns The transform component instance
        */
       getTransform() {
-        if (this.ii === void 0) {
-          this.ii = this.getComponentByComponentTID(
+        if (this._h === void 0) {
+          this._h = this.getComponentByComponentTID(
             WellKnownComponentTIDs.TransformComponentTID
           );
         }
-        return this.ii;
+        return this._h;
       }
       /**
        * Sets the local position of this entity.

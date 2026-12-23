@@ -23,35 +23,35 @@ var _Mesh = class _Mesh {
    * Constructor
    */
   constructor(engine) {
-    this.Rk = [];
-    this.al = [];
-    this.bl = [];
-    this.cl = [];
-    this.dl = [];
-    this.rl = [];
-    this._k = new AABB();
-    this.Uk = CGAPIResourceRepository.InvalidCGAPIResourceUid;
+    this.Ik = [];
+    this.Tk = [];
+    this.Uk = [];
+    this.Vk = [];
+    this.Wk = [];
+    this.il = [];
+    this.Rk = new AABB();
+    this.Lk = CGAPIResourceRepository.InvalidCGAPIResourceUid;
     /** Whether the mesh has instances (see `_isGpuCullable`). */
-    this.hl = false;
+    this._k = false;
     /** Whether an instance has a skeletal component (see `_needsComputeDeformation`). */
-    this.Yk = false;
+    this.Pk = false;
     /** Whether an instance has a blend shape component (see `_needsComputeDeformation`). */
-    this.il = false;
+    this.$k = false;
     /** Cache of `_isComputeDeformable`, valid for the primitive count, position update count and skeletal flag below. */
-    this.el = false;
-    this.jl = -1;
-    this.kl = -1;
-    this.ll = false;
-    this.ml = 0;
-    this.nl = 0;
-    this.Sk = [];
+    this.Xk = false;
+    this.al = -1;
+    this.bl = -1;
+    this.cl = false;
+    this.dl = 0;
+    this.el = 0;
+    this.Jk = [];
     /**
      * True when the set of entities that share this mesh changed. The variation data (the instance
      * identities written to the VBO, or the instance SID table in multi-draw mode) then has to be
      * rebuilt, otherwise a draw whose instance count follows `meshEntitiesInner` reads past the end
      * of the buffer. `isSetUpDone` reports false until the next Load stage rebuilds it.
      */
-    this.Zk = false;
+    this.Qk = false;
     /**
      * Specification of when calculate the tangent of a vertex to apply Normal texture (for pbr/MToon shader)
      * 0: Not calculate tangent (not apply normal texture)
@@ -61,10 +61,10 @@ var _Mesh = class _Mesh {
      * 4: Precalculate all tangent in the javascript
      */
     this.tangentCalculationMode = 1;
-    this.ol = false;
-    this.Vk = 0;
+    this.fl = false;
+    this.Mk = 0;
     this.c = engine;
-    this.gl = ++_Mesh.ql;
+    this.Zk = ++_Mesh.hl;
   }
   /**
    * A version incremented whenever the primitive positions of any mesh are updated (see
@@ -72,7 +72,7 @@ var _Mesh = class _Mesh {
    * @internal
    */
   static get _primitivePositionUpdateVersion() {
-    return _Mesh.pl;
+    return _Mesh.gl;
   }
   ///
   ///
@@ -86,7 +86,7 @@ var _Mesh = class _Mesh {
    */
   getVaoUids(index) {
     var _a, _b;
-    return (_b = (_a = this.Tk()) == null ? void 0 : _a.getVaoUid(index)) != null ? _b : CGAPIResourceRepository.InvalidCGAPIResourceUid;
+    return (_b = (_a = this.Kk()) == null ? void 0 : _a.getVaoUid(index)) != null ? _b : CGAPIResourceRepository.InvalidCGAPIResourceUid;
   }
   /**
    * Gets the VAO (Vertex Array Object) UID for the specified primitive UID.
@@ -94,7 +94,7 @@ var _Mesh = class _Mesh {
    * @returns The VAO resource handle
    */
   getVaoUidsByPrimitiveUid(primitiveUid) {
-    const index = this.Rk.findIndex((primitive) => primitive.primitiveUid === primitiveUid);
+    const index = this.Ik.findIndex((primitive) => primitive.primitiveUid === primitiveUid);
     return this.getVaoUids(index);
   }
   /**
@@ -102,7 +102,7 @@ var _Mesh = class _Mesh {
    * @returns Array of mesh entities
    */
   get meshEntitiesInner() {
-    return this.Sk;
+    return this.Jk;
   }
   /**
    * The number of instances whose identities are in the variation data (the instance data the GPU
@@ -112,10 +112,10 @@ var _Mesh = class _Mesh {
    * @internal
    */
   get _variationInstanceCount() {
-    if (this.Wk == null) {
-      return this.Sk.length;
+    if (this.Nk == null) {
+      return this.Jk.length;
     }
-    return this.Wk.length / 4;
+    return this.Nk.length / 4;
   }
   /**
    * Registers this mesh as belonging to a mesh component.
@@ -124,9 +124,9 @@ var _Mesh = class _Mesh {
    */
   _belongToMeshComponent(meshComponent) {
     var _a;
-    this.Sk.push(meshComponent.entity);
-    this.Zk = true;
-    (_a = this.Tk()) == null ? void 0 : _a.markMultiDrawDirty();
+    this.Jk.push(meshComponent.entity);
+    this.Qk = true;
+    (_a = this.Kk()) == null ? void 0 : _a.markMultiDrawDirty();
   }
   /**
    * Removes the association with a mesh component.
@@ -136,12 +136,12 @@ var _Mesh = class _Mesh {
   _removeMeshComponent(meshComponent) {
     var _a, _b;
     const entity = meshComponent.entity;
-    this.Sk = this.Sk.filter((belongToEntity) => belongToEntity !== entity);
-    this.Zk = true;
-    for (const belongToEntity of this.Sk) {
+    this.Jk = this.Jk.filter((belongToEntity) => belongToEntity !== entity);
+    this.Qk = true;
+    for (const belongToEntity of this.Jk) {
       (_a = belongToEntity.tryToGetMeshRenderer()) == null ? void 0 : _a.markNeedsLoad();
     }
-    (_b = this.Tk()) == null ? void 0 : _b.markMultiDrawDirty();
+    (_b = this.Kk()) == null ? void 0 : _b.markMultiDrawDirty();
   }
   /**
    * Adds primitive.
@@ -150,18 +150,18 @@ var _Mesh = class _Mesh {
   addPrimitive(primitive) {
     var _a;
     primitive._belongToMesh(this);
-    (_a = this.Tk()) == null ? void 0 : _a.markMultiDrawDirty();
+    (_a = this.Kk()) == null ? void 0 : _a.markMultiDrawDirty();
     if (isOpaque(primitive)) {
-      this.al.push(primitive);
+      this.Tk.push(primitive);
     } else if (isTranslucent(primitive)) {
-      this.bl.push(primitive);
+      this.Uk.push(primitive);
     } else if (isBlendWithZWrite(primitive)) {
-      this.cl.push(primitive);
+      this.Vk.push(primitive);
     } else if (isBlendWithoutZWrite(primitive)) {
-      this.dl.push(primitive);
+      this.Wk.push(primitive);
     }
-    this.El(
-      this.al.concat(this.bl).concat(this.cl).concat(this.dl)
+    this.vl(
+      this.Tk.concat(this.Uk).concat(this.Vk).concat(this.Wk)
     );
   }
   /**
@@ -169,36 +169,36 @@ var _Mesh = class _Mesh {
    * @param primitives - Array of primitives to set
    * @private
    */
-  El(primitives) {
-    this.Rk = primitives;
+  vl(primitives) {
+    this.Ik = primitives;
   }
   /**
    * Checks if this mesh has opaque primitives.
    * @returns True if opaque primitives exist, false otherwise
    */
   isExistOpaque() {
-    return this.al.length > 0;
+    return this.Tk.length > 0;
   }
   /**
    * Checks if this mesh has translucent primitives.
    * @returns True if translucent primitives exist, false otherwise
    */
   isExistTranslucent() {
-    return this.bl.length > 0;
+    return this.Uk.length > 0;
   }
   /**
    * Checks if this mesh has blend-with-z-write primitives.
    * @returns True if blend-with-z-write primitives exist, false otherwise
    */
   isExistBlendWithZWrite() {
-    return this.cl.length > 0;
+    return this.Vk.length > 0;
   }
   /**
    * Checks if this mesh has blend-without-z-write primitives.
    * @returns True if blend-without-z-write primitives exist, false otherwise
    */
   isExistBlendWithoutZWrite() {
-    return this.dl.length > 0;
+    return this.Wk.length > 0;
   }
   /**
    * Gets the primitive at the specified index.
@@ -206,25 +206,25 @@ var _Mesh = class _Mesh {
    * @returns The primitive at the specified index
    */
   getPrimitiveAt(i) {
-    return this.Rk[i];
+    return this.Ik[i];
   }
   /**
    * Gets the total number of primitives in this mesh.
    * @returns The number of primitives
    */
   getPrimitiveNumber() {
-    return this.Rk.length;
+    return this.Ik.length;
   }
   /**
    * Returns the WebGL2 resources of this mesh, creating them on first use. Undefined unless the engine renders
    * with WebGL2.
    */
-  Tk() {
-    if (this.Xk === void 0 && this.c.engineState.currentRenderBackend === RenderBackend.WebGL2) {
+  Kk() {
+    if (this.Ok === void 0 && this.c.engineState.currentRenderBackend === RenderBackend.WebGL2) {
       const webglModule = ModuleManager.getInstance().getModule("webgl");
-      this.Xk = new webglModule.WebGLMeshResources(this.c, this);
+      this.Ok = new webglModule.WebGLMeshResources(this.c, this);
     }
-    return this.Xk;
+    return this.Ok;
   }
   /**
    * The WebGL2 resources of this mesh: the VAOs, the multi-draw instance slots and the packing of the visible
@@ -232,7 +232,7 @@ var _Mesh = class _Mesh {
    * @internal
    */
   get _webglResources() {
-    return this.Tk();
+    return this.Kk();
   }
   /**
    * Updates the variation VBO (Vertex Buffer Object) for instancing.
@@ -241,25 +241,25 @@ var _Mesh = class _Mesh {
    */
   updateVariationVBO() {
     const cgApiResourceRepository = this.c.cgApiResourceRepository;
-    if (this.Uk !== CGAPIResourceRepository.InvalidCGAPIResourceUid) {
-      cgApiResourceRepository.deleteVertexBuffer(this.Uk);
+    if (this.Lk !== CGAPIResourceRepository.InvalidCGAPIResourceUid) {
+      cgApiResourceRepository.deleteVertexBuffer(this.Lk);
     }
     const INVALID_ID = 4294967295;
-    const instanceNum = this.Sk.length;
+    const instanceNum = this.Jk.length;
     const entityInfo = new Uint32Array(instanceNum * 4);
     const entityUIDs = new Int32Array(instanceNum);
     let hasSkeletalInstance = false;
     let hasBlendShapeInstance = false;
     for (let i = 0; i < instanceNum; i++) {
-      entityUIDs[i] = this.Sk[i].entityUID;
-      entityInfo[4 * i + 0] = this.Sk[i].getSceneGraph().componentSID;
-      const skeletal = this.Sk[i].tryToGetSkeletal();
+      entityUIDs[i] = this.Jk[i].entityUID;
+      entityInfo[4 * i + 0] = this.Jk[i].getSceneGraph().componentSID;
+      const skeletal = this.Jk[i].tryToGetSkeletal();
       if (skeletal != null) {
         entityInfo[4 * i + 1] = skeletal.componentSID;
       } else {
         entityInfo[4 * i + 1] = INVALID_ID;
       }
-      const blendShape = this.Sk[i].tryToGetBlendShape();
+      const blendShape = this.Jk[i].tryToGetBlendShape();
       if (blendShape != null) {
         entityInfo[4 * i + 2] = blendShape.componentSID;
       } else {
@@ -268,24 +268,24 @@ var _Mesh = class _Mesh {
       hasSkeletalInstance || (hasSkeletalInstance = skeletal != null);
       hasBlendShapeInstance || (hasBlendShapeInstance = blendShape != null);
     }
-    this.hl = instanceNum > 0;
-    this.Yk = hasSkeletalInstance;
-    this.il = hasBlendShapeInstance;
-    const webglResources = this.Tk();
+    this._k = instanceNum > 0;
+    this.Pk = hasSkeletalInstance;
+    this.$k = hasBlendShapeInstance;
+    const webglResources = this.Kk();
     if (webglResources == null ? void 0 : webglResources.isInstanceSidTextureMode()) {
-      this.Uk = CGAPIResourceRepository.InvalidCGAPIResourceUid;
-      this.Wk = entityInfo;
-      this.$k = entityUIDs;
+      this.Lk = CGAPIResourceRepository.InvalidCGAPIResourceUid;
+      this.Nk = entityInfo;
+      this.Sk = entityUIDs;
       webglResources.onVariationDataUpdated(void 0, instanceNum);
-      this.Zk = false;
+      this.Qk = false;
       webglResources.ensureInstanceSidBase();
       return true;
     }
-    this.Uk = cgApiResourceRepository.createVertexBufferFromTypedArray(entityInfo);
-    this.Wk = entityInfo;
-    this.$k = entityUIDs;
+    this.Lk = cgApiResourceRepository.createVertexBufferFromTypedArray(entityInfo);
+    this.Nk = entityInfo;
+    this.Sk = entityUIDs;
     webglResources == null ? void 0 : webglResources.onVariationDataUpdated(entityInfo, instanceNum);
-    this.Zk = false;
+    this.Qk = false;
     return true;
   }
   ///
@@ -299,12 +299,12 @@ var _Mesh = class _Mesh {
   deleteVariationVBO() {
     var _a;
     const webglResourceRepository = this.c.webglResourceRepository;
-    if (this.Uk !== CGAPIResourceRepository.InvalidCGAPIResourceUid) {
-      webglResourceRepository.deleteVertexBuffer(this.Uk);
-      this.Uk = CGAPIResourceRepository.InvalidCGAPIResourceUid;
-      this.Wk = void 0;
-      this.$k = void 0;
-      (_a = this.Xk) == null ? void 0 : _a.onVariationVBODeleted();
+    if (this.Lk !== CGAPIResourceRepository.InvalidCGAPIResourceUid) {
+      webglResourceRepository.deleteVertexBuffer(this.Lk);
+      this.Lk = CGAPIResourceRepository.InvalidCGAPIResourceUid;
+      this.Nk = void 0;
+      this.Sk = void 0;
+      (_a = this.Ok) == null ? void 0 : _a.onVariationVBODeleted();
       return true;
     }
     return false;
@@ -314,7 +314,7 @@ var _Mesh = class _Mesh {
    */
   updateVAO() {
     var _a;
-    (_a = this.Tk()) == null ? void 0 : _a.updateVAO();
+    (_a = this.Kk()) == null ? void 0 : _a.updateVAO();
   }
   /**
    * Deletes all VAO (Vertex Array Object) resources for this mesh.
@@ -322,7 +322,7 @@ var _Mesh = class _Mesh {
    */
   deleteVAO() {
     var _a;
-    (_a = this.Xk) == null ? void 0 : _a.deleteVAO();
+    (_a = this.Ok) == null ? void 0 : _a.deleteVAO();
   }
   /**
    * Performs ray casting against this mesh to find intersection points.
@@ -337,14 +337,14 @@ var _Mesh = class _Mesh {
     let finalShortestT = Number.MAX_VALUE;
     let u = 0;
     let v = 0;
-    for (const primitive of this.Rk) {
+    for (const primitive of this.Ik) {
       const result = primitive.castRay(
         srcPointInLocal,
         directionInLocal,
         true,
         true,
         dotThreshold,
-        this.ol
+        this.fl
       );
       if (Is.defined(result.data) && ((_a = result.data) == null ? void 0 : _a.t) < finalShortestT) {
         finalShortestT = result.data.t;
@@ -378,14 +378,14 @@ var _Mesh = class _Mesh {
    * @returns Array of primitives
    */
   get primitives() {
-    return this.Rk;
+    return this.Ik;
   }
   /**
    * Gets the unique identifier for this mesh.
    * @returns The mesh UID
    */
   get meshUID() {
-    return this.gl;
+    return this.Zk;
   }
   /**
    * Gets the variation VBO UID for internal use.
@@ -393,7 +393,7 @@ var _Mesh = class _Mesh {
    * @internal
    */
   get _variationVBOUid() {
-    return this.Uk;
+    return this.Lk;
   }
   /**
    * The instance variation data of the instances, as written to the variation VBO by `updateVariationVBO`:
@@ -401,14 +401,14 @@ var _Mesh = class _Mesh {
    * @internal
    */
   get _variationEntityInfo() {
-    return this.Wk;
+    return this.Nk;
   }
   /**
    * EntityUIDs of the instances in `_variationEntityInfo`, in the same order.
    * @internal
    */
   get _variationEntityUIDs() {
-    return this.$k;
+    return this.Sk;
   }
   /**
    * Whether the instances of this mesh can be culled on the GPU (WebGPU GPU culling).
@@ -419,7 +419,7 @@ var _Mesh = class _Mesh {
    * @internal
    */
   get _isGpuCullable() {
-    if (!this.hl) {
+    if (!this._k) {
       return false;
     }
     if (!this._needsComputeDeformation) {
@@ -433,14 +433,14 @@ var _Mesh = class _Mesh {
    * @internal
    */
   get _needsComputeDeformation() {
-    if (this.Yk) {
+    if (this.Pk) {
       return true;
     }
-    if (!this.il) {
+    if (!this.$k) {
       return false;
     }
-    for (let i = 0; i < this.Rk.length; i++) {
-      if (this.Rk[i].targets.length > 0) {
+    for (let i = 0; i < this.Ik.length; i++) {
+      if (this.Ik[i].targets.length > 0) {
         return true;
       }
     }
@@ -453,26 +453,26 @@ var _Mesh = class _Mesh {
    * @internal
    */
   get _isComputeDeformable() {
-    if (this.jl === this.Rk.length && this.kl === this.Vk && this.ll === this.Yk) {
-      return this.el;
+    if (this.al === this.Ik.length && this.bl === this.Mk && this.cl === this.Pk) {
+      return this.Xk;
     }
-    this.jl = this.Rk.length;
-    this.kl = this.Vk;
-    this.ll = this.Yk;
-    this.el = this.Fl();
-    return this.el;
+    this.al = this.Ik.length;
+    this.bl = this.Mk;
+    this.cl = this.Pk;
+    this.Xk = this.wl();
+    return this.Xk;
   }
-  Fl() {
-    if (this.Rk.length === 0) {
+  wl() {
+    if (this.Ik.length === 0) {
       return false;
     }
     const hasAttribute = (semantics, name) => semantics.some((s) => s.split(".")[0] === name);
-    for (const primitive of this.Rk) {
+    for (const primitive of this.Ik) {
       const semantics = primitive.attributeSemantics;
       if (!hasAttribute(semantics, "POSITION")) {
         return false;
       }
-      if (this.Yk && (!hasAttribute(semantics, "JOINTS_0") || !hasAttribute(semantics, "WEIGHTS_0"))) {
+      if (this.Pk && (!hasAttribute(semantics, "JOINTS_0") || !hasAttribute(semantics, "WEIGHTS_0"))) {
         return false;
       }
       for (const target of primitive.targets) {
@@ -495,9 +495,9 @@ var _Mesh = class _Mesh {
    * @internal
    */
   _onPrimitivePositionUpdated() {
-    this.Vk++;
-    _Mesh.pl++;
-    for (const entity of this.Sk) {
+    this.Mk++;
+    _Mesh.gl++;
+    for (const entity of this.Jk) {
       entity.getMeshRenderer().markNeedsLoad();
     }
   }
@@ -506,22 +506,22 @@ var _Mesh = class _Mesh {
    * @returns The number of times primitive positions have been updated
    */
   get primitivePositionUpdateCount() {
-    return this.Vk;
+    return this.Mk;
   }
   /**
    * Gets AABB in local space.
    */
   get AABB() {
-    if (this.Vk !== this.ml) {
-      this._k.initialize();
-      this.ml = this.Vk;
+    if (this.Mk !== this.dl) {
+      this.Rk.initialize();
+      this.dl = this.Mk;
     }
-    if (this._k.isVanilla()) {
-      for (const primitive of this.Rk) {
-        this._k.mergeAABB(primitive.AABB);
+    if (this.Rk.isVanilla()) {
+      for (const primitive of this.Ik) {
+        this.Rk.mergeAABB(primitive.AABB);
       }
     }
-    return this._k;
+    return this.Rk;
   }
   ///
   ///
@@ -537,10 +537,10 @@ var _Mesh = class _Mesh {
    * Calculates morph target primitives by blending vertex attributes.
    * @private
    */
-  Jl() {
-    for (let i = 0; i < this.Rk.length; i++) {
-      const morphPrimitive = this.rl[i];
-      const primitive = this.Rk[i];
+  Al() {
+    for (let i = 0; i < this.Ik.length; i++) {
+      const morphPrimitive = this.il[i];
+      const primitive = this.Ik[i];
       const target0Attributes = primitive.targets[0];
       target0Attributes.forEach((_accessor, semantic) => {
         const morphAccessor = morphPrimitive.getAttribute(semantic);
@@ -555,10 +555,10 @@ var _Mesh = class _Mesh {
    * @internal
    */
   _calcTangents() {
-    if (!this.Gl()) {
+    if (!this.xl()) {
       return;
     }
-    for (const primitive of this.Rk) {
+    for (const primitive of this.Ik) {
       const tangentIdx = primitive.attributeSemantics.indexOf(VertexAttribute.Tangent.XYZ);
       if (tangentIdx !== -1 && this.tangentCalculationMode === 2) {
         continue;
@@ -599,7 +599,7 @@ var _Mesh = class _Mesh {
           const uv1 = texcoordAccessor.getVec2(i + 1, { indicesAccessor });
           const uv2 = texcoordAccessor.getVec2(i + 2, { indicesAccessor });
           const norm0 = normalAccessor.getVec3(i, { indicesAccessor });
-          this.Hl(i, pos0, pos1, pos2, uv0, uv1, uv2, norm0, tangentAccessor, indicesAccessor);
+          this.yl(i, pos0, pos1, pos2, uv0, uv1, uv2, norm0, tangentAccessor, indicesAccessor);
         }
         primitive.setVertexAttribute(tangentAccessor, VertexAttribute.Tangent.XYZ);
       }
@@ -620,10 +620,10 @@ var _Mesh = class _Mesh {
    * @private
    * @internal
    */
-  Hl(i, pos0, pos1, pos2, uv0, uv1, uv2, norm0, tangentAccessor, indicesAccessor) {
-    const tan0Vec3 = this.fl(pos0, pos1, pos2, uv0, uv1, uv2, norm0, _Mesh.Bl);
-    const tan1Vec3 = this.fl(pos1, pos2, pos0, uv1, uv2, uv0, norm0, _Mesh.Cl);
-    const tan2Vec3 = this.fl(pos2, pos0, pos1, uv2, uv0, uv1, norm0, _Mesh.Dl);
+  yl(i, pos0, pos1, pos2, uv0, uv1, uv2, norm0, tangentAccessor, indicesAccessor) {
+    const tan0Vec3 = this.Yk(pos0, pos1, pos2, uv0, uv1, uv2, norm0, _Mesh.sl);
+    const tan1Vec3 = this.Yk(pos1, pos2, pos0, uv1, uv2, uv0, norm0, _Mesh.tl);
+    const tan2Vec3 = this.Yk(pos2, pos0, pos1, uv2, uv0, uv1, norm0, _Mesh.ul);
     tangentAccessor.setVec4(i, tan0Vec3.x, tan0Vec3.y, tan0Vec3.z, 1, {
       indicesAccessor
     });
@@ -647,28 +647,28 @@ var _Mesh = class _Mesh {
    * @returns The calculated tangent vector
    * @private
    */
-  fl(pos0Vec3, pos1Vec3, pos2Vec3, uv0Vec2, uv1Vec2, uv2Vec2, norm0Vec3, returnVec3) {
+  Yk(pos0Vec3, pos1Vec3, pos2Vec3, uv0Vec2, uv1Vec2, uv2Vec2, norm0Vec3, returnVec3) {
     const cp0 = [
       _Mesh.ta.setComponents(pos0Vec3.x, uv0Vec2.x, uv0Vec2.y),
       _Mesh.ua.setComponents(pos0Vec3.y, uv0Vec2.x, uv0Vec2.y),
       _Mesh.pb.setComponents(pos0Vec3.z, uv0Vec2.x, uv0Vec2.y)
     ];
     const cp1 = [
-      _Mesh.sl.setComponents(pos1Vec3.x, uv1Vec2.x, uv1Vec2.y),
-      _Mesh.tl.setComponents(pos1Vec3.y, uv1Vec2.x, uv1Vec2.y),
-      _Mesh.ul.setComponents(pos1Vec3.z, uv1Vec2.x, uv1Vec2.y)
+      _Mesh.jl.setComponents(pos1Vec3.x, uv1Vec2.x, uv1Vec2.y),
+      _Mesh.kl.setComponents(pos1Vec3.y, uv1Vec2.x, uv1Vec2.y),
+      _Mesh.ll.setComponents(pos1Vec3.z, uv1Vec2.x, uv1Vec2.y)
     ];
     const cp2 = [
-      _Mesh.vl.setComponents(pos2Vec3.x, uv2Vec2.x, uv2Vec2.y),
-      _Mesh.wl.setComponents(pos2Vec3.y, uv2Vec2.x, uv2Vec2.y),
-      _Mesh.xl.setComponents(pos2Vec3.z, uv2Vec2.x, uv2Vec2.y)
+      _Mesh.ml.setComponents(pos2Vec3.x, uv2Vec2.x, uv2Vec2.y),
+      _Mesh.nl.setComponents(pos2Vec3.y, uv2Vec2.x, uv2Vec2.y),
+      _Mesh.ol.setComponents(pos2Vec3.z, uv2Vec2.x, uv2Vec2.y)
     ];
     const u = [];
     const v = [];
     for (let i = 0; i < 3; i++) {
-      const v1 = MutableVector3.subtractTo(cp1[i], cp0[i], _Mesh.yl);
-      const v2 = MutableVector3.subtractTo(cp2[i], cp1[i], _Mesh.zl);
-      const abc = MutableVector3.crossTo(v1, v2, _Mesh.Al);
+      const v1 = MutableVector3.subtractTo(cp1[i], cp0[i], _Mesh.pl);
+      const v2 = MutableVector3.subtractTo(cp2[i], cp1[i], _Mesh.ql);
+      const abc = MutableVector3.crossTo(v1, v2, _Mesh.rl);
       const validate = Math.abs(abc.x) < Number.EPSILON;
       if (validate) {
         Logger.default.assert(validate, "Polygons or polygons on UV are degenerate!");
@@ -688,7 +688,7 @@ var _Mesh = class _Mesh {
    * @returns True if tangent vectors should be pre-calculated, false otherwise
    * @private
    */
-  Gl() {
+  xl() {
     if (this.tangentCalculationMode === 0 || this.tangentCalculationMode === 1 || this.tangentCalculationMode === 3) {
       return false;
     }
@@ -699,7 +699,7 @@ var _Mesh = class _Mesh {
    * @internal
    */
   _calcBaryCentricCoord() {
-    for (const primitive of this.Rk) {
+    for (const primitive of this.Ik) {
       const baryCentricCoordAccessor = primitive.getAttribute(VertexAttribute.BaryCentricCoord.XYZ);
       if (baryCentricCoordAccessor != null) {
         const positionIdx = primitive.attributeSemantics.indexOf(VertexAttribute.Position.XYZ);
@@ -762,12 +762,12 @@ var _Mesh = class _Mesh {
    * @internal
    */
   _calcFaceNormalsIfNonNormal() {
-    for (const primitive of this.Rk) {
+    for (const primitive of this.Ik) {
       const normalIdx = primitive.attributeSemantics.indexOf(VertexAttribute.Normal.XYZ);
       if (normalIdx !== -1) {
         return;
       }
-      this.ol = true;
+      this.fl = true;
       const positionIdx = primitive.attributeSemantics.indexOf(VertexAttribute.Position.XYZ);
       const positionAccessor = primitive.attributeAccessors[positionIdx];
       const indicesAccessor = primitive.indicesAccessor;
@@ -791,7 +791,7 @@ var _Mesh = class _Mesh {
         const pos0 = positionAccessor.getVec3(i, { indicesAccessor });
         const pos1 = positionAccessor.getVec3(i + 1, { indicesAccessor });
         const pos2 = positionAccessor.getVec3(i + 2, { indicesAccessor });
-        this.Il(i, pos0, pos1, pos2, normalAccessor, indicesAccessor);
+        this.zl(i, pos0, pos1, pos2, normalAccessor, indicesAccessor);
       }
       primitive.setVertexAttribute(normalAccessor, VertexAttribute.Normal.XYZ);
     }
@@ -806,7 +806,7 @@ var _Mesh = class _Mesh {
    * @param indicesAccessor - Optional indices accessor
    * @private
    */
-  Il(i, pos0, pos1, pos2, normalAccessor, indicesAccessor) {
+  zl(i, pos0, pos1, pos2, normalAccessor, indicesAccessor) {
     const ax = pos1.x - pos0.x;
     const ay = pos1.y - pos0.y;
     const az = pos1.z - pos0.z;
@@ -879,7 +879,7 @@ var _Mesh = class _Mesh {
    * @returns True if setup is done, false otherwise
    */
   isSetUpDone() {
-    if (this.Zk) {
+    if (this.Qk) {
       return false;
     }
     let vertexHandlesReady = true;
@@ -892,8 +892,8 @@ var _Mesh = class _Mesh {
     if (!vertexHandlesReady) {
       return false;
     }
-    if (this.nl !== this.Vk) {
-      this.nl = this.Vk;
+    if (this.el !== this.Mk) {
+      this.el = this.Mk;
       return false;
     }
     return true;
@@ -905,14 +905,14 @@ var _Mesh = class _Mesh {
    */
   _invalidateMultiDrawStructure() {
     var _a;
-    (_a = this.Tk()) == null ? void 0 : _a.markMultiDrawDirty();
+    (_a = this.Kk()) == null ? void 0 : _a.markMultiDrawDirty();
   }
   /**
    * Updates VBO (Vertex Buffer Object) and VAO (Vertex Array Object) for all primitives.
    * @internal
    */
   _updateVBOAndVAO() {
-    const webglResources = this.Tk();
+    const webglResources = this.Kk();
     if (webglResources == null ? void 0 : webglResources.isInstanceSidTextureMode()) {
       webglResources.markMultiDrawDirty();
       return;
@@ -936,10 +936,10 @@ var _Mesh = class _Mesh {
    */
   delete3DAPIVertexData() {
     var _a;
-    for (const primitive of this.Rk) {
+    for (const primitive of this.Ik) {
       primitive.delete3DAPIVertexData();
     }
-    (_a = this.Xk) == null ? void 0 : _a.freeUnusedInstanceSidSlots();
+    (_a = this.Ok) == null ? void 0 : _a.freeUnusedInstanceSidSlots();
   }
   // makeVerticesSeparated() {
   //   for (let primitive of this.__primitives) {
@@ -994,24 +994,24 @@ var _Mesh = class _Mesh {
   // }
 };
 _Mesh.invalidateMeshUID = -1;
-_Mesh.ql = _Mesh.invalidateMeshUID;
+_Mesh.hl = _Mesh.invalidateMeshUID;
 _Mesh.ta = MutableVector3.zero();
 _Mesh.ua = MutableVector3.zero();
 _Mesh.pb = MutableVector3.zero();
+_Mesh.jl = MutableVector3.zero();
+_Mesh.kl = MutableVector3.zero();
+_Mesh.ll = MutableVector3.zero();
+_Mesh.ml = MutableVector3.zero();
+_Mesh.nl = MutableVector3.zero();
+_Mesh.ol = MutableVector3.zero();
+_Mesh.pl = MutableVector3.zero();
+_Mesh.ql = MutableVector3.zero();
+_Mesh.rl = MutableVector3.zero();
 _Mesh.sl = MutableVector3.zero();
 _Mesh.tl = MutableVector3.zero();
 _Mesh.ul = MutableVector3.zero();
-_Mesh.vl = MutableVector3.zero();
-_Mesh.wl = MutableVector3.zero();
-_Mesh.xl = MutableVector3.zero();
-_Mesh.yl = MutableVector3.zero();
-_Mesh.zl = MutableVector3.zero();
-_Mesh.Al = MutableVector3.zero();
-_Mesh.Bl = MutableVector3.zero();
-_Mesh.Cl = MutableVector3.zero();
-_Mesh.Dl = MutableVector3.zero();
 /** Incremented when the primitive positions of any mesh are updated. */
-_Mesh.pl = 0;
+_Mesh.gl = 0;
 var Mesh = _Mesh;
 export {
   Mesh

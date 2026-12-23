@@ -1,5 +1,6 @@
 import type { GltfLoadOption, RnM2 } from '../../types';
-import type { Vrm0x } from '../../types/VRM0x';
+import type { Vrm0x, Vrm0xMaterialProperty } from '../../types/VRM0x';
+import type { TextureColorSpace } from '../definitions/TextureColorSpace';
 import type { ISceneGraphEntity } from '../helpers/EntityHelper';
 import { type Err, type Result } from '../misc/Result';
 import { RenderPass } from '../renderer/RenderPass';
@@ -156,3 +157,20 @@ export declare class Vrm0xImporter {
      */
     static _getOptions(options?: GltfLoadOption): GltfLoadOption;
 }
+/**
+ * The color space each `textureProperties` slot of a VRM 0.x MToon material expects, the same as the `colorSpace` of the
+ * `MToon0x` texture parameter that `ModelConverter.setMToonTextures` binds it to (kept here so that the importer does
+ * not load the MToon material type).
+ * @internal
+ */
+export declare const VRM0X_MTOON_TEXTURE_COLOR_SPACES: Readonly<Record<string, TextureColorSpace>>;
+/**
+ * Returns the color space of the glTF textures of a VRM 0.x model, by texture index, from the MToon slots
+ * (`textureProperties`) that use them: `'srgb'` or `'linear'` when every use expects it, undefined when a texture is
+ * used both ways, by a material that is not MToon, or not at all.
+ *
+ * @param materialProperties - The `materialProperties` of the VRM extension
+ * @param textureCount - The number of glTF textures
+ * @internal
+ */
+export declare function getVrm0xMToonTextureColorSpaces(materialProperties: readonly Vrm0xMaterialProperty[], textureCount: number): (TextureColorSpace | undefined)[];

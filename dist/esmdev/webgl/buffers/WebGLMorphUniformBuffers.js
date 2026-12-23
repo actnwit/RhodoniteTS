@@ -6,24 +6,24 @@ import { Primitive } from "../../foundation/geometry/Primitive.js";
 import { CGAPIResourceRepository } from "../../foundation/renderer/CGAPIResourceRepository.js";
 var WebGLMorphUniformBuffers = class {
   constructor(engine) {
-    this.$C = CGAPIResourceRepository.InvalidCGAPIResourceUid;
-    this.aD = CGAPIResourceRepository.InvalidCGAPIResourceUid;
-    this.dD = true;
-    this.fD = -1;
-    this.gD = -1;
-    this.hD = -1;
-    this.eD = -1;
-    this.iD = -1;
-    this.jD = -1;
+    this.pD = CGAPIResourceRepository.InvalidCGAPIResourceUid;
+    this.qD = CGAPIResourceRepository.InvalidCGAPIResourceUid;
+    this.tD = true;
+    this.vD = -1;
+    this.wD = -1;
+    this.xD = -1;
+    this.uD = -1;
+    this.yD = -1;
+    this.zD = -1;
     this.c = engine;
   }
   /** The uniform buffer of the offsets of the morph target positions in the data texture. */
   get morphOffsetsUniformBufferUid() {
-    return this.$C;
+    return this.pD;
   }
   /** The uniform buffer of the blend shape weights. */
   get morphWeightsUniformBufferUid() {
-    return this.aD;
+    return this.qD;
   }
   /**
    * The GLSL functions with which the vertex shader of a morphing material reads the morphed position
@@ -111,38 +111,38 @@ var WebGLMorphUniformBuffers = class {
       Math.ceil(morphUniformDataOffsets[morphUniformDataOffsets.length - 1] / 4) * 4 * 4,
       4
     );
-    if (morphOffsetsUniformDataSize !== this.eD) {
-      if (this.$C !== CGAPIResourceRepository.InvalidCGAPIResourceUid) {
-        this.c.webglResourceRepository.deleteUniformBuffer(this.$C);
-        this.$C = CGAPIResourceRepository.InvalidCGAPIResourceUid;
+    if (morphOffsetsUniformDataSize !== this.uD) {
+      if (this.pD !== CGAPIResourceRepository.InvalidCGAPIResourceUid) {
+        this.c.webglResourceRepository.deleteUniformBuffer(this.pD);
+        this.pD = CGAPIResourceRepository.InvalidCGAPIResourceUid;
       }
-      this.eD = morphOffsetsUniformDataSize;
-      if (this.$C === CGAPIResourceRepository.InvalidCGAPIResourceUid) {
+      this.uD = morphOffsetsUniformDataSize;
+      if (this.pD === CGAPIResourceRepository.InvalidCGAPIResourceUid) {
         const inputArrayOffsets = new Uint32Array(morphOffsetsUniformDataSize);
-        this.cD = inputArrayOffsets;
-        this.$C = this.c.webglResourceRepository.createUniformBufferWithBufferView(inputArrayOffsets);
-        this.kD();
+        this.sD = inputArrayOffsets;
+        this.pD = this.c.webglResourceRepository.createUniformBufferWithBufferView(inputArrayOffsets);
+        this.AD();
       }
-      this.eD = morphOffsetsUniformDataSize;
+      this.uD = morphOffsetsUniformDataSize;
       needsRebindMorphUniformBuffers = true;
     }
     const blendShapeWeightsUniformDataSize = BlendShapeComponent._getMorphWeightsUniformBufferFloatCount(this.c);
-    if (blendShapeWeightsUniformDataSize !== this.iD) {
-      if (this.aD !== CGAPIResourceRepository.InvalidCGAPIResourceUid) {
-        this.c.webglResourceRepository.deleteUniformBuffer(this.aD);
-        this.aD = CGAPIResourceRepository.InvalidCGAPIResourceUid;
+    if (blendShapeWeightsUniformDataSize !== this.yD) {
+      if (this.qD !== CGAPIResourceRepository.InvalidCGAPIResourceUid) {
+        this.c.webglResourceRepository.deleteUniformBuffer(this.qD);
+        this.qD = CGAPIResourceRepository.InvalidCGAPIResourceUid;
       }
-      if (this.aD === CGAPIResourceRepository.InvalidCGAPIResourceUid) {
+      if (this.qD === CGAPIResourceRepository.InvalidCGAPIResourceUid) {
         const inputArrayWeights = new Float32Array(blendShapeWeightsUniformDataSize);
-        this.bD = inputArrayWeights;
-        this.aD = this.c.webglResourceRepository.createUniformBufferWithBufferView(inputArrayWeights);
-        this.lD(true);
+        this.rD = inputArrayWeights;
+        this.qD = this.c.webglResourceRepository.createUniformBufferWithBufferView(inputArrayWeights);
+        this.BD(true);
       }
-      this.iD = blendShapeWeightsUniformDataSize;
+      this.yD = blendShapeWeightsUniformDataSize;
       needsRebindMorphUniformBuffers = true;
     }
     if (needsRebindMorphUniformBuffers) {
-      this.nD();
+      this.DD();
     }
   }
   /**
@@ -151,47 +151,47 @@ var WebGLMorphUniformBuffers = class {
    * or the layout of the data texture changed.
    */
   prerender() {
-    if (BlendShapeComponent.updateCount !== this.fD || BlendShapeComponent.getCountOfBlendShapeComponents(this.c) !== this.jD) {
-      this.lD();
-      this.fD = BlendShapeComponent.updateCount;
-      this.jD = BlendShapeComponent.getCountOfBlendShapeComponents(this.c);
+    if (BlendShapeComponent.updateCount !== this.vD || BlendShapeComponent.getCountOfBlendShapeComponents(this.c) !== this.zD) {
+      this.BD();
+      this.vD = BlendShapeComponent.updateCount;
+      this.zD = BlendShapeComponent.getCountOfBlendShapeComponents(this.c);
       this.c.materialRepository._makeShaderInvalidateToMorphMaterials();
     } else {
-      this.oD();
+      this.ED();
     }
-    this.pD();
+    this.FD();
   }
   /**
    * Deletes the uniform buffers.
    */
   destroy() {
     const webglResourceRepository = this.c.webglResourceRepository;
-    if (this.$C !== CGAPIResourceRepository.InvalidCGAPIResourceUid) {
-      webglResourceRepository.deleteUniformBuffer(this.$C);
-      this.$C = CGAPIResourceRepository.InvalidCGAPIResourceUid;
+    if (this.pD !== CGAPIResourceRepository.InvalidCGAPIResourceUid) {
+      webglResourceRepository.deleteUniformBuffer(this.pD);
+      this.pD = CGAPIResourceRepository.InvalidCGAPIResourceUid;
     }
-    if (this.aD !== CGAPIResourceRepository.InvalidCGAPIResourceUid) {
-      webglResourceRepository.deleteUniformBuffer(this.aD);
-      this.aD = CGAPIResourceRepository.InvalidCGAPIResourceUid;
+    if (this.qD !== CGAPIResourceRepository.InvalidCGAPIResourceUid) {
+      webglResourceRepository.deleteUniformBuffer(this.qD);
+      this.qD = CGAPIResourceRepository.InvalidCGAPIResourceUid;
     }
   }
-  nD() {
-    if (this.$C !== CGAPIResourceRepository.InvalidCGAPIResourceUid && this.aD !== CGAPIResourceRepository.InvalidCGAPIResourceUid) {
+  DD() {
+    if (this.pD !== CGAPIResourceRepository.InvalidCGAPIResourceUid && this.qD !== CGAPIResourceRepository.InvalidCGAPIResourceUid) {
       this.c.webglResourceRepository.setUniformBlockBindingForMorphOffsetsAndWeightsWithoutShaderProgram(
-        this.$C,
-        this.aD
+        this.pD,
+        this.qD
       );
     }
   }
-  pD() {
+  FD() {
     const morphMaxIndex = Primitive.getPrimitiveCountHasMorph();
-    if (morphMaxIndex !== this.gD || this.c.engineState.totalSizeOfGPUShaderDataStorageExceptMorphData !== this.hD) {
-      this.kD();
-      this.hD = this.c.engineState.totalSizeOfGPUShaderDataStorageExceptMorphData;
-      this.gD = morphMaxIndex;
+    if (morphMaxIndex !== this.wD || this.c.engineState.totalSizeOfGPUShaderDataStorageExceptMorphData !== this.xD) {
+      this.AD();
+      this.xD = this.c.engineState.totalSizeOfGPUShaderDataStorageExceptMorphData;
+      this.wD = morphMaxIndex;
     }
   }
-  kD() {
+  AD() {
     const morphUniformDataOffsets = Primitive.getMorphUniformDataOffsets();
     for (let i = 0; i < Primitive.getPrimitiveCountHasMorph(); i++) {
       const primitive = Primitive.getPrimitiveHasMorph(i);
@@ -203,7 +203,7 @@ var WebGLMorphUniformBuffers = class {
             BufferUse.GPUVertexData,
             accessor.bufferView.buffer.indexOfTheBufferUsage
           );
-          this.cD[morphUniformDataOffsets[i] + j] = (this.c.engineState.totalSizeOfGPUShaderDataStorageExceptMorphData + byteOffsetOfExistingBuffer + accessor.byteOffsetInBuffer) / 4 / 4;
+          this.sD[morphUniformDataOffsets[i] + j] = (this.c.engineState.totalSizeOfGPUShaderDataStorageExceptMorphData + byteOffsetOfExistingBuffer + accessor.byteOffsetInBuffer) / 4 / 4;
         }
       } else {
         break;
@@ -211,8 +211,8 @@ var WebGLMorphUniformBuffers = class {
     }
     const elementNumToCopy = morphUniformDataOffsets[morphUniformDataOffsets.length - 1];
     this.c.webglResourceRepository.updateUniformBuffer(
-      this.$C,
-      this.cD,
+      this.pD,
+      this.sD,
       0,
       elementNumToCopy
     );
@@ -221,7 +221,7 @@ var WebGLMorphUniformBuffers = class {
    * Updates uniform buffers containing morph target weights for blend shape animation.
    * Copies weight values from blend shape components to GPU-accessible uniform buffers.
    */
-  lD(isNewBuffer = false) {
+  BD(isNewBuffer = false) {
     const memoryManager = this.c.memoryManager;
     const blendShapeDataBuffer = memoryManager.getBuffer(BufferUse.GPUVertexData);
     if (blendShapeDataBuffer == null) {
@@ -232,18 +232,18 @@ var WebGLMorphUniformBuffers = class {
     }
     const elementNumToCopy = BlendShapeComponent._writeMorphWeightsUniformArray(
       this.c,
-      this.bD,
+      this.rD,
       isNewBuffer
     );
-    this.dD = false;
+    this.tD = false;
     if (elementNumToCopy > 0) {
-      this.mD(elementNumToCopy);
+      this.CD(elementNumToCopy);
     }
   }
-  mD(elementNumToCopy) {
+  CD(elementNumToCopy) {
     this.c.webglResourceRepository.updateUniformBuffer(
-      this.aD,
-      this.bD,
+      this.qD,
+      this.rD,
       0,
       elementNumToCopy
     );
@@ -252,17 +252,17 @@ var WebGLMorphUniformBuffers = class {
    * Makes the weights of the previous frame in the morph weights uniform buffer equal to the current weights once
    * the weights stopped changing (temporal anti-aliasing only).
    */
-  oD() {
-    if (this.dD || this.bD == null) {
+  ED() {
+    if (this.tD || this.rD == null) {
       return;
     }
-    this.dD = true;
+    this.tD = true;
     const elementNumToCopy = BlendShapeComponent._settlePreviousMorphWeights(
       this.c,
-      this.bD
+      this.rD
     );
     if (elementNumToCopy > 0) {
-      this.mD(elementNumToCopy);
+      this.CD(elementNumToCopy);
     }
   }
 };

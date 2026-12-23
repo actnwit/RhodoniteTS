@@ -5,18 +5,10 @@ var o=`/* shaderity: @{definitions} */
 /* shaderity: @{getters} */
 /* shaderity: @{matricesGetters} */
 
-// #param diffuseColorFactor: vec4<f32>; // initialValue=(1,1,1,1), min=0, max=1, valueStep=0.001
-// #param diffuseColorTextureTransformScale: vec2<f32>; // initialValue=(1,1), min=0, max=10, valueStep=0.001
-// #param diffuseColorTextureTransformOffset: vec2<f32>; // initialValue=(0,0), min=-10, max=10, valueStep=0.001
-// #param diffuseColorTextureRotation: f32; // initialValue=0, min=-6.2832, max=6.2832, valueStep=0.001
-
 fn flatShader(vertexColor: vec4<f32>, diffuseColorFactor: vec4<f32>, diffuseTextureColor: vec4<f32>, outColor: ptr<function, vec4<f32>>) {
   *outColor = vertexColor * diffuseColorFactor * diffuseTextureColor;
 }
 
-
-@group(1) @binding(1) var diffuseColorTexture: texture_2d<f32>; // initialValue=blue
-@group(2) @binding(1) var diffuseColorSampler: sampler;
 
 @fragment
 fn main(
@@ -46,4 +38,4 @@ fn main(
 
   return vec4<f32>(diffuseColor.rgb * diffuseColor.a, diffuseColor.a);
 }
-`,f="fragment",t=!0,a={code:o,shaderStage:f,isFragmentShader:t};export{o as code,a as default,t as isFragmentShader,f as shaderStage};
+`,f="fragment",t=!0,n={code:o,shaderStage:f,isFragmentShader:t};export{o as code,n as default,t as isFragmentShader,f as shaderStage};

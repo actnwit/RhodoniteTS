@@ -26,6 +26,11 @@ export interface WebGLFramebufferResources {
  */
 export declare class WebGLFramebuffers {
     private __resources;
+    /**
+     * The framebuffers whose depth attachment has a depth-stencil format, which attached its stencil as well
+     * (`attachDepthBufferToFrameBufferObject`).
+     */
+    private __depthBufferStencils;
     constructor(resources: WebGLFramebufferResources);
     private get __glw();
     /**
@@ -73,6 +78,13 @@ export declare class WebGLFramebuffers {
      * @param renderable - The depth texture or renderbuffer to attach
      */
     attachDepthBufferToFrameBufferObject(framebuffer: FrameBuffer, renderable: IRenderable): void;
+    /**
+     * Detaches whatever is attached to an attachment point of a framebuffer object (nothing happens if it has none).
+     *
+     * @param framebuffer - The framebuffer
+     * @param attachment - The attachment point
+     */
+    private __detach;
     /**
      * Attaches a stencil buffer to a framebuffer object.
      *

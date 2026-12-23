@@ -110,12 +110,13 @@ export declare class WebGpuBindGroups {
      */
     private __getStorageBindGroup;
     /**
-     * Appends a texture binding and its sampler to `__textureSamplerBindings`.
+     * Appends a texture binding to `__textureSamplerBindings` and binds its sampler at its sampler binding, unless
+     * another texture sharing the binding bound one already (they sample identically).
      */
     private __pushTextureSamplerBinding;
     /**
      * Collects the textures and samplers bound by a material into `__textureSamplerBindings`.
-     * The IBL cube maps come from the mesh renderer component, not from the material.
+     * The IBL cube maps come from the environment of the render pass, not from the material.
      */
     private __collectTextureSamplerBindings;
     /**

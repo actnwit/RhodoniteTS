@@ -3,6 +3,7 @@ import type { getShaderPropertyFuncOfGlobalDataRepository, getShaderPropertyFunc
 import { type ShaderTypeEnum } from '../../foundation/definitions/ShaderType';
 import { Primitive } from '../../foundation/geometry/Primitive';
 import type { Material } from '../../foundation/materials/core/Material';
+import { type MaterialRenderState } from '../../foundation/materials/core/MaterialRenderState';
 import type { CGAPIStrategy } from '../../foundation/renderer/CGAPIStrategy';
 import type { RenderPass } from '../../foundation/renderer/RenderPass';
 import type { Engine } from '../../foundation/system/Engine';
@@ -25,6 +26,26 @@ import type { Count, Index, PrimitiveUID } from '../../types/CommonTypes';
  * strategy.common_$render(primitiveUids, renderPass, tickCount);
  * ```
  */
+/**
+ * Whether a material's state is one the depth prepass draws: it writes depth, compares with `'less'` or
+ * `'less-equal'`, uses no stencil (the prepass would write depth where the stencil test fails), and writes every color
+ * channel. A render pass with an opaque draw that uses the stencil or does not write every channel runs no prepass at
+ * all (`__hasOpaqueOrderDependentDraw`).
+ *
+ * The other opaque draws (other depth compares, no depth writes, discards) keep their own depth state in the color
+ * pass and see the prepass depth of the draws after them too, so they may pass or fail differently than without the
+ * prepass. As every opaque draw of the pass writes every channel, that changes no color: wherever the prepass depth of
+ * a later draw decides, that draw is nearer and writes every channel over them later (the opaque queue does not blend).
+ * @internal Exported for the tests
+ */
+export declare function _isDepthPrepassCompatible(renderState: MaterialRenderState): boolean;
+/**
+ * Whether a material is drawn in the depth prepass. Masked, alpha-to-coverage and wireframe materials discard
+ * fragments (or apply a per-sample coverage), which the prepass cannot, and materials whose depth state is not the
+ * prepass's keep their own. Only these materials compare with `'less-equal'` in the color pass after the prepass.
+ * @internal Exported for the tests
+ */
+export declare function _isDrawnInDepthPrepass(material: Material): boolean;
 export declare class WebGpuStrategyBasic implements CGAPIStrategy {
     private __engine;
     private __lastMaterialsUpdateCount;
@@ -39,6 +60,13 @@ export declare class WebGpuStrategyBasic implements CGAPIStrategy {
     private __lastMorphMaxIndex;
     private __countOfBlendShapeComponents;
     private __storage;
+    /** The materials (type and sampler assignment) whose sampler count over the device limit was reported. */
+    private __reportedSamplerLimitMaterials;
+    /**
+     * Whether a material of the pass being recorded was skipped for its sampler count. Binding fewer distinct samplers
+     * makes it drawable again, so such a pass stays armed even when it drew nothing.
+     */
+    private __isSamplerLimitSkipInPass;
     private constructor();
     /**
      * Gets the singleton instance of WebGpuStrategyBasic.
@@ -84,6 +112,19 @@ export declare class WebGpuStrategyBasic implements CGAPIStrategy {
      */
     private _setupShaderProgram;
     /**
+     * Returns whether the shader program of the material must be set up for the primitive: it has none, or the bound
+     * samplers changed which textures share a sampler binding (the WGSL declares them), unless the material binds more
+     * samplers than the device allows. No program is then set up, so the material is not drawn (`isSkipDrawing`).
+     * @internal
+     */
+    _needsShaderProgramSetup(material: Material, primitive: Primitive): boolean;
+    /**
+     * Returns whether the material binds more distinct samplers than a shader stage can read, and logs an error, once
+     * per material type and sampler assignment, when it does. Its bind group layout would be invalid, which invalidates
+     * the command buffer that draws it.
+     */
+    private __isOverSamplerLimit;
+    /**
      * Sets up shader programs for materials using the WebGPU rendering strategy.
      * This method orchestrates the shader compilation process by providing the necessary
      * method definitions and property setters.
@@ -118,13 +159,26 @@ export declare class WebGpuStrategyBasic implements CGAPIStrategy {
      *
      * @param renderPass - The render pass containing the material and rendering configuration
      * @param displayIdx - The index of the display to render to (the eye in stereo VR)
+     * @returns False when the material cannot be drawn (see `isSkipDrawing`) and no draw was recorded
      */
     private __renderWithoutBuffers;
     /**
      * Whether the depth prepass can run for the render pass: it must be enabled, draw the scene itself (render passes
-     * with a material override such as shadow maps and post effects are excluded), and write depth.
+     * with a material override such as shadow maps and post effects are excluded), write depth, and draw no opaque
+     * primitive that uses the stencil or does not write every color channel.
      */
     private __isDepthPrepassAvailable;
+    /**
+     * Whether an opaque primitive of the render pass uses the stencil or does not write every color channel. The
+     * prepass writes the depth of every other opaque draw first, which would change what such a draw leaves:
+     * - Its stencil ops depend on the depth of the draws before it (a depth-fail op, or a pass op that runs only where
+     *   the depth test passes).
+     * - The channels it does not write keep the color of a farther draw before it only where that draw passed, which
+     *   the prepass depth of a draw after it, between the two, would prevent.
+     *
+     * The translucent and blended draws come after every opaque one anyway.
+     */
+    private __hasOpaqueOrderDependentDraw;
     /**
      * Renders a single primitive with the specified material and render settings.
      * Handles shader setup, uniform buffer updates, and the actual draw call.

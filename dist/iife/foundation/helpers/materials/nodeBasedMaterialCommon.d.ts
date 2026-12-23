@@ -55,7 +55,7 @@ export declare function addPbrIblSemanticInfo(engine: Engine, additionalShaderSe
  * The texture is the resolved scene color supplied by ForwardRenderPipeline on each
  * frame (see ForwardRenderPipeline.__setupRaymarchingExpression and
  * __setTransparentExpressionsForTransmission), so this is not an internal setting:
- * the pipeline assigns it through setTextureParameter and the material auto-binds it
+ * the pipeline assigns it through setParamByName and the material auto-binds it
  * on every draw.
  *
  * @param engine - The engine instance
@@ -70,6 +70,4 @@ export declare function addBackBufferTextureSemanticInfo(engine: Engine, additio
  * @param engine - The engine instance
  * @param additionalShaderSemanticInfo - Array to add semantic info to
  */
-export declare function addPbrSheenSemanticInfo(engine: Engine, additionalShaderSemanticInfo: ShaderSemanticsInfo[], { sheenEnvIsInternalSetting }?: {
-    sheenEnvIsInternalSetting?: boolean;
-}): void;
+export declare function addPbrSheenSemanticInfo(engine: Engine, additionalShaderSemanticInfo: ShaderSemanticsInfo[]): void;

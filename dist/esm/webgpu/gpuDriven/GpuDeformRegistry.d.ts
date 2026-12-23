@@ -1,43 +1,49 @@
+import type { Count, Offset } from '../../types/CommonTypes';
+import { type RangeHandle } from '../resources/RangeAllocator';
 /** The number of vertices deformed by one workgroup of the deformation compute shader. */
-export declare const GpuDeformChunkSize = 64;
+export declare const GpuDeformChunkSize: Count;
 /** The capacities of the deformation tables. */
 export interface GpuDeformCapacities {
     /** The number of source vertex slots (the undeformed vertices of the meshes, shared by their instances). */
-    sourceVertices: number;
+    sourceVertices: Count;
     /** The number of deformed vertex slots (the vertices of every instance). */
-    deformedVertices: number;
+    deformedVertices: Count;
     /** The number of bounding box slots (one per instance). */
-    bounds: number;
+    bounds: Count;
     /** The number of chunk slots (one per GpuDeformChunkSize vertices of a primitive of an instance). */
-    chunks: number;
+    chunks: Count;
 }
 /**
  * The deformation of the instances of a mesh, shared by the cull groups of the mesh (one per view and render bundle).
  *
- * The deformed vertices of instance `i` start at `deformedBase + i * vertexCount`, followed by the vertices of the
- * primitives of the mesh in order (see `primitiveOffsets`).
+ * The deformed vertices of instance `i` start at `deformedRange.offset + i * vertexCount`, followed by the vertices
+ * of the primitives of the mesh in order (see `primitiveOffsets`).
  */
 export interface GpuDeformEntry {
     /** The object identifying the deformation (the instance variation data of the mesh). */
     readonly key: object;
     /** The vertex counts of the primitives of the mesh. */
-    readonly primitiveVertexCounts: readonly number[];
+    readonly primitiveVertexCounts: readonly Count[];
     /** The index of the first vertex of each primitive among the vertices of the mesh. */
-    readonly primitiveOffsets: readonly number[];
+    readonly primitiveOffsets: readonly Offset[];
     /** The number of chunks of each primitive (`ceil(vertexCount / GpuDeformChunkSize)`). */
-    readonly primitiveChunkCounts: readonly number[];
+    readonly primitiveChunkCounts: readonly Count[];
     /** The number of vertices of the mesh (the sum of the primitive vertex counts). */
-    readonly vertexCount: number;
+    readonly vertexCount: Count;
     /** The number of chunks of one instance (the sum of the primitive chunk counts). */
-    readonly chunkCountPerInstance: number;
-    readonly instanceCount: number;
-    readonly sourceBase: number;
-    readonly deformedBase: number;
-    readonly boundsBase: number;
-    readonly chunkBase: number;
-    readonly chunkCount: number;
+    readonly chunkCountPerInstance: Count;
+    readonly instanceCount: Count;
+    /** The owned range of the source (undeformed) vertex slots, shared by the instances. */
+    readonly sourceRange: RangeHandle;
+    /** The owned range of the deformed vertex slots (`vertexCount * instanceCount` slots, instance-major). */
+    readonly deformedRange: RangeHandle;
+    /** The owned range of the bounding box slots (one per instance). */
+    readonly boundsRange: RangeHandle;
+    /** The owned range of the chunk slots (`chunkCountPerInstance * instanceCount`). */
+    readonly chunkRange: RangeHandle;
+    readonly chunkCount: Count;
     /** The number of the cull groups that use the deformation. */
-    refCount: number;
+    refCount: Count;
 }
 /**
  * The bookkeeping of the vertex deformation tables of the WebGPU GPU culling (WebGpuVertexDeformer), without GPU
@@ -69,11 +75,11 @@ export declare class GpuDeformRegistry {
     /** The live entries. */
     get entries(): IterableIterator<GpuDeformEntry>;
     /** The number of the live entries. */
-    get entryCount(): number;
+    get entryCount(): Count;
     /** One past the highest bounds slot allocated since the last reset (the range to clear before deforming). */
-    get boundsHighWater(): number;
+    get boundsHighWater(): Count;
     /** One past the highest chunk slot allocated since the last reset (the dispatch size). */
-    get chunkHighWater(): number;
+    get chunkHighWater(): Count;
     /** Incremented whenever an entry is allocated or freed. */
     get version(): number;
     /** Whether an allocation failed because a table was full since the last reset. */
@@ -88,7 +94,7 @@ export declare class GpuDeformRegistry {
      * @param instanceCount - The number of instances
      * @returns The entry and whether it was just allocated, or undefined when a table is full
      */
-    acquire(key: object, primitiveVertexCounts: readonly number[], instanceCount: number): {
+    acquire(key: object, primitiveVertexCounts: readonly Count[], instanceCount: Count): {
         entry: GpuDeformEntry;
         isNew: boolean;
     } | undefined;

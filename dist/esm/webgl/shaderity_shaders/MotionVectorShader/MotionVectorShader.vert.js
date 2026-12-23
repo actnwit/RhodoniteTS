@@ -6,8 +6,6 @@ var t=`
 
 /* shaderity: @{vertexInOut} */
 
-uniform float u_pointSize; // initialValue=30, soloDatum=true, min=0, max=100, valueStep=0.1
-uniform vec3 u_pointDistanceAttenuation; // initialValue=(0.0, 0.1, 0.01), soloDatum=true, min=0, max=1, valueStep=0.001
 
 // Clip space positions of this frame (without the jitter) and of the previous frame.
 out vec4 v_currentPosition_inClip;

@@ -8,15 +8,6 @@ var o=`
 
 /* shaderity: @{vertexIn} */
 
-uniform int u_shadingModel; // initialValue=0, min=0, max=3, valueStep=1
-uniform float u_alphaCutoff; // initialValue=0.01, min=0, max=1, valueStep=0.001
-uniform vec4 u_diffuseColorFactor; // initialValue=(1,1,1,1), min=0, max=1, valueStep=0.001
-uniform sampler2D u_diffuseColorTexture; // initialValue=(1,white)
-uniform sampler2D u_normalTexture; // initialValue=(2,blue)
-uniform vec2 u_diffuseColorTextureTransformScale; // initialValue=(1,1), min=0, max=10, valueStep=0.001
-uniform vec2 u_diffuseColorTextureTransformOffset; // initialValue=(0,0), min=-10, max=10, valueStep=0.001
-uniform float u_diffuseColorTextureRotation; // initialValue=0, min=-6.2832, max=6.2832, valueStep=0.001
-
 /* shaderity: @{renderTargetBegin} */
 
 /* shaderity: @{getters} */
@@ -59,4 +50,4 @@ void main ()
   // Pre-multiplied alpha
   rt0 = vec4(diffuseColor.rgb * diffuseColor.a, diffuseColor.a);
 }
-`,i="fragment",n=!0,t={code:o,shaderStage:i,isFragmentShader:n};export{o as code,t as default,n as isFragmentShader,i as shaderStage};
+`,t="fragment",f=!0,n={code:o,shaderStage:t,isFragmentShader:f};export{o as code,n as default,f as isFragmentShader,t as shaderStage};

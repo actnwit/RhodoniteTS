@@ -19,9 +19,9 @@ var StepShaderNode = class extends AbstractShaderNode {
       codeGLSL: StepShaderityObjectGLSL.code,
       codeWGSL: StepShaderityObjectWGSL.code
     });
-    this.cs.push(new Socket("value", compositionType, componentType));
-    this.cs.push(new Socket("edge", compositionType, componentType));
-    this.fs.push(new Socket("outValue", compositionType, componentType));
+    this.Lr.push(new Socket("value", compositionType, componentType));
+    this.Lr.push(new Socket("edge", compositionType, componentType));
+    this.Or.push(new Socket("outValue", compositionType, componentType));
   }
   /**
    * Gets the input socket for the value parameter.
@@ -31,7 +31,7 @@ var StepShaderNode = class extends AbstractShaderNode {
    * @returns The value input socket
    */
   getSocketInputValue() {
-    return this.cs[0];
+    return this.Lr[0];
   }
   /**
    * Gets the output socket that provides the result of the step function.
@@ -41,7 +41,7 @@ var StepShaderNode = class extends AbstractShaderNode {
    * @returns The output socket containing the step function result
    */
   getSocketOutput() {
-    return this.fs[0];
+    return this.Or[0];
   }
   /**
    * Gets the appropriate shader function name based on the current graphics API and composition type.
@@ -55,21 +55,21 @@ var StepShaderNode = class extends AbstractShaderNode {
    */
   getShaderFunctionNameDerivative(engine) {
     if (engine.engineState.currentRenderBackend === RenderBackend.WebGPU) {
-      if (this.cs[0].compositionType === CompositionType.Scalar) {
-        return `${this.es}F32`;
+      if (this.Lr[0].compositionType === CompositionType.Scalar) {
+        return `${this.Nr}F32`;
       }
-      if (this.cs[0].compositionType === CompositionType.Vec2) {
-        return `${this.es}Vec2f`;
+      if (this.Lr[0].compositionType === CompositionType.Vec2) {
+        return `${this.Nr}Vec2f`;
       }
-      if (this.cs[0].compositionType === CompositionType.Vec3) {
-        return `${this.es}Vec3f`;
+      if (this.Lr[0].compositionType === CompositionType.Vec3) {
+        return `${this.Nr}Vec3f`;
       }
-      if (this.cs[0].compositionType === CompositionType.Vec4) {
-        return `${this.es}Vec4f`;
+      if (this.Lr[0].compositionType === CompositionType.Vec4) {
+        return `${this.Nr}Vec4f`;
       }
       throw new Error("Not implemented");
     }
-    return this.es;
+    return this.Nr;
   }
 };
 export {

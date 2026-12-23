@@ -10,6 +10,11 @@ export interface CompressionTextureTypeEnum extends EnumIO {
 }
 declare function from(index: number): CompressionTextureTypeEnum;
 declare function fromString(str: string): CompressionTextureTypeEnum;
+/**
+ * Returns the sRGB variant of a compressed format (the same blocks, whose RGB the sampler decodes from sRGB), or
+ * undefined when the format has none or is an sRGB format itself. Covers the formats that the KTX2 loader transcodes to.
+ */
+declare function getSrgbVariant(type: CompressionTextureTypeEnum): CompressionTextureTypeEnum | undefined;
 export declare const CompressionTextureType: Readonly<{
     ASTC_RGBA_4x4: CompressionTextureTypeEnum;
     ASTC_RGBA_5x4: CompressionTextureTypeEnum;
@@ -50,7 +55,13 @@ export declare const CompressionTextureType: Readonly<{
     ETC2_RGB8: CompressionTextureTypeEnum;
     ETC1_RGB: CompressionTextureTypeEnum;
     RGBA8_EXT: CompressionTextureTypeEnum;
+    S3TC_SRGB_DXT1: CompressionTextureTypeEnum;
+    S3TC_SRGB_ALPHA_DXT5: CompressionTextureTypeEnum;
+    BPTC_SRGB_ALPHA: CompressionTextureTypeEnum;
+    ETC2_SRGB8_ALPHA8_EAC: CompressionTextureTypeEnum;
+    ETC2_SRGB8: CompressionTextureTypeEnum;
     from: typeof from;
     fromString: typeof fromString;
+    getSrgbVariant: typeof getSrgbVariant;
 }>;
 export {};

@@ -7,6 +7,8 @@
  * stereo content by using texture arrays where each layer represents a different eye view.
  */
 export declare class WebGLStereoUtil {
+    /** The texture unit the blit reads its source texture array from. */
+    static readonly SourceTextureUnit = 15;
     private static __instance;
     private __gl;
     private __vertexShader?;
@@ -59,7 +61,10 @@ export declare class WebGLStereoUtil {
      * modifying various WebGL state settings like depth testing, stencil testing, etc.
      * This can be useful for debugging or when the calling code manages state externally.
      *
-     * @param source_texture - The source texture array containing stereo image data
+     * @param source_texture - The source texture array containing stereo image data, bound to
+     *   {@link WebGLStereoUtil.SourceTextureUnit} on the raw context. A caller that draws with Rhodonite's context
+     *   wrapper afterwards must make the wrapper forget that unit first (`unbindTexture2DArray`), as
+     *   `WebGLResourceRepository.blitToTexture2dFromTexture2dArrayFake` does.
      * @param source_rect_uv_x - The U coordinate offset in normalized texture space (0-1)
      * @param source_rect_uv_y - The V coordinate offset in normalized texture space (0-1)
      * @param source_rect_uv_width - The width of the source rectangle in normalized texture space

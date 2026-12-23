@@ -8,8 +8,6 @@ var t=`
 
 /* shaderity: @{vertexIn} */
 
-uniform sampler2D u_baseColorTexture; // initialValue=(1,white)
-uniform int u_cubeMapFaceId; // initialValue=0, min=0, max=5, valueStep=1, isHiddenInEditor=true
 
 /* shaderity: @{renderTargetBegin} */
 
@@ -50,4 +48,4 @@ void main ()
 
 
 }
-`,r="fragment",i=!0,a={code:t,shaderStage:r,isFragmentShader:i};export{t as code,a as default,i as isFragmentShader,r as shaderStage};
+`,r="fragment",a=!0,i={code:t,shaderStage:r,isFragmentShader:a};export{t as code,i as default,a as isFragmentShader,r as shaderStage};

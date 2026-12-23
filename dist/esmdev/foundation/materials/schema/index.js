@@ -1,0 +1,5 @@
+// src/foundation/materials/schema/index.ts
+export * from "./defineMaterialType.js";
+export * from "./GltfMaterialBindings.js";
+export * from "./MaterialParams.js";
+//# sourceMappingURL=data:application/json;base64,ewogICJ2ZXJzaW9uIjogMywKICAic291cmNlcyI6IFsiLi4vLi4vLi4vLi4vLi4vc3JjL2ZvdW5kYXRpb24vbWF0ZXJpYWxzL3NjaGVtYS9pbmRleC50cyJdLAogICJzb3VyY2VzQ29udGVudCI6IFsiZXhwb3J0ICogZnJvbSAnLi9kZWZpbmVNYXRlcmlhbFR5cGUnO1xuZXhwb3J0ICogZnJvbSAnLi9HbHRmTWF0ZXJpYWxCaW5kaW5ncyc7XG5leHBvcnQgKiBmcm9tICcuL01hdGVyaWFsUGFyYW1zJztcbiJdLAogICJtYXBwaW5ncyI6ICI7QUFBQSxjQUFjO0FBQ2QsY0FBYztBQUNkLGNBQWM7IiwKICAibmFtZXMiOiBbXQp9Cg==

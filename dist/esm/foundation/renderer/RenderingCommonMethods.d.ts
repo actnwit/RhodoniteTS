@@ -9,7 +9,9 @@ import type { Material } from '../materials/core/Material';
  *
  * This function checks if the material has a valid shader program for the specified primitive.
  * If no valid shader program is available (indicated by a UID of -1), drawing should be skipped
- * to avoid rendering errors.
+ * to avoid rendering errors. A material that reads more textures than the device allows is skipped too:
+ * its WebGL2 program does not link (drawing would use the previously bound program), and its WebGPU
+ * bind group layout is invalid (drawing would invalidate the whole command buffer).
  *
  * @param material - The material to check for shader program availability
  * @param primitive - The primitive that will be rendered with the material

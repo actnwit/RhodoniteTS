@@ -2,11 +2,11 @@
 import { WellKnownComponentTIDs } from "../components/WellKnownComponentTIDs.js";
 var _ComponentRepository = class _ComponentRepository {
   constructor(engine) {
-    this.Yi = /* @__PURE__ */ new Map();
-    this.li = /* @__PURE__ */ new Map();
-    this.Zi = [];
-    this._i = [];
-    this.$i = 0;
+    this.Oi = /* @__PURE__ */ new Map();
+    this.bi = /* @__PURE__ */ new Map();
+    this.Pi = [];
+    this.Qi = [];
+    this.Ri = 0;
     this.c = engine;
   }
   /**
@@ -15,7 +15,7 @@ var _ComponentRepository = class _ComponentRepository {
    * @internal
    */
   get _componentCreationCount() {
-    return this.$i;
+    return this.Ri;
   }
   /**
    * Registers a component class with the repository.
@@ -30,7 +30,7 @@ var _ComponentRepository = class _ComponentRepository {
    * ```
    */
   static registerComponentClass(componentClass) {
-    this.Xi.set(componentClass.componentTID, componentClass);
+    this.Ni.set(componentClass.componentTID, componentClass);
   }
   /**
    * Registers a component class only when no class is registered for its ComponentTID yet.
@@ -44,8 +44,8 @@ var _ComponentRepository = class _ComponentRepository {
    * @internal
    */
   static _ensureComponentClassRegistered(componentClass) {
-    if (!this.Xi.has(componentClass.componentTID)) {
-      this.Xi.set(componentClass.componentTID, componentClass);
+    if (!this.Ni.has(componentClass.componentTID)) {
+      this.Ni.set(componentClass.componentTID, componentClass);
     }
   }
   /**
@@ -60,7 +60,7 @@ var _ComponentRepository = class _ComponentRepository {
    * ```
    */
   static deregisterComponentClass(componentTID) {
-    this.Xi.delete(componentTID);
+    this.Ni.delete(componentTID);
   }
   /**
    * Retrieves the component class constructor associated with the specified ComponentTID.
@@ -77,7 +77,7 @@ var _ComponentRepository = class _ComponentRepository {
    * ```
    */
   static getComponentClass(componentTid) {
-    return this.Xi.get(componentTid);
+    return this.Ni.get(componentTid);
   }
   /**
    * Creates a new component instance for the specified entity.
@@ -99,14 +99,14 @@ var _ComponentRepository = class _ComponentRepository {
    * ```
    */
   createComponent(componentTid, entityUid, entityRepository) {
-    const componentClass = _ComponentRepository.Xi.get(componentTid);
+    const componentClass = _ComponentRepository.Ni.get(componentTid);
     if (componentClass !== void 0) {
-      let component_sid_count = this.Yi.get(componentTid);
+      let component_sid_count = this.Oi.get(componentTid);
       if (component_sid_count === void 0) {
-        this.Yi.set(componentTid, 0);
+        this.Oi.set(componentTid, 0);
         component_sid_count = _ComponentRepository.invalidComponentSID;
       }
-      const componentArray = this.li.get(componentTid);
+      const componentArray = this.bi.get(componentTid);
       let undefinedSid = -1;
       if (componentArray !== void 0) {
         for (let i = 0; i < componentArray.length; i++) {
@@ -119,13 +119,13 @@ var _ComponentRepository = class _ComponentRepository {
       let componentSid = -1;
       let isReUse = false;
       if (undefinedSid === -1) {
-        this.Yi.set(componentTid, ++component_sid_count);
+        this.Oi.set(componentTid, ++component_sid_count);
         componentSid = component_sid_count;
       } else {
         componentSid = undefinedSid;
         isReUse = true;
       }
-      this.$i++;
+      this.Ri++;
       const component = new componentClass(
         this.c,
         entityUid,
@@ -133,11 +133,11 @@ var _ComponentRepository = class _ComponentRepository {
         entityRepository,
         isReUse
       );
-      if (!this.li.has(componentTid)) {
-        this.li.set(componentTid, []);
-        this.aj();
+      if (!this.bi.has(componentTid)) {
+        this.bi.set(componentTid, []);
+        this.Si();
       }
-      const array = this.li.get(componentTid);
+      const array = this.bi.get(componentTid);
       array[component.componentSID] = component;
       return component;
     }
@@ -157,7 +157,7 @@ var _ComponentRepository = class _ComponentRepository {
   deleteComponent(component) {
     const componentTid = component.componentTID;
     const componentSid = component.componentSID;
-    const array = this.li.get(componentTid);
+    const array = this.bi.get(componentTid);
     if (array != null) {
       delete array[componentSid];
     }
@@ -190,7 +190,7 @@ var _ComponentRepository = class _ComponentRepository {
    * ```
    */
   getComponentFromComponentTID(componentTid, componentSid) {
-    const map = this.li.get(componentTid);
+    const map = this.bi.get(componentTid);
     if (map != null) {
       const component = map[componentSid];
       if (component != null) {
@@ -209,7 +209,7 @@ var _ComponentRepository = class _ComponentRepository {
    * @returns True if at least one live component of the type exists
    */
   hasAnyComponent(componentTID) {
-    const components = this.li.get(componentTID);
+    const components = this.bi.get(componentTID);
     if (components == null) {
       return false;
     }
@@ -228,7 +228,7 @@ var _ComponentRepository = class _ComponentRepository {
    * @returns The number of live components of the type
    */
   getComponentCount(componentTID) {
-    const components = this.li.get(componentTID);
+    const components = this.bi.get(componentTID);
     if (components == null) {
       return 0;
     }
@@ -249,7 +249,7 @@ var _ComponentRepository = class _ComponentRepository {
    * @returns Array of component instances with potential undefined elements, or undefined if type not found
    */
   _getComponents(componentClass) {
-    const components = this.li.get(componentClass.componentTID);
+    const components = this.bi.get(componentClass.componentTID);
     return components;
   }
   /**
@@ -261,7 +261,7 @@ var _ComponentRepository = class _ComponentRepository {
    * @returns Array of component instances including dead components, or undefined if type not found
    */
   _getComponentsIncludingDead(componentClass) {
-    const components = this.li.get(componentClass.componentTID);
+    const components = this.bi.get(componentClass.componentTID);
     return components;
   }
   /**
@@ -293,7 +293,7 @@ var _ComponentRepository = class _ComponentRepository {
    * @returns Array of active component instances (never includes undefined elements)
    */
   getComponentsWithTID(componentTID) {
-    const components = this.li.get(componentTID);
+    const components = this.bi.get(componentTID);
     if (components == null) {
       return [];
     }
@@ -308,7 +308,7 @@ var _ComponentRepository = class _ComponentRepository {
    * @returns Array of component instances with potential undefined elements, or undefined if type not found
    */
   getComponentsWithTypeWithoutFiltering(componentType) {
-    const components = this.li.get(componentType.componentTID);
+    const components = this.bi.get(componentType.componentTID);
     if (components == null) {
       return [];
     }
@@ -324,16 +324,16 @@ var _ComponentRepository = class _ComponentRepository {
    *
    * @private
    */
-  aj() {
-    const componentTids = Array.from(this.li.keys());
+  Si() {
+    const componentTids = Array.from(this.bi.keys());
     componentTids.sort((a, b) => a - b);
-    this.Zi = componentTids;
+    this.Pi = componentTids;
     const renderingComponentTids = [];
     renderingComponentTids.push(WellKnownComponentTIDs.MeshRendererComponentTID);
-    if (this.li.has(WellKnownComponentTIDs.EffekseerComponentTID)) {
+    if (this.bi.has(WellKnownComponentTIDs.EffekseerComponentTID)) {
       renderingComponentTids.push(WellKnownComponentTIDs.EffekseerComponentTID);
     }
-    this._i = renderingComponentTids;
+    this.Qi = renderingComponentTids;
   }
   /**
    * Retrieves all registered component type IDs in sorted order.
@@ -348,7 +348,7 @@ var _ComponentRepository = class _ComponentRepository {
    * ```
    */
   getComponentTIDs() {
-    return this.Zi;
+    return this.Pi;
   }
   /**
    * Retrieves all rendering-related component type IDs.
@@ -363,11 +363,11 @@ var _ComponentRepository = class _ComponentRepository {
    * ```
    */
   getRenderingComponentTIDs() {
-    return this._i;
+    return this.Qi;
   }
 };
 // index of array Is ComponentSID
-_ComponentRepository.Xi = /* @__PURE__ */ new Map();
+_ComponentRepository.Ni = /* @__PURE__ */ new Map();
 _ComponentRepository.invalidComponentSID = -1;
 var ComponentRepository = _ComponentRepository;
 export {

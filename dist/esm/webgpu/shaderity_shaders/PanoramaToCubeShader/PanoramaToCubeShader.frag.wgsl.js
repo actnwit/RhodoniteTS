@@ -4,10 +4,7 @@ var t=`/* shaderity: @{definitions} */
 
 /* shaderity: @{getters} */
 
-@group(1) @binding(1) var baseColorTexture: texture_2d<f32>; // initialValue=white
-@group(2) @binding(1) var baseColorSampler: sampler;
 
-// #param cubeMapFaceId: i32; // initialValue=0, min=0, max=5, valueStep=1, isHiddenInEditor=true
 
 fn dirToPanoramaUV(dir: vec3f) -> vec2f
 {
@@ -46,4 +43,4 @@ fn main (
 	let rt0: vec4f = vec4f(textureSampleLevel(baseColorTexture, baseColorSampler, panoramaUv, 0.0).rgb, 1.0);
   return rt0;
 }
-`,r="fragment",a=!0,i={code:t,shaderStage:r,isFragmentShader:a};export{t as code,i as default,a as isFragmentShader,r as shaderStage};
+`,r="fragment",a=!0,f={code:t,shaderStage:r,isFragmentShader:a};export{t as code,f as default,a as isFragmentShader,r as shaderStage};

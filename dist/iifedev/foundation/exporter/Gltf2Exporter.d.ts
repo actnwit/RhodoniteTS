@@ -143,10 +143,18 @@ export declare class Gltf2Exporter {
     private static __resolveAnimationTarget;
     private static __resolveVisibilityAnimationTarget;
     private static __resolveMaterialAnimationTarget;
-    private static __findMaterialIndicesForAnimatedValue;
+    /**
+     * Makes sure that the exported material contains the property an animation channel targets. The material body
+     * omits glTF defaults (e.g. an extension whose factors are all default), so the property or the objects holding it
+     * may be missing: they are created, with the property set to the parameter's current value, together with the
+     * extensions glTF requires with them. A missing textureInfo cannot be created (it needs a texture), so the target is
+     * then unusable.
+     * @returns Whether the target exists in the exported material
+     */
+    private static __ensureMaterialAnimationTarget;
+    private static __findMaterialsForAnimatedValue;
     private static __resolveLightAnimationTarget;
     private static __resolveCameraAnimationTarget;
-    private static __getMaterialPointerSuffix;
     private static __logUnsupportedMaterialSemantic;
     private static __getCameraPointerSuffix;
     /**

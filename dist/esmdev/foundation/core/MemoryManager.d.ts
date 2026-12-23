@@ -82,6 +82,14 @@ export declare class MemoryManager {
      */
     getActiveBufferLayerIndexOfTheBufferUsage(bufferUse: BufferUseEnum): Index;
     /**
+     * Gets the number of buffer layers that `createOrGetBuffer` can create for the buffer use. Each layer of
+     * `GPUInstanceData` / `GPUVertexData` has its own division ratio of the GPU data storage size, so there are as
+     * many layers as ratios; the other buffer uses have no limit.
+     * @param bufferUse - The type of buffer
+     * @returns The number of creatable layers, or undefined when it is not limited
+     */
+    getConfiguredLayerCount(bufferUse: BufferUseEnum): Count | undefined;
+    /**
      * Gets the count of the buffer layers for the specified buffer use type.
      * @param bufferUse - The type of buffer to get the count of layers of
      * @returns The count of the buffer layers

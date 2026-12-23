@@ -46,7 +46,7 @@ export declare class WebGLStrategyDataUploader {
     /**
      * Sets the current component SIDs for each display index in VR/non-VR rendering.
      * This method configures camera component SIDs based on the rendering mode
-     * and display configuration.
+     * and display configuration, and the environment SID of the render pass.
      *
      * @param renderPass - The current render pass being processed
      * @param displayIdx - The display index (0 or 1 for stereo rendering)

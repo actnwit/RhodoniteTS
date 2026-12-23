@@ -2,6 +2,7 @@ import type { CGAPIResourceHandle, Index, Size } from '../../types/CommonTypes';
 import { RnObject } from '../core/RnObject';
 import { type ComponentTypeEnum } from '../definitions/ComponentType';
 import { type PixelFormatEnum } from '../definitions/PixelFormat';
+import type { TextureColorSpace } from '../definitions/TextureColorSpace';
 import { type TextureFormatEnum } from '../definitions/TextureFormat';
 import type { ColorRgb } from '../math/ColorRgb';
 import type { ColorRgba } from '../math/ColorRgba';
@@ -48,6 +49,20 @@ export declare abstract class AbstractTexture extends RnObject {
     _textureViewAsRenderTargetResourceUid: CGAPIResourceHandle;
     _recommendedTextureSampler?: Sampler;
     /**
+     * The transfer function the RGB channels of the texture are stored with, or undefined when it is not known. The
+     * KTX2 loader sets it from the file's data format descriptor; set it for other textures when it is known. Binding
+     * the texture to a texture parameter that declares another color space logs a warning (once per texture and
+     * parameter). An image texture whose color space is `'srgb'` when it is uploaded is stored in an sRGB format (see
+     * {@link isSrgbFormat}), and so is a KTX2 texture whose descriptor also says sRGB; otherwise it does not change how
+     * the texture is uploaded or sampled. It is undefined by default: set it to `'srgb'` before loading an image that
+     * holds colors (base color, emissive and so on) so that the sampler decodes it before filtering. A texture of unknown
+     * color space is stored as it is requested, and the materials that expect sRGB data decode it in the shader.
+     */
+    colorSpace: TextureColorSpace | undefined;
+    private __isSrgbFormat;
+    /** Called each time the texture is uploaded, keyed by material and parameter: the materials bound to it. */
+    private __srgbFormatListeners;
+    /**
      * Creates a new AbstractTexture instance.
      * Automatically assigns a unique texture UID to this texture.
      */
@@ -58,6 +73,33 @@ export declare abstract class AbstractTexture extends RnObject {
      * @returns The unique texture UID
      */
     get textureUID(): number;
+    /**
+     * Whether the texture is stored in an sRGB format (such as `SRGB8_ALPHA8` / `rgba8unorm-srgb`): sampling it returns
+     * its RGB decoded to linear values, decoded before filtering. False until the texture is uploaded.
+     */
+    get isSrgbFormat(): boolean;
+    /**
+     * Records whether the uploaded data is stored in an sRGB format, and tells the materials bound to the texture, also
+     * when an uploaded texture is uploaded again (for example in another format).
+     * @internal Called by the texture classes when they upload the texture
+     */
+    _setIsSrgbFormat(isSrgbFormat: boolean): void;
+    /**
+     * Calls a function each time the texture is uploaded, so that a material bound to the texture learns whether it is
+     * stored in an sRGB format. A listener with the same key replaces the former one.
+     * @internal Called by `Material`
+     */
+    _addSrgbFormatListener(key: string, listener: () => void): void;
+    /**
+     * Removes a listener added by {@link _addSrgbFormatListener}.
+     * @internal Called by `Material`
+     */
+    _removeSrgbFormatListener(key: string): void;
+    /**
+     * The internal format of the texture.
+     * @internal Read by the renderers (e.g. to attach a depth-stencil format with its stencil)
+     */
+    get _internalFormat(): TextureFormatEnum;
     /**
      * Gets the width of the texture in pixels.
      *

@@ -708,17 +708,6 @@ export declare function __createBufferViewsAndAccessorsOfAnimation(json: Gltf2Ex
  */
 export declare function __deleteEmptyArrays(json: Gltf2Ex): void;
 /**
- * Extracts a scalar parameter value from various input types.
- *
- * Handles extraction of numeric values from different parameter formats,
- * including direct numbers, objects with x property, arrays, typed arrays,
- * and nested internal structures.
- *
- * @param value - The value to extract a scalar from
- * @returns The extracted scalar value or undefined if not found
- */
-export declare function __extractScalarParameter(value: unknown): number | undefined;
-/**
  * Checks if a glTF2 material requires tangent vectors.
  *
  * Determines if the material uses normal mapping, clearcoat normal mapping,
@@ -731,8 +720,9 @@ export declare function __doesMaterialRequireTangents(material: Gltf2MaterialEx)
 /**
  * Collects used texture coordinate set indices from a glTF2 material.
  *
- * Scans the material and its extensions to identify which texture coordinate
- * sets (TEXCOORD_0, TEXCOORD_1, etc.) are actually used by textures.
+ * Walks the whole material, so that every textureInfo counts (core, `KHR_materials_*` and any other extension a
+ * material type's glTF bindings write): an object with a numeric `index` uses its `texCoord` (default 0) and the
+ * `texCoord` override of its `KHR_texture_transform`.
  *
  * @param material - The glTF2 material to analyze
  * @returns Set of used texture coordinate set indices
@@ -748,97 +738,6 @@ export declare function __collectUsedTexCoordSetIndices(material: Gltf2MaterialE
  * @param material - The glTF2 material to check requirements against
  */
 export declare function __pruneUnusedVertexAttributes(primitive: Gltf2Primitive, material: Gltf2MaterialEx): void;
-export declare function __outputKhrMaterialsEmissiveStrengthInfo(ensureExtensionUsed: (extensionName: string) => void, coerceNumber: (value: any) => number | undefined, rnMaterial: Material, material: Gltf2MaterialEx): void;
-export declare function __outputKhrMaterialsDiffuseTransmissionInfo(ensureExtensionUsed: (extensionName: string) => void, coerceNumber: (value: any) => number | undefined, coerceVec3: (value: any) => [number, number, number] | undefined, rnMaterial: Material, applyTexture: (paramName: string, options: {
-    texCoordParam?: string;
-    transform?: {
-        scale?: string;
-        offset?: string;
-        rotation?: string;
-    };
-    scaleParam?: string;
-    strengthParam?: string;
-    onAssign: (info: any) => void;
-}) => void, material: Gltf2MaterialEx): void;
-export declare function __outputKhrMaterialsTransmissionInfo(ensureExtensionUsed: (extensionName: string) => void, coerceNumber: (value: any) => number | undefined, rnMaterial: Material, applyTexture: (paramName: string, options: {
-    texCoordParam?: string;
-    transform?: {
-        scale?: string;
-        offset?: string;
-        rotation?: string;
-    };
-    scaleParam?: string;
-    strengthParam?: string;
-    onAssign: (info: any) => void;
-}) => void, material: Gltf2MaterialEx): void;
-export declare function __outputKhrMaterialsVolumeInfo(ensureExtensionUsed: (extensionName: string) => void, coerceNumber: (value: any) => number | undefined, coerceVec3: (value: any) => [number, number, number] | undefined, rnMaterial: Material, applyTexture: (paramName: string, options: {
-    texCoordParam?: string;
-    transform?: {
-        scale?: string;
-        offset?: string;
-        rotation?: string;
-    };
-    scaleParam?: string;
-    strengthParam?: string;
-    onAssign: (info: any) => void;
-}) => void, material: Gltf2MaterialEx): void;
-export declare function __outputKhrMaterialsIorInfo(ensureExtensionUsed: (extensionName: string) => void, coerceNumber: (value: any) => number | undefined, rnMaterial: Material, material: Gltf2MaterialEx): void;
-export declare function __outputKhrMaterialsClearcoatInfo(ensureExtensionUsed: (extensionName: string) => void, coerceNumber: (value: any) => number | undefined, rnMaterial: Material, applyTexture: (paramName: string, options: {
-    texCoordParam?: string;
-    transform?: {
-        scale?: string;
-        offset?: string;
-        rotation?: string;
-    };
-    scaleParam?: string;
-    strengthParam?: string;
-    onAssign: (info: any) => void;
-}) => void, material: Gltf2MaterialEx): void;
-export declare function __outputKhrMaterialsSheenInfo(ensureExtensionUsed: (extensionName: string) => void, coerceNumber: (value: any) => number | undefined, coerceVec3: (value: any) => [number, number, number] | undefined, rnMaterial: Material, applyTexture: (paramName: string, options: {
-    texCoordParam?: string;
-    transform?: {
-        scale?: string;
-        offset?: string;
-        rotation?: string;
-    };
-    scaleParam?: string;
-    strengthParam?: string;
-    onAssign: (info: any) => void;
-}) => void, material: Gltf2MaterialEx): void;
-export declare function __outputKhrMaterialsSpecularInfo(ensureExtensionUsed: (extensionName: string) => void, coerceNumber: (value: any) => number | undefined, coerceVec3: (value: any) => [number, number, number] | undefined, rnMaterial: Material, applyTexture: (paramName: string, options: {
-    texCoordParam?: string;
-    transform?: {
-        scale?: string;
-        offset?: string;
-        rotation?: string;
-    };
-    scaleParam?: string;
-    strengthParam?: string;
-    onAssign: (info: any) => void;
-}) => void, material: Gltf2MaterialEx): void;
-export declare function __outputKhrMaterialsIridescenceInfo(ensureExtensionUsed: (extensionName: string) => void, coerceNumber: (value: any) => number | undefined, rnMaterial: Material, applyTexture: (paramName: string, options: {
-    texCoordParam?: string;
-    transform?: {
-        scale?: string;
-        offset?: string;
-        rotation?: string;
-    };
-    scaleParam?: string;
-    strengthParam?: string;
-    onAssign: (info: any) => void;
-}) => void, material: Gltf2MaterialEx): void;
-export declare function __outputKhrMaterialsAnisotropyInfo(ensureExtensionUsed: (extensionName: string) => void, coerceNumber: (value: any) => number | undefined, coerceVec2: (value: any) => [number, number] | undefined, rnMaterial: Material, applyTexture: (paramName: string, options: {
-    texCoordParam?: string;
-    transform?: {
-        scale?: string;
-        offset?: string;
-        rotation?: string;
-    };
-    scaleParam?: string;
-    strengthParam?: string;
-    onAssign: (info: any) => void;
-}) => void, material: Gltf2MaterialEx): void;
-export declare function __outputKhrMaterialsDispersionInfo(ensureExtensionUsed: (extensionName: string) => void, coerceNumber: (value: any) => number | undefined, rnMaterial: Material, material: Gltf2MaterialEx): void;
 export declare function __removeUnusedAccessorsAndBufferViews(json: Gltf2Ex): void;
 export declare function __removeUnusedAccessors(json: Gltf2Ex): void;
 export declare function __collectUsedAccessorIndices(json: Gltf2Ex): Set<number>;
@@ -855,17 +754,3 @@ export declare function __filterItemsByUsage<T>(items: T[], usedIndices: Set<num
     indexMap: Map<number, number>;
 } | undefined;
 export declare function __recalculateBufferViewAccumulators(json: Gltf2Ex): void;
-export declare function __setupMaterialBasicProperties(material: Gltf2MaterialEx, rnMaterial: Material, json: Gltf2Ex): void;
-export declare function __outputBaseMaterialInfo(rnMaterial: Material, applyTexture: (paramName: string, options: {
-    texCoordParam?: string;
-    transform?: {
-        scale?: string;
-        offset?: string;
-        rotation?: string;
-    };
-    scaleParam?: string;
-    strengthParam?: string;
-    onAssign: (info: any) => void;
-}) => void, material: Gltf2MaterialEx, json: Gltf2Ex, options?: {
-    skipAdditionalTextures?: boolean;
-}): void;

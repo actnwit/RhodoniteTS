@@ -1,4 +1,5 @@
 import type { CGAPIResourceHandle, Index, Size } from '../../types/CommonTypes';
+import type { TextureFormatEnum } from '../definitions/TextureFormat';
 import type { FrameBuffer } from '../renderer/FrameBuffer';
 /**
  * Interface for renderable texture objects that can be used as render targets.
@@ -16,6 +17,11 @@ export interface IRenderable {
     _textureViewResourceUid: CGAPIResourceHandle;
     /** The unique identifier for the texture view used as a render target */
     _textureViewAsRenderTargetResourceUid: CGAPIResourceHandle;
+    /**
+     * The internal format of the renderable, when it has one.
+     * @internal
+     */
+    readonly _internalFormat?: TextureFormatEnum;
     /**
      * Resizes the renderable texture to the specified dimensions.
      * This method should handle the recreation of underlying graphics API resources

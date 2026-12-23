@@ -5,12 +5,6 @@ var t=`/* shaderity: @{definitions} */
 /* shaderity: @{getters} */
 
 
-@group(1) @binding(1) var baseColorTexture: texture_cube<f32>; // initialValue=white
-@group(2) @binding(1) var baseColorSampler: sampler;
-// #param cubeMapFaceId: i32; // initialValue=0, min=0, max=5, valueStep=1, isHiddenInEditor=true
-// #param distributionType: i32; // initialValue=0, min=0, max=2, valueStep=1, isHiddenInEditor=true
-// #param roughness: f32; // initialValue=0.0, min=0, max=1, valueStep=0.001, isHiddenInEditor=true
-// #param sampleCount: i32; // initialValue=1024, min=1, max=4096, valueStep=1, isHiddenInEditor=true
 
 const cLambertian: i32 = 0;
 const cGGX: i32 = 1;
@@ -225,4 +219,4 @@ fn main (
 
   return rt0;
 }
-`,i="fragment",a=!0,r={code:t,shaderStage:i,isFragmentShader:a};export{t as code,r as default,a as isFragmentShader,i as shaderStage};
+`,a="fragment",i=!0,r={code:t,shaderStage:a,isFragmentShader:i};export{t as code,r as default,i as isFragmentShader,a as shaderStage};

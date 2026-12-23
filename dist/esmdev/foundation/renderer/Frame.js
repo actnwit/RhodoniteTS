@@ -4,9 +4,9 @@ import { Is } from "../misc/Is.js";
 var _Frame = class _Frame extends RnObject {
   constructor() {
     super(...arguments);
-    this.ui = [];
-    this.Qx = [];
-    this.Rx = [];
+    this.ki = [];
+    this.by = [];
+    this.cy = [];
   }
   /**
    * Adds a rendering expression to this frame with optional input dependencies and output configurations.
@@ -54,11 +54,11 @@ var _Frame = class _Frame extends RnObject {
         }
       }
     }
-    this.ui.push({
+    this.ki.push({
       expression,
       inputRenderPasses: Is.exist(inputRenderPasses) ? inputRenderPasses : []
     });
-    this.Qx.push(expression);
+    this.by.push(expression);
   }
   /**
    * Retrieves a color attachment render target texture from an input render pass of the specified expression.
@@ -99,7 +99,7 @@ var _Frame = class _Frame extends RnObject {
           return renderTargetTexture;
         }
         const generator = generatorFunc();
-        this.Rx.push([
+        this.cy.push([
           inputFrom,
           renderPassArg.renderPass,
           renderPassArg.colorAttachmentIndex,
@@ -134,8 +134,8 @@ var _Frame = class _Frame extends RnObject {
    * ```
    */
   resolve() {
-    for (const [exp, renderPassArg, colorAttachmentIndex, generator, frameBufferType] of this.Rx) {
-      for (const expData of this.ui) {
+    for (const [exp, renderPassArg, colorAttachmentIndex, generator, frameBufferType] of this.cy) {
+      for (const expData of this.ki) {
         if (exp === expData.expression) {
           let renderPassObj = renderPassArg.instance;
           if (Is.exist(renderPassArg.instance)) {
@@ -178,8 +178,8 @@ var _Frame = class _Frame extends RnObject {
    * ```
    */
   clearExpressions() {
-    this.ui.length = 0;
-    this.Qx.length = 0;
+    this.ki.length = 0;
+    this.by.length = 0;
   }
   /**
    * Gets a read-only array of all expressions currently registered in this frame.
@@ -193,7 +193,7 @@ var _Frame = class _Frame extends RnObject {
    * ```
    */
   get expressions() {
-    return this.Qx;
+    return this.by;
   }
   /**
    * Sets the viewport for all expressions in this frame.
@@ -209,7 +209,7 @@ var _Frame = class _Frame extends RnObject {
    * ```
    */
   setViewport(viewport) {
-    for (const exp of this.ui) {
+    for (const exp of this.ki) {
       exp.expression.setViewport(viewport);
     }
   }

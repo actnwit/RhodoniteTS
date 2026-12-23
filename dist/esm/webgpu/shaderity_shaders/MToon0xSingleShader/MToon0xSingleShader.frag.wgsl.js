@@ -1,4 +1,4 @@
-var n=`/* shaderity: @{definitions} */
+var i=`/* shaderity: @{definitions} */
 /* shaderity: @{vertexOutput} */
 /* shaderity: @{prerequisites} */
 
@@ -10,16 +10,6 @@ const EPS_COL: f32 = 0.00001;
 /* shaderity: @{opticalDefinition} */
 
 /* shaderity: @{pbrDefinition} */
-
-@group(1) @binding(17) var diffuseEnvTexture: texture_cube<f32>; // initialValue=black, isInternalSetting=true
-@group(2) @binding(17) var diffuseEnvSampler: sampler;
-@group(1) @binding(18) var specularEnvTexture: texture_cube<f32>; // initialValue=black, isInternalSetting=true
-@group(2) @binding(18) var specularEnvSampler: sampler;
-
-// #param inverseEnvironment: bool; // initialValue=false, min=0, max=1, valueStep=1
-// #param iblParameter: vec4<f32>; // initialValue=(1,1,1,1), isInternalSetting=true, min=0, max=10, valueStep=0.001
-// #param iblMipLevelSkip: f32; // initialValue=0, isInternalSetting=true, min=0, max=10, valueStep=0.1
-// #param hdriFormat: vec2<i32>; // initialValue=(0,0), isInternalSetting=true, min=0, max=5, valueStep=1
 
 /* shaderity: @{iblDefinition} */
 
@@ -86,7 +76,6 @@ fn main (
     }
   #endif
 
-
   #ifdef RN_MTOON_IS_OUTLINE
     #ifdef RN_MTOON_OUTLINE_COLOR_FIXED
       let outlineColor: vec3f = get_outlineColor(materialSID, 0);
@@ -114,7 +103,6 @@ fn main (
     normal_inWorld *= -1.0;
   #endif
 
-
   // Lighting, Direct Light
 
   let shadowAttenuation = 1.0;
@@ -128,9 +116,9 @@ fn main (
   let lightColorAttenuation: f32 = get_lightColorAttenuation(materialSID, 0);
 
   let shadeColorFactor: vec3f = get_shadeColor(materialSID, 0);
-  var shadeColor: vec3f = shadeColorFactor * srgbToLinear(textureSample(shadeColorTexture, shadeColorSampler, mainUv).xyz);
+  var shadeColor: vec3f = shadeColorFactor * srgbTexelToLinear(textureSample(shadeColorTexture, shadeColorSampler, mainUv).xyz, get_shadeColorTextureIsSrgbFormat(materialSID, 0u));
 
-  var litColor: vec3f = litColorFactor.xyz * srgbToLinear(litTextureColor.xyz);
+  var litColor: vec3f = litColorFactor.xyz * srgbTexelToLinear(litTextureColor.xyz, get_litColorTextureIsSrgbFormat(materialSID, 0u));
 
   let shadeShift: f32 = get_shadeShift(materialSID, 0);
   let shadeToony: f32 = get_shadeToony(materialSID, 0);
@@ -176,7 +164,6 @@ fn main (
     var lighting: vec3f = light.attenuatedIntensity;
     lighting = mix(lighting, vec3(max(EPS_COL, max(lighting.x, max(lighting.y, lighting.z)))), lightColorAttenuation); // color atten
 
-
     if(lightSid > 0){
       lighting *= 0.5; // darken if additional light.
       lighting *= min(0.0, dotNL) + 1.0; // darken dotNL < 0 area by using half lambert
@@ -192,17 +179,16 @@ fn main (
     rt0 += vec4f(col, 0.0);
   }
 
-
   // Indirect Light
   let indirectLightIntensity = get_indirectLightIntensity(materialSID, 0);
   let worldUpVector = vec3f(0.0, 1.0, 0.0);
   let worldDownVector = vec3f(0.0, -1.0, 0.0);
-  let iblParameter = get_iblParameter(materialSID, 0);
+  let iblParameter = get_iblParameter(getEnvironmentSID(), 0);
   let rot = iblParameter.w;
   let IBLDiffuseContribution = iblParameter.y;
   let rotEnvMatrix = mat3x3f(cos(rot), 0.0, -sin(rot), 0.0, 1.0, 0.0, sin(rot), 0.0, cos(rot));
   let normal_forEnv = getNormalForEnv(rotEnvMatrix, normal_inWorld, materialSID);
-  let hdriFormat = get_hdriFormat(materialSID, 0);
+  let hdriFormat = get_hdriFormat(getEnvironmentSID(), 0);
   let rawGiUp = getIBLIrradiance(worldUpVector, iblParameter, hdriFormat) * IBLDiffuseContribution;
   let rawGiDown = getIBLIrradiance(worldDownVector, iblParameter, hdriFormat) * IBLDiffuseContribution;
   let rawGiNormal = getIBLIrradiance(normal_forEnv, iblParameter, hdriFormat) * IBLDiffuseContribution;
@@ -216,7 +202,6 @@ fn main (
   rt0 += vec4f(indirectLighting * litColor * RECIPROCAL_PI, 0.0);
   // rt0 = vec4f(min(rt0.xyz, litColor), rt0.w); // comment out if you want to PBR absolutely.
 
-
   #ifdef RN_MTOON_IS_OUTLINE
     #ifdef RN_MTOON_OUTLINE_COLOR_MIXED
       var outlineColor: vec3f = get_outlineColor(materialSID, 0);
@@ -229,7 +214,7 @@ fn main (
     let rimLift: f32 = get_rimLift(materialSID, 0);
     let rimColorFactor: vec3f = get_rimColor(materialSID, 0);
     let rimTextureColor: vec3f = textureSample(rimTexture, rimSampler, mainUv).xyz;
-    let rimColor: vec3f = rimColorFactor * srgbToLinear(rimTextureColor);
+    let rimColor: vec3f = rimColorFactor * srgbTexelToLinear(rimTextureColor, get_rimTextureIsSrgbFormat(materialSID, 0u));
     let rim: vec3f = pow(clamp(1.0 - dot(normal_inWorld, viewDirection) + rimLift, 0.0, 1.0), rimFresnelPower) * rimColor;
 
     var staticRimLighting = 1.0;
@@ -249,16 +234,14 @@ fn main (
     let worldViewUp: vec3f = normalize(cameraUp - viewDirection * dot(viewDirection, cameraUp));
     let worldViewRight: vec3f = normalize(cross(viewDirection, worldViewUp));
     let matcapUv: vec2f = vec2f(dot(worldViewRight, normal_inWorld), dot(worldViewUp, normal_inWorld)) * 0.5 + 0.5;
-    let matCapColor: vec3f = srgbToLinear(textureSample(matCapTexture, matCapSampler, matcapUv).xyz);
+    let matCapColor: vec3f = srgbTexelToLinear(textureSample(matCapTexture, matCapSampler, matcapUv).xyz, get_matCapTextureIsSrgbFormat(materialSID, 0u));
     rt0 += vec4f(matCapColor, 0.0);
-
 
     // Emission
     let emissionColor: vec3f = get_emissionColor(materialSID, 0);
-    let emission: vec3f = srgbToLinear(textureSample(emissionTexture, emissionSampler, mainUv).xyz) * emissionColor;
+    let emission: vec3f = srgbTexelToLinear(textureSample(emissionTexture, emissionSampler, mainUv).xyz, get_emissionTextureIsSrgbFormat(materialSID, 0u)) * emissionColor;
     rt0 += vec4f(emission, 0.0);
   #endif
-
 
   // debug
   #ifdef RN_MTOON_DEBUG_NORMAL
@@ -277,7 +260,6 @@ fn main (
     return rt0;
   #endif
 
-
   // Wireframe
 
 /* shaderity: @{wireframe} */
@@ -287,4 +269,4 @@ fn main (
 
   return rt0;
 }
-`,e="fragment",r=!0,a={code:n,shaderStage:e,isFragmentShader:r};export{n as code,a as default,r as isFragmentShader,e as shaderStage};
+`,n="fragment",r=!0,a={code:i,shaderStage:n,isFragmentShader:r};export{i as code,a as default,r as isFragmentShader,n as shaderStage};

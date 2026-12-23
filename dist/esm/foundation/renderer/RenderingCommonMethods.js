@@ -1,1 +1,1 @@
-function i(r,e){return r.getShaderProgramUid(e)===-1}export{i as isSkipDrawing};
+function i(r,e){return!!(r._isOverTextureLimit||r.getShaderProgramUid(e)===-1)}export{i as isSkipDrawing};

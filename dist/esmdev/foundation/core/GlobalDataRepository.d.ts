@@ -4,6 +4,22 @@ import type { getShaderPropertyFuncOfGlobalDataRepository, ShaderSemanticsName }
 import { type ShaderSemanticsInfo } from '../definitions/ShaderSemanticsInfo';
 import type { Engine } from '../system/Engine';
 /**
+ * The index of the `currentComponentSIDs` element (WebGL2) that holds the SID of the environment of the current
+ * render pass (see {@link Environment}). Index 0 holds the material SID and the indices 1 to
+ * `maxWellKnownTidNumber` the component SIDs by component TID, so the environment comes after them.
+ * The GLSL shaders read it as `u_currentComponentSIDs[WellKnownComponentTIDs.maxWellKnownTidNumber+1]`.
+ */
+export declare const CURRENT_ENVIRONMENT_SID_INDEX: number;
+/** The image-based lighting values of an environment, one value per slot of the environment table. */
+export declare const ENVIRONMENT_SEMANTICS: {
+    /** (mip level count of the specular cube map, diffuse contribution, specular contribution, rotation) */
+    readonly iblParameter: 'iblParameter';
+    /** (HdriFormat index of the diffuse cube map, HdriFormat index of the specular cube map) */
+    readonly hdriFormat: 'hdriFormat';
+    /** Lowest specular mip levels that are not sampled (CubeTexture.iblMipLevelSkip) */
+    readonly iblMipLevelSkip: 'iblMipLevelSkip';
+};
+/**
  * The repository class that manages global data used throughout the rendering pipeline.
  * This singleton class handles global properties such as camera matrices, lighting data,
  * bone transformations for skeletal animation, and other shared rendering state.
@@ -29,6 +45,7 @@ export declare class GlobalDataRepository {
      * @returns The singleton instance of GlobalDataRepository
      */
     static init(engine: Engine): GlobalDataRepository;
+    private __registerEnvironmentProperties;
     /**
      * Registers a new global property with its semantic information and maximum count.
      * Creates the necessary buffer memory allocation and accessor for the property.

@@ -36,9 +36,20 @@ export declare class WebGLStrategyMeshDrawer {
     private __lastMaterial?;
     private __lastMaterialStateVersion;
     private __shaderProgram?;
+    /**
+     * The environment whose IBL cube maps are bound to the texture units of the current program, with the binding
+     * version of the environment table at that time (see __bindEnvironmentTextures).
+     */
+    private __boundEnvironmentKey;
     constructor(engine: Engine, uploader: WebGLStrategyDataUploader, resources: WebGLMeshDrawerResources);
     /** Drops the cached shader program so that the next draw binds it and the data texture again. */
     invalidateShaderCache(): void;
+    /**
+     * Binds the IBL cube maps of the render pass's environment to the program's environment texture units, unless
+     * they are already bound. Texture units are context state, so they are bound again after a program change (the
+     * units may hold the textures of another program), and when the environment or its cube maps changed.
+     */
+    private __bindEnvironmentTextures;
     /**
      * Renders primitives without using vertex/index buffers.
      * This specialized rendering mode is used for certain types of procedural
@@ -54,8 +65,10 @@ export declare class WebGLStrategyMeshDrawer {
      * - Configuring component SIDs and VR state
      * - Setting material parameters directly
      * - Using drawArrays with the specified primitive mode and vertex count
+     *
+     * @returns False when the material cannot be drawn (see `isSkipDrawing`), true when it was drawn
      */
-    renderWithoutBuffers(gl: WebGL2RenderingContext, renderPass: RenderPass, isVRMainPass: boolean): void;
+    renderWithoutBuffers(gl: WebGL2RenderingContext, renderPass: RenderPass, isVRMainPass: boolean): boolean;
     /** Whether the per-vertex materialSID / instanceBase attribute path is active. */
     private __useMaterialSidAttribute;
     /**

@@ -1,7 +1,14 @@
-import type { Material } from '../../materials/core/Material';
+import type { Count } from '../../../types/CommonTypes';
+import type { MaterialOfType } from '../../materials/schema/defineMaterialType';
 import type { Engine } from '../../system/Engine';
+import { MotionVector } from './MotionVectorMaterialType';
 /**
  * Creates the material that renders the motion vectors (and the depth) of temporal anti-aliasing.
+ *
+ * This is the option-based entry point of the {@link MotionVector} material type. It returns a typed material
+ * (`material.params`); the parameters of the features it enables from run-time options are optional.
+ * `MotionVector.create` creates the same material, and literal feature options there make those parameters required or
+ * absent.
  *
  * @remarks
  * The material is used as the override material of a render pass. For each pixel, it outputs
@@ -20,6 +27,6 @@ import type { Engine } from '../../system/Engine';
  * @internal
  */
 export declare function createMotionVectorMaterial(engine: Engine, { additionalName, maxInstancesNumber }?: {
-    additionalName?: string | undefined;
-    maxInstancesNumber?: number | undefined;
-}): Material;
+    additionalName?: string;
+    maxInstancesNumber?: Count;
+}): MaterialOfType<typeof MotionVector>;

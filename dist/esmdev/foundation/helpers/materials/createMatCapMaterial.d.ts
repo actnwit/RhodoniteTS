@@ -1,10 +1,17 @@
 import type { Count } from '../../../types/CommonTypes';
+import type { MaterialOfType } from '../../materials/schema/defineMaterialType';
 import type { Engine } from '../../system/Engine';
 import type { Sampler } from '../../textures/Sampler';
-import type { Texture } from '../../textures/Texture';
+import { Texture } from '../../textures/Texture';
+import { MatCap } from './MatCapMaterialType';
 /**
  * Creates a Material Capture (MatCap) material for stylized lighting effects.
  * This material uses a material capture texture to simulate lighting without actual light sources.
+ *
+ * This is the option-based entry point of the {@link MatCap} material type. It returns a typed material
+ * (`material.params`); the parameters of the features it enables from run-time options are optional. `MatCap.create`
+ * creates the same material, without binding the texture, and literal feature options there make those parameters
+ * required or absent.
  *
  * @param options - Configuration object for the MatCap material
  * @param options.additionalName - Additional name suffix for the material
@@ -22,4 +29,4 @@ export declare function createMatCapMaterial(engine: Engine, { additionalName, i
     texture?: Texture;
     sampler?: Sampler;
     maxInstancesNumber?: Count;
-}): import("../..").Material;
+}): MaterialOfType<typeof MatCap>;

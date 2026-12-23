@@ -1,0 +1,1 @@
+var t=class{constructor(){this.begin=Number.POSITIVE_INFINITY;this.end=0}add(e,i){i<=e||(e<this.begin&&(this.begin=e),i>this.end&&(this.end=i))}get isEmpty(){return this.end<=this.begin}clear(){this.begin=Number.POSITIVE_INFINITY,this.end=0}};export{t as DirtySpan};

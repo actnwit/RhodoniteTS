@@ -18,7 +18,7 @@ var ViewMatrixShaderNode = class extends AbstractShaderNode {
       codeWGSL: ViewMatrixShaderityObjectWGSL.code
     });
     this.setShaderStage("Vertex");
-    this.fs.push({
+    this.Or.push({
       compositionType: CompositionType.Mat4,
       componentType: ComponentType.Float,
       name: "outValue"

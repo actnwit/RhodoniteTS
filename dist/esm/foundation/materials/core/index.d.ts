@@ -2,6 +2,7 @@ export * from './AbstractMaterialContent';
 export * from './AbstractShaderNode';
 export * from './DummyTextures';
 export * from './Material';
+export * from './MaterialRenderState';
 export * from './MaterialRepository';
 export * from './MaterialTypes';
 export * from './ShaderGraphResolver';

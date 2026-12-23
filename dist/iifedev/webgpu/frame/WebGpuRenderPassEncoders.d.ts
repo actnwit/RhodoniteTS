@@ -35,6 +35,8 @@ export declare class WebGpuRenderPassEncoders {
     private __renderPassEncoderOwner?;
     private __renderPassEncoderDisplayIdx;
     private __renderPassEncoderTargetKind;
+    /** The stencil reference set on the open render pass encoder (a new encoder starts with 0). */
+    private __stencilReference;
     private __renderPassEncoderTargetViews;
     /** Scratch array swapped with `__renderPassEncoderTargetViews` to avoid per-pass allocations. */
     private __candidateRenderPassTargetViews;
@@ -43,6 +45,8 @@ export declare class WebGpuRenderPassEncoders {
      * The object is reused to keep the per-frame path free of allocations.
      */
     private __pendingClear;
+    /** Whether a render pass recorded since the last submission attaches the current system depth texture. */
+    private __isSystemDepthTextureRecorded;
     /** A depth clear of the system depth texture deferred to the next render pass attaching it. See flush(). */
     private __deferredSystemDepthClearValue;
     /** The canvas texture view of this frame, created once and invalidated after the frame is submitted. */
@@ -62,6 +66,13 @@ export declare class WebGpuRenderPassEncoders {
     deferPendingSystemDepthClearForFlush(): void;
     /** A recreated system depth texture starts empty, so a deferred clear of the old one is dropped. */
     resetDeferredSystemDepthClear(): void;
+    /**
+     * Whether commands recorded and not submitted yet (render passes, or the pending clear) attach the current system
+     * depth texture, which must then stay alive until they are submitted.
+     */
+    isSystemDepthTextureReferenced(): boolean;
+    /** Called after a submission and when the system depth texture is replaced (nothing recorded attaches the new one). */
+    resetRecordedSystemDepthTexture(): void;
     /** The canvas texture view of the frame is dropped after the frame is submitted. */
     resetContextTextureView(): void;
     /**
@@ -73,6 +84,12 @@ export declare class WebGpuRenderPassEncoders {
      * @param displayIdx - The display index for stereo rendering (0 for left eye, 1 for right eye)
      */
     createRenderPassEncoder(engine: Engine, renderPass: RenderPass, displayIdx: number): void;
+    /**
+     * Sets the render pass's stencil reference on the open encoder. Render bundles cannot set it: they draw with the
+     * reference of the pass encoder when they are executed, so the bundles batched for the previous reference are
+     * executed first.
+     */
+    private __applyStencilReference;
     private static __isSameTargetViews;
     /**
      * Collects the attachment views `__beginRenderPassEncoder` would use for the render pass.
@@ -123,6 +140,13 @@ export declare class WebGpuRenderPassEncoders {
      * Begins a new render pass encoder for the render pass. The caller must have ended any open encoder.
      */
     private __beginRenderPassEncoder;
+    /** The format of the depth view that __collectRenderPassTargetViews collects for the render pass, if any. */
+    private __getTargetDepthFormat;
+    /**
+     * Whether the depth buffer that a clear of the render pass would attach has a stencil. A framebuffer without a depth
+     * attachment has none: the system depth buffer that an MSAA pass attaches then is not its.
+     */
+    private __hasStencilToClear;
     /**
      * Clears the framebuffer with the specified clear values.
      * This method is executed when the render pass has no entities to render,

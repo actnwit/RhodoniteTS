@@ -15,7 +15,7 @@ var RaymarchHitNormalShaderNode = class extends AbstractShaderNode {
       codeWGSL: RaymarchHitNormalShaderityObjectWGSL.code
     });
     this.setShaderStage("Fragment");
-    this.fs.push(
+    this.Or.push(
       new Socket("outNormal", CompositionType.Vec3, ComponentType.Float, Vector3.fromCopy3(0, 0, 1))
     );
   }
@@ -23,7 +23,7 @@ var RaymarchHitNormalShaderNode = class extends AbstractShaderNode {
    * Gets the output socket that contains the hit normal in world space.
    */
   getSocketOutput() {
-    return this.fs[0];
+    return this.Or[0];
   }
 };
 export {

@@ -56,7 +56,7 @@ function __setAutoParametersToGpuWebGL(engine, material, firstTime, shaderProgra
 }
 function __setSoloDatumParametersToGpuWebGL(engine, material, shaderProgram, firstTime) {
   const webglResourceRepository = engine.webglResourceRepository;
-  const materialTypeName = material.ms;
+  const materialTypeName = material.Vr;
   const map = engine.materialRepository._soloDatumFields.get(materialTypeName);
   if (map == null) return;
   const values = map.values();

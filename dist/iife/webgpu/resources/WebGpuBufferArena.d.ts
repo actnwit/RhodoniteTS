@@ -1,14 +1,19 @@
-import { RangeAllocator } from './RangeAllocator';
+import type { Offset, Size } from '../../types/CommonTypes';
+import { RangeAllocator, type RangeHandle } from './RangeAllocator';
 /** A range of a GPU buffer owned by WebGpuBufferArena. */
-export type WebGpuBufferRange = {
-    buffer: GPUBuffer;
-    offset: number;
+export declare class WebGpuBufferRange {
+    /** The buffer of the chunk the range belongs to. */
+    readonly buffer: GPUBuffer;
+    /** The allocated range of the chunk's allocator, which owns the range until release(). */
+    readonly handle: RangeHandle;
     /** The size of the data in bytes, as passed to setVertexBuffer()/setIndexBuffer(). */
-    size: number;
-    /** The allocated size in bytes (the data size rounded up to the write alignment). */
-    allocatedSize: number;
-    chunk: WebGpuBufferArenaChunk;
-};
+    readonly size: Size;
+    /** The chunk the range belongs to. */
+    readonly chunk: WebGpuBufferArenaChunk;
+    constructor(buffer: GPUBuffer, handle: RangeHandle, size: Size, chunk: WebGpuBufferArenaChunk);
+    /** The offset of the data in the buffer (the offset of the allocated range in the chunk). */
+    get offset(): Offset;
+}
 type WebGpuBufferArenaChunk = {
     buffer: GPUBuffer;
     allocator: RangeAllocator;
@@ -31,7 +36,7 @@ export declare class WebGpuBufferArena {
      * @param usage - The usage of the chunk buffers. COPY_DST is added for uploads.
      * @param chunkSize - The size of a chunk in bytes. Larger data gets a dedicated chunk.
      */
-    constructor(device: GPUDevice, usage: GPUBufferUsageFlags, chunkSize?: number);
+    constructor(device: GPUDevice, usage: GPUBufferUsageFlags, chunkSize?: Size);
     /** The number of GPU buffers owned by the arena. */
     get chunkCount(): number;
     /**
@@ -50,10 +55,12 @@ export declare class WebGpuBufferArena {
      * Releases a range. A chunk without any range left is destroyed, except the last one, which is kept
      * so that repeatedly creating and deleting a small mesh does not reallocate a whole chunk.
      * Writes to the queue are ordered after the commands submitted before, so a released range can be
-     * reused for new data even if a submitted command still reads it.
+     * reused for new data even if a submitted command still reads it. Releasing a range twice is rejected
+     * and leaves the chunks alone.
      * @param range - The range returned by allocate()
+     * @returns True when the range was released
      */
-    release(range: WebGpuBufferRange): void;
+    release(range: WebGpuBufferRange): boolean;
     /** Destroys all the chunks. */
     destroy(): void;
 }

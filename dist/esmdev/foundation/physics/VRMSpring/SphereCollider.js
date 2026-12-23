@@ -6,24 +6,24 @@ import { Is } from "../../misc/Is.js";
 var _SphereCollider = class _SphereCollider {
   constructor(engine, position, radius, baseSceneGraph) {
     /** The local position of the sphere collider relative to its base scene graph node */
-    this.iu = Vector3.zero();
+    this.eu = Vector3.zero();
     /** The radius of the sphere collider */
-    this.tu = 0;
-    this.fx = MutableVector3.zero();
+    this.pu = 0;
+    this.bx = MutableVector3.zero();
     this.c = engine;
-    this.iu = position;
-    this.tu = radius;
-    this.cx = baseSceneGraph;
+    this.eu = position;
+    this.pu = radius;
+    this._w = baseSceneGraph;
   }
   /**
    * Updates the cached world position of the collider.
    * Should be called once per frame before collision checks.
    */
   updateWorldState() {
-    const baseMatrix = this.cx.matrixInner;
-    baseMatrix.multiplyVector3To(this.iu, this.fx);
-    if (Is.exist(this.$w) && this.$w.isVisible) {
-      this.$w._update();
+    const baseMatrix = this._w.matrixInner;
+    baseMatrix.multiplyVector3To(this.eu, this.bx);
+    if (Is.exist(this.Xw) && this.Xw.isVisible) {
+      this.Xw._update();
     }
   }
   /**
@@ -36,9 +36,9 @@ var _SphereCollider = class _SphereCollider {
    *   - distance: The penetration distance (negative if penetrating, positive if separated)
    */
   collision(bonePosition, boneRadius) {
-    const delta = Vector3.subtractTo(bonePosition, this.fx, _SphereCollider.Og);
+    const delta = Vector3.subtractTo(bonePosition, this.bx, _SphereCollider.Eg);
     const length = delta.length();
-    const radius = this.tu + boneRadius;
+    const radius = this.pu + boneRadius;
     const distance = length - radius;
     return { distance, delta, length };
   }
@@ -47,42 +47,42 @@ var _SphereCollider = class _SphereCollider {
    * @returns The local position vector
    */
   get position() {
-    return this.iu;
+    return this.eu;
   }
   /**
    * Gets the world position of the collider.
    * @returns The world position vector
    */
   get worldPosition() {
-    return this.fx;
+    return this.bx;
   }
   /**
    * Gets the radius of the collider.
    * @returns The radius value
    */
   get radius() {
-    return this.tu;
+    return this.pu;
   }
   /**
    * Gets the base scene graph component.
    * @returns The base scene graph component
    */
   get baseSceneGraph() {
-    return this.cx;
+    return this._w;
   }
   /**
    * Gets the gizmo used to visualize this collider.
    * @returns The gizmo instance, or undefined if not set
    */
   get gizmo() {
-    return this.$w;
+    return this.Xw;
   }
   /**
    * Sets the gizmo used to visualize this collider.
    * @param gizmo - The gizmo instance to set
    */
   set gizmo(gizmo) {
-    this.$w = gizmo;
+    this.Xw = gizmo;
   }
   /**
    * Sets the visibility of the collider's gizmo.
@@ -90,11 +90,11 @@ var _SphereCollider = class _SphereCollider {
    * @param visible - Whether the gizmo should be visible
    */
   setGizmoVisible(visible) {
-    if (this.$w == null) {
-      this.$w = new (_getGizmoClass("sphereCollider"))(this.c, this);
-      this.$w._setup();
+    if (this.Xw == null) {
+      this.Xw = new (_getGizmoClass("sphereCollider"))(this.c, this);
+      this.Xw._setup();
     }
-    this.$w.isVisible = visible;
+    this.Xw.isVisible = visible;
   }
   /**
    * Gets whether the gizmo is currently visible.
@@ -102,19 +102,19 @@ var _SphereCollider = class _SphereCollider {
    */
   get isGizmoVisible() {
     var _a, _b;
-    return (_b = (_a = this.$w) == null ? void 0 : _a.isVisible) != null ? _b : false;
+    return (_b = (_a = this.Xw) == null ? void 0 : _a.isVisible) != null ? _b : false;
   }
   /**
    * Destroys the gizmo if it exists.
    */
   destroyGizmo() {
-    if (this.$w != null) {
-      this.$w._destroy();
-      this.$w = void 0;
+    if (this.Xw != null) {
+      this.Xw._destroy();
+      this.Xw = void 0;
     }
   }
 };
-_SphereCollider.Og = MutableVector3.zero();
+_SphereCollider.Eg = MutableVector3.zero();
 var SphereCollider = _SphereCollider;
 export {
   SphereCollider

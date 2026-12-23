@@ -4,23 +4,14 @@ import type { Material } from '../../materials/core/Material';
 import { Vector3 } from '../../math/Vector3';
 import type { Engine } from '../../system/Engine';
 import type { AbstractTexture } from '../../textures/AbstractTexture';
-import type { CubeTexture } from '../../textures/CubeTexture';
 import type { Sampler } from '../../textures/Sampler';
+import type { Environment } from '../Environment';
 import { Expression } from '../Expression';
 import { RenderPass } from '../RenderPass';
 /** Cached world AABB of one SDF component (invalidated by version or world matrix). */
 export type RaymarchingAabb = {
     min: Vector3;
     max: Vector3;
-};
-/** The IBL environment of the pipeline, applied to the raymarching PBR materials. */
-export type RaymarchingIblEnvironment = {
-    diffuse?: CubeTexture;
-    specular?: CubeTexture;
-    sheen?: CubeTexture;
-    rotation: number;
-    diffuseContribution: number;
-    specularContribution: number;
 };
 /**
  * The pipeline state that the raymarching renderer reads. {@link ForwardRenderPipeline} implements it.
@@ -35,8 +26,8 @@ export interface RaymarchingRendererHost {
     getShadowSystem(): ShadowSystem | undefined;
     /** Points a buffer-less full-screen pass at the pipeline's main render targets. */
     configurePassTargets(renderPass: RenderPass): void;
-    /** The current IBL environment. */
-    getIblEnvironment(): RaymarchingIblEnvironment;
+    /** The image-based lighting environment of the raymarching passes. */
+    getEnvironment(): Environment;
     /** The resolved scene color that transmission samples, or undefined if there is none. */
     getBackBuffer(): {
         texture: AbstractTexture;
@@ -45,20 +36,9 @@ export interface RaymarchingRendererHost {
     /** Rebuilds the frame's expression order, if the pipeline is set up. */
     requestExpressionRebuild(): void;
 }
-/**
- * Renders the raymarching (SDF) objects for {@link ForwardRenderPipeline}.
- *
- * It owns the raymarching materials (one per component, or the legacy merged material),
- * their buffer-less full-screen passes, the SDF shadow caster materials and passes that
- * the ShadowSystem renders, and the per-frame updates of all of them (world matrices,
- * AABB clipping, scissor rectangles, IBL and back buffer bindings, shadow parameters).
- * The pipeline decides where its expression runs in the frame.
- */
 export declare class RaymarchingRenderer {
     private __engine;
     private __host;
-    /** IBL state already applied to each material (by material object UID). */
-    private __iblStates;
     /** Per-component raymarching materials and their buffer-less full-screen passes. */
     private __componentMaterials;
     private __componentPasses;
@@ -181,19 +161,6 @@ export declare class RaymarchingRenderer {
      */
     private __getSortedComponents;
     /**
-     * Applies the pipeline's IBL environment to every raymarching PBR material.
-     *
-     * The raymarching draw is buffer-less and has no mesh renderer component, so
-     * the IBL parameters that material contents normally read from the mesh
-     * renderer are set on the material here instead.
-     */
-    applyIbl(): void;
-    /**
-     * Applies the pipeline's IBL environment to one raymarching material.
-     * @param material - The raymarching material
-     */
-    private __applyIblToMaterial;
-    /**
      * Binds the resolved scene color to every raymarching material for transmission.
      *
      * This is the same reference texture the transmission materials of the transparent
@@ -249,7 +216,7 @@ export declare class RaymarchingRenderer {
      *
      * This runs once per frame BEFORE Engine.process: WebGPU uploads material values in the
      * prerender stage, so updating them only in a render pass hook would leave the shadow
-     * passes one frame behind. setParameter / setTextureParameter return early for identical
+     * passes one frame behind. setParamByName does not mark a material changed for identical
      * values, so the copy is cheap.
      */
     syncShadowMaterialParameters(): void;

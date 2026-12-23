@@ -32,6 +32,12 @@ export declare class WebGpuFrame {
     private __gpuTimer?;
     private __systemDepthTexture?;
     private __systemDepthTextureView?;
+    /**
+     * Replaced system depth textures that commands recorded before the replacement (a render pass, a deferred clear)
+     * still attach, destroyed after the next submission: a destroyed attachment would make the whole submission fail.
+     * A replaced texture that nothing recorded attaches is destroyed at once, so resizes without rendering keep none.
+     */
+    private __retiredSystemDepthTextures;
     constructor(resources: WebGpuFrameResources);
     /** Sets up the frame device: the command encoder and the queue of the device. */
     addDeviceWrapper(webGpuDeviceWrapper: WebGpuDeviceWrapper): void;

@@ -8,8 +8,6 @@ var r=`
 
 /* shaderity: @{vertexIn} */
 
-uniform sampler2D u_baseColorTexture; // initialValue=(1,white)
-uniform bool u_enableLinearToSrgb; // initialValue=true, min=0, max=1, valueStep=1
 
 /* shaderity: @{renderTargetBegin} */
 
@@ -34,4 +32,4 @@ rt0 = baseColor;
 
 
 }
-`,i="fragment",a=!0,t={code:r,shaderStage:i,isFragmentShader:a};export{r as code,t as default,a as isFragmentShader,i as shaderStage};
+`,a="fragment",i=!0,t={code:r,shaderStage:a,isFragmentShader:i};export{r as code,t as default,i as isFragmentShader,a as shaderStage};

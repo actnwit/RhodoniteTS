@@ -13,6 +13,7 @@ declare function from(index: number): TextureFormatEnum;
 export declare const TextureFormat: Readonly<{
     RGB8: TextureFormatEnum;
     RGBA8: TextureFormatEnum;
+    SRGB8_ALPHA8: TextureFormatEnum;
     RGB10_A2: TextureFormatEnum;
     RG16F: TextureFormatEnum;
     RG32F: TextureFormatEnum;

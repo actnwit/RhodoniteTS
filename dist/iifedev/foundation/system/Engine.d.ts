@@ -16,6 +16,7 @@ import { MaterialRepository } from '../materials/core/MaterialRepository';
 import { Vector4 } from '../math/Vector4';
 import { Logger } from '../misc/Logger';
 import { type ICGAPIResourceRepository } from '../renderer/CGAPIResourceRepository';
+import { EnvironmentRepository } from '../renderer/EnvironmentRepository';
 import { Expression } from '../renderer/Expression';
 import { Frame } from '../renderer/Frame';
 import type { ILightClusterSystem } from '../renderer/lightCluster/LightClusterSystemStub';
@@ -35,6 +36,15 @@ interface EngineInitDescription {
      * It can also be enabled later with `await engine.enableXR()`.
      */
     xr?: boolean;
+    /**
+     * Gives the canvas a stencil buffer, which the materials' `renderState.stencil` uses. Defaults to false. On WebGPU
+     * the canvas depth buffer becomes `'depth32float-stencil8'` (or `'depth24plus-stencil8'` where the adapter lacks the
+     * `depth32float-stencil8` feature); on WebGL2 the context is created with `stencil: true`. Framebuffers get a stencil
+     * buffer with a depth-stencil attachment (`TextureFormat.Depth24Stencil8` / `Depth32FStencil8`) instead, whatever
+     * this option is; on WebGPU, `Depth32FStencil8` needs an adapter with the `depth32float-stencil8` feature (requested
+     * whenever the adapter has it), while `Depth24Stencil8` works on every adapter.
+     */
+    stencil?: boolean;
 }
 /**
  * The engine class is the entry point of the Rhodonite library.
@@ -81,6 +91,7 @@ export declare class Engine extends RnObject {
     private __memoryManager?;
     private __materialRepository;
     private __globalDataRepository;
+    private __environmentRepository;
     private __lightClusterSystem;
     private __lightClusterSystemPromise?;
     private __isLightClusterSystemLoaded;
@@ -302,6 +313,10 @@ export declare class Engine extends RnObject {
     private static readonly __xrNotEnabledMessage;
     get memoryManager(): MemoryManager;
     get globalDataRepository(): GlobalDataRepository;
+    /**
+     * The environment table: the image-based lighting environments of the render passes (see {@link Environment}).
+     */
+    get environmentRepository(): EnvironmentRepository;
     /**
      * Starts loading the light cluster system. Called when the first light is added; applications without lights
      * never download it.

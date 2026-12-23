@@ -6,6 +6,7 @@ import type { Material } from '../../materials/core/Material';
 import { Err, Ok } from '../../misc/Result';
 import type { Engine } from '../../system/Engine';
 import type { CubeTexture } from '../../textures/CubeTexture';
+import { Environment } from '../Environment';
 import { Expression } from '../Expression';
 import { Frame } from '../Frame';
 /**
@@ -90,12 +91,11 @@ export declare class ForwardRenderPipeline extends RnObject {
     private __toneMappingMaterial?;
     private __transparentOnlyExpressions;
     private __drawFunc?;
-    private __diffuseCubeTexture?;
-    private __specularCubeTexture?;
-    private __sheenCubeTexture?;
-    private __iblRotation;
-    private __diffuseIblContribution;
-    private __specularIblContribution;
+    /**
+     * The image-based lighting environment of the pipeline. It is assigned to the render passes of the expressions
+     * that have no environment, and to the raymarching passes.
+     */
+    private __environment;
     private __samplerForBackBuffer?;
     private __toneMappingType;
     private __bloomHelper;
@@ -403,7 +403,7 @@ export declare class ForwardRenderPipeline extends RnObject {
      * @example
      * ```ts
      * const backgroundMaterial = Rn.MaterialHelper.createEnvConstantScreenSpaceMaterial(engine);
-     * backgroundMaterial.setTextureParameter('colorEnvTexture', environmentCubeTexture, sampler);
+     * backgroundMaterial.params.colorEnvTexture = { texture: environmentCubeTexture, sampler };
      * pipeline.setBackgroundMaterial(backgroundMaterial);
      * ```
      */
@@ -608,17 +608,18 @@ export declare class ForwardRenderPipeline extends RnObject {
      */
     private __setupDepthMomentFramebuffer;
     /**
-     * Internal method to apply IBL textures to all expressions.
+     * Assigns the pipeline's environment to the render passes of the expressions that have no environment.
+     * A render pass with its own environment keeps it.
      *
      * @internal
      */
-    private __setIblInner;
+    private __assignEnvironment;
     /**
-     * Internal method to apply IBL textures to transparent-only expressions.
-     *
-     * @internal
+     * The image-based lighting environment of the pipeline: the IBL cube maps and settings set by
+     * {@link setIBLTextures}, {@link setDiffuseIBLContribution}, {@link setSpecularIBLContribution} and
+     * {@link setIBLRotation}. The render passes of the expressions without an environment of their own use it.
      */
-    private __setIblInnerForTransparentOnly;
+    getEnvironment(): Environment;
     /**
      * Sets the tone mapping algorithm used for HDR to LDR conversion.
      *

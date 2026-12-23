@@ -18,6 +18,11 @@ export interface WebGpuSamplerResources {
  */
 export declare class WebGpuSamplers {
     private __resources;
+    /**
+     * The handles of the samplers created on each device, by descriptor. GPU samplers are immutable and never deleted,
+     * so samplers with the same descriptor share one: bind groups binding equal samplers are then the same bind group.
+     */
+    private __samplerHandles;
     constructor(resources: WebGpuSamplerResources);
     private get __webGpuDeviceWrapper();
     private __registerResource;
@@ -32,7 +37,7 @@ export declare class WebGpuSamplers {
      * @param params.wrapT - Wrapping mode for T (V) texture coordinate
      * @param params.wrapR - Wrapping mode for R (W) texture coordinate
      * @param params.anisotropy - Whether to enable anisotropic filtering
-     * @returns Handle to the created sampler resource
+     * @returns Handle to the sampler resource, shared by every call with the same descriptor
      */
     createTextureSampler({ magFilter, minFilter, wrapS, wrapT, wrapR, anisotropy, }: {
         magFilter: TextureParameterEnum;

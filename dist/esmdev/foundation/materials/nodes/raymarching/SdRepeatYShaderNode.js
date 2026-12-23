@@ -19,9 +19,9 @@ var SdRepeatYShaderNode = class extends AbstractShaderNode {
       codeWGSL: SdRepeatYShaderityObjectWGSL.code
     });
     this.setShaderStage("Fragment");
-    this.cs.push(new Socket("position", CompositionType.Vec3, ComponentType.Float));
-    this.cs.push(new Socket("interval", CompositionType.Scalar, ComponentType.Float, Scalar.fromCopyNumber(1)));
-    this.fs.push(new Socket("outPosition", CompositionType.Vec3, ComponentType.Float));
+    this.Lr.push(new Socket("position", CompositionType.Vec3, ComponentType.Float));
+    this.Lr.push(new Socket("interval", CompositionType.Scalar, ComponentType.Float, Scalar.fromCopyNumber(1)));
+    this.Or.push(new Socket("outPosition", CompositionType.Vec3, ComponentType.Float));
   }
   /**
    * Gets the output socket that contains the result of the subtraction operation.
@@ -29,7 +29,7 @@ var SdRepeatYShaderNode = class extends AbstractShaderNode {
    * @returns The output socket containing the subtraction result
    */
   getSocketOutput() {
-    return this.fs[0];
+    return this.Or[0];
   }
 };
 export {

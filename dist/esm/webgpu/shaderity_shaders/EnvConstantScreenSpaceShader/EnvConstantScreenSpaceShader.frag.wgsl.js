@@ -1,17 +1,9 @@
-var t=`/* shaderity: @{definitions} */
+var r=`/* shaderity: @{definitions} */
 /* shaderity: @{vertexOutput} */
 /* shaderity: @{prerequisites} */
 
 /* shaderity: @{getters} */
 /* shaderity: @{matricesGetters} */
-
-// #param envHdriFormat: i32; // initialValue=0, min=0, max=5, valueStep=1
-// #param envRotation: f32; // initialValue=0, min=-6.2832, max=6.2832, valueStep=0.001
-// #param diffuseColorFactor: vec4<f32>; // initialValue=(1,1,1,1), min=0, max=1, valueStep=0.001
-@group(1) @binding(1) var colorEnvTexture: texture_cube<f32>; // initialValue=black
-@group(2) @binding(1) var colorEnvSampler: sampler;
-// #param makeOutputSrgb: bool; // initialValue=1, min=0, max=1, valueStep=1
-// #param inverseEnvironment: bool; // initialValue=false, min=0, max=1, valueStep=1
 
 @fragment
 fn main(
@@ -81,4 +73,4 @@ fn main(
   return rt0;
 
 }
-`,r="fragment",i=!0,a={code:t,shaderStage:r,isFragmentShader:i};export{t as code,a as default,i as isFragmentShader,r as shaderStage};
+`,n="fragment",i=!0,a={code:r,shaderStage:n,isFragmentShader:i};export{r as code,a as default,i as isFragmentShader,n as shaderStage};

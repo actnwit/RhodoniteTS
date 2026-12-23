@@ -1,5 +1,6 @@
 import type { RnM2, RnM2Accessor, RnM2Image, RnM2SparseIndices, RnM2TextureInfo, RnM2TextureSampler } from '../../types/RnM2';
 import type { ShaderSemanticsName } from '../definitions/ShaderSemantics';
+import type { TextureColorSpace } from '../definitions/TextureColorSpace';
 import type { ISceneGraphEntity } from '../helpers/EntityHelper';
 import type { Material } from '../materials/core/Material';
 import type { Accessor } from '../memory/Accessor';
@@ -85,6 +86,14 @@ export declare class ModelConverter {
      * @returns Promise resolving to array of Rhodonite textures
      */
     private static __setupTextures;
+    /**
+     * The schema of the material type that {@link __generateAppropriateMaterial} creates for a glTF material and binds
+     * its glTF textures with: `PbrUber`, or `MToon1` for a `VRMC_materials_mtoon` material. Undefined with a loader
+     * extension (its hooks may replace the materials or sample the textures as they like, and `isNeededToUseThisMaterial`
+     * is evaluated only when the materials are created, so it is not called here), a default material helper, VRM 0.x
+     * (its MToon textures are classified by `Vrm0xImporter`), a node-based material or a glTF 1 material.
+     */
+    private static __materialSchemaOf;
     /**
      * Creates samplers from the glTF model
      * @param engine - The engine instance
@@ -203,6 +212,13 @@ export declare class ModelConverter {
      * @param animationAttributeType - Type of animation attribute
      */
     private static __setPointerAnimationMaterials;
+    /**
+     * Returns the parameter a KHR_animation_pointer animates in a material.
+     * @param material - The material
+     * @param pointer - The pointer relative to the material, e.g. `/pbrMetallicRoughness/baseColorFactor`
+     * @returns The parameter name, or undefined when the pointer targets a property that cannot be animated
+     */
+    private static __getAnimatedMaterialParamName;
     /**
      * Sets up standard animation (non-pointer based) for transform properties
      * @param rnEntities - Array of Rhodonite entities
@@ -363,15 +379,16 @@ export declare class ModelConverter {
     private static __setupMaterial;
     private static setParametersToMaterial;
     static _createSampler(engine: Engine, sampler: RnM2TextureSampler): Sampler;
-    static _createTexture(engine: Engine, image: RnM2Image, gltfModel: RnM2, { autoDetectTransparency }?: {
-        autoDetectTransparency?: boolean | undefined;
+    static _createTexture(engine: Engine, image: RnM2Image, gltfModel: RnM2, { autoDetectTransparency, colorSpace, }?: {
+        autoDetectTransparency?: boolean;
+        colorSpace?: TextureColorSpace;
     }): Promise<Texture>;
     /**
      * Parses the texture assignments of the RHODONITE_raymarching_materials extension.
      *
      * The extension maps a shader semantic to a glTF texture index. Applications rebuild the
      * shared raymarching material from the node graphs after import and then apply the textures
-     * with Material.setTextureParameter(semantic, texture, sampler).
+     * with setParamByName(material, semantic, { texture, sampler }).
      *
      * @param gltfModel - The imported glTF model
      * @returns One entry per valid assignment, in extension order
@@ -410,7 +427,7 @@ export declare class ModelConverter {
      * assignments saved in the RHODONITE_raymarching_materials extension.
      *
      * Apply the returned textures to the rebuilt material with
-     * Material.setTextureParameter(semantic, texture, sampler).
+     * setParamByName(material, semantic, { texture, sampler }).
      *
      * @param engine - The engine instance
      * @param gltfModel - The imported glTF model
@@ -426,7 +443,7 @@ export declare class ModelConverter {
      *
      * The returned map is keyed by glTF node index (the entity's `TagGltf2NodeIndex`), then by
      * shader semantic. Apply them to the material rebuilt for that component with
-     * Material.setTextureParameter(semantic, texture, sampler).
+     * setParamByName(material, semantic, { texture, sampler }).
      *
      * @param engine - The engine instance
      * @param gltfModel - The imported glTF model
@@ -487,6 +504,17 @@ export declare class ModelConverter {
     private static __getGeometryFromDracoBuffer;
     static __getIndicesFromDraco(draco: any, decoder: any, dracoGeometry: any, triangleStripDrawMode: boolean): Uint32Array<ArrayBufferLike> | undefined;
     private static __decodeDraco;
+    /**
+     * Sets the KHR_texture_transform of a texture info to three material parameters.
+     * @deprecated The glTF importer sets texture transforms from the glTF bindings of the material type's schema
+     * (`gltf` options, see `importGltfMaterialParams`). Kept for compatibility; it will be removed with the untyped
+     * material API.
+     * @param textureJson - The texture info
+     * @param rnMaterial - The material
+     * @param textureTransformScaleShaderSemantic - The parameter of the scale
+     * @param textureTransformOffsetShaderSemantic - The parameter of the offset
+     * @param textureTransformRotationShaderSemantic - The parameter of the rotation
+     */
     static _setupTextureTransform(textureJson: RnM2TextureInfo, rnMaterial: Material, textureTransformScaleShaderSemantic: ShaderSemanticsName, textureTransformOffsetShaderSemantic: ShaderSemanticsName, textureTransformRotationShaderSemantic: ShaderSemanticsName): void;
     private static __createBufferForDecompressedData;
 }

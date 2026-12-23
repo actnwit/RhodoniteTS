@@ -26,10 +26,10 @@ var BranchShaderNode = class extends AbstractShaderNode {
       codeGLSL: BranchShaderityObjectGLSL.code,
       codeWGSL: BranchShaderityObjectWGSL.code
     });
-    this.cs.push(new Socket("condition", CompositionType.Scalar, ComponentType.Bool));
-    this.cs.push(new Socket("ifTrue", compositionType, componentType, this.getDefaultValue(compositionType)));
-    this.cs.push(new Socket("ifFalse", compositionType, componentType, this.getDefaultValue(compositionType)));
-    this.fs.push(new Socket("outValue", compositionType, componentType));
+    this.Lr.push(new Socket("condition", CompositionType.Scalar, ComponentType.Bool));
+    this.Lr.push(new Socket("ifTrue", compositionType, componentType, this.getDefaultValue(compositionType)));
+    this.Lr.push(new Socket("ifFalse", compositionType, componentType, this.getDefaultValue(compositionType)));
+    this.Or.push(new Socket("outValue", compositionType, componentType));
   }
   /**
    * Returns the default value for a given composition type.
@@ -61,7 +61,7 @@ var BranchShaderNode = class extends AbstractShaderNode {
    * @returns The condition input socket
    */
   getSocketInputCondition() {
-    return this.cs[0];
+    return this.Lr[0];
   }
   /**
    * Gets the ifTrue input socket.
@@ -70,7 +70,7 @@ var BranchShaderNode = class extends AbstractShaderNode {
    * @returns The ifTrue input socket
    */
   getSocketInputIfTrue() {
-    return this.cs[1];
+    return this.Lr[1];
   }
   /**
    * Gets the ifFalse input socket.
@@ -79,7 +79,7 @@ var BranchShaderNode = class extends AbstractShaderNode {
    * @returns The ifFalse input socket
    */
   getSocketInputIfFalse() {
-    return this.cs[2];
+    return this.Lr[2];
   }
   /**
    * Gets the output socket that contains the result of the branch operation.
@@ -87,7 +87,7 @@ var BranchShaderNode = class extends AbstractShaderNode {
    * @returns The output socket containing the selected value
    */
   getSocketOutput() {
-    return this.fs[0];
+    return this.Or[0];
   }
   /**
    * Generates the appropriate shader function name derivative based on the current
@@ -103,28 +103,28 @@ var BranchShaderNode = class extends AbstractShaderNode {
    */
   getShaderFunctionNameDerivative(engine) {
     if (engine.engineState.currentRenderBackend === RenderBackend.WebGPU) {
-      const ifTrueSocket = this.cs[1];
+      const ifTrueSocket = this.Lr[1];
       if (ifTrueSocket.compositionType === CompositionType.Scalar) {
         if (ifTrueSocket.componentType === ComponentType.Float) {
-          return `${this.es}F32`;
+          return `${this.Nr}F32`;
         }
         if (ifTrueSocket.componentType === ComponentType.Int) {
-          return `${this.es}I32`;
+          return `${this.Nr}I32`;
         }
         throw new Error("Not implemented");
       }
       if (ifTrueSocket.compositionType === CompositionType.Vec2) {
-        return `${this.es}Vec2f`;
+        return `${this.Nr}Vec2f`;
       }
       if (ifTrueSocket.compositionType === CompositionType.Vec3) {
-        return `${this.es}Vec3f`;
+        return `${this.Nr}Vec3f`;
       }
       if (ifTrueSocket.compositionType === CompositionType.Vec4) {
-        return `${this.es}Vec4f`;
+        return `${this.Nr}Vec4f`;
       }
       throw new Error("Not implemented");
     }
-    return this.es;
+    return this.Nr;
   }
 };
 export {

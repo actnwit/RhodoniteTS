@@ -65,6 +65,7 @@ export declare class WebGLContextWrapper {
     readonly webgl2ExtCBHF?: EXT_color_buffer_half_float;
     readonly webgl2ExtCTAstc?: WEBGL_compressed_texture_astc;
     readonly webgl2ExtCTS3tc?: WEBGL_compressed_texture_s3tc;
+    readonly webgl2ExtCTS3tcSrgb?: WEBGL_compressed_texture_s3tc_srgb;
     readonly webgl2ExtCTPvrtc?: WEBKIT_WEBGL_compressed_texture_pvrtc;
     readonly webgl2ExtCTAtc?: WEBGL_compressed_texture_atc;
     readonly webgl2ExtCTEtc?: WEBGL_compressed_texture_etc;

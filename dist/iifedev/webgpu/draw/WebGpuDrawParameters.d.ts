@@ -48,12 +48,13 @@ export declare class WebGpuDrawParameters {
      *
      * @param materialSid - The material SID
      * @param cameraSID - The camera component SID
+     * @param environmentSID - The slot of the environment table of the render pass (see `Environment`)
      * @param currentPrimitiveIdx - The index of the primitive among the primitives with morph targets
      * @param morphTargetNumber - The number of morph targets of the primitive
      * @param deformedVertexOffset - The offset of the primitive in the deformed vertices of its mesh instance (see
      *   processGeometry), for a draw of the vertices deformed by the GPU culling's compute shader
      */
-    setDrawParameters(materialSid: Index, cameraSID: Index, currentPrimitiveIdx: Index, morphTargetNumber: Count, deformedVertexOffset?: Index): void;
+    setDrawParameters(materialSid: Index, cameraSID: Index, environmentSID: Index, currentPrimitiveIdx: Index, morphTargetNumber: Count, deformedVertexOffset?: Index): void;
     /**
      * Selects the draw parameters of the last setDrawParameters() call with another deformed vertex offset.
      */

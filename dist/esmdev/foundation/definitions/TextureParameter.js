@@ -3,13 +3,13 @@ import { _from, EnumClass } from "../misc/EnumIO.js";
 var TextureParameterClass = class extends EnumClass {
   constructor({ index, str, webgpu }) {
     super({ index, str });
-    this.Aj = webgpu;
+    this.rj = webgpu;
   }
   get webgpu() {
-    if (this.Aj === void 0) {
+    if (this.rj === void 0) {
       throw new Error(`does not support ${this.str}`);
     }
-    return this.Aj;
+    return this.rj;
   }
 };
 var Nearest = new TextureParameterClass({

@@ -11,9 +11,9 @@ var OutUnionShader = class extends RaymarchingShaderPart {
    */
   constructor(shaderFunctionName, distanceCorrectionUniformNames = [], distanceScaleGlobalNames = []) {
     super();
-    this.es = shaderFunctionName;
-    this.Dt = [...distanceCorrectionUniformNames];
-    this.Et = [...distanceScaleGlobalNames];
+    this.Nr = shaderFunctionName;
+    this.zt = [...distanceCorrectionUniformNames];
+    this.At = [...distanceScaleGlobalNames];
   }
   getVertexShaderDefinitions(_engine) {
     return "";
@@ -24,12 +24,12 @@ var OutUnionShader = class extends RaymarchingShaderPart {
   getPixelShaderDefinitions(engine) {
     if (engine.engineState.currentRenderBackend === RenderBackend.WebGPU) {
       return `
-fn ${this.es}(value: f32, objectId: f32) {
+fn ${this.Nr}(value: f32, objectId: f32) {
   var distanceScale = 1.0;
-${this.Dt.map(
+${this.zt.map(
         (name) => `  distanceScale = min(distanceScale, rnRaymarchDistanceScale(get_${name}(uniformDrawParameters.materialSid, 0u)));
 `
-      ).join("")}${this.Et.map(
+      ).join("")}${this.At.map(
         (name) => `  distanceScale = min(distanceScale, ${name});
 `
       ).join("")}  distanceScale = clamp(distanceScale, 0.0001, 1.0);
@@ -42,13 +42,13 @@ ${this.Dt.map(
 `;
     }
     return `
-void ${this.es}(in float value, in float objectId) {
+void ${this.Nr}(in float value, in float objectId) {
   ${this.getMaterialSIDForWebGL()}
   float distanceScale = 1.0;
-${this.Dt.map(
+${this.zt.map(
       (name) => `  distanceScale = min(distanceScale, rnRaymarchDistanceScale(get_${name}(materialSID, 0u)));
 `
-    ).join("")}${this.Et.map(
+    ).join("")}${this.At.map(
       (name) => `  distanceScale = min(distanceScale, ${name});
 `
     ).join("")}  distanceScale = clamp(distanceScale, 0.0001, 1.0);

@@ -18,14 +18,14 @@ var RenderTargetTexture = class extends AbstractReadableRenderTargetTexture {
     mipLevelCount,
     format: internalFormat
   }) {
-    this.mm = width;
-    this.Dy = height;
-    this.rC = mipLevelCount != null ? mipLevelCount : MathUtil.getMipLevelCount(width, height);
+    this.em = width;
+    this.Zy = height;
+    this.IC = mipLevelCount != null ? mipLevelCount : MathUtil.getMipLevelCount(width, height);
     const { format, type } = TextureFormat.getPixelFormatAndComponentTypeFromTextureFormat(internalFormat);
-    this.sC = internalFormat;
-    this.tC = format;
+    this.CC = internalFormat;
+    this.JC = format;
     this.Gc = type;
-    this.fC();
+    this.tC();
   }
   /**
    * Creates the underlying 3D API resources for the render target texture.
@@ -33,13 +33,13 @@ var RenderTargetTexture = class extends AbstractReadableRenderTargetTexture {
    *
    * @private
    */
-  fC() {
+  tC() {
     const cgApiResourceRepository = this.c.cgApiResourceRepository;
     const texture = cgApiResourceRepository.createRenderTargetTexture({
-      width: this.mm,
-      height: this.Dy,
-      mipLevelCount: this.rC,
-      format: this.sC
+      width: this.em,
+      height: this.Zy,
+      mipLevelCount: this.IC,
+      format: this.CC
     });
     this._textureResourceUid = texture;
     this._textureViewResourceUid = cgApiResourceRepository.createTextureView2d(this._textureResourceUid);

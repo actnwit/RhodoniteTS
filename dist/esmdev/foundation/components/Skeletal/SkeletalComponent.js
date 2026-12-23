@@ -32,7 +32,7 @@ var _SkeletalComponent = class _SkeletalComponent extends Component {
   constructor(engine, entityUid, componentSid, entityRepository, isReUse) {
     super(engine, entityUid, componentSid, entityRepository, isReUse);
     this._jointIndices = [];
-    this.ah = [];
+    this.Sg = [];
     this.isSkinning = true;
     /**
      * GPU bone data of all joints. The layout per joint depends on the bone data type:
@@ -71,85 +71,85 @@ var _SkeletalComponent = class _SkeletalComponent extends Component {
      * of a frame yet (the shaders then use the current bone data).
      */
     this._previousBoneDataInfo = MutableVector4.dummy();
-    this.lh = false;
-    this.mh = BoneDataType.Vec4x2;
+    this.bh = false;
+    this.ch = BoneDataType.Vec4x2;
     /** Whether __boneDataType was chosen automatically (an automatic Vec4x1 may be switched to Vec4x2) */
-    this.nh = false;
-    this.rh = false;
-    this.jh = 0;
-    this.ph = new Float32Array(0);
-    this.bh = MutableMatrix44.identity();
+    this.dh = false;
+    this.hh = false;
+    this.$g = 0;
+    this.fh = new Float32Array(0);
+    this.Tg = MutableMatrix44.identity();
     /**
      * `__jointMatrix` as of the last invalidation of the world AABB with skeletal. Frustum culling and the
      * AABB gizmo read that AABB, which `SceneGraphComponent.getWorldAABBWithSkeletal` builds from
      * `__jointMatrix`, so a change has to invalidate the cached AABB (see
      * {@link __invalidateWorldAABBWithSkeletalIfJointMatrixChanged}).
      */
-    this.yh = MutableMatrix44.identity();
-    this.fh = true;
+    this.oh = MutableMatrix44.identity();
+    this.Xg = true;
     this._isCulled = false;
     // Versions of animation bindings and scene graph hierarchy used for the current __skinCacheKey (-1: not computed)
-    this.th = -1;
-    this.uh = -1;
+    this.jh = -1;
+    this.kh = -1;
     /**
      * Memoized input signature of the last skinning computation. When the skin cache key, the joint
      * world matrices, the skinned node world matrix and the bind shape matrix are unchanged, the
      * whole skinning loop can be skipped and the previous bone data reused.
      */
-    this.vh = false;
-    this.Ch = -1;
-    this.Dh = -1;
+    this.lh = false;
+    this.sh = -1;
+    this.th = -1;
     this.moveStageTo(ProcessStage.Logic);
     if (isReUse) {
-      this.Gh();
-      this.bh = MutableMatrix44.identity();
-      this.fh = true;
-      this.ah = [];
-      this.ih = void 0;
+      this.wh();
+      this.Tg = MutableMatrix44.identity();
+      this.Xg = true;
+      this.Sg = [];
+      this._g = void 0;
       this.topOfJointsHierarchy = void 0;
       this._bindShapeMatrix = void 0;
       this.isSkinning = true;
-      this.mh = BoneDataType.Vec4x2;
-      this.nh = false;
-      this.lh = false;
-      this.rh = false;
-      this.ch = void 0;
-      this.jh = 0;
-      this.gh = void 0;
-      this.dh = void 0;
-      this.hh = void 0;
-      this.th = -1;
-      this.uh = -1;
+      this.ch = BoneDataType.Vec4x2;
+      this.dh = false;
+      this.bh = false;
+      this.hh = false;
+      this.Ug = void 0;
+      this.$g = 0;
+      this.Yg = void 0;
+      this.Vg = void 0;
+      this.Zg = void 0;
+      this.jh = -1;
+      this.kh = -1;
       return;
     }
-    _SkeletalComponent.Ph++;
+    _SkeletalComponent.Fh++;
   }
   /**
    * Resets GPU-bound vector fields so they can be re-bound on reuse.
    * Clears any existing data to prevent contamination from previous models.
    */
-  Gh() {
+  wh() {
     if (!this._boneData.isDummy()) {
       this._boneData._v.fill(0);
     }
     this._boneData = VectorN.dummy();
-    this.qh = void 0;
-    this.Hh();
+    this.gh = void 0;
+    this.xh();
   }
   /**
    * Releases the view of the previous bone data so that it is re-allocated with the current length.
    */
-  Hh() {
+  xh() {
     if (!this._previousBoneData.isDummy()) {
       this._previousBoneData._v.fill(0);
     }
     this._previousBoneData = VectorN.dummy();
-    this.Ih();
+    this.yh();
   }
   /**
    * Marks the previous bone data as not received yet (the shaders use the current bone data instead).
    */
-  Ih() {
+  yh() {
     if (!this._previousBoneDataInfo.isDummy()) {
       this._previousBoneDataInfo._v[3] = -1;
     }
@@ -177,9 +177,9 @@ var _SkeletalComponent = class _SkeletalComponent extends Component {
    * @param inverseBindMatricesAccessor - The accessor containing inverse bind matrices data
    */
   setInverseBindMatricesAccessor(inverseBindMatricesAccessor) {
-    this.eh = inverseBindMatricesAccessor;
-    this.hh = _SkeletalComponent.Jh(inverseBindMatricesAccessor);
-    this.oh();
+    this.Wg = inverseBindMatricesAccessor;
+    this.Zg = _SkeletalComponent.zh(inverseBindMatricesAccessor);
+    this.eh();
   }
   /**
    * Sets the joint hierarchy for this skeletal component.
@@ -188,22 +188,22 @@ var _SkeletalComponent = class _SkeletalComponent extends Component {
    * @param joints - Array of SceneGraphComponents representing the joints/bones
    */
   setJoints(joints) {
-    this.kh();
-    this.ah = joints;
-    this.gh = _SkeletalComponent.Kh(joints);
-    this.Gh();
+    this.ah();
+    this.Sg = joints;
+    this.Yg = _SkeletalComponent.Ah(joints);
+    this.wh();
     const boneDataType = this.boneDataType;
-    this.jh = _SkeletalComponent.Rh(boneDataType, joints.length);
-    const isComponentReused = this.Sh;
+    this.$g = _SkeletalComponent.Hh(boneDataType, joints.length);
+    const isComponentReused = this.Ih;
     this.submitToAllocation(this.c.config.skeletalComponentCountPerBufferView, isComponentReused);
-    this.qh = new Uint32Array(
+    this.gh = new Uint32Array(
       this._boneData._v.buffer,
       this._boneData._v.byteOffset,
       this._boneData._v.length
     );
-    this.ch = boneDataType;
-    this.wh(1, 1, 1, boneDataType);
-    this.oh();
+    this.Ug = boneDataType;
+    this.mh(1, 1, 1, boneDataType);
+    this.eh();
   }
   /**
    * Gets the effective bone data type of this component.
@@ -213,7 +213,7 @@ var _SkeletalComponent = class _SkeletalComponent extends Component {
    */
   get boneDataType() {
     var _a;
-    return (_a = this.c.config.boneDataType) != null ? _a : this.mh;
+    return (_a = this.c.config.boneDataType) != null ? _a : this.ch;
   }
   /**
    * Sets the bone data type of this component.
@@ -230,19 +230,19 @@ var _SkeletalComponent = class _SkeletalComponent extends Component {
    *   specified by the user
    */
   setBoneDataType(boneDataType, isAutoSelected = false) {
-    this.mh = boneDataType;
-    this.nh = isAutoSelected;
-    this.Lh();
+    this.ch = boneDataType;
+    this.dh = isAutoSelected;
+    this.Bh();
   }
   /**
    * Re-allocates the bone data if the effective bone data type differs from the allocated layout.
    */
-  Lh() {
+  Bh() {
     const boneDataType = this.boneDataType;
-    if (this.ch === void 0 || this.ch === boneDataType) {
+    if (this.Ug === void 0 || this.Ug === boneDataType) {
       return;
     }
-    this.setJoints(this.ah);
+    this.setJoints(this.Sg);
   }
   /**
    * Calculates the array length (in vec4) of the bone data.
@@ -252,7 +252,7 @@ var _SkeletalComponent = class _SkeletalComponent extends Component {
    * @param jointCount - The number of joints
    * @returns The array length in vec4
    */
-  static Rh(boneDataType, jointCount) {
+  static Hh(boneDataType, jointCount) {
     return Math.max(jointCount, 1) * BoneDataType.getVec4CountPerJoint(boneDataType);
   }
   /**
@@ -262,15 +262,15 @@ var _SkeletalComponent = class _SkeletalComponent extends Component {
    * @returns The array length, or undefined for other members
    */
   _getArrayLengthForAllocation(memberName) {
-    if (memberName === "boneData" && this.jh > 0) {
-      return this.jh;
+    if (memberName === "boneData" && this.$g > 0) {
+      return this.$g;
     }
     if (memberName === "previousBoneData") {
-      return this.lh && this.jh > 0 ? this.jh : 1;
+      return this.bh && this.$g > 0 ? this.$g : 1;
     }
     return void 0;
   }
-  wh(x, y, z, boneDataType) {
+  mh(x, y, z, boneDataType) {
     if (this._boneDataInfo.isDummy()) {
       return;
     }
@@ -286,10 +286,10 @@ var _SkeletalComponent = class _SkeletalComponent extends Component {
    * Used when joints are remapped to new entities during shallow copy.
    */
   updateJointsLightweight(joints) {
-    this.kh();
-    this.ah = joints;
-    this.gh = _SkeletalComponent.Kh(joints);
-    this.oh();
+    this.ah();
+    this.Sg = joints;
+    this.Yg = _SkeletalComponent.Ah(joints);
+    this.eh();
   }
   /**
    * Gets a copy of the joints array.
@@ -297,7 +297,7 @@ var _SkeletalComponent = class _SkeletalComponent extends Component {
    * @returns A copy of the SceneGraphComponents representing the joints
    */
   getJoints() {
-    return this.ah.concat();
+    return this.Sg.concat();
   }
   /**
    * Gets the world matrix of the root joint in the hierarchy.
@@ -314,7 +314,7 @@ var _SkeletalComponent = class _SkeletalComponent extends Component {
    * @returns The joint matrices array
    */
   get jointMatrices() {
-    return this.ih;
+    return this._g;
   }
   /**
    * Gets the GPU bone data array of all joints.
@@ -340,16 +340,16 @@ var _SkeletalComponent = class _SkeletalComponent extends Component {
    * @internal
    */
   _enablePreviousBoneData() {
-    if (this.lh) {
+    if (this.bh) {
       return;
     }
-    this.lh = true;
+    this.bh = true;
     if (this._boneData.isDummy()) {
       return;
     }
-    this.Hh();
-    this.submitToAllocation(this.c.config.skeletalComponentCountPerBufferView, this.Sh);
-    this.Ih();
+    this.xh();
+    this.submitToAllocation(this.c.config.skeletalComponentCountPerBufferView, this.Ih);
+    this.yh();
   }
   /**
    * Copies the bone data into the previous bone data if they differ.
@@ -362,7 +362,7 @@ var _SkeletalComponent = class _SkeletalComponent extends Component {
    * @internal
    */
   _updatePreviousBoneData() {
-    if (!this.lh || this._boneData.isDummy() || this._previousBoneData.isDummy()) {
+    if (!this.bh || this._boneData.isDummy() || this._previousBoneData.isDummy()) {
       return false;
     }
     const current = this._boneData._v;
@@ -404,7 +404,7 @@ var _SkeletalComponent = class _SkeletalComponent extends Component {
    * @returns A cloned copy of the world matrix
    */
   get worldMatrix() {
-    return this.bh.clone();
+    return this.Tg.clone();
   }
   /**
    * Gets the internal world matrix (direct reference).
@@ -412,7 +412,7 @@ var _SkeletalComponent = class _SkeletalComponent extends Component {
    * @returns The internal world matrix
    */
   get worldMatrixInner() {
-    return MutableMatrix44.multiplyTo(this.entity.matrixInner, this.bh, _SkeletalComponent.Jg);
+    return MutableMatrix44.multiplyTo(this.entity.matrixInner, this.Tg, _SkeletalComponent.zg);
   }
   /**
    * Checks if the world matrix has been updated from its initial state.
@@ -420,15 +420,15 @@ var _SkeletalComponent = class _SkeletalComponent extends Component {
    * @returns True if the world matrix has been modified, false otherwise
    */
   get isWorldMatrixUpdated() {
-    return !this.fh;
+    return !this.Xg;
   }
   /**
    * Sets the visibility of the joint gizmo that visualizes skeletal joints.
    * @param flg - True to show the joint gizmo, false to hide it
    */
   set isJointGizmosVisible(flg) {
-    for (let i = 0; i < this.ah.length; i++) {
-      this.ah[i].isJointGizmoVisible = flg;
+    for (let i = 0; i < this.Sg.length; i++) {
+      this.Sg[i].isJointGizmoVisible = flg;
     }
   }
   /**
@@ -436,8 +436,8 @@ var _SkeletalComponent = class _SkeletalComponent extends Component {
    * @returns True if the joint gizmo is visible, false otherwise
    */
   get isJointGizmosVisible() {
-    for (let i = 0; i < this.ah.length; i++) {
-      if (this.ah[i].isJointGizmoVisible) {
+    for (let i = 0; i < this.Sg.length; i++) {
+      if (this.Sg[i].isJointGizmoVisible) {
         return true;
       }
     }
@@ -479,92 +479,92 @@ var _SkeletalComponent = class _SkeletalComponent extends Component {
       return;
     }
     if (this._isCulled) {
-      this.kh();
-      this.Th();
-      this.xh();
-      this.Mh();
-      if (this.dh !== void 0) {
-        AnimationStateRepository.addCulledSkeletonJoints(this.c, this.dh, this.ah);
+      this.ah();
+      this.Jh();
+      this.nh();
+      this.Ch();
+      if (this.Vg !== void 0) {
+        AnimationStateRepository.addCulledSkeletonJoints(this.c, this.Vg, this.Sg);
       }
       return;
     }
-    this.Lh();
-    this.Mh();
-    const cacheKey = this.dh;
+    this.Bh();
+    this.Ch();
+    const cacheKey = this.Vg;
     const cacheLeaders = AnimationStateRepository.getOrCreateCacheLeaders(this.c);
     const leaderJointIndexToEntityUID = AnimationStateRepository.getOrCreateLeaderJointIndexToEntityUID(this.c);
     const currentFrameCachedEntityUIDs = AnimationStateRepository.getOrCreateCurrentFrameCachedEntityUIDs(
       this.c
     );
     if (cacheKey) {
-      const cache = _SkeletalComponent.sh.get(cacheKey);
+      const cache = _SkeletalComponent.ih.get(cacheKey);
       if ((cache == null ? void 0 : cache.processFrameToken) === currentProcessFrameToken) {
         const isLeader = cacheLeaders.get(cacheKey) === this.entityUID;
         if (!isLeader) {
-          for (const joint of this.ah) {
+          for (const joint of this.Sg) {
             const leaderEntityUID = leaderJointIndexToEntityUID.get(joint.jointIndex);
             if (leaderEntityUID !== void 0 && leaderEntityUID !== joint.entityUID) {
               currentFrameCachedEntityUIDs.add(joint.entityUID);
             }
           }
         }
-        this.Uh(cache);
-        this.kh();
+        this.Kh(cache);
+        this.ah();
         return;
       }
       cacheLeaders.set(cacheKey, this.entityUID);
-      for (const joint of this.ah) {
+      for (const joint of this.Sg) {
         leaderJointIndexToEntityUID.set(joint.jointIndex, joint.entityUID);
       }
     }
-    if (this.Vh(cacheKey)) {
+    if (this.Lh(cacheKey)) {
       if (cacheKey) {
-        _SkeletalComponent.sh.set(cacheKey, this.Nh(currentProcessFrameToken));
+        _SkeletalComponent.ih.set(cacheKey, this.Dh(currentProcessFrameToken));
       }
       return;
     }
-    const boneDataType = this.ch;
+    const boneDataType = this.Ug;
     const boneData = this._boneData._v;
-    const boneDataUint32 = this.qh;
-    const translateScaleWork = this.Wh(boneDataType);
-    const inverseGlobalTransform = MutableMatrix44.invertTo(this.entity.matrixInner, _SkeletalComponent.Fh);
+    const boneDataUint32 = this.gh;
+    const translateScaleWork = this.Mh(boneDataType);
+    const inverseGlobalTransform = MutableMatrix44.invertTo(this.entity.matrixInner, _SkeletalComponent.vh);
     let hasNonUniformScale = false;
-    for (let i = 0; i < this.ah.length; i++) {
-      const joint = this.ah[i];
+    for (let i = 0; i < this.Sg.length; i++) {
+      const joint = this.Sg[i];
       const globalJointTransform = joint.matrixInner;
       const jointMatrix = MutableMatrix44.multiplyTo(
         inverseGlobalTransform,
         MutableMatrix44.multiplyTypedArrayTo(
           globalJointTransform,
-          this.eh.getTypedArray(),
-          _SkeletalComponent.mg,
+          this.Wg.getTypedArray(),
+          _SkeletalComponent.cg,
           i
         ),
-        _SkeletalComponent.ig
+        _SkeletalComponent._f
       );
       if (this._bindShapeMatrix) {
         jointMatrix.multiply(this._bindShapeMatrix);
       }
       const m = jointMatrix;
       if (i === 0 && joint.entity.tryToGetAnimation() != null) {
-        this.bh.copyComponents(m);
+        this.Tg.copyComponents(m);
       }
-      if (i === 1 && this.ah[0].entity.tryToGetAnimation() == null) {
-        this.bh.copyComponents(m);
+      if (i === 1 && this.Sg[0].entity.tryToGetAnimation() == null) {
+        this.Tg.copyComponents(m);
       }
-      this.fh = false;
+      this.Xg = false;
       if (boneDataType === BoneDataType.Mat43x1) {
-        this.Xh(m, i);
+        this.Nh(m, i);
         continue;
       }
       const v = m._v;
       const sx = Math.hypot(v[0], v[1], v[2]);
       const sy = Math.hypot(v[4], v[5], v[6]);
       const sz = Math.hypot(v[8], v[9], v[10]);
-      const isMirrored = _SkeletalComponent.Yh(v) < 0;
+      const isMirrored = _SkeletalComponent.Oh(v) < 0;
       if (boneDataType === BoneDataType.Vec4x2) {
         const signedSx = isMirrored ? -sx : sx;
-        const q = _SkeletalComponent.Oh(m, signedSx, sy, sz);
+        const q = _SkeletalComponent.Eh(m, signedSx, sy, sz);
         const logQuat = MathUtil.encodeLogQuat(q.x, q.y, q.z, q.w);
         const base = i * 8;
         boneData[base + 0] = v[12];
@@ -580,7 +580,7 @@ var _SkeletalComponent = class _SkeletalComponent extends Component {
           hasNonUniformScale = true;
         }
         const sign = isMirrored ? -1 : 1;
-        const q = _SkeletalComponent.Oh(m, sign * sx, sign * sy, sign * sz);
+        const q = _SkeletalComponent.Eh(m, sign * sx, sign * sy, sign * sz);
         const logQuat = MathUtil.encodeLogQuat(q.x, q.y, q.z, q.w);
         translateScaleWork[i * 4 + 0] = v[12];
         translateScaleWork[i * 4 + 1] = v[13];
@@ -590,7 +590,7 @@ var _SkeletalComponent = class _SkeletalComponent extends Component {
         boneDataUint32[i * 4 + 1] = isMirrored ? (logQuat[1] | VEC4X1_NEGATIVE_SCALE_BIT) >>> 0 : logQuat[1];
       }
     }
-    if (hasNonUniformScale && this.Zh()) {
+    if (hasNonUniformScale && this.Ph()) {
       this.$logic();
       return;
     }
@@ -598,7 +598,7 @@ var _SkeletalComponent = class _SkeletalComponent extends Component {
       let maxAbsX = 1;
       let maxAbsY = 1;
       let maxAbsZ = 1;
-      for (let i = 0; i < this.ah.length; i++) {
+      for (let i = 0; i < this.Sg.length; i++) {
         const absX = Math.abs(translateScaleWork[i * 4 + 0]);
         if (absX > maxAbsX) {
           maxAbsX = absX;
@@ -612,7 +612,7 @@ var _SkeletalComponent = class _SkeletalComponent extends Component {
           maxAbsZ = absZ;
         }
       }
-      for (let i = 0; i < this.ah.length; i++) {
+      for (let i = 0; i < this.Sg.length; i++) {
         const normalizedX = translateScaleWork[i * 4 + 0] / maxAbsX;
         const normalizedY = translateScaleWork[i * 4 + 1] / maxAbsY;
         const normalizedZ = translateScaleWork[i * 4 + 2] / maxAbsZ;
@@ -621,15 +621,15 @@ var _SkeletalComponent = class _SkeletalComponent extends Component {
         boneDataUint32[i * 4 + 2] = vec2TPacked[0];
         boneDataUint32[i * 4 + 3] = vec2TPacked[1];
       }
-      this.wh(maxAbsX, maxAbsY, maxAbsZ, boneDataType);
+      this.mh(maxAbsX, maxAbsY, maxAbsZ, boneDataType);
     } else {
-      this.wh(1, 1, 1, boneDataType);
+      this.mh(1, 1, 1, boneDataType);
     }
-    this.xh();
+    this.nh();
     if (cacheKey) {
-      _SkeletalComponent.sh.set(cacheKey, this.Nh(currentProcessFrameToken));
+      _SkeletalComponent.ih.set(cacheKey, this.Dh(currentProcessFrameToken));
     }
-    this._h(cacheKey);
+    this.Qh(cacheKey);
   }
   /**
    * Updates `__jointMatrix` from the current pose while the skin is frustum-culled.
@@ -640,9 +640,9 @@ var _SkeletalComponent = class _SkeletalComponent extends Component {
    * skeleton animates. Without this update the AABB would stay at the pose of the last visible frame, so a
    * mesh culled once (e.g. while it walked out of the view) could never come back into view.
    */
-  Th() {
-    const joints = this.ah;
-    const inverseBindMatricesAccessor = this.eh;
+  Jh() {
+    const joints = this.Sg;
+    const inverseBindMatricesAccessor = this.Wg;
     if (joints.length === 0 || inverseBindMatricesAccessor == null) {
       return;
     }
@@ -650,22 +650,22 @@ var _SkeletalComponent = class _SkeletalComponent extends Component {
     if (jointIndex >= joints.length) {
       return;
     }
-    const inverseGlobalTransform = MutableMatrix44.invertTo(this.entity.matrixInner, _SkeletalComponent.Fh);
+    const inverseGlobalTransform = MutableMatrix44.invertTo(this.entity.matrixInner, _SkeletalComponent.vh);
     const jointMatrix = MutableMatrix44.multiplyTo(
       inverseGlobalTransform,
       MutableMatrix44.multiplyTypedArrayTo(
         joints[jointIndex].matrixInner,
         inverseBindMatricesAccessor.getTypedArray(),
-        _SkeletalComponent.mg,
+        _SkeletalComponent.cg,
         jointIndex
       ),
-      _SkeletalComponent.ig
+      _SkeletalComponent._f
     );
     if (this._bindShapeMatrix) {
       jointMatrix.multiply(this._bindShapeMatrix);
     }
-    this.bh.copyComponents(jointMatrix);
-    this.fh = false;
+    this.Tg.copyComponents(jointMatrix);
+    this.Xg = false;
   }
   /**
    * Marks the world AABB with skeletal of the skinned mesh as dirty when `__jointMatrix` changed.
@@ -674,10 +674,10 @@ var _SkeletalComponent = class _SkeletalComponent extends Component {
    * skinned mesh node does not move when its skeleton does. Consumers (frustum culling, the AABB gizmo,
    * camera controllers, the shadow auto fit) would otherwise keep using the AABB of an old pose.
    */
-  xh() {
+  nh() {
     var _a;
-    const jointMatrix = this.bh._v;
-    const lastJointMatrix = this.yh._v;
+    const jointMatrix = this.Tg._v;
+    const lastJointMatrix = this.oh._v;
     let isChanged = false;
     for (let i = 0; i < jointMatrix.length; i++) {
       if (jointMatrix[i] !== lastJointMatrix[i]) {
@@ -697,7 +697,7 @@ var _SkeletalComponent = class _SkeletalComponent extends Component {
    * @param v - The matrix elements (column-major)
    * @returns The determinant
    */
-  static Yh(v) {
+  static Oh(v) {
     return v[0] * (v[5] * v[10] - v[6] * v[9]) + v[1] * (v[6] * v[8] - v[4] * v[10]) + v[2] * (v[4] * v[9] - v[5] * v[8]);
   }
   /**
@@ -713,7 +713,7 @@ var _SkeletalComponent = class _SkeletalComponent extends Component {
    * @param sz - The z scale (negative for a mirrored axis)
    * @returns The rotation (a shared temporary quaternion)
    */
-  static Oh(m, sx, sy, sz) {
+  static Eh(m, sx, sy, sz) {
     const v = m._v;
     const invSx = 1 / sx;
     const invSy = 1 / sy;
@@ -727,7 +727,7 @@ var _SkeletalComponent = class _SkeletalComponent extends Component {
     v[8] *= invSz;
     v[9] *= invSz;
     v[10] *= invSz;
-    const q = _SkeletalComponent.Qh;
+    const q = _SkeletalComponent.Gh;
     if (!q.tryFromMatrix(m)) {
       q.setComponents(0, 0, 0, 1);
     }
@@ -745,19 +745,19 @@ var _SkeletalComponent = class _SkeletalComponent extends Component {
    *
    * @returns True if the bone data type has been switched to Vec4x2
    */
-  Zh() {
-    const sharingComponents = this.$h();
-    if (this.c.config.boneDataType == null && sharingComponents.every((component) => component.nh)) {
+  Ph() {
+    const sharingComponents = this.Rh();
+    if (this.c.config.boneDataType == null && sharingComponents.every((component) => component.dh)) {
       for (const component of sharingComponents) {
         component.setBoneDataType(BoneDataType.Vec4x2, true);
       }
       this.c.logger.info(
         `SkeletalComponent (entity ${this.entityUID}): switched the bone data type from Vec4x1 to Vec4x2 because a non-uniform scale was found (${sharingComponents.length} component(s) sharing the skinning cache).`
       );
-      return this.ch === BoneDataType.Vec4x2;
+      return this.Ug === BoneDataType.Vec4x2;
     }
-    if (!this.rh) {
-      this.rh = true;
+    if (!this.hh) {
+      this.hh = true;
       this.c.logger.warn(
         `SkeletalComponent (entity ${this.entityUID}): the Vec4x1 bone data type supports only uniform scale, but a non-uniform scale was found. The largest scale is used. Use Vec4x2 or Mat43x1 for this skeleton.`
       );
@@ -769,14 +769,14 @@ var _SkeletalComponent = class _SkeletalComponent extends Component {
    *
    * @returns The components with the same skinning cache key
    */
-  $h() {
+  Rh() {
     var _a;
-    const key = this.dh;
+    const key = this.Vg;
     if (key == null) {
       return [this];
     }
     const components = (_a = this.c.componentRepository.getComponentsWithType(_SkeletalComponent)) != null ? _a : [];
-    return components.filter((component) => component === this || component.dh === key);
+    return components.filter((component) => component === this || component.Vg === key);
   }
   /**
    * Gets a CPU-side work buffer for translation and scale (used only in Vec4x1 bone data type).
@@ -784,15 +784,15 @@ var _SkeletalComponent = class _SkeletalComponent extends Component {
    * @param boneDataType - The bone data type
    * @returns The work buffer (empty unless Vec4x1)
    */
-  Wh(boneDataType) {
+  Mh(boneDataType) {
     if (boneDataType !== BoneDataType.Vec4x1) {
-      return this.ph;
+      return this.fh;
     }
-    const requiredLength = this.ah.length * 4;
-    if (this.ph.length < requiredLength) {
-      this.ph = new Float32Array(requiredLength);
+    const requiredLength = this.Sg.length * 4;
+    if (this.fh.length < requiredLength) {
+      this.fh = new Float32Array(requiredLength);
     }
-    return this.ph;
+    return this.fh;
   }
   /**
    * Copies matrix data to the matrix array in a specific format.
@@ -802,7 +802,7 @@ var _SkeletalComponent = class _SkeletalComponent extends Component {
    * @param i - The index of the joint/bone
    * @private
    */
-  Xh(m, i) {
+  Nh(m, i) {
     this._boneData._v[i * 12 + 0] = m._v[0];
     this._boneData._v[i * 12 + 1] = m._v[1];
     this._boneData._v[i * 12 + 2] = m._v[2];
@@ -822,7 +822,7 @@ var _SkeletalComponent = class _SkeletalComponent extends Component {
    * @returns The accessor containing inverse bind matrices, or undefined if not set
    */
   getInverseBindMatricesAccessor() {
-    return this.eh;
+    return this.Wg;
   }
   /**
    * Performs a shallow copy from another SkeletalComponent.
@@ -834,27 +834,27 @@ var _SkeletalComponent = class _SkeletalComponent extends Component {
   _shallowCopyFrom(component_) {
     const component = component_;
     this._jointIndices = component._jointIndices.concat();
-    this.mh = component.mh;
-    this.nh = component.nh;
-    if (component.ah.length > 0) {
-      this.setJoints(component.ah.concat());
-      this.ai(component);
+    this.ch = component.ch;
+    this.dh = component.dh;
+    if (component.Sg.length > 0) {
+      this.setJoints(component.Sg.concat());
+      this.Sh(component);
     } else {
-      this.ah = [];
-      this.kh();
+      this.Sg = [];
+      this.ah();
     }
-    this.eh = component.eh;
+    this.Wg = component.Wg;
     if (Is.exist(component._bindShapeMatrix)) {
       this._bindShapeMatrix = component._bindShapeMatrix.clone();
     }
     this.topOfJointsHierarchy = component.topOfJointsHierarchy;
     this.isSkinning = component.isSkinning;
-    this.bh.copyComponents(component.bh);
-    this.yh.copyComponents(component.bh);
-    this.fh = component.fh;
-    this.hh = component.hh;
-    this.gh = component.gh;
-    this.oh();
+    this.Tg.copyComponents(component.Tg);
+    this.oh.copyComponents(component.Tg);
+    this.Xg = component.Xg;
+    this.Zg = component.Zg;
+    this.Yg = component.Yg;
+    this.eh();
   }
   /**
    * Gets the entity that owns this component.
@@ -870,7 +870,7 @@ var _SkeletalComponent = class _SkeletalComponent extends Component {
    * @protected
    */
   _destroy() {
-    this.kh();
+    this.ah();
     super._destroy();
   }
   /**
@@ -917,24 +917,24 @@ var _SkeletalComponent = class _SkeletalComponent extends Component {
    * @private
    */
   _getInverseBindMatrices(sg) {
-    const index = this.ah.indexOf(sg);
-    const float32Array = this.eh.getTypedArray();
+    const index = this.Sg.indexOf(sg);
+    const float32Array = this.Wg.getTypedArray();
     const m = new Matrix44(float32Array.slice(index * 16, index * 16 + 16));
     return m;
   }
-  ai(component) {
+  Sh(component) {
     const copyVector = (target, source) => {
       if (target.isDummy() || source.isDummy()) {
         return;
       }
       target.copyComponents(source);
     };
-    if (Is.exist(component.ih)) {
-      this.ih = component.ih.concat();
+    if (Is.exist(component._g)) {
+      this._g = component._g.concat();
     } else {
-      this.ih = void 0;
+      this._g = void 0;
     }
-    if (this.ch === component.ch && this._boneData._v.length === component._boneData._v.length) {
+    if (this.Ug === component.Ug && this._boneData._v.length === component._boneData._v.length) {
       copyVector(this._boneData, component._boneData);
       if (!this._boneDataInfo.isDummy() && !component._boneDataInfo.isDummy()) {
         this._boneDataInfo.copyComponents(component._boneDataInfo);
@@ -1009,10 +1009,10 @@ var _SkeletalComponent = class _SkeletalComponent extends Component {
       initValues: [1, 1, 1, -1]
     });
   }
-  static Kh(joints) {
+  static Ah(joints) {
     return joints.map((joint) => joint.jointIndex >= 0 ? joint.jointIndex : -1).join(",");
   }
-  static bi(uint8Array) {
+  static Th(uint8Array) {
     let hash = 2166136261;
     for (let i = 0; i < uint8Array.length; i++) {
       hash ^= uint8Array[i];
@@ -1021,37 +1021,37 @@ var _SkeletalComponent = class _SkeletalComponent extends Component {
     }
     return hash >>> 0;
   }
-  static Jh(accessor) {
-    const cached = this.zh.get(accessor);
+  static zh(accessor) {
+    const cached = this.ph.get(accessor);
     if (cached !== void 0) {
       return cached;
     }
     const typedArray = accessor.getTypedArray();
     const view = new Uint8Array(typedArray.buffer, typedArray.byteOffset, typedArray.byteLength);
-    const hash = this.bi(view);
+    const hash = this.Th(view);
     const signature = hash.toString(16);
-    this.zh.set(accessor, signature);
+    this.ph.set(accessor, signature);
     return signature;
   }
-  static ei(bindShapeMatrix) {
+  static Wh(bindShapeMatrix) {
     if (!bindShapeMatrix) {
       return "no_bind_shape";
     }
-    const cached = this.Ah.get(bindShapeMatrix);
+    const cached = this.qh.get(bindShapeMatrix);
     if (cached !== void 0) {
       return cached;
     }
     const signature = Array.from(bindShapeMatrix._v).join(",");
-    this.Ah.set(bindShapeMatrix, signature);
+    this.qh.set(bindShapeMatrix, signature);
     return signature;
   }
-  ci() {
+  Uh() {
     if (this.entity.parent == null) {
       return void 0;
     }
-    return this.di(this.entity.parent.entity);
+    return this.Vh(this.entity.parent.entity);
   }
-  di(target) {
+  Vh(target) {
     const hashes = [];
     const collectHashes = (entity) => {
       const animationComponent = entity.tryToGetAnimation();
@@ -1114,11 +1114,11 @@ var _SkeletalComponent = class _SkeletalComponent extends Component {
    * Other inputs of the key (joints, inverse bind matrices, bone data type) update the key
    * immediately in their setters.
    */
-  Mh() {
-    if (this.th === AnimationStateRepository.getAnimationBindingVersion() && this.uh === SceneGraphComponent.hierarchyVersion) {
+  Ch() {
+    if (this.jh === AnimationStateRepository.getAnimationBindingVersion() && this.kh === SceneGraphComponent.hierarchyVersion) {
       return;
     }
-    this.oh();
+    this.eh();
   }
   /**
    * Updates the skinning cache key based on current animation state.
@@ -1139,36 +1139,36 @@ var _SkeletalComponent = class _SkeletalComponent extends Component {
    * - EntityUID-based key prevents incorrect sharing between unrelated models
    * - Each model maintains its own cache
    */
-  oh() {
+  eh() {
     var _a, _b;
-    this.th = AnimationStateRepository.getAnimationBindingVersion();
-    this.uh = SceneGraphComponent.hierarchyVersion;
-    if (!this.eh) {
-      this.dh = void 0;
+    this.jh = AnimationStateRepository.getAnimationBindingVersion();
+    this.kh = SceneGraphComponent.hierarchyVersion;
+    if (!this.Wg) {
+      this.Vg = void 0;
       return;
     }
-    if (!this.hh) {
-      this.hh = _SkeletalComponent.Jh(
-        this.eh
+    if (!this.Zg) {
+      this.Zg = _SkeletalComponent.zh(
+        this.Wg
       );
     }
-    const animationTrackFeatureHash = this.ci();
-    const boneDataTypeIndex = ((_a = this.ch) != null ? _a : this.boneDataType).index;
+    const animationTrackFeatureHash = this.Uh();
+    const boneDataTypeIndex = ((_a = this.Ug) != null ? _a : this.boneDataType).index;
     if (animationTrackFeatureHash != null) {
-      this.dh = `anim|${animationTrackFeatureHash.toString()}|${this.hh}|${(_b = this.gh) != null ? _b : ""}|${boneDataTypeIndex}`;
+      this.Vg = `anim|${animationTrackFeatureHash.toString()}|${this.Zg}|${(_b = this.Yg) != null ? _b : ""}|${boneDataTypeIndex}`;
     } else {
-      if (!this.gh) {
-        this.dh = void 0;
+      if (!this.Yg) {
+        this.Vg = void 0;
         return;
       }
-      this.dh = `${this.gh}|${this.hh}|no_animation|${boneDataTypeIndex}`;
+      this.Vg = `${this.Yg}|${this.Zg}|no_animation|${boneDataTypeIndex}`;
     }
   }
   /**
    * Drops the memoized skinning input signature so the next $logic recomputes skinning.
    */
-  kh() {
-    this.vh = false;
+  ah() {
+    this.lh = false;
   }
   /**
    * Returns true when every input that affects the bone data is identical to the last computation.
@@ -1183,75 +1183,75 @@ var _SkeletalComponent = class _SkeletalComponent extends Component {
    * @param cacheKey - The current skinning cache key
    * @returns True when the skinning loop can be skipped
    */
-  Vh(cacheKey) {
-    if (!this.vh) {
+  Lh(cacheKey) {
+    if (!this.lh) {
       return false;
     }
-    if (this.Bh !== cacheKey) {
+    if (this.rh !== cacheKey) {
       return false;
     }
-    if (this.Eh !== this._bindShapeMatrix) {
+    if (this.uh !== this._bindShapeMatrix) {
       return false;
     }
     const entitySceneGraph = this.entity.getSceneGraph();
-    if (entitySceneGraph == null || entitySceneGraph.worldMatrixVersion !== this.Dh) {
+    if (entitySceneGraph == null || entitySceneGraph.worldMatrixVersion !== this.th) {
       return false;
     }
     let jointVersionSum = 0;
-    for (let i = 0; i < this.ah.length; i++) {
-      jointVersionSum += this.ah[i].worldMatrixVersion;
+    for (let i = 0; i < this.Sg.length; i++) {
+      jointVersionSum += this.Sg[i].worldMatrixVersion;
     }
-    return jointVersionSum === this.Ch;
+    return jointVersionSum === this.sh;
   }
   /**
    * Records the inputs that produced the current bone data.
    * @param cacheKey - The skinning cache key used for this computation
    */
-  _h(cacheKey) {
+  Qh(cacheKey) {
     var _a, _b;
     let jointVersionSum = 0;
-    for (let i = 0; i < this.ah.length; i++) {
-      jointVersionSum += this.ah[i].worldMatrixVersion;
+    for (let i = 0; i < this.Sg.length; i++) {
+      jointVersionSum += this.Sg[i].worldMatrixVersion;
     }
-    this.Bh = cacheKey;
-    this.Ch = jointVersionSum;
-    this.Dh = (_b = (_a = this.entity.getSceneGraph()) == null ? void 0 : _a.worldMatrixVersion) != null ? _b : -1;
-    this.Eh = this._bindShapeMatrix;
-    this.vh = true;
+    this.rh = cacheKey;
+    this.sh = jointVersionSum;
+    this.th = (_b = (_a = this.entity.getSceneGraph()) == null ? void 0 : _a.worldMatrixVersion) != null ? _b : -1;
+    this.uh = this._bindShapeMatrix;
+    this.lh = true;
   }
-  Nh(processFrameToken) {
+  Dh(processFrameToken) {
     const info = this._boneDataInfo._v;
     return {
       processFrameToken,
       boneData: this._boneData.isDummy() ? void 0 : this._boneData._v,
       boneDataInfo: [info[0], info[1], info[2], info[3]],
-      jointMatrix: this.bh._v,
-      isWorldMatrixVanilla: this.fh
+      jointMatrix: this.Tg._v,
+      isWorldMatrixVanilla: this.Xg
     };
   }
-  Uh(cache) {
-    this.fh = cache.isWorldMatrixVanilla;
-    this.bh._v.set(cache.jointMatrix);
-    this.xh();
+  Kh(cache) {
+    this.Xg = cache.isWorldMatrixVanilla;
+    this.Tg._v.set(cache.jointMatrix);
+    this.nh();
     if (cache.boneData == null) {
       return;
     }
-    const dataCount = this.ah.length * BoneDataType.getVec4CountPerJoint(this.ch) * 4;
+    const dataCount = this.Sg.length * BoneDataType.getVec4CountPerJoint(this.Ug) * 4;
     this._boneData._v.set(cache.boneData.subarray(0, Math.min(dataCount, this._boneData._v.length)));
     if (!this._boneDataInfo.isDummy()) {
       this._boneDataInfo._v.set(cache.boneDataInfo);
     }
   }
 };
-_SkeletalComponent.sh = /* @__PURE__ */ new Map();
-_SkeletalComponent.zh = /* @__PURE__ */ new WeakMap();
-_SkeletalComponent.Ah = /* @__PURE__ */ new WeakMap();
-_SkeletalComponent.Ph = 0;
-_SkeletalComponent.mg = MutableMatrix44.identity();
-_SkeletalComponent.Qh = MutableQuaternion.fromCopy4(0, 0, 0, 1);
-_SkeletalComponent.Fh = MutableMatrix44.identity();
-_SkeletalComponent.ig = MutableMatrix44.identity();
-_SkeletalComponent.Jg = MutableMatrix44.identity();
+_SkeletalComponent.ih = /* @__PURE__ */ new Map();
+_SkeletalComponent.ph = /* @__PURE__ */ new WeakMap();
+_SkeletalComponent.qh = /* @__PURE__ */ new WeakMap();
+_SkeletalComponent.Fh = 0;
+_SkeletalComponent.cg = MutableMatrix44.identity();
+_SkeletalComponent.Gh = MutableQuaternion.fromCopy4(0, 0, 0, 1);
+_SkeletalComponent.vh = MutableMatrix44.identity();
+_SkeletalComponent._f = MutableMatrix44.identity();
+_SkeletalComponent.zg = MutableMatrix44.identity();
 var SkeletalComponent = _SkeletalComponent;
 SkeletalComponent._registerBoneDataMember();
 SkeletalComponent._registerBoneDataInfoMember();

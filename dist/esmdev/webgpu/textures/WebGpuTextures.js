@@ -4,33 +4,33 @@ import { WebGpuSamplers } from "./WebGpuSamplers.js";
 import { WebGpuTextureUploads } from "./WebGpuTextureUploads.js";
 var WebGpuTextures = class {
   constructor(resources) {
-    this.WC = resources;
-    this.IG = new WebGpuSamplers({
-      getDeviceWrapper: () => this.WC.getDeviceWrapper(),
-      registerResource: (obj) => this.WC.registerResource(obj)
+    this.kD = resources;
+    this.aH = new WebGpuSamplers({
+      getDeviceWrapper: () => this.kD.getDeviceWrapper(),
+      registerResource: (obj) => this.kD.registerResource(obj)
     });
-    this.JG = new WebGpuTextureUploads({
-      getDeviceWrapper: () => this.WC.getDeviceWrapper(),
-      registerResource: (obj) => this.WC.registerResource(obj),
-      getResource: (handle) => this.WC.getResource(handle),
+    this.bH = new WebGpuTextureUploads({
+      getDeviceWrapper: () => this.kD.getDeviceWrapper(),
+      registerResource: (obj) => this.kD.registerResource(obj),
+      getResource: (handle) => this.kD.getResource(handle),
       generateMipmaps: (texture, textureDescriptor) => this.generateMipmaps(texture, textureDescriptor)
     });
-    this.FL = new WebGpuRenderTargetTextures({
-      getDeviceWrapper: () => this.WC.getDeviceWrapper(),
-      registerResource: (obj) => this.WC.registerResource(obj)
+    this.qM = new WebGpuRenderTargetTextures({
+      getDeviceWrapper: () => this.kD.getDeviceWrapper(),
+      registerResource: (obj) => this.kD.registerResource(obj)
     });
   }
-  get QG() {
-    return this.WC.getDeviceWrapper();
+  get iH() {
+    return this.kD.getDeviceWrapper();
   }
-  _C(obj) {
-    return this.WC.registerResource(obj);
+  oD(obj) {
+    return this.kD.registerResource(obj);
   }
-  RG(handle) {
-    return this.WC.getResource(handle);
+  jH(handle) {
+    return this.kD.getResource(handle);
   }
-  get VK() {
-    return this.WC.getMipmapGenerator();
+  get AL() {
+    return this.kD.getMipmapGenerator();
   }
   /**
    * Whether the texture was created as a render target by this module.
@@ -40,7 +40,7 @@ var WebGpuTextures = class {
    * createRenderTargetTextureCube
    */
   isRenderTarget(texture) {
-    return this.FL.isRenderTarget(texture);
+    return this.qM.isRenderTarget(texture);
   }
   async createTextureFromImageBitmapData(imageData, {
     internalFormat,
@@ -48,7 +48,7 @@ var WebGpuTextures = class {
     height,
     generateMipmap
   }) {
-    return this.JG.createTextureFromImageBitmapData(imageData, {
+    return this.bH.createTextureFromImageBitmapData(imageData, {
       internalFormat,
       width,
       height,
@@ -59,7 +59,7 @@ var WebGpuTextures = class {
     internalFormat,
     generateMipmap
   }) {
-    return this.JG.createTextureFromDataUri(dataUri, { internalFormat, generateMipmap });
+    return this.bH.createTextureFromDataUri(dataUri, { internalFormat, generateMipmap });
   }
   async createTextureFromHTMLImageElement(imageData, {
     internalFormat,
@@ -67,7 +67,7 @@ var WebGpuTextures = class {
     height,
     generateMipmap
   }) {
-    return this.JG.createTextureFromHTMLImageElement(imageData, {
+    return this.bH.createTextureFromHTMLImageElement(imageData, {
       internalFormat,
       width,
       height,
@@ -86,7 +86,7 @@ var WebGpuTextures = class {
     rowSizeByPixel,
     data
   }) {
-    return this.JG.loadImageToMipLevelOfTexture2D({
+    return this.bH.loadImageToMipLevelOfTexture2D({
       mipLevel,
       textureUid,
       format,
@@ -107,7 +107,7 @@ var WebGpuTextures = class {
     wrapR,
     anisotropy
   }) {
-    return this.IG.createTextureSampler({ magFilter, minFilter, wrapS, wrapT, wrapR, anisotropy });
+    return this.aH.createTextureSampler({ magFilter, minFilter, wrapS, wrapT, wrapR, anisotropy });
   }
   /**
    * allocate a Texture
@@ -123,7 +123,7 @@ var WebGpuTextures = class {
     height,
     mipLevelCount
   }) {
-    const gpuDevice = this.QG.gpuDevice;
+    const gpuDevice = this.iH.gpuDevice;
     const textureDescriptor = {
       size: [width, height, 1],
       mipLevelCount,
@@ -131,7 +131,7 @@ var WebGpuTextures = class {
       usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST | GPUTextureUsage.RENDER_ATTACHMENT
     };
     const gpuTexture = gpuDevice.createTexture(textureDescriptor);
-    const textureHandle = this._C(gpuTexture);
+    const textureHandle = this.oD(gpuTexture);
     return textureHandle;
   }
   /**
@@ -146,7 +146,7 @@ var WebGpuTextures = class {
    * @returns texture handle
    */
   createTextureArray(width, height, arrayLength, mipLevelCount, internalFormat, _format, _type, imageData) {
-    const gpuDevice = this.QG.gpuDevice;
+    const gpuDevice = this.iH.gpuDevice;
     const textureDescriptor = {
       size: [width, height, arrayLength],
       format: internalFormat.webgpu,
@@ -181,7 +181,7 @@ var WebGpuTextures = class {
         [width, height, 1]
       );
     }
-    const textureHandle = this._C(gpuTexture);
+    const textureHandle = this.oD(gpuTexture);
     return textureHandle;
   }
   /**
@@ -194,7 +194,7 @@ var WebGpuTextures = class {
     mipLevelCount,
     format
   }) {
-    return this.FL.createRenderTargetTexture({ width, height, mipLevelCount, format });
+    return this.qM.createRenderTargetTexture({ width, height, mipLevelCount, format });
   }
   /**
    * Creates a render target texture array that can hold multiple 2D textures.
@@ -205,7 +205,7 @@ var WebGpuTextures = class {
     internalFormat,
     arrayLength
   }) {
-    return this.FL.createRenderTargetTextureArray({ width, height, internalFormat, arrayLength });
+    return this.qM.createRenderTargetTextureArray({ width, height, internalFormat, arrayLength });
   }
   /**
    * Creates a render target cube texture for environment mapping or omnidirectional shadow mapping.
@@ -216,7 +216,7 @@ var WebGpuTextures = class {
     mipLevelCount,
     format
   }) {
-    return this.FL.createRenderTargetTextureCube({ width, height, mipLevelCount, format });
+    return this.qM.createRenderTargetTextureCube({ width, height, mipLevelCount, format });
   }
   /**
    * Generates mipmaps for a texture using render passes (including CubeMap support).
@@ -232,7 +232,7 @@ var WebGpuTextures = class {
    * @param _textureDescriptor - Unused; kept for compatibility. The level count and the format come from the texture
    */
   generateMipmaps(texture, _textureDescriptor) {
-    this.VK.generateMipmaps(texture);
+    this.AL.generateMipmaps(texture);
   }
   /**
    * Generates the mip levels of a 2D texture from its base level.
@@ -243,8 +243,8 @@ var WebGpuTextures = class {
    * @param _height - Unused; the size and level count come from the texture
    */
   generateMipmaps2d(textureHandle, _width, _height) {
-    const gpuTexture = this.RG(textureHandle);
-    this.VK.generateMipmaps(gpuTexture);
+    const gpuTexture = this.jH(textureHandle);
+    this.AL.generateMipmaps(gpuTexture);
   }
   /**
    * Generates the mip levels of all 6 faces of a cube texture from their base levels.
@@ -255,8 +255,8 @@ var WebGpuTextures = class {
    * @param _height - Unused; the size and level count come from the texture
    */
   generateMipmapsCube(textureHandle, _width, _height) {
-    const gpuTexture = this.RG(textureHandle);
-    this.VK.generateMipmaps(gpuTexture);
+    const gpuTexture = this.jH(textureHandle);
+    this.AL.generateMipmaps(gpuTexture);
   }
   /**
    * Creates a 2D texture view from a texture resource.
@@ -266,9 +266,9 @@ var WebGpuTextures = class {
    * @returns Handle to the created texture view
    */
   createTextureView2d(textureHandle) {
-    const texture = this.RG(textureHandle);
+    const texture = this.jH(textureHandle);
     const textureView = texture.createView();
-    const textureViewHandle = this._C(textureView);
+    const textureViewHandle = this.oD(textureView);
     return textureViewHandle;
   }
   /**
@@ -279,13 +279,13 @@ var WebGpuTextures = class {
    * @returns Handle to the created render target texture view
    */
   createTextureViewAsRenderTarget(textureHandle) {
-    const texture = this.RG(textureHandle);
+    const texture = this.jH(textureHandle);
     const textureView = texture.createView({
       baseMipLevel: 0,
       mipLevelCount: 1,
       arrayLayerCount: 1
     });
-    const textureViewHandle = this._C(textureView);
+    const textureViewHandle = this.oD(textureView);
     return textureViewHandle;
   }
   /**
@@ -296,23 +296,23 @@ var WebGpuTextures = class {
    * @returns Handle to the created cube texture view
    */
   createTextureViewCube(textureHandle) {
-    const texture = this.RG(textureHandle);
+    const texture = this.jH(textureHandle);
     const textureView = texture.createView({ dimension: "cube" });
-    const textureViewHandle = this._C(textureView);
+    const textureViewHandle = this.oD(textureView);
     return textureViewHandle;
   }
   createTextureView2dArray(textureHandle, arrayLayerCount) {
-    const texture = this.RG(textureHandle);
+    const texture = this.jH(textureHandle);
     const textureView = texture.createView({
       dimension: "2d-array",
       baseArrayLayer: 0,
       arrayLayerCount
     });
-    const textureViewHandle = this._C(textureView);
+    const textureViewHandle = this.oD(textureView);
     return textureViewHandle;
   }
   createTextureView2dArrayAsRenderTarget(textureHandle, arrayIdx, mipLevel) {
-    const texture = this.RG(textureHandle);
+    const texture = this.jH(textureHandle);
     const textureView = texture.createView({
       dimension: "2d",
       arrayLayerCount: 1,
@@ -321,11 +321,11 @@ var WebGpuTextures = class {
       mipLevelCount: 1,
       aspect: "all"
     });
-    const textureViewHandle = this._C(textureView);
+    const textureViewHandle = this.oD(textureView);
     return textureViewHandle;
   }
   createCubeTextureViewAsRenderTarget(textureHandle, faceIdx, mipLevel) {
-    const texture = this.RG(textureHandle);
+    const texture = this.jH(textureHandle);
     const textureView = texture.createView({
       dimension: "2d",
       arrayLayerCount: 1,
@@ -334,7 +334,7 @@ var WebGpuTextures = class {
       mipLevelCount: 1,
       aspect: "all"
     });
-    const textureViewHandle = this._C(textureView);
+    const textureViewHandle = this.oD(textureView);
     return textureViewHandle;
   }
 };

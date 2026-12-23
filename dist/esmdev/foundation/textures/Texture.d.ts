@@ -68,11 +68,13 @@ export declare class Texture extends AbstractTexture implements Disposable {
      * Sets the texture resource UID and registers it for automatic cleanup.
      * @param textureResourceUid - The texture resource handle from the graphics API
      * @param uniqueName - Unique name for debugging and logging purposes
+     * @param isSrgbFormat - Whether the texture is stored in an sRGB format (see `isSrgbFormat`)
      */
     private __setTextureResourceUid;
     /**
      * Sets the texture resource UID and creates the sampling view of the texture.
      * @param textureResourceUid - The texture resource handle from the graphics API
+     * @param isSrgbFormat - Whether the texture is stored in an sRGB format (see `isSrgbFormat`)
      */
     private __setTextureResourceUidAndView;
     /**
@@ -124,6 +126,10 @@ export declare class Texture extends AbstractTexture implements Disposable {
     /**
      * Generates a texture from KTX2 compressed data.
      * KTX2 is a container format for GPU textures that supports various compression formats.
+     * Sets {@link colorSpace} from the transfer function of the file's data format descriptor. sRGB data is stored in
+     * the sRGB variant of its compressed format only when {@link colorSpace} is already `'srgb'` before the call (as for images: the importer sets it when every material
+     * that uses the image accounts for the format), so that materials that sample it without knowing the format keep
+     * reading the encoded values.
      *
      * @param uint8Array - The KTX2 compressed data
      * @returns Promise that resolves when texture is ready

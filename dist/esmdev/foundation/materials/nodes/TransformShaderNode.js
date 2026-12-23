@@ -30,17 +30,17 @@ var TransformShaderNode = class extends AbstractShaderNode {
     } else if (lhsCompositionType === CompositionType.Mat2 && rhsCompositionType === CompositionType.Vec2) {
       outValueCompositionType = CompositionType.Vec2;
     }
-    this.cs.push({
+    this.Lr.push({
       compositionType: lhsCompositionType,
       componentType: lhsComponentType,
       name: "lhs"
     });
-    this.cs.push({
+    this.Lr.push({
       compositionType: rhsCompositionType,
       componentType: rhsComponentType,
       name: "rhs"
     });
-    this.fs.push({
+    this.Or.push({
       compositionType: outValueCompositionType,
       componentType: lhsComponentType,
       name: "outValue"
@@ -57,18 +57,18 @@ var TransformShaderNode = class extends AbstractShaderNode {
    */
   getShaderFunctionNameDerivative(engine) {
     if (engine.engineState.currentRenderBackend === RenderBackend.WebGPU) {
-      if (this.cs[0].compositionType === CompositionType.Mat2 && this.cs[1].compositionType === CompositionType.Vec2) {
-        return `${this.es}Mat2x2fVec2f`;
+      if (this.Lr[0].compositionType === CompositionType.Mat2 && this.Lr[1].compositionType === CompositionType.Vec2) {
+        return `${this.Nr}Mat2x2fVec2f`;
       }
-      if (this.cs[0].compositionType === CompositionType.Mat3 && this.cs[1].compositionType === CompositionType.Vec3) {
-        return `${this.es}Mat3x3fVec3f`;
+      if (this.Lr[0].compositionType === CompositionType.Mat3 && this.Lr[1].compositionType === CompositionType.Vec3) {
+        return `${this.Nr}Mat3x3fVec3f`;
       }
-      if (this.cs[0].compositionType === CompositionType.Mat4 && this.cs[1].compositionType === CompositionType.Vec4) {
-        return `${this.es}Mat4x4fVec4f`;
+      if (this.Lr[0].compositionType === CompositionType.Mat4 && this.Lr[1].compositionType === CompositionType.Vec4) {
+        return `${this.Nr}Mat4x4fVec4f`;
       }
       throw new Error("Not implemented");
     }
-    return this.es;
+    return this.Nr;
   }
 };
 export {

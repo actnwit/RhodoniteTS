@@ -1,4 +1,4 @@
-var i=`/* shaderity: @{definitions} */
+var r=`/* shaderity: @{definitions} */
 /* shaderity: @{vertexOutput} */
 /* shaderity: @{prerequisites} */
 
@@ -10,76 +10,6 @@ const EPS_COL: f32 = 0.00001;
 /* shaderity: @{opticalDefinition} */
 
 /* shaderity: @{pbrDefinition} */
-
-// #param wireframe: vec3<f32>; // initialValue=(0,0,1), min=0, max=1, valueStep=0.001
-
-// #param baseColorFactor: vec4<f32>; // initialValue=(1,1,1,1), min=0, max=1, valueStep=0.001
-@group(1) @binding(2) var baseColorTexture: texture_2d<f32>; // initialValue=white
-@group(2) @binding(2) var baseColorSampler: sampler;
-// #param baseColorTexcoordIndex: f32; // initialValue=0, min=0, max=7, valueStep=1
-// #param baseColorTextureTransformScale: vec2<f32>; // initialValue=(1,1), min=0, max=10, valueStep=0.001
-// #param baseColorTextureTransformOffset: vec2<f32>; // initialValue=(0,0), min=-10, max=10, valueStep=0.001
-// #param baseColorTextureTransformRotation: f32; // initialValue=0, min=-6.2832, max=6.2832, valueStep=0.001
-
-@group(1) @binding(3) var normalTexture: texture_2d<f32>; // initialValue=black
-@group(2) @binding(3) var normalSampler: sampler;
-// #param normalTexcoordIndex: f32; // initialValue=0, min=0, max=7, valueStep=1
-// #param normalTextureTransformScale: vec2<f32>; // initialValue=(1,1), min=0, max=10, valueStep=0.001
-// #param normalTextureTransformOffset: vec2<f32>; // initialValue=(0,0), min=-10, max=10, valueStep=0.001
-// #param normalTextureTransformRotation: f32; // initialValue=0, min=-6.2832, max=6.2832, valueStep=0.001
-// #param normalScale: f32; // initialValue=1, min=0, max=2, valueStep=0.01
-
-// #param shadingShiftFactor: f32; // initialValue=0.0, min=-1, max=1, valueStep=0.001
-@group(1) @binding(4) var shadingShiftTexture: texture_2d<f32>; // initialValue=black
-@group(2) @binding(4) var shadingShiftSampler: sampler;
-// #param shadingShiftTexcoordIndex: f32; // initialValue=0, min=0, max=7, valueStep=1
-// #param shadingShiftTextureScale: f32; // initialValue=1.0, min=0, max=2, valueStep=0.01
-
-// #param shadingToonyFactor: f32; // initialValue=0.9, min=0, max=1, valueStep=0.001
-// #param shadeColorFactor: vec3<f32>; // initialValue=(0,0,0), min=0, max=1, valueStep=0.001
-@group(1) @binding(5) var shadeMultiplyTexture: texture_2d<f32>; // initialValue=white
-@group(2) @binding(5) var shadeMultiplySampler: sampler;
-// #param shadeMultiplyTexcoordIndex: f32; // initialValue=0, min=0, max=7, valueStep=1
-
-@group(1) @binding(17) var diffuseEnvTexture: texture_cube<f32>; // initialValue=black, isInternalSetting=true
-@group(2) @binding(17) var diffuseEnvSampler: sampler;
-@group(1) @binding(18) var specularEnvTexture: texture_cube<f32>; // initialValue=black, isInternalSetting=true
-@group(2) @binding(18) var specularEnvSampler: sampler;
-
-// #param giEqualizationFactor: f32; // initialValue=0.9, min=0, max=1, valueStep=0.001
-
-@group(1) @binding(6) var matcapTexture: texture_2d<f32>; // initialValue=black
-@group(2) @binding(6) var matcapSampler: sampler;
-// #param matcapFactor: vec3<f32>; // initialValue=(1,1,1), min=0, max=1, valueStep=0.001
-// #param parametricRimColorFactor: vec3<f32>; // initialValue=(0,0,0), min=0, max=1, valueStep=0.001
-// #param parametricRimFresnelPowerFactor: f32; // initialValue=5.0, min=0, max=100, valueStep=0.01
-// #param parametricRimLiftFactor: f32; // initialValue=0.0, min=0, max=1, valueStep=0.001
-@group(1) @binding(7) var rimMultiplyTexture: texture_2d<f32>; // initialValue=white
-@group(2) @binding(7) var rimMultiplySampler: sampler;
-// #param rimMultiplyTexcoordIndex: f32; // initialValue=0, min=0, max=7, valueStep=1
-// #param rimLightingMixFactor: f32; // initialValue=1.0, min=0, max=1, valueStep=0.001
-
-// #param emissiveFactor: vec3<f32>; // initialValue=(0,0,0), min=0, max=1, valueStep=0.001
-@group(1) @binding(8) var emissiveTexture: texture_2d<f32>; // initialValue=white
-@group(2) @binding(8) var emissiveSampler: sampler;
-// #param emissiveTexcoordIndex: f32; // initialValue=0, min=0, max=7, valueStep=1
-
-// #param outlineColorFactor: vec3<f32>; // initialValue=(0,0,0), min=0, max=1, valueStep=0.001
-// #param outlineLightingMixFactor: f32; // initialValue=1.0, min=0, max=1, valueStep=0.001
-
-@group(1) @binding(9) var uvAnimationMaskTexture: texture_2d<f32>; // initialValue=white
-@group(2) @binding(9) var uvAnimationMaskSampler: sampler;
-// #param uvAnimationMaskTexcoordIndex: f32; // initialValue=0, min=0, max=7, valueStep=1
-// #param uvAnimationScrollXSpeedFactor: f32; // initialValue=0.0, min=-10, max=10, valueStep=0.001
-// #param uvAnimationScrollYSpeedFactor: f32; // initialValue=0.0, min=-10, max=10, valueStep=0.001
-// #param uvAnimationRotationSpeedFactor: f32; // initialValue=0.0, min=-10, max=10, valueStep=0.001
-
-// #param inverseEnvironment: bool; // initialValue=false, min=0, max=1, valueStep=1
-// #param iblParameter: vec4<f32>; // initialValue=(1,1,1,1), isInternalSetting=true, min=0, max=10, valueStep=0.001
-// #param iblMipLevelSkip: f32; // initialValue=0, isInternalSetting=true, min=0, max=10, valueStep=0.1
-// #param hdriFormat: vec2<i32>; // initialValue=(0,0), isInternalSetting=true, min=0, max=5, valueStep=1
-// #param alphaCutoff: f32; // initialValue=0.5, min=0, max=1, valueStep=0.001
-// #param makeOutputSrgb: bool; // initialValue=false, min=0, max=1, valueStep=1
 
 /* shaderity: @{iblDefinition} */
 
@@ -122,7 +52,7 @@ fn main (
   baseColorTexcoord = uvAnimation(baseColorTexcoord, time, uvAnimMask, uvAnimationScrollXSpeedFactor, uvAnimationScrollYSpeedFactor, uvAnimationRotationSpeedFactor);
   let baseColorTexUv = uvTransform(baseColorTextureTransformScale, baseColorTextureTransformOffset, baseColorTextureTransformRotation, baseColorTexcoord);
   var baseColorTexture = textureSample(baseColorTexture, baseColorSampler, baseColorTexUv);
-  baseColorTexture = vec4(srgbToLinear(baseColorTexture.rgb), baseColorTexture.a);
+  baseColorTexture = vec4(srgbTexelToLinear(baseColorTexture.rgb, get_baseColorTextureIsSrgbFormat(materialSID, 0u)), baseColorTexture.a);
   let baseColorFactor = get_baseColorFactor(materialSID, 0);
   let baseColorTerm = baseColorTexture.rgb * baseColorFactor.rgb;
 
@@ -132,7 +62,7 @@ fn main (
   var shadeMultiplyTexcoord = getTexcoord(shadeMultiplyTexcoordIndex, input);
   shadeMultiplyTexcoord = uvAnimation(shadeMultiplyTexcoord, time, uvAnimMask, uvAnimationScrollXSpeedFactor, uvAnimationScrollYSpeedFactor, uvAnimationRotationSpeedFactor);
   var shadeMultiplyTexture = textureSample(shadeMultiplyTexture, shadeMultiplySampler, shadeMultiplyTexcoord);
-  shadeMultiplyTexture = vec4(srgbToLinear(shadeMultiplyTexture.rgb), shadeMultiplyTexture.a);
+  shadeMultiplyTexture = vec4(srgbTexelToLinear(shadeMultiplyTexture.rgb, get_shadeMultiplyTextureIsSrgbFormat(materialSID, 0u)), shadeMultiplyTexture.a);
   let shadeColorTerm = shadeColorFactor * shadeMultiplyTexture.rgb;
 
   // shading shift
@@ -148,7 +78,7 @@ fn main (
   var emissiveTexcoord = getTexcoord(emissiveTexcoordIndex, input);
   emissiveTexcoord = uvAnimation(emissiveTexcoord, time, uvAnimMask, uvAnimationScrollXSpeedFactor, uvAnimationScrollYSpeedFactor, uvAnimationRotationSpeedFactor);
   var emissiveTexture = textureSample(emissiveTexture, emissiveSampler, emissiveTexcoord);
-  emissiveTexture = vec4(srgbToLinear(emissiveTexture.rgb), emissiveTexture.a);
+  emissiveTexture = vec4(srgbTexelToLinear(emissiveTexture.rgb, get_emissiveTextureIsSrgbFormat(materialSID, 0u)), emissiveTexture.a);
   let emissive = emissiveFactor * emissiveTexture.rgb;
 
   // alpha
@@ -207,12 +137,12 @@ fn main (
   let giEqualizationFactor = get_giEqualizationFactor(materialSID, 0);
   let worldUpVector = vec3f(0.0, 1.0, 0.0);
   let worldDownVector = vec3f(0.0, -1.0, 0.0);
-  let iblParameter = get_iblParameter(materialSID, 0);
+  let iblParameter = get_iblParameter(getEnvironmentSID(), 0);
   let rot = iblParameter.w;
   let IBLDiffuseContribution = iblParameter.y;
   let rotEnvMatrix = mat3x3f(cos(rot), 0.0, -sin(rot), 0.0, 1.0, 0.0, sin(rot), 0.0, cos(rot));
   let normal_forEnv = getNormalForEnv(rotEnvMatrix, normal_inWorld, materialSID);
-  let hdriFormat = get_hdriFormat(materialSID, 0);
+  let hdriFormat = get_hdriFormat(getEnvironmentSID(), 0);
   let rawGiUp = getIBLIrradiance(worldUpVector, iblParameter, hdriFormat) * IBLDiffuseContribution;
   let rawGiDown = getIBLIrradiance(worldDownVector, iblParameter, hdriFormat) * IBLDiffuseContribution;
   let rawGiNormal = getIBLIrradiance(normal_forEnv, iblParameter, hdriFormat) * IBLDiffuseContribution;
@@ -231,8 +161,9 @@ fn main (
   let worldViewY = cross(viewDirection, worldViewX);
   let matcapUv = vec2f( dot(worldViewX, normal_inWorld), dot(worldViewY, normal_inWorld)) * 0.495 + 0.5;
   let epsilon = 0.00001;
-  let matcapFactor = srgbToLinear(get_matcapFactor(materialSID, 0));
-  rim = matcapFactor * textureSample(matcapTexture, matcapSampler, matcapUv).rgb;
+  // VRMC_materials_mtoon: matcapFactor is linear and matcapTexture is sRGB encoded.
+  let matcapFactor = get_matcapFactor(materialSID, 0);
+  rim = matcapFactor * srgbTexelToLinear(textureSample(matcapTexture, matcapSampler, matcapUv).rgb, get_matcapTextureIsSrgbFormat(materialSID, 0u));
   let parametricRimLiftFactor = get_parametricRimLiftFactor(materialSID, 0);
   var parametricRim = clamp( 1.0 - dot(normal_inWorld, viewVector) + parametricRimLiftFactor, 0.0, 1.0);
   let parametricRimFresnelPowerFactor = get_parametricRimFresnelPowerFactor(materialSID, 0);
@@ -242,7 +173,7 @@ fn main (
   let rimMultiplyTexcoordIndex = u32(get_rimMultiplyTexcoordIndex(materialSID, 0));
   var rimMultiplyTexcoord = getTexcoord(rimMultiplyTexcoordIndex, input);
   rimMultiplyTexcoord = uvAnimation(rimMultiplyTexcoord, time, uvAnimMask, uvAnimationScrollXSpeedFactor, uvAnimationScrollYSpeedFactor, uvAnimationRotationSpeedFactor);
-  rim *= srgbToLinear(textureSample(rimMultiplyTexture, rimMultiplySampler, rimMultiplyTexcoord).rgb);
+  rim *= srgbTexelToLinear(textureSample(rimMultiplyTexture, rimMultiplySampler, rimMultiplyTexcoord).rgb, get_rimMultiplyTextureIsSrgbFormat(materialSID, 0u));
   let rimLightingMixFactor = get_rimLightingMixFactor(materialSID, 0);
   rim *= mix(vec3(1.0), directLighting + gi, rimLightingMixFactor);
   rt0 += vec4f(rim, rt0.a);
@@ -266,4 +197,4 @@ fn main (
 
   return rt0;
 }
-`,t="fragment",n=!0,r={code:i,shaderStage:t,isFragmentShader:n};export{i as code,r as default,n as isFragmentShader,t as shaderStage};
+`,i="fragment",a=!0,o={code:r,shaderStage:i,isFragmentShader:a};export{r as code,o as default,a as isFragmentShader,i as shaderStage};

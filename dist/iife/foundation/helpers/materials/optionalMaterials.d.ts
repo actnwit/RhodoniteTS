@@ -20,3 +20,5 @@ export { createMToon0xMaterial } from './createMToon0xMaterial';
 export { createMToon1Material } from './createMToon1Material';
 export { createNodeBasedCustomMaterial } from './createNodeBasedCustomMaterial';
 export { collectRrnJson, createNodeBasedRaymarchingComponentMaterial, createNodeBasedRaymarchingComponentShadowMaterial, createNodeBasedRaymarchingCustomMaterial, createNodeBasedRaymarchingShadowMaterial, createNodeBasedRaymarchingShadowMaterials, RAYMARCHING_COMPONENT_WORLD_MATRIX_SEMANTIC, type RaymarchingShadowMaterials, } from './createNodeBasedRaymarchingMaterials';
+export { MToon0x, type MToon0xMaterialType } from './MToon0xMaterialType';
+export { MToon1, type MToon1MaterialType } from './MToon1MaterialType';

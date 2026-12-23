@@ -7,30 +7,30 @@ var ComplexVertexAttribute = class {
    * @param attributes - A map of attribute names to their corresponding accessors
    */
   constructor(semanticAttribute, attributes) {
-    this.li = [];
-    this.Ik = [];
-    this.Jk = semanticAttribute;
-    this.Ik = [];
-    this.li = [];
+    this.bi = [];
+    this.zk = [];
+    this.Ak = semanticAttribute;
+    this.zk = [];
+    this.bi = [];
     for (const [joinedString, accessor] of attributes) {
       const split = joinedString.split(",");
       for (let i = 0; i < split.length; i++) {
         const attributeComponentName = split[i];
         if (attributeComponentName === semanticAttribute.X) {
-          this.Ik[0] = i;
-          this.li[0] = accessor;
+          this.zk[0] = i;
+          this.bi[0] = accessor;
         }
         if (attributeComponentName === semanticAttribute.Y) {
-          this.Ik[1] = i;
-          this.li[1] = accessor;
+          this.zk[1] = i;
+          this.bi[1] = accessor;
         }
         if (attributeComponentName === semanticAttribute.Z) {
-          this.Ik[2] = i;
-          this.li[2] = accessor;
+          this.zk[2] = i;
+          this.bi[2] = accessor;
         }
         if (attributeComponentName === semanticAttribute.W) {
-          this.Ik[3] = i;
-          this.li[3] = accessor;
+          this.zk[3] = i;
+          this.bi[3] = accessor;
         }
       }
     }
@@ -41,7 +41,7 @@ var ComplexVertexAttribute = class {
    * @returns The vertex attribute semantic enum
    */
   get semantic() {
-    return this.Jk;
+    return this.Ak;
   }
   /**
    * Retrieves a single scalar value as a 1-element array from the vertex attribute at the specified index.
@@ -51,7 +51,7 @@ var ComplexVertexAttribute = class {
    * @returns A 1-element array containing the scalar value
    */
   getScalarAsArray(i, option) {
-    return [this.li[0].getScalarAt(i, this.Ik[0], option)];
+    return [this.bi[0].getScalarAt(i, this.zk[0], option)];
   }
   /**
    * Retrieves a 2-component vector (Vec2) as an array from the vertex attribute at the specified index.
@@ -62,8 +62,8 @@ var ComplexVertexAttribute = class {
    */
   getVec2AsArray(i, option) {
     return [
-      this.li[0].getScalarAt(i, this.Ik[0], option),
-      this.li[1].getScalarAt(i, this.Ik[1], option)
+      this.bi[0].getScalarAt(i, this.zk[0], option),
+      this.bi[1].getScalarAt(i, this.zk[1], option)
     ];
   }
   /**
@@ -75,9 +75,9 @@ var ComplexVertexAttribute = class {
    */
   getVec3AsArray(i, option) {
     return [
-      this.li[0].getScalarAt(i, this.Ik[0], option),
-      this.li[1].getScalarAt(i, this.Ik[1], option),
-      this.li[2].getScalarAt(i, this.Ik[2], option)
+      this.bi[0].getScalarAt(i, this.zk[0], option),
+      this.bi[1].getScalarAt(i, this.zk[1], option),
+      this.bi[2].getScalarAt(i, this.zk[2], option)
     ];
   }
   /**
@@ -89,10 +89,10 @@ var ComplexVertexAttribute = class {
    */
   getVec4AsArray(i, option) {
     return [
-      this.li[0].getScalarAt(i, this.Ik[0], option),
-      this.li[1].getScalarAt(i, this.Ik[1], option),
-      this.li[2].getScalarAt(i, this.Ik[2], option),
-      this.li[3].getScalarAt(i, this.Ik[3], option)
+      this.bi[0].getScalarAt(i, this.zk[0], option),
+      this.bi[1].getScalarAt(i, this.zk[1], option),
+      this.bi[2].getScalarAt(i, this.zk[2], option),
+      this.bi[3].getScalarAt(i, this.zk[3], option)
     ];
   }
 };
