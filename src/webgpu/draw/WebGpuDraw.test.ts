@@ -31,6 +31,7 @@ function setup({ gpuCulling = undefined as any } = {}) {
     drawIndexed: vi.fn((count: number, instances?: number) => order.push(`drawIndexed:${count}:${instances}`)),
     drawIndirect: vi.fn(() => order.push('drawIndirect')),
     drawIndexedIndirect: vi.fn(() => order.push('drawIndexedIndirect')),
+    getRenderBundleEncoderAttachmentStateKey: () => 'rgba8unorm|depth32float|1',
   };
   const drawParameters = {
     getCurrentDrawParametersBindGroup: () => ({ id: 'drawParameters' }),
@@ -146,7 +147,8 @@ describe('WebGpuDraw.draw', () => {
       environment.sheenCubeMap
     );
     expect(context.renderPipelines.getOrCreateRenderPipeline).toHaveBeenCalledWith(
-      'primitive 1 true',
+      // The attachment state of the bundle encoder is in the key.
+      'primitive 1 true rgba8unorm|depth32float|1',
       'layoutKey',
       { id: 'layout' },
       primitive,
@@ -187,7 +189,9 @@ describe('WebGpuDraw.draw', () => {
       environment.specularCubeMap,
       environment.sheenCubeMap
     );
-    expect(context.renderPipelines.getOrCreateRenderPipeline.mock.calls[0][0]).toBe('primitive 1 false');
+    expect(context.renderPipelines.getOrCreateRenderPipeline.mock.calls[0][0]).toBe(
+      'primitive 1 false rgba8unorm|depth32float|1'
+    );
 
     expect(context.renderBundles.setVertexBuffer.mock.calls).toEqual([
       [0, context.vertexBuffers._getVertexBufferRange(4)],

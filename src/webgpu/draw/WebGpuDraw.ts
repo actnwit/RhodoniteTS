@@ -89,8 +89,11 @@ export class WebGpuDraw {
     // same environment and the draws of a shared material keep one bind group.
     const environment = renderPass._getEffectiveEnvironment();
 
-    // The material parts of the key (the shader program and the render state key) are added by the pipeline cache.
-    const renderPipelineId = `${primitive._getFingerPrint()} ${renderPass.renderPassUID} ${zWrite}`;
+    // The material parts of the key (the shader program and the render state key) are added by the pipeline cache. The
+    // attachment state (formats and sample count) is that of the bundle encoder the draw is recorded into: a render pass
+    // retargeted to attachments of other formats needs other pipelines.
+    const attachmentStateKey = this.__resources.getRenderBundles().getRenderBundleEncoderAttachmentStateKey();
+    const renderPipelineId = `${primitive._getFingerPrint()} ${renderPass.renderPassUID} ${zWrite} ${attachmentStateKey}`;
 
     const bindGroups = this.__resources
       .getBindGroups()
