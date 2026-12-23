@@ -53,15 +53,14 @@ import { WebGpuStrategyStorage } from './WebGpuStrategyStorage';
  */
 /**
  * Whether a material's state is one the depth prepass draws: it writes depth, compares with `'less'` or
- * `'less-equal'`, uses no stencil (the prepass would write depth where the stencil test fails; a render pass with
- * such an opaque draw runs no prepass at all), and writes every color channel. A nearer draw that writes some channels
- * only keeps the other channels of a farther draw drawn before it; with its depth written first by the prepass, the
- * farther draw would fail and those channels would keep what was there before.
+ * `'less-equal'`, uses no stencil (the prepass would write depth where the stencil test fails), and writes every color
+ * channel. A render pass with an opaque draw that uses the stencil or does not write every channel runs no prepass at
+ * all (`__hasOpaqueOrderDependentDraw`).
  *
  * The other opaque draws (other depth compares, no depth writes, discards) keep their own depth state in the color
  * pass and see the prepass depth of the draws after them too, so they may pass or fail differently than without the
- * prepass. That changes no color: wherever the prepass depth of a later draw decides, that draw is nearer and later
- * writes every channel over them (the opaque queue does not blend).
+ * prepass. As every opaque draw of the pass writes every channel, that changes no color: wherever the prepass depth of
+ * a later draw decides, that draw is nearer and writes every channel over them later (the opaque queue does not blend).
  * @internal Exported for the tests
  */
 export function _isDepthPrepassCompatible(renderState: MaterialRenderState): boolean {
@@ -489,7 +488,7 @@ export class WebGpuStrategyBasic implements CGAPIStrategy {
   /**
    * Whether the depth prepass can run for the render pass: it must be enabled, draw the scene itself (render passes
    * with a material override such as shadow maps and post effects are excluded), write depth, and draw no opaque
-   * primitive that uses the stencil.
+   * primitive that uses the stencil or does not write every color channel.
    */
   private __isDepthPrepassAvailable(primitiveUids: PrimitiveUID[], renderPass: RenderPass) {
     const framebuffer = renderPass.getFramebuffer();
@@ -501,24 +500,32 @@ export class WebGpuStrategyBasic implements CGAPIStrategy {
       (framebuffer == null || framebuffer.depthAttachment != null) &&
       renderPass._toRenderOpaquePrimitives &&
       renderPass._lastOpaqueIndex >= 0 &&
-      !this.__hasOpaqueStencilDraw(primitiveUids, renderPass)
+      !this.__hasOpaqueOrderDependentDraw(primitiveUids, renderPass)
     );
   }
 
   /**
-   * Whether an opaque primitive of the render pass uses the stencil. Its stencil ops depend on the depth of the draws
-   * before it (a depth-fail op, or a pass op that runs only where the depth test passes), so the prepass, which writes
-   * the depth of every other opaque draw first, would change the stencil it writes. The translucent and blended
-   * draws come after every opaque one anyway.
+   * Whether an opaque primitive of the render pass uses the stencil or does not write every color channel. The
+   * prepass writes the depth of every other opaque draw first, which would change what such a draw leaves:
+   * - Its stencil ops depend on the depth of the draws before it (a depth-fail op, or a pass op that runs only where
+   *   the depth test passes).
+   * - The channels it does not write keep the color of a farther draw before it only where that draw passed, which
+   *   the prepass depth of a draw after it, between the two, would prevent.
+   *
+   * The translucent and blended draws come after every opaque one anyway.
    */
-  private __hasOpaqueStencilDraw(primitiveUids: PrimitiveUID[], renderPass: RenderPass): boolean {
+  private __hasOpaqueOrderDependentDraw(primitiveUids: PrimitiveUID[], renderPass: RenderPass): boolean {
     for (let i = renderPass._lastOpaqueIndex; i >= 0; i--) {
       const primitiveUid = primitiveUids[i];
       if (primitiveUid === -1) {
         continue;
       }
       const primitive = Primitive.getPrimitive(primitiveUid);
-      if (primitive != null && renderPass.getAppropriateMaterial(primitive)._stencilKeyId !== 0) {
+      if (primitive == null) {
+        continue;
+      }
+      const material = renderPass.getAppropriateMaterial(primitive);
+      if (material._stencilKeyId !== 0 || !_isColorWriteMaskFull(material.renderState)) {
         return true;
       }
     }

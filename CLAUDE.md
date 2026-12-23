@@ -234,7 +234,7 @@ src/xr/                 # WebXR support
   depth state on every draw (`setDepthState`, since the depth writes a pass allows change between its queues). Only
   draws that write depth, compare with `'less'` / `'less-equal'` and use no stencil (`_isDrawOrderIndependent`) may be reordered or
   drawn in the WebGPU depth prepass, and among draws with different color write masks only those that write every channel
-  (`_isColorWriteMaskFull`; the prepass draws only those), and a render pass with an opaque draw that uses the stencil runs no prepass; the
+  (`_isColorWriteMaskFull`), and a render pass with an opaque draw that uses the stencil or does not write every color channel runs no prepass; the
   WebGL2 multi-draw reorder keeps the others in place. Buffer-less draws apply
   the blend opt-in of depth writes themselves (`Material._isQueueDepthWritable`). The stencil reference is the render
   pass's (`RenderPass.stencilReference`; a WebGPU bundle cannot set it); the canvas has a stencil buffer only with

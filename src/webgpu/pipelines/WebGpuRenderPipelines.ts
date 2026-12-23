@@ -329,6 +329,7 @@ export class WebGpuRenderPipelines {
         // @location(0) in fragment shader
         format: presentationFormat,
         blend,
+        writeMask: this.setColorWriteMask(material),
       },
     ];
     // The canvas and WebXR draw with the system depth buffer.

@@ -18,11 +18,12 @@ Switch: `Config.isDepthPrepassEnabled` (default `false`, WebGPU only; WebGL2 ign
   keep their normal draw and depth write.
 - Render passes with a material override (shadow maps, post effects) or without a depth attachment.
 - Materials whose depth state depends on the draw order (`_isDrawOrderIndependent`: no depth writes, a compare other
-  than `'less'` / `'less-equal'`, the stencil) or that do not write every color channel (`_isColorWriteMaskFull`). A
-  nearer draw that writes some channels keeps the others of a farther draw only when that one is drawn first, which its
-  prepass depth would prevent. These keep their own depth state. They see the prepass depth of the later draws too,
-  which changes no color: where it decides, the later draw is nearer and writes every channel over them. A pass with
-  an opaque draw that uses the stencil runs no prepass (its stencil ops depend on the depth of the draws before it).
+  than `'less'` / `'less-equal'`, the stencil) keep their own depth state. They see the prepass depth of the later
+  draws too, which changes no color: where it decides, the later draw is nearer and writes every channel over them.
+- Render passes with an opaque draw that uses the stencil or does not write every color channel
+  (`_isColorWriteMaskFull`) run no prepass. The stencil ops depend on the depth of the draws before. The channels a
+  draw does not write keep the color of a farther draw before it only where that draw passed, which the prepass depth
+  of a draw after it, between the two, would prevent (and the argument above needs every channel written).
 
 Without the Mask exclusion, the prepass hid surfaces behind discarded foliage (21,284 px difference). With it, the
 difference is 260–402 px (max ~81–112) on 0.9–2 MP frames. Those pixels sit on exactly coplanar surfaces, where the

@@ -153,14 +153,14 @@ describe('WebGpuStrategyBasic', () => {
     vi.restoreAllMocks();
   });
 
-  test('runs no depth prepass in a render pass with an opaque draw that uses the stencil', () => {
+  test('runs no depth prepass in a render pass with an opaque draw that uses the stencil or a partial color mask', () => {
     const draw = vi.fn();
     const engine = {
       webGpuResourceRepository: { draw, setDrawParameters: vi.fn() },
       config: { isDepthPrepassEnabled: true },
     } as unknown as Engine;
     const strategy = WebGpuStrategyBasic.init(engine);
-    const createMaterial = (stencilKeyId: number) => ({
+    const createMaterial = (stencilKeyId: number, colorWriteMask = [true, true, true, true]) => ({
       _isOverTextureLimit: false,
       isShaderProgramReady: () => true,
       _shaderSamplerAssignmentKey: '',
@@ -174,7 +174,7 @@ describe('WebGpuStrategyBasic', () => {
         depthWrite: true,
         depthCompare: 'less',
         stencil: DEFAULT_STENCIL,
-        colorWriteMask: [true, true, true, true],
+        colorWriteMask,
       },
     });
     const plain = createMaterial(0);
@@ -205,6 +205,15 @@ describe('WebGpuStrategyBasic', () => {
 
     // The stencil ops of the draw depend on the depth of the draws before it, which the prepass would write first.
     materials.set(2, createMaterial(1));
+    draw.mockClear();
+    strategy.common_$render([1, 2], renderPass, 0, 0);
+    expect(depthOnlyDraws()).toBe(0);
+    expect(draw).toHaveBeenCalledTimes(2);
+    expect(draw.mock.calls.every(call => !call[7]?.allowEqualDepth)).toBe(true);
+
+    // The channels a draw does not write keep the color of a farther draw before it only where that one passed, which
+    // the prepass depth of a draw after it, between the two, would prevent.
+    materials.set(2, createMaterial(0, [true, false, false, false]));
     draw.mockClear();
     strategy.common_$render([1, 2], renderPass, 0, 0);
     expect(depthOnlyDraws()).toBe(0);
