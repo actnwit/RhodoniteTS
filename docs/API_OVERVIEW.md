@@ -105,7 +105,9 @@ const sphere = Rn.MeshHelper.createSphere(engine, { radius: 0.6, widthSegments: 
   bundle size: the `MaterialHelper` object references every material.
 - Node-based materials, raymarching materials and MToon come from the `rhodonite/optional-materials` subpath
   (`createNodeBasedCustomMaterial`, `createMToon0xMaterial`, `createMToon1Material`, ...).
-- For hand-written shaders, see `samples/test_e2e/CustomShader` (it has its own README).
+- To define a material type of your own with typed parameters, use `defineMaterialType` with your GLSL and WGSL shaders:
+  see `samples/test_e2e/CustomTypedMaterial`. `samples/test_e2e/CustomShader` shows the lower-level
+  `CustomMaterialContent`, whose parameters are set by name.
 
 ## Rendering
 
