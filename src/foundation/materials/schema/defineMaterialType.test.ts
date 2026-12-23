@@ -381,6 +381,22 @@ describe('defineMaterialType', () => {
     expect(getParam(first, Type.p.sharedValue)).toBe(7);
   });
 
+  test('rejects a value parameter whose getter the shaders already define', () => {
+    const define = (params: Parameters<typeof defineMaterialType>[0]['params']) =>
+      defineMaterialType({ name: 'Clash', shaders, features: {}, params });
+    // A component member, a global property and a function of the shader sources
+    for (const name of ['lightDirection', 'time', 'radiance']) {
+      expect(() => define({ [name]: param.vec3([0, 0, 1]) })).toThrow(
+        `Material type 'Clash': the parameter '${name}' needs another name, because Rhodonite's shaders already define its getter 'get_${name}'.`
+      );
+    }
+    // The getter of a name with a '.' has a '_' instead.
+    expect(() => define({ 'radiance.sheen': param.vec3([0, 0, 1]) })).toThrow("its getter 'get_radiance_sheen'");
+    // Textures have no getter, and names are compared as a whole.
+    expect(() => define({ lightDirection: param.texture2d('white') })).not.toThrow();
+    expect(() => define({ toonLightDirection: param.vec3([0, 0, 1]), toString: param.f32(0) })).not.toThrow();
+  });
+
   test('sets the content flags that are true for every material', () => {
     const Type = defineMaterialType({
       name: `SchemaTest${typeCounter++}`,

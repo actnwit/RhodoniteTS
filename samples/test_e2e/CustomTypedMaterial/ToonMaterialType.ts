@@ -150,8 +150,8 @@ export const Toon = Rn.defineMaterialType({
     baseColor: Rn.param.vec3([0.9, 0.9, 0.9], { min: 0, max: 1, step: 0.01 }),
     shadeColor: Rn.param.vec3([0.3, 0.3, 0.4], { min: 0, max: 1, step: 0.01 }),
     /**
-     * The direction to the light, in world space. Not named `lightDirection`: the generated `get_lightDirection` would
-     * clash with the engine's getter for its own lights.
+     * The direction to the light, in world space. Not named `lightDirection`: that name is reserved, because the shaders
+     * already have a `get_lightDirection` for the lights of the scene (`defineMaterialType` throws an error).
      */
     toonLightDirection: Rn.param.vec3([1, 1, 1]),
     /** The number of color bands. `min` is only for the material inspector, so the shaders clamp the value to 2. */
