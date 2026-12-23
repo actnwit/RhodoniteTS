@@ -33,6 +33,11 @@ is the single source:
   (`ShaderPropertyAccessorGLSL/WGSL`), the memory layout (`MaterialRepository`) and the inspector work unchanged.
   The shader files no longer contain the material declarations. Chunk uniforms such as `u_currentPrimitiveIdx` in
   `morphVariables.glsl` are still reflected.
+- The shaders read a value parameter with a generated `get_<name>`. A name whose getter the engine's shaders already
+  have (component members such as `lightDirection`, global properties such as `time`, functions of the shader sources)
+  is an error of `defineMaterialType`: WGSL has no overloading and fails to compile, while GLSL accepts some of them.
+  The names are a static list (`ReservedParamNames.ts`), since a material type is defined without an engine; its test
+  compares the list with the getters the engine really has.
 - `MaterialType.create(engine, { features })` returns `TypedMaterial<MaterialParamsOf<S, O>>`. A parameter of a feature
   enabled by the literal `true` is required in the type, a disabled one is absent, and one that depends on a run-time
   boolean, an engine check (`available`) or the backend is optional.

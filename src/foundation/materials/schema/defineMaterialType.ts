@@ -38,6 +38,7 @@ import {
   type TextureParamKind,
 } from './MaterialParams';
 import { createShaderSemanticsInfo, isParamDeclaredFor } from './MaterialSemantics';
+import { isReservedParamName } from './ReservedParamNames';
 
 /**
  * Material type schemas: a material type is declared once in TypeScript, and its typed API (handles, the
@@ -115,7 +116,10 @@ export type MaterialTypeSchema = {
   /** The shader defines of every variant. */
   readonly defines?: readonly string[];
   readonly features: { readonly [name: string]: MaterialFeatureDef };
-  /** The parameters, in the order of their memory layout. */
+  /**
+   * The parameters, in the order of their memory layout. The shaders read a value parameter with `get_<name>`, so its
+   * name must not be that of a getter Rhodonite's shaders already have (e.g. `lightDirection`, `time`).
+   */
   readonly params: { readonly [name: string]: SchemaParamDef };
   /**
    * The features that make the material lit, skinned and morphed (the material content flags); `true` sets a flag
@@ -294,6 +298,12 @@ function getWhenList(def: SchemaParamDef): readonly string[] | undefined {
 
 function validateSchema(schema: MaterialTypeSchema) {
   for (const [name, def] of Object.entries(schema.params)) {
+    // Textures are read from their variables and have no getter.
+    if (!isTextureParamKind(def.kind) && isReservedParamName(name)) {
+      throw new Error(
+        `Material type '${schema.name}': the parameter '${name}' needs another name, because Rhodonite's shaders already define its getter 'get_${name}'.`
+      );
+    }
     const when = getWhenList(def);
     if (when != null && when.length === 0) {
       // An empty list would make the parameter absent at run time but required in the types.
