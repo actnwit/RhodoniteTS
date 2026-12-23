@@ -149,12 +149,13 @@ type DefaultPresence<D> = D extends { readonly default: true }
     ? 'off'
     : 'maybe';
 
-type OptionPresence<V, D> = [V] extends [true]
-  ? 'on'
-  : [V] extends [false]
-    ? 'off'
-    : [V] extends [undefined]
-      ? DefaultPresence<D>
+// `undefined` (an omitted option) is tested first: without `strictNullChecks` it also extends `true` and `false`.
+type OptionPresence<V, D> = [V] extends [undefined]
+  ? DefaultPresence<D>
+  : [V] extends [true]
+    ? 'on'
+    : [V] extends [false]
+      ? 'off'
       : 'maybe';
 
 type AllOf<A, B> = [A] extends ['off'] ? 'off' : [B] extends ['off'] ? 'off' : [A | B] extends ['on'] ? 'on' : 'maybe';

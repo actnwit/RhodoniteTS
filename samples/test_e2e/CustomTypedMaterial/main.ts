@@ -13,11 +13,9 @@ const engine = await Rn.Engine.init({
   config: new Rn.Config({ cgApiDebugConsoleOutput: true }),
 });
 
-// Write `rim: false` although it is the default: without `strictNullChecks` (as in the tsconfig of these samples),
-// TypeScript cannot tell an omitted feature from an enabled one, so `params` would also list the rim parameters.
-const defaultMaterial = Toon.create(engine, { features: { rim: false } });
+const defaultMaterial = Toon.create(engine);
 
-const patternMaterial = Toon.create(engine, { features: { rim: false } });
+const patternMaterial = Toon.create(engine);
 // A vector parameter takes an array, a typed array or a Rhodonite vector.
 patternMaterial.params.baseColor = [1.0, 0.75, 0.2];
 patternMaterial.params.shadeColor = Rn.Vector3.fromCopy3(0.6, 0.15, 0.1);
@@ -99,6 +97,7 @@ export function _typeErrors() {
   defaultMaterial.params.baseColour = [1, 0, 0];
   // @ts-expect-error A vec3 parameter does not take a number.
   defaultMaterial.params.baseColor = 1;
-  // @ts-expect-error The rim parameters do not exist without the rim feature.
+  // @ts-expect-error The rim parameters do not exist without the rim feature, which is off by default. (This also checks
+  // the types without `strictNullChecks`, as in the tsconfig of these samples.)
   defaultMaterial.params.rimPower = 2;
 }
