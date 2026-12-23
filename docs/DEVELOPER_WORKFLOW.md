@@ -138,8 +138,61 @@ frames must be lit).
 
 ## Releasing
 
-`pnpm prepublishOnly` runs `preoutput` (build, build-samples and all tests). `pnpm pnpm-pack` creates the package
-tarball. Bump `version` in `package.json` before packing.
+A release is a version commit with a tag, a commit of the rebuilt `dist/`, a GitHub Release and an npm publish.
+Pushing to `main` directly needs permission to bypass its pull request rule.
+
+1. Start from an up-to-date `main` whose `test` workflow (it includes the E2E tests) has succeeded, with no changes
+   outside `dist/`. For a release with breaking changes, check that [MIGRATION.md](./MIGRATION.md) covers them.
+2. Commit the version alone and tag that commit. The commit message and the tag message are the bare version:
+
+   ```bash
+   npm version X.Y.Z --no-git-tag-version
+   git commit -m "X.Y.Z" -- package.json
+   git tag -a vX.Y.Z -m X.Y.Z
+   ```
+
+3. Build and check. Build after tagging, because the build writes the result of `git describe` into `dist/`
+   (`VERSION`); it ends with `-dirty`, since `dist/` is not committed yet:
+
+   ```bash
+   pnpm build && pnpm build-samples && pnpm check && pnpm typecheck && pnpm test-unit
+   ```
+
+4. Commit the build and push both commits with the tag. The tag stays on the version commit:
+
+   ```bash
+   git add dist
+   git commit -m "update distribution files"
+   git push --atomic origin main vX.Y.Z
+   ```
+
+5. Create the GitHub Release, titled `vX.Y.Z` and marked as a pre-release like the previous ones. Its notes are a
+   summary under `## Major Changes` (breaking ones start with `[Destructive]`) and `## Minor Changes`, followed by the
+   notes that GitHub generates:
+
+   ```bash
+   gh api repos/actnwit/RhodoniteTS/releases/generate-notes \
+     -f tag_name=vX.Y.Z -f previous_tag_name=<previous tag> --jq .body > notes.md
+   # Add the summary at the top of notes.md, then:
+   gh release create vX.Y.Z --verify-tag --prerelease --title vX.Y.Z --notes-file notes.md
+   rm notes.md
+   ```
+
+6. Publish to npm from a clean working tree at the pushed commit:
+
+   ```bash
+   npm login
+   npm publish --ignore-scripts
+   ```
+
+   - `--ignore-scripts` publishes the committed `dist/`. Without it, `prepublishOnly` runs `preoutput` (build,
+     build-samples and all tests, E2E included), and the rebuild changes the version string in `dist/`.
+   - Publishing asks for two-factor authentication. Run it in an interactive terminal, where npm waits for the approval
+     in the browser; elsewhere it fails with `EOTP`, unless a code is passed with `--otp=<code>`.
+   - It has succeeded when npm prints `+ rhodonite@X.Y.Z`. A published version cannot be replaced, so a mistake needs a
+     new version.
+
+To try a package without publishing it, `pnpm pnpm-pack` creates the tarball `rhodonite-tmp.tgz`.
 
 ## API documentation
 
