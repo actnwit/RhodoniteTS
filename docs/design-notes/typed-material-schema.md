@@ -816,8 +816,17 @@ Breaking: `material.params.<name>TransformScale` and the other members are no lo
   draw that writes red only keeps the green and blue of a farther draw that writes every channel only if the farther
   one is drawn first; drawn after, it fails the depth test and those channels keep what was there before. Only these
   draws may be reordered: the WebGL2 multi-draw reorder of the opaque range groups draws by material only between
-  draws whose depth state depends on the order, which keep their place, and the WebGPU depth prepass leaves those
-  out. The sorted draw order of a pass is computed again when a material's order dependence changes
+  draws whose depth state depends on the order, which keep their place. So does a draw that does not write every
+  channel (`_isColorWriteMaskFull`) when the range has draws with other masks; draws that all write the same channels
+  (the moments of a point light shadow map) are still reordered. The WebGPU depth prepass leaves out both, and a
+  render pass with an opaque draw that does not write every channel runs no prepass at all: the channels it does not
+  write keep the color of a farther draw before it only where that draw passed, and the prepass depth of a draw after
+  it, between the two, would make that draw fail. The other order-dependent opaque draws see the prepass depth of the
+  draws after them too, so a `'greater'` or `'equal'` draw, or one without depth writes, may pass or fail differently
+  than without the prepass. As every opaque draw of such a pass writes every channel, that changes no color: wherever
+  the prepass depth of a later draw decides, that draw is nearer and writes every channel over them later (the opaque
+  queue does not blend), so these draws do not stop the prepass of their pass.
+  The sorted draw order of a pass is computed again when a material's order dependence or color write mask changes
   (`MaterialRepository._drawOrderVersion`) and when a material override of the pass changes (`setMaterial`,
   `setMaterialForPrimitive`, the buffer-less setters, or a collected `setMaterialForPrimitive` override, which is held
   weakly and noticed by a `FinalizationRegistry`, since replaying a bundle reads no material) and when the pass's

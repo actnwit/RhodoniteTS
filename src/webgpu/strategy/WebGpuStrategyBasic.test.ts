@@ -117,7 +117,13 @@ describe('WebGpuStrategyBasic', () => {
       getShaderProgramUid: () => 1,
       alphaMode: AlphaMode.Opaque,
       isShaderDefine: () => false,
-      renderState: { alphaToCoverage: false, depthWrite: true, depthCompare: 'less', stencil: DEFAULT_STENCIL },
+      renderState: {
+        alphaToCoverage: false,
+        depthWrite: true,
+        depthCompare: 'less',
+        stencil: DEFAULT_STENCIL,
+        colorWriteMask: [true, true, true, true],
+      },
     };
     const primitive = { primitiveUid: 1, material, targets: [] };
     vi.spyOn(Primitive, 'getPrimitive').mockImplementation(() => primitive as unknown as Primitive);
@@ -147,14 +153,14 @@ describe('WebGpuStrategyBasic', () => {
     vi.restoreAllMocks();
   });
 
-  test('runs no depth prepass in a render pass with an opaque draw that uses the stencil', () => {
+  test('runs no depth prepass in a render pass with an opaque draw that uses the stencil or a partial color mask', () => {
     const draw = vi.fn();
     const engine = {
       webGpuResourceRepository: { draw, setDrawParameters: vi.fn() },
       config: { isDepthPrepassEnabled: true },
     } as unknown as Engine;
     const strategy = WebGpuStrategyBasic.init(engine);
-    const createMaterial = (stencilKeyId: number) => ({
+    const createMaterial = (stencilKeyId: number, colorWriteMask = [true, true, true, true]) => ({
       _isOverTextureLimit: false,
       isShaderProgramReady: () => true,
       _shaderSamplerAssignmentKey: '',
@@ -163,7 +169,13 @@ describe('WebGpuStrategyBasic', () => {
       alphaMode: AlphaMode.Opaque,
       isShaderDefine: () => false,
       _stencilKeyId: stencilKeyId,
-      renderState: { alphaToCoverage: false, depthWrite: true, depthCompare: 'less', stencil: DEFAULT_STENCIL },
+      renderState: {
+        alphaToCoverage: false,
+        depthWrite: true,
+        depthCompare: 'less',
+        stencil: DEFAULT_STENCIL,
+        colorWriteMask,
+      },
     });
     const plain = createMaterial(0);
     const materials = new Map<number, ReturnType<typeof createMaterial>>([
@@ -193,6 +205,15 @@ describe('WebGpuStrategyBasic', () => {
 
     // The stencil ops of the draw depend on the depth of the draws before it, which the prepass would write first.
     materials.set(2, createMaterial(1));
+    draw.mockClear();
+    strategy.common_$render([1, 2], renderPass, 0, 0);
+    expect(depthOnlyDraws()).toBe(0);
+    expect(draw).toHaveBeenCalledTimes(2);
+    expect(draw.mock.calls.every(call => !call[7]?.allowEqualDepth)).toBe(true);
+
+    // The channels a draw does not write keep the color of a farther draw before it only where that one passed, which
+    // the prepass depth of a draw after it, between the two, would prevent.
+    materials.set(2, createMaterial(0, [true, false, false, false]));
     draw.mockClear();
     strategy.common_$render([1, 2], renderPass, 0, 0);
     expect(depthOnlyDraws()).toBe(0);
@@ -365,14 +386,18 @@ describe('WebGpuStrategyBasic', () => {
 
 describe('_isDepthPrepassCompatible', () => {
   test('lets only materials that write depth and compare with less or less-equal into the depth prepass', () => {
-    const state = (depthCompare: DepthCompare, depthWrite = true) =>
-      ({ depthCompare, depthWrite, stencil: DEFAULT_STENCIL }) as MaterialRenderState;
+    const state = (depthCompare: DepthCompare, depthWrite = true, colorWriteMask = [true, true, true, true]) =>
+      ({ depthCompare, depthWrite, stencil: DEFAULT_STENCIL, colorWriteMask }) as unknown as MaterialRenderState;
     expect(_isDepthPrepassCompatible(state('less'))).toBe(true);
     expect(_isDepthPrepassCompatible(state('less-equal'))).toBe(true);
     expect(_isDepthPrepassCompatible(state('less', false))).toBe(false);
     for (const compare of ['never', 'equal', 'greater', 'not-equal', 'greater-equal', 'always'] as const) {
       expect(_isDepthPrepassCompatible(state(compare))).toBe(false);
     }
+    // A nearer draw that writes some channels keeps the others of a farther draw only when that one is drawn first,
+    // which its prepass depth would prevent.
+    expect(_isDepthPrepassCompatible(state('less', true, [true, false, false, false]))).toBe(false);
+    expect(_isDepthPrepassCompatible(state('less', true, [false, false, false, false]))).toBe(false);
   });
 });
 
@@ -385,11 +410,12 @@ describe('_isDrawnInDepthPrepass', () => {
       depthCompare = 'less' as DepthCompare,
       depthWrite = true,
       stencil = DEFAULT_STENCIL,
+      colorWriteMask = [true, true, true, true],
     } = {}) =>
       ({
         alphaMode,
         isShaderDefine: (name: string) => wireframe && name === 'RN_USE_WIREFRAME',
-        renderState: { alphaToCoverage, depthCompare, depthWrite, stencil },
+        renderState: { alphaToCoverage, depthCompare, depthWrite, stencil, colorWriteMask },
       }) as unknown as Material;
     expect(_isDrawnInDepthPrepass(material())).toBe(true);
     expect(_isDrawnInDepthPrepass(material({ depthCompare: 'less-equal' }))).toBe(true);
@@ -398,6 +424,7 @@ describe('_isDrawnInDepthPrepass', () => {
     expect(_isDrawnInDepthPrepass(material({ wireframe: true }))).toBe(false);
     expect(_isDrawnInDepthPrepass(material({ depthWrite: false }))).toBe(false);
     expect(_isDrawnInDepthPrepass(material({ depthCompare: 'greater' }))).toBe(false);
+    expect(_isDrawnInDepthPrepass(material({ colorWriteMask: [true, true, false, true] }))).toBe(false);
     // The prepass would write depth where the stencil test fails.
     const state = new MaterialRenderState({ _onRenderStateChanged() {} });
     state.stencil = { compare: 'equal' };

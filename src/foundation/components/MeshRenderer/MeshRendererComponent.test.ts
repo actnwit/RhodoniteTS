@@ -98,11 +98,17 @@ describe('MeshRendererComponent.__createPrimitiveUids', () => {
 
 describe('MeshRendererComponent.__reorderOpaqueForMultiDraw', () => {
   /** An opaque primitive without a multi-draw group, keyed by its material UID. */
-  function keyedPrimitive(primitiveUid: number, materialUID: number, depthCompare = 'less', depthWrite = true) {
+  function keyedPrimitive(
+    primitiveUid: number,
+    materialUID: number,
+    depthCompare = 'less',
+    depthWrite = true,
+    colorWriteMask = [true, true, true, true]
+  ) {
     return {
       primitiveUid,
       _multiDrawGroup: null,
-      material: { materialUID, renderState: { depthCompare, depthWrite, stencil: DEFAULT_STENCIL } },
+      material: { materialUID, renderState: { depthCompare, depthWrite, stencil: DEFAULT_STENCIL, colorWriteMask } },
     };
   }
 
@@ -137,6 +143,35 @@ describe('MeshRendererComponent.__reorderOpaqueForMultiDraw', () => {
         keyedPrimitive(11, 1),
       ])
     ).toEqual([2, 1, 3, 4, 5, 7, 6, 8, 10, 9, 11]);
+  });
+
+  test('keeps the place of draws that do not write every color channel among draws with other masks', () => {
+    // 4 writes red only: drawn after a farther draw it keeps the green and blue of that draw, drawn before it does not.
+    const redOnly = [true, false, false, false];
+    expect(
+      reorder([
+        keyedPrimitive(1, 1),
+        keyedPrimitive(2, 2),
+        keyedPrimitive(3, 1),
+        keyedPrimitive(4, 3, 'less', true, redOnly),
+        keyedPrimitive(5, 2),
+        keyedPrimitive(6, 1),
+        keyedPrimitive(7, 2),
+      ])
+    ).toEqual([2, 1, 3, 4, 5, 7, 6]);
+  });
+
+  test('reorders draws that all write the same channels', () => {
+    // The moments of a point light shadow map: every draw writes red and green only.
+    const redGreen = [true, true, false, false];
+    expect(
+      reorder([
+        keyedPrimitive(1, 1, 'less', true, redGreen),
+        keyedPrimitive(2, 2, 'less', true, [...redGreen]),
+        keyedPrimitive(3, 1, 'less', true, redGreen),
+        keyedPrimitive(4, 2, 'less', true, redGreen),
+      ])
+    ).toEqual([2, 4, 1, 3]);
   });
 });
 

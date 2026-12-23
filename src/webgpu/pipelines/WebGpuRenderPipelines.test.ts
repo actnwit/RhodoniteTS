@@ -183,7 +183,7 @@ describe('WebGpuRenderPipelines.getOrCreateRenderPipeline', () => {
         fragment: {
           module: modules.fsModule,
           entryPoint: 'main',
-          targets: [{ format: 'bgra8unorm', blend: undefined }],
+          targets: [{ format: 'bgra8unorm', blend: undefined, writeMask: 0b1111 }],
         },
         primitive: expect.objectContaining({ topology: 'triangle-list', cullMode: 'none' }),
         depthStencil: { depthWriteEnabled: true, depthCompare: 'less', format: 'depth32float' },
@@ -287,6 +287,16 @@ describe('WebGpuRenderPipelines.getOrCreateRenderPipeline', () => {
     expect(createdAgain).toBe(false);
     expect(withTestAgain).toBe(withTest);
     expect((withTest as any).desc.depthStencil.depthCompare).toBe('never');
+  });
+
+  test("applies the material's color write mask to the canvas target", () => {
+    const context = setup();
+    addShaderModules(context.resources);
+
+    createPipeline(context, { material: material({ colorWriteMask: [false, true, true, false] }) });
+
+    const desc = context.device.createRenderPipeline.mock.calls[0][0] as any;
+    expect(desc.fragment.targets).toEqual([{ format: 'bgra8unorm', blend: undefined, writeMask: 0b0110 }]);
   });
 
   test('takes the target and depth formats from the framebuffer', () => {
