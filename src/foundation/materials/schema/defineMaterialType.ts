@@ -298,10 +298,11 @@ function getWhenList(def: SchemaParamDef): readonly string[] | undefined {
 
 function validateSchema(schema: MaterialTypeSchema) {
   for (const [name, def] of Object.entries(schema.params)) {
-    // Textures are read from their variables and have no getter.
-    if (!isTextureParamKind(def.kind) && isReservedParamName(name)) {
+    // Textures are read from their variables and have no getter. The accessor generators replace a '.' in the same way.
+    const getterName = name.replace('.', '_');
+    if (!isTextureParamKind(def.kind) && isReservedParamName(getterName)) {
       throw new Error(
-        `Material type '${schema.name}': the parameter '${name}' needs another name, because Rhodonite's shaders already define its getter 'get_${name}'.`
+        `Material type '${schema.name}': the parameter '${name}' needs another name, because Rhodonite's shaders already define its getter 'get_${getterName}'.`
       );
     }
     const when = getWhenList(def);

@@ -390,6 +390,8 @@ describe('defineMaterialType', () => {
         `Material type 'Clash': the parameter '${name}' needs another name, because Rhodonite's shaders already define its getter 'get_${name}'.`
       );
     }
+    // The getter of a name with a '.' has a '_' instead.
+    expect(() => define({ 'radiance.sheen': param.vec3([0, 0, 1]) })).toThrow("its getter 'get_radiance_sheen'");
     // Textures have no getter, and names are compared as a whole.
     expect(() => define({ lightDirection: param.texture2d('white') })).not.toThrow();
     expect(() => define({ toonLightDirection: param.vec3([0, 0, 1]), toString: param.f32(0) })).not.toThrow();
