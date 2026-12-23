@@ -200,6 +200,9 @@ export class Material extends RnObject {
   private __stencilKeyId = 0;
   // Whether the draws of the material may be reordered (the default state: depth writes, 'less', no stencil).
   private __isDrawOrderIndependent = true;
+  // The channels the material writes (bit 0 red to bit 3 alpha), which the draw order also depends on: the multi-draw
+  // reorder compares the color write masks of the draws (see _isColorWriteMaskFull).
+  private __colorWriteMaskBits = 0b1111;
 
   private __stateVersion = 0;
   // Incremented only when the render pipeline configuration changes (shader
@@ -322,8 +325,15 @@ export class Material extends RnObject {
       this.__engine.materialRepository._incrementStateVersion();
       this.__incrementPipelineStateVersion();
       const isDrawOrderIndependent = this.__renderState == null || _isDrawOrderIndependent(this.__renderState);
-      if (isDrawOrderIndependent !== this.__isDrawOrderIndependent) {
+      const mask = this.__renderState?.colorWriteMask;
+      const colorWriteMaskBits =
+        mask == null ? 0b1111 : (mask[0] ? 1 : 0) + (mask[1] ? 2 : 0) + (mask[2] ? 4 : 0) + (mask[3] ? 8 : 0);
+      if (
+        isDrawOrderIndependent !== this.__isDrawOrderIndependent ||
+        colorWriteMaskBits !== this.__colorWriteMaskBits
+      ) {
         this.__isDrawOrderIndependent = isDrawOrderIndependent;
+        this.__colorWriteMaskBits = colorWriteMaskBits;
         // The sorted draw order of the render passes (the multi-draw reorder) depends on it.
         this.__engine.materialRepository._incrementDrawOrderVersion();
       }

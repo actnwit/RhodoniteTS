@@ -50,7 +50,8 @@ export class MaterialRepository {
   private __bindingStateVersion = 0;
   /**
    * Incremented when a material's draws change between draw-order independent and dependent
-   * (`_isDrawOrderIndependent`), which decides whether the multi-draw reorder may move them.
+   * (`_isDrawOrderIndependent`) or when its color write mask changes (the reorder compares the masks of the draws,
+   * see `_isColorWriteMaskFull`), which decide whether the multi-draw reorder may move them.
    */
   private __drawOrderVersion = 0;
   private static __materialTidCount = -1;
@@ -563,7 +564,8 @@ export class MaterialRepository {
   }
 
   /**
-   * The version of the draw order dependence of the materials (see `_isDrawOrderIndependent`). The sorted draw
+   * The version of the draw order dependence of the materials (see `_isDrawOrderIndependent`) and of their color
+   * write masks. The sorted draw
    * order of a render pass is reused while it is unchanged.
    * @internal
    */

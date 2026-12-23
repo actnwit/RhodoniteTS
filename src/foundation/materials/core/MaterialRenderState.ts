@@ -163,7 +163,8 @@ export function _isStencilUsed(stencil: StencilState): boolean {
  * Whether the draws with this state leave the same result whatever their order among each other: they write depth and
  * compare with `'less'` or `'less-equal'`, so the nearest surface wins, and use no stencil (a stencil test reads what
  * the draws before wrote). The renderer may reorder these draws (multi-draw batching) and draw them depth-only first
- * (the WebGPU depth prepass); the others keep their order.
+ * (the WebGPU depth prepass); the others keep their order. The colors of such draws depend on their order only when
+ * their color write masks differ (see {@link _isColorWriteMaskFull}).
  * @internal
  */
 export function _isDrawOrderIndependent(renderState: MaterialRenderState): boolean {
@@ -172,6 +173,22 @@ export function _isDrawOrderIndependent(renderState: MaterialRenderState): boole
     (renderState.depthCompare === 'less' || renderState.depthCompare === 'less-equal') &&
     !_isStencilUsed(renderState.stencil)
   );
+}
+
+/**
+ * Whether the draws with this state write every color channel. A nearer draw that writes some channels only keeps the
+ * other channels of a farther draw when the farther one is drawn first (drawn after, it fails the depth test), so
+ * among draws whose color write masks differ, the order of those that do not write every channel matters.
+ * @internal
+ */
+export function _isColorWriteMaskFull(renderState: MaterialRenderState): boolean {
+  const mask = renderState.colorWriteMask;
+  return mask[0] && mask[1] && mask[2] && mask[3];
+}
+
+/** Whether two color write masks write the same channels. @internal */
+export function _isSameColorWriteMask(a: ColorWriteMask, b: ColorWriteMask): boolean {
+  return a === b || (a[0] === b[0] && a[1] === b[1] && a[2] === b[2] && a[3] === b[3]);
 }
 
 function isSameStencil(a: StencilState, b: StencilState): boolean {

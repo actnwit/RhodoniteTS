@@ -19,7 +19,11 @@ import { ProcessStage } from '../../definitions/ProcessStage';
 import { RenderBackend, type RenderBackendEnum } from '../../definitions/RenderBackend';
 import type { Primitive } from '../../geometry/Primitive';
 import { isBlend, isBlendWithoutZWrite, isBlendWithZWrite, isTranslucent } from '../../geometry/types/GeometryTypes';
-import { _isDrawOrderIndependent } from '../../materials/core/MaterialRenderState';
+import {
+  _isColorWriteMaskFull,
+  _isDrawOrderIndependent,
+  _isSameColorWriteMask,
+} from '../../materials/core/MaterialRenderState';
 import type { CGAPIStrategy } from '../../renderer/CGAPIStrategy';
 import type { RenderPass } from '../../renderer/RenderPass';
 import type { Engine } from '../../system/Engine';
@@ -819,7 +823,10 @@ export class MeshRendererComponent extends Component {
   /**
    * Reorders the opaque range (`primitives[0, opaqueCount)`) by effective material and multi-draw group, so that
    * consecutive draws share their GPU state and can be merged. A draw whose depth state depends on the draw order
-   * (`_isDrawOrderIndependent`) keeps its place: the draws before and after it are reordered separately.
+   * (`_isDrawOrderIndependent`) keeps its place: the draws before and after it are reordered separately. So does a
+   * draw that does not write every color channel when the range has draws with other color write masks (see
+   * `_isColorWriteMaskFull`); draws that all write the same channels (e.g. the moments of a point light shadow map)
+   * are still reordered.
    */
   private static __reorderOpaqueForMultiDraw(
     primitives: Primitive[],
@@ -835,11 +842,24 @@ export class MeshRendererComponent extends Component {
     } else {
       keyed.length = opaqueCount;
     }
+    let hasMixedColorWriteMasks = false;
+    if (opaqueCount > 0) {
+      const firstMask = renderPass.getAppropriateMaterial(primitives[0]).renderState.colorWriteMask;
+      for (let i = 1; i < opaqueCount; i++) {
+        const mask = renderPass.getAppropriateMaterial(primitives[i]).renderState.colorWriteMask;
+        if (!_isSameColorWriteMask(firstMask, mask)) {
+          hasMixedColorWriteMasks = true;
+          break;
+        }
+      }
+    }
     let segment = 0;
     for (let i = 0; i < opaqueCount; i++) {
       const primitive = primitives[i];
       const material = renderPass.getAppropriateMaterial(primitive);
-      const isOrderDependent = !_isDrawOrderIndependent(material.renderState);
+      const renderState = material.renderState;
+      const isOrderDependent =
+        !_isDrawOrderIndependent(renderState) || (hasMixedColorWriteMasks && !_isColorWriteMaskFull(renderState));
       if (isOrderDependent) {
         segment++;
       }

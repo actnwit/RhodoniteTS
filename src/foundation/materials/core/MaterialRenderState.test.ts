@@ -27,7 +27,9 @@ import { param } from '../schema/MaterialParams';
 import {
   _getWebGLDepthFunc,
   _getWebGLStencilOp,
+  _isColorWriteMaskFull,
   _isDrawOrderIndependent,
+  _isSameColorWriteMask,
   _isStencilUsed,
   type CullMode,
   type DepthCompare,
@@ -286,6 +288,30 @@ describe('_isDrawOrderIndependent', () => {
       state.depthCompare = compare;
       expect(_isDrawOrderIndependent(state)).toBe(false);
     }
+  });
+
+  test('tells whether a state writes every color channel', () => {
+    const state = RenderStateTest.create(engine).renderState;
+    expect(_isColorWriteMaskFull(state)).toBe(true);
+    state.colorWriteMask = [true, true, true, false];
+    expect(_isColorWriteMaskFull(state)).toBe(false);
+    expect(_isSameColorWriteMask(state.colorWriteMask, [true, true, true, false])).toBe(true);
+    expect(_isSameColorWriteMask(state.colorWriteMask, [true, true, false, true])).toBe(false);
+  });
+
+  test('bumps the draw order version when the color write mask of a material changes', () => {
+    const state = RenderStateTest.create(engine).renderState;
+    const version = () => engine.materialRepository._drawOrderVersion;
+    const start = version();
+    state.colorWriteMask = [true, false, false, false];
+    expect(version()).toBe(start + 1);
+    // Draws that wrote the same channels as this one may now write other ones, so the reorder compares them again.
+    state.colorWriteMask = [false, true, false, false];
+    expect(version()).toBe(start + 2);
+    state.cullMode = 'none';
+    expect(version()).toBe(start + 2);
+    state.colorWriteMask = [true, true, true, true];
+    expect(version()).toBe(start + 3);
   });
 
   test('bumps the depth order version of the repository only when the order dependence changes', () => {

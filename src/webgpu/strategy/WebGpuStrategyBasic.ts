@@ -14,7 +14,11 @@ import type {
 import { ShaderType, type ShaderTypeEnum } from '../../foundation/definitions/ShaderType';
 import { Primitive } from '../../foundation/geometry/Primitive';
 import type { Material } from '../../foundation/materials/core/Material';
-import { _isDrawOrderIndependent, type MaterialRenderState } from '../../foundation/materials/core/MaterialRenderState';
+import {
+  _isColorWriteMaskFull,
+  _isDrawOrderIndependent,
+  type MaterialRenderState,
+} from '../../foundation/materials/core/MaterialRenderState';
 import { Logger } from '../../foundation/misc/Logger';
 import type { CGAPIStrategy } from '../../foundation/renderer/CGAPIStrategy';
 import { isSkipDrawing } from '../../foundation/renderer/RenderingCommonMethods';
@@ -49,12 +53,19 @@ import { WebGpuStrategyStorage } from './WebGpuStrategyStorage';
  */
 /**
  * Whether a material's state is one the depth prepass draws: it writes depth, compares with `'less'` or
- * `'less-equal'`, and uses no stencil (the prepass would write depth where the stencil test fails; a render pass with
- * such an opaque draw runs no prepass at all).
+ * `'less-equal'`, uses no stencil (the prepass would write depth where the stencil test fails; a render pass with
+ * such an opaque draw runs no prepass at all), and writes every color channel. A nearer draw that writes some channels
+ * only keeps the other channels of a farther draw drawn before it; with its depth written first by the prepass, the
+ * farther draw would fail and those channels would keep what was there before.
+ *
+ * The other opaque draws (other depth compares, no depth writes, discards) keep their own depth state in the color
+ * pass and see the prepass depth of the draws after them too, so they may pass or fail differently than without the
+ * prepass. That changes no color: wherever the prepass depth of a later draw decides, that draw is nearer and later
+ * writes every channel over them (the opaque queue does not blend).
  * @internal Exported for the tests
  */
 export function _isDepthPrepassCompatible(renderState: MaterialRenderState): boolean {
-  return _isDrawOrderIndependent(renderState);
+  return _isDrawOrderIndependent(renderState) && _isColorWriteMaskFull(renderState);
 }
 
 /**
