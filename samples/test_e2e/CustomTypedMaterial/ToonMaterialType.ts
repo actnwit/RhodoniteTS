@@ -50,7 +50,7 @@ void main() {
   vec3 lightDirection = normalize(get_toonLightDirection(materialSID, 0u));
 
   // Quantize the half-Lambert term into the given number of flat bands (0 = shaded, 1 = lit).
-  float steps = float(get_steps(materialSID, 0u));
+  float steps = max(float(get_steps(materialSID, 0u)), 2.0);
   float halfLambert = dot(normal, lightDirection) * 0.5 + 0.5;
   float band = min(floor(halfLambert * steps), steps - 1.0) / (steps - 1.0);
 
@@ -112,7 +112,7 @@ fn main(input: VertexOutput) -> @location(0) vec4f {
   let lightDirection = normalize(get_toonLightDirection(materialSID, 0u));
 
   // Quantize the half-Lambert term into the given number of flat bands (0 = shaded, 1 = lit).
-  let steps = f32(get_steps(materialSID, 0u));
+  let steps = max(f32(get_steps(materialSID, 0u)), 2.0);
   let halfLambert = dot(normal, lightDirection) * 0.5 + 0.5;
   let band = min(floor(halfLambert * steps), steps - 1.0) / (steps - 1.0);
 
@@ -154,7 +154,7 @@ export const Toon = Rn.defineMaterialType({
      * clash with the engine's getter for its own lights.
      */
     toonLightDirection: Rn.param.vec3([1, 1, 1]),
-    /** The number of color bands (at least 2). */
+    /** The number of color bands. `min` is only for the material inspector, so the shaders clamp the value to 2. */
     steps: Rn.param.i32(2, { min: 2, max: 8, step: 1 }),
     patternTexture: Rn.param.texture2d('white'),
     // These parameters exist only in the materials created with the rim feature.
