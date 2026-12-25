@@ -729,38 +729,38 @@ export class ShadowSystem {
     // dominates the frame in scenes with thousands of materials. Each material is written only
     // when the matrices changed or when the material has not received the current values yet
     // (e.g. a newly created or newly assigned material).
-    const version = this.__depthBiasPVVersion;
-    const versionOfMaterials = this.__depthBiasPVVersionOfMaterials;
     for (let i = 0; i < entities.length; i++) {
       const meshComponent = entities[i].tryToGetMesh();
       const mesh = meshComponent?.mesh;
       if (mesh != null) {
         const primitiveNumber = mesh.getPrimitiveNumber();
         for (let j = 0; j < primitiveNumber; j++) {
-          const material: Material = mesh.getPrimitiveAt(j).material;
-          const materialUid = material.materialUID;
-          if (versionOfMaterials[materialUid] === version) {
-            continue;
-          }
-          setParamByName(material, 'depthBiasPV', depthBiasPV);
-          // Materials without the parameter are left unmarked: material fields are fixed at
-          // creation, so this only re-checks a cheap map lookup for them.
-          if (material._allFieldsInfo.has('depthBiasPV')) {
-            versionOfMaterials[materialUid] = version;
-          }
+          this.__updateDepthBiasPVOfMaterial(mesh.getPrimitiveAt(j).material, depthBiasPV);
         }
       }
     }
     for (const material of additionalMaterials) {
-      const materialUid = material.materialUID;
-      if (versionOfMaterials[materialUid] === version) {
-        continue;
-      }
-      setParamByName(material, 'depthBiasPV', depthBiasPV);
-      if (material._allFieldsInfo.has('depthBiasPV')) {
-        versionOfMaterials[materialUid] = version;
-      }
+      this.__updateDepthBiasPVOfMaterial(material, depthBiasPV);
     }
+  }
+
+  /**
+   * Sets the current bias matrices on a material that has not received them yet.
+   *
+   * This runs for every material on every frame, so materials without the parameter are skipped with a map lookup.
+   * Leaving them to setParamByName() is expensive: it reports the missing parameter with an error object, which
+   * captures a stack trace.
+   */
+  private __updateDepthBiasPVOfMaterial(material: Material, depthBiasPV: VectorN) {
+    const materialUid = material.materialUID;
+    if (
+      this.__depthBiasPVVersionOfMaterials[materialUid] === this.__depthBiasPVVersion ||
+      !material._allFieldsInfo.has('depthBiasPV')
+    ) {
+      return;
+    }
+    setParamByName(material, 'depthBiasPV', depthBiasPV);
+    this.__depthBiasPVVersionOfMaterials[materialUid] = this.__depthBiasPVVersion;
   }
 
   /**
