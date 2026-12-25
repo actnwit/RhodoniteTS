@@ -403,7 +403,8 @@ export class Primitive extends RnObject {
    *   of the range is clamped with a warning
    */
   setRenderQueue(queue: number) {
-    const clamped = Math.max(0, Math.min(Primitive.maxRenderQueue, queue | 0));
+    // `queue | 0` would wrap large values around to a wrong place. NaN becomes 0.
+    const clamped = Math.max(0, Math.min(Primitive.maxRenderQueue, Math.trunc(queue) || 0));
     if (clamped !== queue) {
       Logger.default.warn(
         `Primitive.setRenderQueue: ${queue} is not an integer between 0 and ${Primitive.maxRenderQueue}. ${clamped} is used instead.`

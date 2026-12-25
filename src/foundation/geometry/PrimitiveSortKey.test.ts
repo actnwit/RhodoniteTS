@@ -55,7 +55,13 @@ test('setRenderQueue warns about a value that has no place', () => {
   expect(sortKeyOf(Primitive.maxRenderQueue + 1)).toBe(last);
   expect(sortKeyOf(-1)).toBe(first);
   expect(sortKeyOf(0.5)).toBe(first);
-  expect(warn).toHaveBeenCalledTimes(3);
+  expect(sortKeyOf(Number.NaN)).toBe(first);
+  // Values beyond 32 bits do not wrap around.
+  expect(sortKeyOf(2 ** 31)).toBe(last);
+  expect(sortKeyOf(2 ** 32 + 5)).toBe(last);
+  expect(sortKeyOf(Number.POSITIVE_INFINITY)).toBe(last);
+  expect(sortKeyOf(-(2 ** 31) - 1)).toBe(first);
+  expect(warn).toHaveBeenCalledTimes(8);
 });
 
 test('replacing the material of a primitive that may be drawn drops the recorded draws', () => {
