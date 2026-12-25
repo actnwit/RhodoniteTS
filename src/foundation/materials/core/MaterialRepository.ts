@@ -564,9 +564,9 @@ export class MaterialRepository {
   }
 
   /**
-   * The version of the draw order dependence of the materials (see `_isDrawOrderIndependent`) and of their color
-   * write masks. The sorted draw
-   * order of a render pass is reused while it is unchanged.
+   * The version of the draw order dependence of the materials (see `_isDrawOrderIndependent`), of their color write
+   * masks and of the sort keys of the primitives. The sorted draw order of a render pass is reused while it is
+   * unchanged.
    * @internal
    */
   get _drawOrderVersion(): number {
@@ -575,7 +575,8 @@ export class MaterialRepository {
 
   /**
    * Increments the draw order version.
-   * @internal Called by {@link Material} when its depth state changes the order dependence of its draws
+   * @internal Called by {@link Material} when its depth state changes the order dependence of its draws, and by
+   *   `Primitive` when its sort key changes
    */
   _incrementDrawOrderVersion(): void {
     this.__drawOrderVersion++;

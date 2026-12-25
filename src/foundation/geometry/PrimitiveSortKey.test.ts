@@ -12,6 +12,7 @@ import {
 /** The part of a primitive that the sort key methods use. */
 function createPrimitive(translucencyType: number, materialUid = 0): Primitive {
   const primitive = Object.create(Primitive.prototype) as Primitive;
+  Object.assign(primitive, { __engine: { materialRepository: { _incrementDrawOrderVersion: () => {} } } });
   primitive._sortkey = translucencyType << PrimitiveSortKey_BitOffset_TranslucencyType;
   primitive.setSortKey(PrimitiveSortKey_BitOffset_Material, PrimitiveSortKey_BitLength_Material, materialUid);
   return primitive;

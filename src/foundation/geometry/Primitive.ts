@@ -379,12 +379,17 @@ export class Primitive extends RnObject {
    * @param value - The value to encode in the specified bit range
    */
   setSortKey(offset: PrimitiveSortKeyOffset, length: PrimitiveSortKeyLength, value: number) {
+    const formerSortKey = this._sortkey;
     // Creates a mask with the specified bit length
     const mask = (1 << length) - 1;
     // Clear designated offset bits
     this._sortkey &= ~(mask << offset);
     // Writes a value to the specified offset
     this._sortkey |= (value & mask) << offset;
+    if (this._sortkey !== formerSortKey) {
+      // The render passes reuse their sorted primitives, and the bounds of the translucency types in them, until this.
+      this.__engine.materialRepository._incrementDrawOrderVersion();
+    }
   }
 
   /**

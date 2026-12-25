@@ -1,8 +1,11 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
+import { PrimitiveMode } from '../../definitions/PrimitiveMode';
+import { Primitive } from '../../geometry/Primitive';
 import {
   PrimitiveSortKey_BitOffset_RenderQueue,
   PrimitiveSortKey_BitOffset_TranslucencyType,
 } from '../../geometry/types/GeometryTypes';
+import type { Material } from '../../materials/core/Material';
 import { MaterialRenderState } from '../../materials/core/MaterialRenderState';
 import { SceneGraphComponent } from '../SceneGraph/SceneGraphComponent';
 import { MeshRendererComponent } from './MeshRendererComponent';
@@ -267,7 +270,12 @@ describe('MeshRendererComponent.sort_$render changes', () => {
     vi.spyOn(SceneGraphComponent, 'getUpdateCount').mockImplementation(() => sceneGraphUpdateCount);
     const engine = {
       webglResourceRepository: null,
-      materialRepository: { _drawOrderVersion: 0 },
+      materialRepository: {
+        _drawOrderVersion: 0,
+        _incrementDrawOrderVersion() {
+          this._drawOrderVersion++;
+        },
+      },
       config: { isGpuCullingEnabled: false, isComputeSkinningEnabled: false, isMultiDrawEnabled: false },
       engineState: { currentRenderBackend: undefined },
     } as any;
@@ -304,14 +312,14 @@ describe('MeshRendererComponent.sort_$render changes', () => {
       };
       return component;
     };
-    const sort = () => {
-      sceneGraphUpdateCount++;
+    const sort = (isSceneStatic = false) => {
+      sceneGraphUpdateCount += isSceneStatic ? 0 : 1;
       renderPass._isOpaquePartChanged = false;
       renderPass._isBlendPartChanged = false;
       const uids = MeshRendererComponent.sort_$render(engine, renderPass);
       return { uids, opaque: renderPass._isOpaquePartChanged, blend: renderPass._isBlendPartChanged };
     };
-    return { renderPass, createMeshComponent, sort };
+    return { engine, renderPass, createMeshComponent, sort };
   }
 
   afterEach(() => {
@@ -343,6 +351,51 @@ describe('MeshRendererComponent.sort_$render changes', () => {
 
     renderPass._optimizedMeshComponents = [a, opaqueOnly];
     expect(sort()).toEqual({ uids: [10, 20, 11, -1], opaque: true, blend: false });
+  });
+
+  test('sorts the primitives of a static scene again when a material or a render queue is replaced', () => {
+    const { engine, renderPass, createMeshComponent, sort } = setUp();
+    const createMaterial = (materialUID: number, isBlend: boolean) =>
+      ({
+        materialUID,
+        isBlend: () => isBlend,
+        isTranslucentOpaque: () => false,
+        renderState: { depthWriteWhenBlend: false },
+        _addBelongPrimitive: () => {},
+      }) as unknown as Material;
+    const createPrimitive = (primitiveUid: number, material: Material) => {
+      const primitive = Object.create(Primitive.prototype);
+      Object.assign(primitive, {
+        __primitiveUid: primitiveUid,
+        __engine: engine,
+        __mode: PrimitiveMode.Triangles,
+        _sortkey: 0,
+        _viewDepth: 0,
+      });
+      primitive.material = material;
+      return primitive as Primitive;
+    };
+    const component = createMeshComponent(1);
+    const [a, b, c] = [
+      createPrimitive(1, createMaterial(1, false)),
+      createPrimitive(2, createMaterial(2, true)),
+      createPrimitive(3, createMaterial(3, true)),
+    ];
+    component.mesh.primitives = [a, b, c] as any;
+    renderPass._optimizedMeshComponents = [component];
+    expect(sort().uids).toEqual([1, 2, 3, -1]);
+    expect(renderPass._lastOpaqueIndex).toBe(0);
+    expect(sort(true)).toEqual({ uids: [1, 2, 3, -1], opaque: false, blend: false });
+
+    // From blended to opaque: drawn with the opaque primitives, which write depth.
+    c.material = createMaterial(4, false);
+    expect(sort(true)).toEqual({ uids: [1, 3, 2, -1], opaque: true, blend: true });
+    expect(renderPass._lastOpaqueIndex).toBe(1);
+    expect(renderPass._lastTranslucentIndex).toBe(1);
+
+    a.setRenderQueue(1);
+    expect(sort(true)).toEqual({ uids: [3, 1, 2, -1], opaque: true, blend: false });
+    expect(sort(true)).toEqual({ uids: [3, 1, 2, -1], opaque: false, blend: false });
   });
 });
 
