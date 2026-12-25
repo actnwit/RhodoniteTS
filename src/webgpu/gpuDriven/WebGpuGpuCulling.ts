@@ -228,6 +228,11 @@ export class WebGpuGpuCulling {
     this.__registry.abortRecording();
   }
 
+  /** Retires the allocations of a cached render bundle (the bundle is dropped). */
+  retireBundle(bundleKey: string) {
+    this.__registry.retireBundle(bundleKey);
+  }
+
   /** Retires the allocations of all the cached render bundles (the bundle cache is cleared). */
   retireAllBundles() {
     this.__registry.retireAllBundles();

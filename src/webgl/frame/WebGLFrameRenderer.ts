@@ -65,7 +65,6 @@ export class WebGLFrameRenderer implements FrameRenderer {
             repo.clearFrameBuffer(engine, renderPass);
           }
 
-          renderPass._isChangedSortRenderResult = false;
           const primitiveUids = MeshRendererComponent.sort_$render(engine, renderPass);
           let doRender = renderPass._renderedSomethingBefore;
           if (doRender) {

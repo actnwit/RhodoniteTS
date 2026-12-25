@@ -1,9 +1,17 @@
-import { describe, expect, test } from 'vitest';
+import { afterEach, describe, expect, test, vi } from 'vitest';
+import {
+  PrimitiveSortKey_BitOffset_RenderQueue,
+  PrimitiveSortKey_BitOffset_TranslucencyType,
+} from '../../geometry/types/GeometryTypes';
 import { MaterialRenderState } from '../../materials/core/MaterialRenderState';
+import { SceneGraphComponent } from '../SceneGraph/SceneGraphComponent';
 import { MeshRendererComponent } from './MeshRendererComponent';
 
 /** The stencil state of a material that does not use the stencil. */
 const DEFAULT_STENCIL = new MaterialRenderState({ _onRenderStateChanged() {} }).stencil;
+
+/** The sort key of a blended primitive that does not write depth, in render queue 0. */
+const BLEND_SORT_KEY = 3 << PrimitiveSortKey_BitOffset_TranslucencyType;
 
 type Scratch = {
   primitives: unknown[];
@@ -214,27 +222,127 @@ describe('MeshRendererComponent.sort_$render cache', () => {
     // A changed material override of the pass sorts again too, and counts as a changed result even with the same
     // primitives, so that the WebGPU render bundles recorded with the previous materials are recorded again.
     renderPass._drawStateVersion = 1;
-    renderPass._isChangedSortRenderResult = false;
+    renderPass._isOpaquePartChanged = false;
+    renderPass._isBlendPartChanged = false;
     const sortedAfterOverride = MeshRendererComponent.sort_$render(engine, renderPass);
     expect(sortedAfterOverride).not.toBe(sorted);
     expect(sortedAfterOverride).toEqual(sorted);
-    expect(renderPass._isChangedSortRenderResult).toBe(true);
+    expect(renderPass._isOpaquePartChanged).toBe(true);
+    expect(renderPass._isBlendPartChanged).toBe(true);
     expect(MeshRendererComponent.sort_$render(engine, renderPass)).toBe(sortedAfterOverride);
   });
 });
 
 describe('MeshRendererComponent.__comparePrimitives', () => {
-  test('sorts by sortkey and falls back to view depth', () => {
+  test('sorts blended primitives by sortkey and falls back to view depth', () => {
+    const near = BLEND_SORT_KEY | (1 << PrimitiveSortKey_BitOffset_RenderQueue);
     const primitives = [
-      { primitiveUid: 0, _sortkey: 2, _viewDepth: 5 },
-      { primitiveUid: 1, _sortkey: 1, _viewDepth: 9 },
-      { primitiveUid: 2, _sortkey: 2, _viewDepth: 1 },
-      { primitiveUid: 3, _sortkey: 2, _viewDepth: 8 },
+      { primitiveUid: 0, _sortkey: near, _viewDepth: 5 },
+      { primitiveUid: 1, _sortkey: BLEND_SORT_KEY, _viewDepth: 9 },
+      { primitiveUid: 2, _sortkey: near, _viewDepth: 1 },
+      { primitiveUid: 3, _sortkey: near, _viewDepth: 8 },
     ];
 
     primitives.sort(helpers.__comparePrimitives);
 
     expect(collectUids(primitives)).toEqual([1, 2, 0, 3]);
+  });
+
+  test('keeps the order of opaque primitives with the same sortkey whatever their view depth', () => {
+    const primitives = [
+      { primitiveUid: 0, _sortkey: 2, _viewDepth: 5 },
+      { primitiveUid: 1, _sortkey: 1, _viewDepth: 9 },
+      { primitiveUid: 2, _sortkey: 2, _viewDepth: 1 },
+    ];
+
+    primitives.sort(helpers.__comparePrimitives);
+
+    expect(collectUids(primitives)).toEqual([1, 0, 2]);
+  });
+});
+
+describe('MeshRendererComponent.sort_$render changes', () => {
+  function setUp() {
+    let sceneGraphUpdateCount = 0;
+    vi.spyOn(SceneGraphComponent, 'getUpdateCount').mockImplementation(() => sceneGraphUpdateCount);
+    const engine = {
+      webglResourceRepository: null,
+      materialRepository: { _drawOrderVersion: 0 },
+      config: { isGpuCullingEnabled: false, isComputeSkinningEnabled: false, isMultiDrawEnabled: false },
+      engineState: { currentRenderBackend: undefined },
+    } as any;
+    const renderPass = {
+      cameraComponent: { updateFrustum: () => {}, frustum: { culling: () => true } },
+      isVrRendering: false,
+      _optimizedMeshComponents: [] as unknown[],
+      _drawStateVersion: 0,
+      _lastOpaqueIndex: -1,
+      _lastTranslucentIndex: -1,
+      _lastBlendWithZWriteIndex: -1,
+      _lastBlendWithoutZWriteIndex: -1,
+      _lastPrimitiveUids: [],
+      isBufferLessRenderingMode: () => false,
+    } as any;
+    /** A mesh with one opaque and one blended primitive, which moves to the given view depth. */
+    const createMeshComponent = (entityUID: number) => {
+      const primitives = [
+        { primitiveUid: entityUID * 10, _sortkey: 0, _viewDepth: 0 },
+        { primitiveUid: entityUID * 10 + 1, _sortkey: BLEND_SORT_KEY, _viewDepth: 0 },
+      ];
+      const entity = {
+        getSceneGraph: () => ({ isVisible: true }),
+        getTagValue: () => undefined,
+        tryToGetSkeletal: () => undefined,
+      };
+      const component = {
+        _isAlive: true,
+        entityUID,
+        entity,
+        mesh: { primitives, meshEntitiesInner: [entity] },
+        viewDepth: 0,
+        calcViewDepth: () => component.viewDepth,
+      };
+      return component;
+    };
+    const sort = () => {
+      sceneGraphUpdateCount++;
+      renderPass._isOpaquePartChanged = false;
+      renderPass._isBlendPartChanged = false;
+      const uids = MeshRendererComponent.sort_$render(engine, renderPass);
+      return { uids, opaque: renderPass._isOpaquePartChanged, blend: renderPass._isBlendPartChanged };
+    };
+    return { renderPass, createMeshComponent, sort };
+  }
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  test('reports only the blend part when meshes with opaque and blended primitives pass each other', () => {
+    const { renderPass, createMeshComponent, sort } = setUp();
+    const a = createMeshComponent(1);
+    const b = createMeshComponent(2);
+    a.viewDepth = -5;
+    b.viewDepth = -3;
+    renderPass._optimizedMeshComponents = [a, b];
+
+    expect(sort()).toEqual({ uids: [10, 20, 11, 21, -1], opaque: true, blend: true });
+    expect(sort()).toEqual({ uids: [10, 20, 11, 21, -1], opaque: false, blend: false });
+
+    a.viewDepth = -2;
+    expect(sort()).toEqual({ uids: [10, 20, 21, 11, -1], opaque: false, blend: true });
+  });
+
+  test('reports only the opaque part when an opaque primitive is added before the blended ones', () => {
+    const { renderPass, createMeshComponent, sort } = setUp();
+    const a = createMeshComponent(1);
+    const opaqueOnly = createMeshComponent(2);
+    opaqueOnly.mesh.primitives.length = 1;
+    renderPass._optimizedMeshComponents = [a];
+    sort();
+
+    renderPass._optimizedMeshComponents = [a, opaqueOnly];
+    expect(sort()).toEqual({ uids: [10, 20, 11, -1], opaque: true, blend: false });
   });
 });
 

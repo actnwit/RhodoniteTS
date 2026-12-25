@@ -16,6 +16,7 @@ import { Vector4 } from '../math/Vector4';
 import type { Engine } from '../system/Engine';
 import type { Environment } from './Environment';
 import type { FrameBuffer } from './FrameBuffer';
+import type { RenderPassPart } from './RenderPassPart';
 
 type PrimitiveRnObjectUID = number;
 
@@ -165,8 +166,10 @@ export class RenderPass extends RnObject {
   public _drawStateVersion = 0;
   /** @internal Whether something was rendered in the previous frame */
   public _renderedSomethingBefore = true;
-  /** @internal Whether the sort render result has changed */
-  public _isChangedSortRenderResult = false;
+  /** @internal Whether the last sort changed the draws of the opaque part (see `RenderPassPart`) */
+  public _isOpaquePartChanged = false;
+  /** @internal Whether the last sort changed the draws of the blend part (see `RenderPassPart`) */
+  public _isBlendPartChanged = false;
 
   /** Whether to render opaque primitives contained in this render pass */
   public _toRenderOpaquePrimitives = true;
@@ -250,6 +253,27 @@ export class RenderPass extends RnObject {
    */
   isBufferLessRenderingMode() {
     return this._drawVertexNumberForBufferLessRendering > 0;
+  }
+
+  /**
+   * Whether the last sort left something to draw in a part of this render pass.
+   * @param part - The part of the render pass
+   * @internal
+   */
+  _hasDrawsOfPart(part: RenderPassPart): boolean {
+    if (this.isBufferLessRenderingMode()) {
+      return part === 'opaque';
+    }
+    if (part === 'opaque') {
+      return (
+        (this._toRenderOpaquePrimitives && this._lastOpaqueIndex >= 0) ||
+        (this._toRenderTranslucentPrimitives && this._lastTranslucentIndex > this._lastOpaqueIndex)
+      );
+    }
+    return (
+      (this._toRenderBlendWithZWritePrimitives && this._lastBlendWithZWriteIndex > this._lastTranslucentIndex) ||
+      (this._toRenderBlendWithoutZWritePrimitives && this._lastBlendWithoutZWriteIndex > this._lastBlendWithZWriteIndex)
+    );
   }
 
   /**
@@ -343,7 +367,8 @@ export class RenderPass extends RnObject {
     renderPass._lastCameraControllerComponentsUpdateCount = this._lastCameraControllerComponentsUpdateCount;
     renderPass._lastSceneGraphComponentsUpdateCount = this._lastSceneGraphComponentsUpdateCount;
     renderPass._renderedSomethingBefore = this._renderedSomethingBefore;
-    renderPass._isChangedSortRenderResult = this._isChangedSortRenderResult;
+    renderPass._isOpaquePartChanged = this._isOpaquePartChanged;
+    renderPass._isBlendPartChanged = this._isBlendPartChanged;
 
     return renderPass;
   }

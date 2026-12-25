@@ -48,11 +48,12 @@ the bigger lever (see [clustered-forward.md](./clustered-forward.md)). Enable it
 ## Rejected first: sorting the opaque draws front to back
 
 A front-to-back sort of the opaque primitives was tried first. It ran into the render bundle cache: at that time,
-`_isChangedSortRenderResult` did not cover the opaque order, so the bundles were not re-recorded for the new order.
+the change detection of the sort did not cover the opaque order, so the bundles were not re-recorded for the new order.
 
 Since the GPU culling work (2026-11-21), `MeshRendererComponent` compares the whole primitive order. A sort would
-now be correct, but any order change triggers a bundle re-record, so a depth sort that changes whenever the camera
-moves would re-record every frame. The depth prepass gets early-Z rejection without reordering.
+now be correct, but any change of the opaque order re-records the opaque bundle of the render pass, so a depth sort
+that changes whenever the camera moves would re-record it every frame (see
+[webgpu-performance-findings.md](./webgpu-performance-findings.md#draw-order-and-render-bundles)). The depth prepass gets early-Z rejection without reordering.
 
 ## Related: shaders that discard
 

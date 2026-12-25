@@ -49,18 +49,18 @@ export interface RaycastResultEx2 {
  *
  * See: http://realtimecollisiondetection.net/blog/?p=86
  *
- * Bit Field Layout (lower 18 bits of the sort key from LSB):
+ * Bit Field Layout (lower 25 bits of the sort key from LSB):
  * --- 0
  *  3 bits: Primitive Type (0: POINTS, 1: LINES, 2: LINE_LOOP, 3: LINE_STRIP, 4: TRIANGLES, 5: TRIANGLE_STRIP, 6: TRIANGLE_FAN)
  * 10 bits: Material UID
- *  3 bits: Render queue (larger value draws later inside the same translucency bucket)
+ * 10 bits: Render queue (larger value draws later inside the same translucency bucket)
  *  2 bits: Translucency type (0: Opaque, 1: Translucent, 2: Blend with ZWrite, 3: Blend without ZWrite)
- * --- 17
+ * --- 24
  *
  * Depth Field:
  * 32 bits: Depth
  *
- * Sorting compares the sort key first and uses the view depth as the tiebreak.
+ * Sorting compares the sort key first and, for blend primitives, uses the view depth as the tiebreak.
  * Blend primitives zero their Material UID and Primitive Type bits, so within
  * a blend bucket the sort keys are equal and the depth tiebreak orders them
  * back-to-front. The Render Queue bits stay usable as an explicit override
@@ -70,7 +70,7 @@ export type PrimitiveSortKey = number;
 export const PrimitiveSortKey_BitLength_TranslucencyType = 2;
 export const PrimitiveSortKey_BitLength_Material = 10;
 export const PrimitiveSortKey_BitLength_PrimitiveType = 3;
-export const PrimitiveSortKey_BitLength_RenderQueue = 3;
+export const PrimitiveSortKey_BitLength_RenderQueue = 10;
 
 export const PrimitiveSortKey_BitOffset_PrimitiveType = 0;
 export const PrimitiveSortKey_BitOffset_Material = PrimitiveSortKey_BitLength_PrimitiveType;

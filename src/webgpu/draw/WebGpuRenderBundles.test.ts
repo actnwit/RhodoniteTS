@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import type { RenderPass } from '../../foundation/renderer/RenderPass';
+import type { RenderPassPart } from '../../foundation/renderer/RenderPassPart';
 import type { Engine } from '../../foundation/system/Engine';
 import type { WebGpuDeviceWrapper } from '../context/WebGpuDeviceWrapper';
 import type { WebGpuGpuCulling } from '../gpuDriven/WebGpuGpuCulling';
@@ -42,6 +43,7 @@ function setup({
     beginRecording: vi.fn(),
     abortRecording: vi.fn(),
     finishRecording: vi.fn(),
+    retireBundle: vi.fn(),
     retireAllBundles: vi.fn(),
   };
   let gpuCullingCreated = false;
@@ -49,18 +51,19 @@ function setup({
     gpuCullingCreated = true;
     return gpuCulling as unknown as WebGpuGpuCulling;
   });
+  const ensureRenderPassEncoder = vi.fn(() => {
+    currentPassEncoder = passEncoder;
+  });
   const prepareRenderBundles = vi.fn();
-  const clearRenderBundleCache = vi.fn();
-  const renderBundles = new WebGpuRenderBundles({
+  const clearRenderBundleCache = vi.fn(() => renderBundles.clearCache());
+  const renderBundles: WebGpuRenderBundles = new WebGpuRenderBundles({
     getDeviceWrapper: () => ({ gpuDevice: device }) as unknown as WebGpuDeviceWrapper,
     getResource: handle => resources.get(handle),
     getSystemDepthTexture: () => (systemDepthFormat != null ? { format: systemDepthFormat } : undefined) as any,
     getGpuCulling: () => (gpuCullingCreated ? (gpuCulling as unknown as WebGpuGpuCulling) : undefined),
     ensureGpuCulling,
     getRenderPassEncoder: () => currentPassEncoder,
-    ensureRenderPassEncoder: vi.fn(() => {
-      currentPassEncoder = passEncoder;
-    }),
+    ensureRenderPassEncoder,
     prepareRenderBundles,
     clearRenderBundleCache,
   });
@@ -69,23 +72,49 @@ function setup({
     _webXRSystemIfEnabled: undefined,
     engineState: {},
   } as unknown as Engine;
-  const renderPass = {
-    renderPassUID: 1,
-    getFramebuffer: () => null,
-    getResolveFramebuffer: () => null,
-    isOutputForVr: false,
-    _isChangedSortRenderResult: false,
-  } as unknown as RenderPass;
+  const createRenderPass = (renderPassUID: number, parts: RenderPassPart[] = ['opaque', 'blend']) =>
+    ({
+      renderPassUID,
+      getFramebuffer: () => null,
+      getResolveFramebuffer: () => null,
+      isOutputForVr: false,
+      _isOpaquePartChanged: false,
+      _isBlendPartChanged: false,
+      _hasDrawsOfPart: (part: RenderPassPart) => parts.includes(part),
+    }) as unknown as RenderPass;
+  const renderPass = createRenderPass(1);
+  /** Renders a pass as a frame does. Returns the parts that were recorded. */
+  const render = (
+    pass: RenderPass,
+    { isDrawn = () => true, displayIdx = 0 }: { isDrawn?: (part: RenderPassPart) => boolean; displayIdx?: number } = {}
+  ) => {
+    const recorded: RenderPassPart[] = [];
+    const result = renderBundles.renderWithRenderBundles(
+      engine,
+      pass,
+      displayIdx,
+      part => {
+        recorded.push(part);
+        return isDrawn(part);
+      },
+      false
+    );
+    expect(result.isRecorded).toBe(recorded.length > 0);
+    return recorded;
+  };
   return {
     renderBundles,
     device,
     resources,
     engine,
     renderPass,
+    createRenderPass,
+    render,
     passEncoder,
     executed,
     gpuCulling,
     ensureGpuCulling,
+    ensureRenderPassEncoder,
     prepareRenderBundles,
     clearRenderBundleCache,
   };
@@ -246,84 +275,183 @@ describe('WebGpuRenderBundles lifetime', () => {
     expect(context.executed).toHaveLength(1);
   });
 
-  test('finishes, caches and replays a bundle', () => {
+  test('records, caches and replays a bundle for each part, in drawing order', () => {
     const context = setup();
-    context.renderBundles.createRenderBundleEncoder(context.engine, context.renderPass, 0);
-    const encoder = lastEncoder(context.device);
 
-    context.renderBundles.finishRenderBundleEncoder(context.engine, context.renderPass, 0);
-
-    const bundle = encoder.finish.mock.results[0].value;
-    expect(context.gpuCulling.finishRecording).not.toHaveBeenCalled();
-    // The bundle is queued for the open pass.
-    context.renderBundles.executePendingBundles();
-    expect(context.executed).toEqual([[bundle]]);
-
-    // The cached bundle is replayed on the next frame.
-    expect(context.renderBundles.renderWithRenderBundle(context.engine, context.renderPass, 0)).toBe(true);
+    expect(context.render(context.renderPass)).toEqual(['opaque', 'blend']);
     expect(context.prepareRenderBundles).toHaveBeenCalledWith(context.engine);
+    // The bundles are queued for the open pass.
+    expect(context.executed).toHaveLength(0);
     context.renderBundles.executePendingBundles();
-    expect(context.executed).toEqual([[bundle], [bundle]]);
+    expect(context.executed).toEqual([[{ id: 'bundle#1' }, { id: 'bundle#2' }]]);
+
+    // The cached bundles are replayed on the next frame.
+    expect(context.render(context.renderPass)).toEqual([]);
+    context.renderBundles.executePendingBundles();
+    expect(context.executed[1]).toEqual([{ id: 'bundle#1' }, { id: 'bundle#2' }]);
+  });
+
+  test('opens the render pass only after all its parts were recorded', () => {
+    // Recording can end the open render pass, which must not contain the first part already.
+    const context = setup();
+    const engine = context.engine;
+
+    context.renderBundles.renderWithRenderBundles(
+      engine,
+      context.renderPass,
+      0,
+      () => {
+        expect(context.ensureRenderPassEncoder).not.toHaveBeenCalled();
+        return true;
+      },
+      false
+    );
+
+    expect(context.ensureRenderPassEncoder).toHaveBeenCalledTimes(1);
+  });
+
+  test('records only the changed part of the changed render pass again', () => {
+    const context = setup();
+    const shadowPass = context.createRenderPass(2, ['opaque']);
+    context.render(shadowPass);
+    context.render(context.renderPass);
+    context.renderBundles.executePendingBundles();
+
+    // Blended primitives changed places.
+    context.renderPass._isBlendPartChanged = true;
+    expect(context.render(shadowPass)).toEqual([]);
+    expect(context.render(context.renderPass)).toEqual(['blend']);
+    context.renderBundles.executePendingBundles();
+    expect(context.executed).toEqual([
+      [{ id: 'bundle#1' }, { id: 'bundle#2' }, { id: 'bundle#3' }],
+      [{ id: 'bundle#1' }, { id: 'bundle#2' }, { id: 'bundle#4' }],
+    ]);
+
+    context.renderPass._isBlendPartChanged = false;
+    context.renderPass._isOpaquePartChanged = true;
+    expect(context.render(shadowPass)).toEqual([]);
+    expect(context.render(context.renderPass)).toEqual(['opaque']);
+    context.renderBundles.executePendingBundles();
+    expect(context.executed[2]).toEqual([{ id: 'bundle#1' }, { id: 'bundle#5' }, { id: 'bundle#4' }]);
+    expect(context.clearRenderBundleCache).not.toHaveBeenCalled();
+  });
+
+  test('keeps the bundles of the displays apart', () => {
+    const context = setup();
+    // The sort result is shared by the displays of a frame, so the flags are set for both.
+    context.renderPass._isOpaquePartChanged = true;
+    context.renderPass._isBlendPartChanged = true;
+    context.render(context.renderPass, { displayIdx: 0 });
+    context.render(context.renderPass, { displayIdx: 1 });
+    context.renderPass._isOpaquePartChanged = false;
+    context.renderPass._isBlendPartChanged = false;
+
+    expect(context.render(context.renderPass, { displayIdx: 0 })).toEqual([]);
+    expect(context.render(context.renderPass, { displayIdx: 1 })).toEqual([]);
+  });
+
+  test('does not record a part without any drawable primitive on every frame', () => {
+    const context = setup();
+    const isDrawn = (part: RenderPassPart) => part === 'opaque';
+
+    expect(context.render(context.renderPass, { isDrawn })).toEqual(['opaque', 'blend']);
+    expect(context.render(context.renderPass, { isDrawn })).toEqual([]);
+    context.renderBundles.executePendingBundles();
+    expect(context.executed).toEqual([[{ id: 'bundle#1' }, { id: 'bundle#1' }]]);
+  });
+
+  test('neither opens nor reports a render pass that draws nothing', () => {
+    const context = setup();
+    const emptyPass = context.createRenderPass(2, []);
+
+    expect(context.renderBundles.renderWithRenderBundles(context.engine, emptyPass, 0, () => true, false)).toEqual({
+      isRecorded: false,
+      isDrawn: false,
+    });
+    expect(
+      context.renderBundles.renderWithRenderBundles(context.engine, context.renderPass, 0, () => false, false)
+    ).toEqual({ isRecorded: true, isDrawn: false });
+    expect(context.ensureRenderPassEncoder).not.toHaveBeenCalled();
+  });
+
+  test('drops the bundles of render passes that are not rendered anymore', () => {
+    const context = setup({ gpuCullingEnabled: true });
+    const oldPass = context.createRenderPass(2, ['opaque']);
+    context.render(oldPass);
+    context.render(context.renderPass);
+
+    for (let i = 0; i < 20; i++) {
+      context.renderBundles.beginFrame();
+      expect(context.render(context.renderPass)).toEqual([]);
+    }
+    expect(context.gpuCulling.retireBundle).not.toHaveBeenCalled();
+    // The unused bundles are looked for when another one is recorded.
+    context.render(context.createRenderPass(3, ['opaque']));
+
+    expect(context.gpuCulling.retireBundle.mock.calls).toEqual([['2-0-opaque']]);
+    expect(context.render(context.renderPass)).toEqual([]);
+    expect(context.render(oldPass)).toEqual(['opaque']);
   });
 
   test('records the bundle again for a render pass retargeted to attachments of other formats', () => {
     const context = setup({ systemDepthFormat: 'depth32float' });
-    context.renderBundles.createRenderBundleEncoder(context.engine, context.renderPass, 0);
-    context.renderBundles.finishRenderBundleEncoder(context.engine, context.renderPass, 0);
+    const renderPass = context.createRenderPass(1, ['opaque']);
+    context.render(renderPass);
     // Same attachment state: the cached bundle is replayed.
-    expect(context.renderBundles.renderWithRenderBundle(context.engine, context.renderPass, 0)).toBe(true);
+    expect(context.render(renderPass)).toEqual([]);
 
     context.resources.set(10, { format: 'rgba16float' });
     let framebuffer: any = { colorAttachments: [{ _textureResourceUid: 10 }], depthAttachment: null };
-    const retargeted = { ...context.renderPass, getFramebuffer: () => framebuffer } as unknown as RenderPass;
-    expect(context.renderBundles.renderWithRenderBundle(context.engine, retargeted, 0)).toBe(false);
-    expect(context.renderBundles.renderWithRenderBundleAndKeepRenderPass(context.engine, retargeted, 0)).toBe(
-      undefined
-    );
+    const retargeted = { ...renderPass, getFramebuffer: () => framebuffer } as unknown as RenderPass;
 
     // Recorded for the new formats, it replaces the cached bundle; a framebuffer of the same formats replays it.
-    context.renderBundles.createRenderBundleEncoder(context.engine, retargeted, 0);
-    expect(context.renderBundles.getRenderBundleEncoderAttachmentStateKey()).toBe('rgba16float||1');
-    context.renderBundles.finishRenderBundleEncoder(context.engine, retargeted, 0);
+    let attachmentStateKey: string | undefined;
+    const isDrawn = () => {
+      attachmentStateKey = context.renderBundles.getRenderBundleEncoderAttachmentStateKey();
+      return true;
+    };
+    expect(context.render(retargeted, { isDrawn })).toEqual(['opaque']);
+    expect(attachmentStateKey).toBe('rgba16float||1');
     context.resources.set(11, { format: 'rgba16float' });
     framebuffer = { colorAttachments: [{ _textureResourceUid: 11 }], depthAttachment: null };
-    expect(context.renderBundles.renderWithRenderBundle(context.engine, retargeted, 0)).toBe(true);
-    expect(context.renderBundles.renderWithRenderBundle(context.engine, context.renderPass, 0)).toBe(false);
+    expect(context.render(retargeted)).toEqual([]);
+    expect(context.render(renderPass)).toEqual(['opaque']);
   });
 
-  test('does not cache the bundle when caching is disabled', () => {
+  test('does not cache the bundles when caching is disabled', () => {
     const context = setup({ cacheBundles: false });
-    context.renderBundles.createRenderBundleEncoder(context.engine, context.renderPass, 0);
 
-    context.renderBundles.finishRenderBundleEncoder(context.engine, context.renderPass, 0);
+    expect(context.render(context.renderPass)).toEqual(['opaque', 'blend']);
+    expect(context.render(context.renderPass)).toEqual(['opaque', 'blend']);
 
-    expect(context.clearRenderBundleCache).toHaveBeenCalled();
-    expect(context.renderBundles.renderWithRenderBundle(context.engine, context.renderPass, 0)).toBe(false);
+    // They are still executed once.
+    context.renderBundles.executePendingBundles();
+    expect(context.executed[0]).toHaveLength(4);
   });
 
-  test('hands out the render pass encoder from the keepRenderPass variants', () => {
+  test('executes the bundles at once for direct drawing after them', () => {
     const context = setup();
-    context.renderBundles.createRenderBundleEncoder(context.engine, context.renderPass, 0);
-    expect(
-      context.renderBundles.finishRenderBundleEncoderAndKeepRenderPass(context.engine, context.renderPass, 0)
-    ).toBe(context.passEncoder);
-    expect(context.executed).toHaveLength(1);
+    const renderNow = () =>
+      context.renderBundles.renderWithRenderBundles(context.engine, context.renderPass, 0, () => true, true);
 
-    expect(context.renderBundles.renderWithRenderBundleAndKeepRenderPass(context.engine, context.renderPass, 0)).toBe(
-      context.passEncoder
-    );
+    renderNow();
+    expect(context.executed).toHaveLength(1);
+    renderNow();
     expect(context.executed).toHaveLength(2);
   });
 
   test('reports the GPU culling of the cached bundles and drops the cache', () => {
     const context = setup({ gpuCullingEnabled: true });
-    context.renderBundles.createRenderBundleEncoder(context.engine, context.renderPass, 0);
-    context.renderBundles.finishRenderBundleEncoder(context.engine, context.renderPass, 0);
+    context.render(context.renderPass);
 
-    expect(context.gpuCulling.finishRecording).toHaveBeenCalledWith('1-0');
-    expect(context.gpuCulling.abortRecording).toHaveBeenCalled();
+    expect(context.gpuCulling.finishRecording.mock.calls).toEqual([['1-0-opaque'], ['1-0-blend']]);
+
+    context.renderPass._isBlendPartChanged = true;
+    context.render(context.renderPass);
+    expect(context.gpuCulling.retireBundle.mock.calls).toEqual([['1-0-blend']]);
+    context.renderPass._isBlendPartChanged = false;
 
     context.renderBundles.clearCache();
-    expect(context.renderBundles.renderWithRenderBundle(context.engine, context.renderPass, 0)).toBe(false);
+    expect(context.render(context.renderPass)).toEqual(['opaque', 'blend']);
   });
 });

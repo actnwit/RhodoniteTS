@@ -53,8 +53,8 @@ camera.
 
 ### Bug found on the way
 
-`_isChangedSortRenderResult` compared only the blend range. A swapped opaque primitive could therefore reuse a stale
-bundle. It now compares the opaque range too.
+The change detection of the sort compared only the blend range. A swapped opaque primitive could therefore reuse a
+stale bundle. It now compares the opaque range too (`RenderPass._isOpaquePartChanged` and `_isBlendPartChanged`).
 
 ## Compute skinning and morphing
 

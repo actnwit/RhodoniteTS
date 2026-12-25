@@ -24,6 +24,7 @@ import {
 } from '../../foundation/renderer/CGAPIResourceRepository';
 import type { FrameBuffer } from '../../foundation/renderer/FrameBuffer';
 import type { RenderPass } from '../../foundation/renderer/RenderPass';
+import type { RenderPassPart } from '../../foundation/renderer/RenderPassPart';
 import type { Engine } from '../../foundation/system/Engine';
 import type { IRenderable } from '../../foundation/textures/IRenderable';
 import type { Sampler } from '../../foundation/textures/Sampler';
@@ -805,10 +806,6 @@ export class WebGpuResourceRepository extends CGAPIResourceRepository implements
     );
   }
 
-  createRenderBundleEncoder(engine: Engine, renderPass: RenderPass, displayIdx: number) {
-    this.__renderBundles.createRenderBundleEncoder(engine, renderPass, displayIdx);
-  }
-
   /**
    * Returns the GPU timer, creating it on first use.
    * @internal Use Engine.gpuTimerEnabled and Engine.gpuTimeMilliseconds instead.
@@ -870,28 +867,29 @@ export class WebGpuResourceRepository extends CGAPIResourceRepository implements
     }
   }
 
-  renderWithRenderBundle(engine: Engine, renderPass: RenderPass, displayIdx: number) {
-    return this.__renderBundles.renderWithRenderBundle(engine, renderPass, displayIdx);
+  /** Notifies the start of a frame to the render bundle cache. */
+  beginRenderBundleFrame() {
+    this.__renderBundles.beginFrame();
   }
 
-  renderWithRenderBundleAndKeepRenderPass(
+  /**
+   * Draws a render pass with its cached render bundles, recording the missing ones.
+   * See WebGpuRenderBundles.renderWithRenderBundles.
+   */
+  renderWithRenderBundles(
     engine: Engine,
     renderPass: RenderPass,
-    displayIdx: number
-  ): GPURenderPassEncoder | undefined {
-    return this.__renderBundles.renderWithRenderBundleAndKeepRenderPass(engine, renderPass, displayIdx);
-  }
-
-  finishRenderBundleEncoder(engine: Engine, renderPass: RenderPass, displayIdx: number) {
-    this.__renderBundles.finishRenderBundleEncoder(engine, renderPass, displayIdx);
-  }
-
-  finishRenderBundleEncoderAndKeepRenderPass(
-    engine: Engine,
-    renderPass: RenderPass,
-    displayIdx: number
-  ): GPURenderPassEncoder | undefined {
-    return this.__renderBundles.finishRenderBundleEncoderAndKeepRenderPass(engine, renderPass, displayIdx);
+    displayIdx: number,
+    recordPart: (part: RenderPassPart) => boolean,
+    executesImmediately: boolean
+  ) {
+    return this.__renderBundles.renderWithRenderBundles(
+      engine,
+      renderPass,
+      displayIdx,
+      recordPart,
+      executesImmediately
+    );
   }
 
   endRenderPassEncoderForExternalRendering() {

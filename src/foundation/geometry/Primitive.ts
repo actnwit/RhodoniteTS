@@ -15,6 +15,7 @@ import { Vector3 } from '../math/Vector3';
 import type { Accessor } from '../memory/Accessor';
 import { DataUtil } from '../misc/DataUtil';
 import { Is } from '../misc/Is';
+import { Logger } from '../misc/Logger';
 import { None, type Option, Some } from '../misc/Option';
 import { RnException } from '../misc/RnException';
 import type { VertexHandles } from '../renderer/CGAPIResourceRepository';
@@ -76,6 +77,8 @@ export class Primitive extends RnObject {
   private static __primitives: WeakRef<Primitive>[] = [];
   public _sortkey: PrimitiveSortKey = 0;
   public _viewDepth = 0;
+  /** The largest value of `setRenderQueue`, which draws last within a translucency bucket. */
+  static readonly maxRenderQueue = (1 << PrimitiveSortKey_BitLength_RenderQueue) - 1;
 
   private static __primitiveUidIdxHasMorph: Map<PrimitiveUID, Index> = new Map();
   private static __idxPrimitiveUidHasMorph: Map<Index, Primitive> = new Map();
@@ -310,6 +313,10 @@ export class Primitive extends RnObject {
    * @param mat - The material to assign to this primitive
    */
   set material(mat: Material) {
+    if (this.__vertexHandles != null && this.__material !== mat) {
+      // The primitive may already be drawn: the WebGPU render bundles recorded with the former material are dropped.
+      Primitive.__variantUpdateCount++;
+    }
     this.__material = mat;
     const isBlend = mat.isBlend();
     // Blend primitives are ordered by view depth, which lives outside the sort
@@ -383,12 +390,20 @@ export class Primitive extends RnObject {
   /**
    * Sets the render queue value of this primitive.
    * Higher values draw later within the same translucency bucket.
-   * The queue is encoded into the viewport-layer bits of the sort key.
-   * @param queue - Value between 0 and 2^3-1 representing relative draw order
+   *
+   * Blended primitives with the same queue are sorted by view depth, so they can change places when they or the camera
+   * move, and WebGPU then records the blended draws of the render pass again. Giving them different queues keeps their
+   * order fixed, where the distance does not matter.
+   * @param queue - An integer between 0 and `Primitive.maxRenderQueue` representing the relative draw order. A value out
+   *   of the range is clamped with a warning
    */
   setRenderQueue(queue: number) {
-    const maxQueue = (1 << PrimitiveSortKey_BitLength_RenderQueue) - 1;
-    const clamped = Math.max(0, Math.min(maxQueue, queue | 0));
+    const clamped = Math.max(0, Math.min(Primitive.maxRenderQueue, queue | 0));
+    if (clamped !== queue) {
+      Logger.default.warn(
+        `Primitive.setRenderQueue: ${queue} is not an integer between 0 and ${Primitive.maxRenderQueue}. ${clamped} is used instead.`
+      );
+    }
     this.setSortKey(PrimitiveSortKey_BitOffset_RenderQueue, PrimitiveSortKey_BitLength_RenderQueue, clamped);
   }
 

@@ -55,6 +55,32 @@ These per-material costs scaled with 10k materials on WebGL2, and were fixed on 
 When a heavy model "ignores mouse drag" in RhodoniteEditor2, check the camera selector first. Loading switches to the
 glTF's own camera, which has no orbit controller. That, not performance, was most of the symptom.
 
+## Draw order and render bundles
+
+Blended primitives are sorted by view depth, so their order changes while they or the camera move. Any change used to
+drop the bundles of **every** render pass, shadow maps included, and to record all their draws again. Since 2026-12-25:
+
+- Each render pass is recorded into two bundles, one per `RenderPassPart`: `opaque` (opaque and translucent) and `blend`.
+  `MeshRendererComponent.sort_$render` compares the two parts separately, and only the bundle of a changed part is
+  recorded again. The bundles of the other render passes stay.
+- Only blended primitives use the view depth as the tiebreak. The opaque primitives of a mesh with a blended one had a
+  view depth too, so two of them with the same material could change places all the time.
+- `Primitive.setRenderQueue` has 1024 places instead of 8, and warns about a value out of the range. Different queues
+  keep the order of blended primitives fixed where the distance does not matter, so nothing is recorded again.
+
+All the parts of a render pass are recorded before the first one is executed, because recording can end the open render
+pass (e.g. to generate mipmaps). Clearing everything on each change also hid state that was not tracked: replacing
+`Primitive.material` of a drawn primitive now counts as a change by itself (`Primitive.variantUpdateCount`).
+
+Measured in a game (Chrome on macOS, 1920x1080, walking in a hall with crystal enemies, smoke and four shadowed lights),
+without any fixed draw order:
+
+| | Before | After |
+|---|---|---|
+| Draws recorded per frame | 449 | 41 |
+| Bundles recorded per frame | 3.9 | 0.5 |
+| JavaScript per frame, mean / 95th percentile | 8.5 / 16.0 ms | 6.1 / 8.2 ms |
+
 ## Shader findings (WebGPU PBR, 1000-point-light Sponza)
 
 - **Shadow sampling inside the light loop** must be gated by `depthTextureIndex >= 0`: 18.5 → 12.5 ms GPU (see
