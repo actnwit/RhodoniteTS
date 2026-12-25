@@ -18,7 +18,7 @@
 
 - **Using the library:** the [README](../README.md), then the [API overview](./API_OVERVIEW.md) and the samples in
   `samples/test_e2e/` (each one is a small, runnable program).
-- **Upgrading from v0.28.2:** [MIGRATION.md](./MIGRATION.md).
+- **Upgrading from v0.28.2 or v0.29.0:** [MIGRATION.md](./MIGRATION.md).
 - **Reading the engine code:** [PROJECT_INDEX.md](./PROJECT_INDEX.md) ("Where a frame goes"), then the
   [design notes](./design-notes/README.md) of the feature you are reading.
 - **Changing the engine:** [DEVELOPER_WORKFLOW.md](./DEVELOPER_WORKFLOW.md) and [CLAUDE.md](../CLAUDE.md).

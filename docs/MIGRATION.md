@@ -1,5 +1,7 @@
 # Migrating from v0.28.2
 
+When upgrading from v0.29.0, only [From v0.29.0 to v0.30.0](#from-v0290-to-v0300) applies.
+
 This guide covers the changes since v0.28.2 that need changes in an application, or that change what it renders or
 exports. The material parameters, the fixed-function state of materials and the image-based lighting have new APIs, and
 the old ones are removed. Colors also change slightly, because sRGB textures are now decoded by the GPU and the sRGB
@@ -255,3 +257,29 @@ Rendered colors change slightly. Regenerate screenshot references after the upgr
   texture of the extension).
 - **`KHR_animation_pointer`:** `anisotropyRotation` is no longer animated or exported as a scalar target (it wrote an
   angle into a `[cos, sin]` parameter); it is skipped with a warning.
+
+## From v0.29.0 to v0.30.0
+
+Most applications need no change.
+
+- **Reserved parameter names.** `defineMaterialType` throws when the name of a value parameter (not a texture) is one
+  whose getter `get_<name>` Rhodonite's shaders already define, such as `lightDirection`, `worldMatrix` or `time`. Such
+  a material type did not compile on WebGPU, but some of the names worked on WebGL2. Rename the parameter in the
+  schema, in the shaders (`get_<name>`) and where it is set. The list is in
+  `src/foundation/materials/schema/ReservedParamNames.ts`.
+- **Render queue.** `Primitive.setRenderQueue` takes integers from 0 to 1023 instead of 0 to 7. Values above 7 were
+  clamped to 7 and are now distinct, and 7 is no longer the largest value: use `Primitive.maxRenderQueue` to draw a
+  blended primitive last among those of its translucency type. Do not rely on the queue for the draw order of opaque
+  primitives (see the next item). A value that is not an integer in the range logs a warning. In the sort key
+  (`setSortKey`),
+  `PrimitiveSortKey_BitLength_RenderQueue` is 10 and `PrimitiveSortKey_BitOffset_TranslucencyType` moved accordingly;
+  use the constants instead of numbers.
+- **Draw order of opaque primitives.** Only blended primitives are sorted by view depth. The opaque primitives of a mesh
+  that also has blended ones were too; with the same sort key, they are now sorted in the order they were collected in.
+  This is not always the final draw order: WebGPU draws the sorted opaque primitives from the last to the first, and
+  WebGL2 with multi-draw regroups them.
+- **WebGPU render bundles.** `createRenderBundleEncoder`, `renderWithRenderBundle`,
+  `renderWithRenderBundleAndKeepRenderPass`, `finishRenderBundleEncoder` and
+  `finishRenderBundleEncoderAndKeepRenderPass` of `WebGpuResourceRepository` are removed. The engine uses
+  `beginRenderBundleFrame` and `renderWithRenderBundles` instead. Only code that drives the WebGPU backend directly is
+  affected.
