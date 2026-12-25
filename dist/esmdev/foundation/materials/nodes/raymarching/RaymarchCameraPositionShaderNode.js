@@ -15,12 +15,12 @@ var RaymarchCameraPositionShaderNode = class extends AbstractShaderNode {
       codeWGSL: RaymarchCameraPositionShaderityObjectWGSL.code
     });
     this.setShaderStage("Fragment");
-    this.Or.push(
+    this.Pr.push(
       new Socket("outValue", CompositionType.Vec3, ComponentType.Float, Vector3.fromCopy3(0, 0, 0))
     );
   }
   getSocketOutput() {
-    return this.Or[0];
+    return this.Pr[0];
   }
 };
 export {

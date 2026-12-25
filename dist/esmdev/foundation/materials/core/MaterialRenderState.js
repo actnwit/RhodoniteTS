@@ -180,57 +180,57 @@ function checkBlendComponent(name, current, value) {
 var MaterialRenderState = class {
   /** @internal Created by the material */
   constructor(owner) {
-    this.ys = "back";
-    this.zs = "ccw";
-    this.As = ALL_CHANNELS;
-    this.ws = DEFAULT_BLEND;
+    this.zs = "back";
+    this.As = "ccw";
+    this.Bs = ALL_CHANNELS;
     this.xs = DEFAULT_BLEND;
-    this.Bs = "less";
-    this.Cs = true;
-    this.Ds = false;
+    this.ys = DEFAULT_BLEND;
+    this.Cs = "less";
+    this.Ds = true;
     this.Es = false;
-    this.Fs = DEFAULT_STENCIL;
-    this.as = 0;
-    this.vs = owner;
+    this.Fs = false;
+    this.Gs = DEFAULT_STENCIL;
+    this.bs = 0;
+    this.ws = owner;
   }
   /** Which faces are culled. Defaults to `'back'`. */
   get cullMode() {
-    return this.ys;
+    return this.zs;
   }
   set cullMode(value) {
     if (!CULL_MODES.includes(value)) {
       throw new TypeError(`renderState.cullMode must be 'back', 'front' or 'none', but '${value}' was given.`);
     }
-    if (value !== this.ys) {
-      this.ys = value;
-      this.vs._onRenderStateChanged();
+    if (value !== this.zs) {
+      this.zs = value;
+      this.ws._onRenderStateChanged();
     }
   }
   /** The winding of the front faces. Defaults to `'ccw'`. */
   get frontFace() {
-    return this.zs;
+    return this.As;
   }
   set frontFace(value) {
     if (value !== "ccw" && value !== "cw") {
       throw new TypeError(`renderState.frontFace must be 'ccw' or 'cw', but '${value}' was given.`);
     }
-    if (value !== this.zs) {
-      this.zs = value;
-      this.vs._onRenderStateChanged();
+    if (value !== this.As) {
+      this.As = value;
+      this.ws._onRenderStateChanged();
     }
   }
   /** Which color channels (R, G, B, A) are written. Defaults to all four. The returned array is frozen. */
   get colorWriteMask() {
-    return this.As;
+    return this.Bs;
   }
   set colorWriteMask(value) {
     if (!Array.isArray(value) || value.length !== 4 || [0, 1, 2, 3].some((i) => typeof value[i] !== "boolean")) {
       throw new TypeError("renderState.colorWriteMask needs four booleans (R, G, B, A).");
     }
-    const mask = this.As;
+    const mask = this.Bs;
     if (value[0] !== mask[0] || value[1] !== mask[1] || value[2] !== mask[2] || value[3] !== mask[3]) {
-      this.As = Object.freeze([value[0], value[1], value[2], value[3]]);
-      this.vs._onRenderStateChanged();
+      this.Bs = Object.freeze([value[0], value[1], value[2], value[3]]);
+      this.ws._onRenderStateChanged();
     }
   }
   /**
@@ -238,29 +238,29 @@ var MaterialRenderState = class {
    * premultiplied alpha: `{ srcFactor: Blend.One, dstFactor: Blend.OneMinusSrcAlpha, operation: Blend.EquationFuncAdd }`.
    */
   get blendColor() {
-    return this.ws;
+    return this.xs;
   }
   set blendColor(value) {
-    const blend = checkBlendComponent("blendColor", this.ws, value);
-    if (!isSameBlend(blend, this.ws)) {
-      this.ws = blend;
-      this.vs._onRenderStateChanged();
+    const blend = checkBlendComponent("blendColor", this.xs, value);
+    if (!isSameBlend(blend, this.xs)) {
+      this.xs = blend;
+      this.ws._onRenderStateChanged();
     }
   }
   /** The blending of the alpha channel, like {@link blendColor}. */
   get blendAlpha() {
-    return this.xs;
+    return this.ys;
   }
   set blendAlpha(value) {
-    const blend = checkBlendComponent("blendAlpha", this.xs, value);
-    if (!isSameBlend(blend, this.xs)) {
-      this.xs = blend;
-      this.vs._onRenderStateChanged();
+    const blend = checkBlendComponent("blendAlpha", this.ys, value);
+    if (!isSameBlend(blend, this.ys)) {
+      this.ys = blend;
+      this.ws._onRenderStateChanged();
     }
   }
   /** How a fragment's depth is compared with the stored depth. Defaults to `'less'`. */
   get depthCompare() {
-    return this.Bs;
+    return this.Cs;
   }
   set depthCompare(value) {
     if (!DEPTH_COMPARES.includes(value)) {
@@ -268,9 +268,9 @@ var MaterialRenderState = class {
         `renderState.depthCompare must be one of ${DEPTH_COMPARES.map((name) => `'${name}'`).join(", ")}, but '${value}' was given.`
       );
     }
-    if (value !== this.Bs) {
-      this.Bs = value;
-      this.vs._onRenderStateChanged();
+    if (value !== this.Cs) {
+      this.Cs = value;
+      this.ws._onRenderStateChanged();
     }
   }
   /**
@@ -278,28 +278,28 @@ var MaterialRenderState = class {
    * {@link depthWriteWhenBlend} is true as well.
    */
   get depthWrite() {
-    return this.Cs;
+    return this.Ds;
   }
   set depthWrite(value) {
     if (typeof value !== "boolean") {
       throw new TypeError("renderState.depthWrite needs a boolean.");
     }
-    if (value !== this.Cs) {
-      this.Cs = value;
-      this.vs._onRenderStateChanged();
+    if (value !== this.Ds) {
+      this.Ds = value;
+      this.ws._onRenderStateChanged();
     }
   }
   /** Whether a blended material writes depth (it is then drawn in the blend queue with depth writes). Defaults to false. */
   get depthWriteWhenBlend() {
-    return this.Ds;
+    return this.Es;
   }
   set depthWriteWhenBlend(value) {
     if (typeof value !== "boolean") {
       throw new TypeError("renderState.depthWriteWhenBlend needs a boolean.");
     }
-    if (value !== this.Ds) {
-      this.Ds = value;
-      this.vs._onRenderStateChanged();
+    if (value !== this.Es) {
+      this.Es = value;
+      this.ws._onRenderStateChanged();
     }
   }
   /**
@@ -307,15 +307,15 @@ var MaterialRenderState = class {
    * 1 outside the blend mode, and a blended material with alpha to coverage may draw incorrectly.
    */
   get alphaToCoverage() {
-    return this.Es;
+    return this.Fs;
   }
   set alphaToCoverage(value) {
     if (typeof value !== "boolean") {
       throw new TypeError("renderState.alphaToCoverage needs a boolean.");
     }
-    if (value !== this.Es) {
-      this.Es = value;
-      this.vs._onRenderStateChanged();
+    if (value !== this.Fs) {
+      this.Fs = value;
+      this.ws._onRenderStateChanged();
     }
   }
   /**
@@ -335,14 +335,14 @@ var MaterialRenderState = class {
    * ```
    */
   get stencil() {
-    return this.Fs;
+    return this.Gs;
   }
   set stencil(value) {
-    const stencil = checkStencilState(this.Fs, value);
-    if (!isSameStencil(stencil, this.Fs)) {
-      this.Fs = _isStencilUsed(stencil) ? stencil : DEFAULT_STENCIL;
-      this.as = getStencilKeyId(stencil);
-      this.vs._onRenderStateChanged();
+    const stencil = checkStencilState(this.Gs, value);
+    if (!isSameStencil(stencil, this.Gs)) {
+      this.Gs = _isStencilUsed(stencil) ? stencil : DEFAULT_STENCIL;
+      this.bs = getStencilKeyId(stencil);
+      this.ws._onRenderStateChanged();
     }
   }
   /**
@@ -350,7 +350,7 @@ var MaterialRenderState = class {
    * @internal
    */
   get _stencilKeyId() {
-    return this.as;
+    return this.bs;
   }
   /**
    * Packs the state into the low {@link RENDER_STATE_KEY_BITS} bits of the material's render state key.
@@ -358,15 +358,15 @@ var MaterialRenderState = class {
    */
   _pack() {
     return packRenderState(
-      this.ys,
       this.zs,
       this.As,
-      this.ws,
-      this.xs,
-      this.Ds,
-      this.Es,
       this.Bs,
-      this.Cs
+      this.xs,
+      this.ys,
+      this.Es,
+      this.Fs,
+      this.Cs,
+      this.Ds
     );
   }
 };

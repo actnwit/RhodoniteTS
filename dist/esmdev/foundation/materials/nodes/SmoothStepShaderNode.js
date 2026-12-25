@@ -19,10 +19,10 @@ var SmoothStepShaderNode = class extends AbstractShaderNode {
       codeGLSL: StepShaderityObjectGLSL.code,
       codeWGSL: StepShaderityObjectWGSL.code
     });
-    this.Lr.push(new Socket("value", compositionType, componentType));
-    this.Lr.push(new Socket("edge0", compositionType, componentType));
-    this.Lr.push(new Socket("edge1", compositionType, componentType));
-    this.Or.push(new Socket("outValue", compositionType, componentType));
+    this.Mr.push(new Socket("value", compositionType, componentType));
+    this.Mr.push(new Socket("edge0", compositionType, componentType));
+    this.Mr.push(new Socket("edge1", compositionType, componentType));
+    this.Pr.push(new Socket("outValue", compositionType, componentType));
   }
   /**
    * Gets the input socket for the value parameter of the smoothstep function.
@@ -32,7 +32,7 @@ var SmoothStepShaderNode = class extends AbstractShaderNode {
    * @returns The input socket for the value parameter
    */
   getSocketInputValue() {
-    return this.Lr[0];
+    return this.Mr[0];
   }
   /**
    * Gets the output socket that contains the result of the smoothstep operation.
@@ -43,7 +43,7 @@ var SmoothStepShaderNode = class extends AbstractShaderNode {
    * @returns The output socket containing the smoothstep result
    */
   getSocketOutput() {
-    return this.Or[0];
+    return this.Pr[0];
   }
   /**
    * Gets the appropriate shader function name based on the current render backend and composition type.
@@ -57,21 +57,21 @@ var SmoothStepShaderNode = class extends AbstractShaderNode {
    */
   getShaderFunctionNameDerivative(engine) {
     if (engine.engineState.currentRenderBackend === RenderBackend.WebGPU) {
-      if (this.Lr[0].compositionType === CompositionType.Scalar) {
-        return `${this.Nr}F32`;
+      if (this.Mr[0].compositionType === CompositionType.Scalar) {
+        return `${this.Or}F32`;
       }
-      if (this.Lr[0].compositionType === CompositionType.Vec2) {
-        return `${this.Nr}Vec2f`;
+      if (this.Mr[0].compositionType === CompositionType.Vec2) {
+        return `${this.Or}Vec2f`;
       }
-      if (this.Lr[0].compositionType === CompositionType.Vec3) {
-        return `${this.Nr}Vec3f`;
+      if (this.Mr[0].compositionType === CompositionType.Vec3) {
+        return `${this.Or}Vec3f`;
       }
-      if (this.Lr[0].compositionType === CompositionType.Vec4) {
-        return `${this.Nr}Vec4f`;
+      if (this.Mr[0].compositionType === CompositionType.Vec4) {
+        return `${this.Or}Vec4f`;
       }
       throw new Error("Not implemented");
     }
-    return this.Nr;
+    return this.Or;
   }
 };
 export {

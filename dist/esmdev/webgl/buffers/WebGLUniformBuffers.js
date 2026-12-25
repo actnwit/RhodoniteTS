@@ -2,54 +2,54 @@
 import { Is } from "../../foundation/misc/Is.js";
 var WebGLUniformBuffers = class {
   constructor(resources) {
-    this.kD = resources;
+    this.lD = resources;
   }
-  get jD() {
-    return this.kD.getContextWrapper();
+  get kD() {
+    return this.lD.getContextWrapper();
   }
-  oD(obj) {
-    return this.kD.registerResource(obj);
+  pD(obj) {
+    return this.lD.registerResource(obj);
   }
   getWebGLResource(handle) {
-    return this.kD.getWebGLResource(handle);
+    return this.lD.getWebGLResource(handle);
   }
   createUniformBufferWithBufferView(bufferView) {
-    const gl = this.jD.getRawContextAsWebGL2();
+    const gl = this.kD.getRawContextAsWebGL2();
     if (gl == null) {
       throw new Error("No WebGLRenderingContext set as Default.");
     }
     const ubo = gl.createBuffer();
-    const resourceHandle = this.oD(ubo);
+    const resourceHandle = this.pD(ubo);
     gl.bindBuffer(gl.UNIFORM_BUFFER, ubo);
     gl.bufferData(gl.UNIFORM_BUFFER, bufferView, gl.DYNAMIC_DRAW);
     gl.bindBuffer(gl.UNIFORM_BUFFER, null);
     return resourceHandle;
   }
   updateUniformBuffer(uboUid, typedArray, offsetByte, arrayLength) {
-    const gl = this.jD.getRawContextAsWebGL2();
+    const gl = this.kD.getRawContextAsWebGL2();
     const ubo = this.getWebGLResource(uboUid);
     gl.bindBuffer(gl.UNIFORM_BUFFER, ubo);
     gl.bufferSubData(gl.UNIFORM_BUFFER, 0, typedArray, offsetByte, arrayLength);
     gl.bindBuffer(gl.UNIFORM_BUFFER, null);
   }
   deleteUniformBuffer(uboUid) {
-    const gl = this.jD.getRawContext();
+    const gl = this.kD.getRawContext();
     if (gl == null) {
       new Error("No WebGLRenderingContext set as Default.");
     }
     const ubo = this.getWebGLResource(uboUid);
-    this.kD.deleteWebGLResource(uboUid);
+    this.lD.deleteWebGLResource(uboUid);
     gl.deleteBuffer(ubo);
   }
   setupUniformBufferDataArea(typedArray) {
-    const gl = this.jD.getRawContextAsWebGL2();
+    const gl = this.kD.getRawContextAsWebGL2();
     if (gl == null) {
       new Error("No WebGLRenderingContext set as Default.");
     }
     const ubo = gl.createBuffer();
-    const resourceHandle = this.oD(ubo);
-    const maxConventionBlocks = this.jD.getMaxConventionUniformBlocks();
-    const alignedMaxUniformBlockSize = this.jD.getAlignedMaxUniformBlockSize();
+    const resourceHandle = this.pD(ubo);
+    const maxConventionBlocks = this.kD.getMaxConventionUniformBlocks();
+    const alignedMaxUniformBlockSize = this.kD.getAlignedMaxUniformBlockSize();
     const realSize = alignedMaxUniformBlockSize * maxConventionBlocks;
     const array = new Float32Array(realSize / 4);
     if (Is.exist(typedArray)) {
@@ -64,7 +64,7 @@ var WebGLUniformBuffers = class {
     return resourceHandle;
   }
   setUniformBlockBindingForMorphOffsetsAndWeights(shaderProgramUid, morphOffsetsUBOUid, morphWeightsUBOUid) {
-    const gl = this.jD.getRawContextAsWebGL2();
+    const gl = this.kD.getRawContextAsWebGL2();
     const shaderProgram = this.getWebGLResource(shaderProgramUid);
     const morphOffsetsUBO = this.getWebGLResource(morphOffsetsUBOUid);
     const morphWeightsUBO = this.getWebGLResource(morphWeightsUBOUid);
@@ -76,7 +76,7 @@ var WebGLUniformBuffers = class {
     gl.bindBufferBase(gl.UNIFORM_BUFFER, 1, morphWeightsUBO);
   }
   setUniformBlockBindingForMorphOffsetsAndWeightsWithoutShaderProgram(morphOffsetsUBOUid, morphWeightsUBOUid) {
-    const gl = this.jD.getRawContextAsWebGL2();
+    const gl = this.kD.getRawContextAsWebGL2();
     const morphOffsetsUBO = this.getWebGLResource(morphOffsetsUBOUid);
     const morphWeightsUBO = this.getWebGLResource(morphWeightsUBOUid);
     gl.bindBufferBase(gl.UNIFORM_BUFFER, 0, morphOffsetsUBO);

@@ -2,27 +2,27 @@
 var _WebGpuDrawParameters = class _WebGpuDrawParameters {
   constructor(resources) {
     /** Group 3 (draw parameters), keyed by the parameter values. The uniform buffers are immutable. */
-    this.eI = /* @__PURE__ */ new Map();
+    this.fI = /* @__PURE__ */ new Map();
     /** The uniform buffers that hold the draw parameters. */
-    this.aI = [];
-    this.bI = 0;
+    this.bI = [];
+    this.cI = 0;
     /** The arguments of the last setDrawParameters() call (without the deformed vertex offset). */
-    this.fI = [0, 0, 0, 0, 0];
-    this.kD = resources;
+    this.gI = [0, 0, 0, 0, 0];
+    this.lD = resources;
   }
-  get iH() {
-    return this.kD.getDeviceWrapper();
+  get jH() {
+    return this.lD.getDeviceWrapper();
   }
   /** The group 3 bind group selected by setDrawParameters() for the next draw(). */
   getCurrentDrawParametersBindGroup() {
-    return this.gI;
+    return this.hI;
   }
   /** The bind group layout of the draw parameters (group 3). */
   getBindGroupLayout() {
-    return this.dI;
+    return this.eI;
   }
   createBindGroupLayoutForDrawParameters() {
-    const gpuDevice = this.iH.gpuDevice;
+    const gpuDevice = this.jH.gpuDevice;
     {
       const bindGroupLayoutDesc = {
         entries: [
@@ -36,7 +36,7 @@ var _WebGpuDrawParameters = class _WebGpuDrawParameters {
         ]
       };
       const bindGroupLayout = gpuDevice.createBindGroupLayout(bindGroupLayoutDesc);
-      this.dI = bindGroupLayout;
+      this.eI = bindGroupLayout;
     }
   }
   /**
@@ -54,32 +54,32 @@ var _WebGpuDrawParameters = class _WebGpuDrawParameters {
    *   processGeometry), for a draw of the vertices deformed by the GPU culling's compute shader
    */
   setDrawParameters(materialSid, cameraSID, environmentSID, currentPrimitiveIdx, morphTargetNumber, deformedVertexOffset = 0) {
-    const lastDrawParameters = this.fI;
+    const lastDrawParameters = this.gI;
     lastDrawParameters[0] = materialSid;
     lastDrawParameters[1] = cameraSID;
     lastDrawParameters[2] = environmentSID;
     lastDrawParameters[3] = currentPrimitiveIdx;
     lastDrawParameters[4] = morphTargetNumber;
     const key = `${materialSid},${cameraSID},${environmentSID},${currentPrimitiveIdx},${morphTargetNumber},${deformedVertexOffset}`;
-    let bindGroup = this.eI.get(key);
+    let bindGroup = this.fI.get(key);
     if (bindGroup == null) {
-      const gpuDevice = this.iH.gpuDevice;
-      const entriesPerBuffer = _WebGpuDrawParameters.hI;
+      const gpuDevice = this.jH.gpuDevice;
+      const entriesPerBuffer = _WebGpuDrawParameters.iI;
       const stride = Math.max(
         gpuDevice.limits.minUniformBufferOffsetAlignment,
-        _WebGpuDrawParameters.cI
+        _WebGpuDrawParameters.dI
       );
-      let uniformBuffer = this.aI[this.aI.length - 1];
-      if (uniformBuffer == null || this.bI >= entriesPerBuffer) {
+      let uniformBuffer = this.bI[this.bI.length - 1];
+      if (uniformBuffer == null || this.cI >= entriesPerBuffer) {
         uniformBuffer = gpuDevice.createBuffer({
           size: stride * entriesPerBuffer,
           usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.UNIFORM
         });
-        this.aI.push(uniformBuffer);
-        this.bI = 0;
+        this.bI.push(uniformBuffer);
+        this.cI = 0;
       }
-      const offset = stride * this.bI++;
-      const values = _WebGpuDrawParameters.iI;
+      const offset = stride * this.cI++;
+      const values = _WebGpuDrawParameters.jI;
       values[0] = materialSid;
       values[1] = cameraSID;
       values[2] = currentPrimitiveIdx;
@@ -88,34 +88,34 @@ var _WebGpuDrawParameters = class _WebGpuDrawParameters {
       values[5] = environmentSID;
       gpuDevice.queue.writeBuffer(uniformBuffer, offset, values);
       bindGroup = gpuDevice.createBindGroup({
-        layout: this.dI,
+        layout: this.eI,
         entries: [
           {
             binding: 0,
             resource: {
               buffer: uniformBuffer,
               offset,
-              size: _WebGpuDrawParameters.cI
+              size: _WebGpuDrawParameters.dI
             }
           }
         ]
       });
-      this.eI.set(key, bindGroup);
+      this.fI.set(key, bindGroup);
     }
-    this.gI = bindGroup;
+    this.hI = bindGroup;
   }
   /**
    * Selects the draw parameters of the last setDrawParameters() call with another deformed vertex offset.
    */
   selectDeformedVertexOffset(deformedVertexOffset) {
-    const p = this.fI;
+    const p = this.gI;
     this.setDrawParameters(p[0], p[1], p[2], p[3], p[4], deformedVertexOffset);
   }
 };
-_WebGpuDrawParameters.hI = 1024;
+_WebGpuDrawParameters.iI = 1024;
 /** The byte size of UniformDrawParameters (prerequisites.wgsl). */
-_WebGpuDrawParameters.cI = 32;
-_WebGpuDrawParameters.iI = new Uint32Array(_WebGpuDrawParameters.cI / 4);
+_WebGpuDrawParameters.dI = 32;
+_WebGpuDrawParameters.jI = new Uint32Array(_WebGpuDrawParameters.dI / 4);
 var WebGpuDrawParameters = _WebGpuDrawParameters;
 export {
   WebGpuDrawParameters

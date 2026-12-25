@@ -36,17 +36,17 @@ function findAttribute(primitive, name) {
 }
 var WebGpuVertexDeformer = class {
   constructor(device) {
-    this.FK = new Uint32Array(ParamsByteSize / 4);
-    this.ZK = new DirtySpan();
-    this.cK = new DirtySpan();
-    this.SK = /* @__PURE__ */ new Map();
-    this.Du = 0;
-    this.aL = -1;
-    this._K = false;
+    this.IK = new Uint32Array(ParamsByteSize / 4);
+    this.aL = new DirtySpan();
+    this.fK = new DirtySpan();
+    this.VK = /* @__PURE__ */ new Map();
+    this.Eu = 0;
+    this.dL = -1;
+    this.bL = false;
     /** `Mesh._primitivePositionUpdateVersion` when the sources were last revalidated. */
-    this.AK = -1;
-    this.MI = device;
-    this.QJ = new GpuDeformRegistry(InitialCapacities);
+    this.DK = -1;
+    this.PI = device;
+    this.TJ = new GpuDeformRegistry(InitialCapacities);
     const r = "read-only-storage";
     const types = [r, "uniform", r, r, r, r, r, "storage", "storage"];
     const layout = device.createBindGroupLayout({
@@ -61,53 +61,53 @@ var WebGpuVertexDeformer = class {
         entryPoint: "deform"
       }
     });
-    this.VK = { layout, pipeline, bindGroupBuffers: [] };
-    this.SJ = device.createBuffer({
+    this.YK = { layout, pipeline, bindGroupBuffers: [] };
+    this.VJ = device.createBuffer({
       label: "GpuSkinning.params",
       size: ParamsByteSize,
       usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST
     });
-    this.TK = device.createBuffer({
+    this.WK = device.createBuffer({
       label: "GpuSkinning.dummy",
       size: 16,
       usage: GPUBufferUsage.STORAGE
     });
-    this.CK(InitialCapacities);
+    this.FK(InitialCapacities);
   }
   /** The bookkeeping of the allocations (exposed for tests and statistics). */
   get registry() {
-    return this.QJ;
+    return this.TJ;
   }
   /** The deformed vertices, read by the vertex shaders (group 0, binding 4). */
   get deformedVerticesBuffer() {
-    return this.XK;
+    return this._K;
   }
   /** The bounding boxes of the deformed instances, read by the culling. */
   get boundsBuffer() {
-    return this.UK;
+    return this.XK;
   }
   /** Whether any entry is alive. */
   get hasEntries() {
-    return this.QJ.entryCount > 0;
+    return this.TJ.entryCount > 0;
   }
   /** Whether the tables changed since the last dispatch (the deformation must run again). */
   get isChanged() {
-    return this.Du !== this.aL;
+    return this.Eu !== this.dL;
   }
   /** Whether an allocation failed since the last reset (the tables must grow). */
   get isOverflowed() {
-    return this.QJ.isOverflowed;
+    return this.TJ.isOverflowed;
   }
   /**
    * Whether the entries can no longer be updated in place (the vertex counts of a mesh changed): every entry must be
    * dropped with `reset`.
    */
   get isResetRequested() {
-    return this._K;
+    return this.bL;
   }
   /** The current capacities of the tables. */
   get capacities() {
-    return this.QJ.capacities;
+    return this.TJ.capacities;
   }
   /**
    * Gets the deformation of the instances of a mesh, allocating and writing its tables on first use.
@@ -131,7 +131,7 @@ var WebGpuVertexDeformer = class {
       primitives.push(primitive);
       vertexCounts.push(position.elementCount);
     }
-    const result = this.QJ.acquire(entityInfo, vertexCounts, entityInfo.length / 4);
+    const result = this.TJ.acquire(entityInfo, vertexCounts, entityInfo.length / 4);
     if (result === void 0) {
       return void 0;
     }
@@ -145,10 +145,10 @@ var WebGpuVertexDeformer = class {
         morphPrimitiveCount: -1,
         blendShapeOffsets: []
       };
-      this.SK.set(result.entry, info);
-      this.bL(result.entry, info);
-      this.cL(result.entry, info);
-      this.Du++;
+      this.VK.set(result.entry, info);
+      this.eL(result.entry, info);
+      this.fL(result.entry, info);
+      this.Eu++;
     }
     return result.entry;
   }
@@ -156,23 +156,23 @@ var WebGpuVertexDeformer = class {
    * Removes the reference of a cull group to an entry (after the commands that used it were submitted).
    */
   release(entry) {
-    if (!this.QJ.release(entry)) {
+    if (!this.TJ.release(entry)) {
       return;
     }
-    this.SK.delete(entry);
-    const chunks = this.$J;
+    this.VK.delete(entry);
+    const chunks = this.cK;
     for (let k = 0; k < entry.chunkCount; k++) {
       chunks[(entry.chunkRange.offset + k) * ChunkWordSize + 1] = 0;
     }
-    this.cK.add(entry.chunkRange.offset, entry.chunkRange.offset + entry.chunkCount);
-    this.Du++;
+    this.fK.add(entry.chunkRange.offset, entry.chunkRange.offset + entry.chunkCount);
+    this.Eu++;
   }
   /**
    * The index of the first deformed vertex of a primitive among the deformed vertices of an instance
    * (`UniformDrawParameters.deformedVertexOffset`), or undefined when the primitive is not one of the entry's mesh.
    */
   getPrimitiveOffset(entry, primitive) {
-    const info = this.SK.get(entry);
+    const info = this.VK.get(entry);
     if (info === void 0) {
       return void 0;
     }
@@ -194,11 +194,11 @@ var WebGpuVertexDeformer = class {
    */
   refresh() {
     const positionUpdateVersion = Mesh._primitivePositionUpdateVersion;
-    if (positionUpdateVersion !== this.AK) {
-      this.AK = positionUpdateVersion;
-      this.dL();
+    if (positionUpdateVersion !== this.DK) {
+      this.DK = positionUpdateVersion;
+      this.gL();
     }
-    this.eL();
+    this.hL();
   }
   /**
    * Records the deformation compute pass (after clearing the bounding boxes) when there is anything to deform.
@@ -211,30 +211,30 @@ var WebGpuVertexDeformer = class {
    */
   encode(encoder, storageBuffer, morphBuffers, gpuTimer) {
     var _a, _b, _c;
-    const registry = this.QJ;
+    const registry = this.TJ;
     if (registry.entryCount === 0) {
       return false;
     }
-    const device = this.MI;
-    this.eK(this.WK, this.YK, this.ZK, SourceVertexWordSize);
-    this.eK(this.ZJ, this.$J, this.cK, ChunkWordSize);
+    const device = this.PI;
+    this.hK(this.ZK, this.$K, this.aL, SourceVertexWordSize);
+    this.hK(this.aK, this.cK, this.fK, ChunkWordSize);
     const chunkCount = registry.chunkHighWater;
     const chunksPerRow = Math.max(1, Math.min(chunkCount, MaxWorkgroupsPerDimension));
-    const params = this.FK;
+    const params = this.IK;
     params[0] = chunkCount;
     params[1] = chunksPerRow;
-    device.queue.writeBuffer(this.SJ, 0, params);
-    const stage = this.VK;
+    device.queue.writeBuffer(this.VJ, 0, params);
+    const stage = this.YK;
     const buffers = [
       storageBuffer,
-      this.SJ,
-      this.WK,
-      this.ZJ,
-      (_a = morphBuffers.blendShapeData) != null ? _a : this.TK,
-      (_b = morphBuffers.morphOffsets) != null ? _b : this.TK,
-      (_c = morphBuffers.morphWeights) != null ? _c : this.TK,
-      this.XK,
-      this.UK
+      this.VJ,
+      this.ZK,
+      this.aK,
+      (_a = morphBuffers.blendShapeData) != null ? _a : this.WK,
+      (_b = morphBuffers.morphOffsets) != null ? _b : this.WK,
+      (_c = morphBuffers.morphWeights) != null ? _c : this.WK,
+      this._K,
+      this.XK
     ];
     let isBindGroupValid = stage.bindGroup != null;
     for (let i = 0; i < buffers.length && isBindGroupValid; i++) {
@@ -248,7 +248,7 @@ var WebGpuVertexDeformer = class {
       });
       stage.bindGroupBuffers = buffers;
     }
-    encoder.clearBuffer(this.UK, 0, registry.boundsHighWater * DeformBoundsByteSize);
+    encoder.clearBuffer(this.XK, 0, registry.boundsHighWater * DeformBoundsByteSize);
     const passDescriptor = { label: "GpuSkinning" };
     const timestampWrites = gpuTimer == null ? void 0 : gpuTimer.getTimestampWrites("GpuSkinning");
     if (timestampWrites != null) {
@@ -261,7 +261,7 @@ var WebGpuVertexDeformer = class {
       pass.dispatchWorkgroups(chunksPerRow, Math.ceil(chunkCount / chunksPerRow));
     }
     pass.end();
-    this.aL = this.Du;
+    this.dL = this.Eu;
     return true;
   }
   /**
@@ -269,13 +269,13 @@ var WebGpuVertexDeformer = class {
    * cannot grow (the device limits are reached; the failed draws stay unculled).
    */
   getGrownCapacities() {
-    const registry = this.QJ;
+    const registry = this.TJ;
     if (!registry.isOverflowed) {
       return void 0;
     }
     const required = registry.requiredCapacities;
     const current = registry.capacities;
-    const limits = this.MI.limits;
+    const limits = this.PI.limits;
     const maxBytes = Math.min(limits.maxStorageBufferBindingSize, limits.maxBufferSize);
     const grow = (capacity, needed, bytesPerSlot) => {
       let next = capacity;
@@ -300,74 +300,74 @@ var WebGpuVertexDeformer = class {
    * and the render bundles that bound the deformed vertex buffer.
    */
   reset(capacities) {
-    this.EK();
-    this.CK(capacities);
-    this.QJ.reset(capacities);
-    this.SK.clear();
-    this._K = false;
-    this.Du++;
+    this.HK();
+    this.FK(capacities);
+    this.TJ.reset(capacities);
+    this.VK.clear();
+    this.bL = false;
+    this.Eu++;
   }
   /** Releases the GPU resources. */
   destroy() {
-    this.EK();
-    this.SJ.destroy();
-    this.TK.destroy();
+    this.HK();
+    this.VJ.destroy();
+    this.WK.destroy();
   }
-  CK(capacities) {
-    const device = this.MI;
-    this.WK = device.createBuffer({
+  FK(capacities) {
+    const device = this.PI;
+    this.ZK = device.createBuffer({
       label: "GpuSkinning.sources",
       size: capacities.sourceVertices * SourceVertexByteSize,
       usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST
     });
-    this.ZJ = device.createBuffer({
+    this.aK = device.createBuffer({
       label: "GpuSkinning.chunks",
       size: capacities.chunks * ChunkByteSize,
       usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST
     });
-    this.XK = device.createBuffer({
+    this._K = device.createBuffer({
       label: "GpuSkinning.deformedVertices",
       size: capacities.deformedVertices * DeformedVertexByteSize,
       // COPY_SRC lets tests and tools read back the deformed vertices.
       usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC
     });
-    this.UK = device.createBuffer({
+    this.XK = device.createBuffer({
       label: "GpuSkinning.bounds",
       size: capacities.bounds * DeformBoundsByteSize,
       usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST | GPUBufferUsage.COPY_SRC
     });
     const sources = new ArrayBuffer(capacities.sourceVertices * SourceVertexByteSize);
-    this.YK = new Uint32Array(sources);
-    this.$K = new Float32Array(sources);
-    this.$J = new Uint32Array(capacities.chunks * ChunkWordSize);
-    this.ZK.clear();
-    this.cK.clear();
-    this.cK.add(0, capacities.chunks);
-    this.VK.bindGroup = void 0;
-    this.VK.bindGroupBuffers = [];
+    this.$K = new Uint32Array(sources);
+    this.cL = new Float32Array(sources);
+    this.cK = new Uint32Array(capacities.chunks * ChunkWordSize);
+    this.aL.clear();
+    this.fK.clear();
+    this.fK.add(0, capacities.chunks);
+    this.YK.bindGroup = void 0;
+    this.YK.bindGroupBuffers = [];
   }
-  EK() {
+  HK() {
     var _a, _b, _c, _d;
-    (_a = this.WK) == null ? void 0 : _a.destroy();
-    (_b = this.ZJ) == null ? void 0 : _b.destroy();
-    (_c = this.XK) == null ? void 0 : _c.destroy();
-    (_d = this.UK) == null ? void 0 : _d.destroy();
+    (_a = this.ZK) == null ? void 0 : _a.destroy();
+    (_b = this.aK) == null ? void 0 : _b.destroy();
+    (_c = this._K) == null ? void 0 : _c.destroy();
+    (_d = this.XK) == null ? void 0 : _d.destroy();
   }
-  eK(buffer, mirror, dirty, wordsPerSlot) {
+  hK(buffer, mirror, dirty, wordsPerSlot) {
     if (dirty.isEmpty) {
       return;
     }
     const begin = dirty.begin * wordsPerSlot;
     const end = Math.min(dirty.end * wordsPerSlot, mirror.length);
-    this.MI.queue.writeBuffer(buffer, begin * 4, mirror, begin, end - begin);
+    this.PI.queue.writeBuffer(buffer, begin * 4, mirror, begin, end - begin);
     dirty.clear();
   }
   /**
    * Writes the undeformed vertices of the primitives of an entry's mesh.
    */
-  bL(entry, info) {
-    const u32 = this.YK;
-    const f32 = this.$K;
+  eL(entry, info) {
+    const u32 = this.$K;
+    const f32 = this.cL;
     for (let p = 0; p < info.primitives.length; p++) {
       const primitive = info.primitives[p];
       const position = new AttributeReader(findAttribute(primitive, "POSITION"));
@@ -399,13 +399,13 @@ var WebGpuVertexDeformer = class {
         }
       }
     }
-    this.ZK.add(entry.sourceRange.offset, entry.sourceRange.offset + entry.vertexCount);
+    this.aL.add(entry.sourceRange.offset, entry.sourceRange.offset + entry.vertexCount);
   }
   /**
    * Writes the chunks of an entry: the source and destination ranges, the skeleton and the morph targets applied to
    * each primitive of each instance.
    */
-  cL(entry, info) {
+  fL(entry, info) {
     var _a, _b, _c, _d;
     const engine = info.engine;
     const entityInfo = info.entityInfo;
@@ -420,7 +420,7 @@ var WebGpuVertexDeformer = class {
       Component._getVariableLengthLocationMemberName("boneData")
     );
     const infoOffsets = Component.getLocationOffsetOfMemberOfComponent(engine, SkeletalComponent, "boneDataInfo");
-    const chunks = this.$J;
+    const chunks = this.cK;
     for (let i = 0; i < entry.instanceCount; i++) {
       const skeletalSID = entityInfo[4 * i + 1];
       const blendShapeSID = entityInfo[4 * i + 2];
@@ -471,14 +471,14 @@ var WebGpuVertexDeformer = class {
         }
       }
     }
-    this.cK.add(entry.chunkRange.offset, entry.chunkRange.offset + entry.chunkCount);
+    this.fK.add(entry.chunkRange.offset, entry.chunkRange.offset + entry.chunkCount);
   }
   /**
    * Rewrites the sources of the meshes whose vertex positions were updated. When the vertex counts changed, the entry
    * layout is no longer valid and a reset is requested.
    */
-  dL() {
-    for (const [entry, info] of this.SK) {
+  gL() {
+    for (const [entry, info] of this.VK) {
       const mesh = info.mesh;
       if (mesh.primitivePositionUpdateCount === info.positionUpdateCount) {
         continue;
@@ -491,25 +491,25 @@ var WebGpuVertexDeformer = class {
         isLayoutValid = primitive === info.primitives[p] && position !== void 0 && position.elementCount === entry.primitiveVertexCounts[p];
       }
       if (!isLayoutValid) {
-        this._K = true;
+        this.bL = true;
         continue;
       }
-      this.bL(entry, info);
-      this.Du++;
+      this.eL(entry, info);
+      this.Eu++;
     }
   }
   /**
    * Rewrites the chunks of the entries when the morph target or blend shape weight layouts changed (primitives with
    * morph targets or blend shape components were created or destroyed).
    */
-  eL() {
+  hL() {
     const morphPrimitiveCount = Primitive.getPrimitiveCountHasMorph();
-    for (const [entry, info] of this.SK) {
+    for (const [entry, info] of this.VK) {
       if (info.morphPrimitiveCount === morphPrimitiveCount && info.blendShapeOffsets === BlendShapeComponent.getOffsetsInUniform(info.engine)) {
         continue;
       }
-      this.cL(entry, info);
-      this.Du++;
+      this.fL(entry, info);
+      this.Eu++;
     }
   }
 };

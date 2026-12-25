@@ -24,7 +24,7 @@ var WorldMatrixShaderNode = class extends AbstractShaderNode {
       codeWGSL: WorldMatrixShaderityObjectWGSL.code
     });
     this.setShaderStage("Vertex");
-    this.Or.push({
+    this.Pr.push({
       compositionType: CompositionType.Mat4,
       componentType: ComponentType.Float,
       name: "outValue"

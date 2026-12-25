@@ -44,17 +44,17 @@ var TemporalAASystem = class {
    */
   constructor(engine, width, height, currentColorTexture) {
     this.em = 0;
+    this._y = 0;
+    this.Yy = new PreviousFrameDataTracker();
     this.Zy = 0;
-    this.Xy = new PreviousFrameDataTracker();
-    this.Yy = 0;
-    this.Qy = false;
-    this.Vy = 0;
-    this._y = MutableMatrix44.identity();
+    this.Ry = false;
+    this.Wy = 0;
+    this.$y = MutableMatrix44.identity();
     this.c = engine;
     engine._enablePreviousMorphWeights();
     this.em = width;
-    this.Zy = height;
-    this.Ny = RenderableHelper.createFrameBuffer(engine, {
+    this._y = height;
+    this.Oy = RenderableHelper.createFrameBuffer(engine, {
       width,
       height,
       textureNum: 1,
@@ -63,16 +63,7 @@ var TemporalAASystem = class {
       createDepthBuffer: true,
       depthTextureFormat: TextureFormat.Depth32F
     });
-    this.Ny.tryToSetUniqueName("TemporalAAMotionVector", true);
-    this.Oy = RenderableHelper.createFrameBuffer(engine, {
-      width,
-      height,
-      textureNum: 1,
-      textureFormats: [TextureFormat.RGBA16F],
-      mipLevelCount: 1,
-      createDepthBuffer: false
-    });
-    this.Oy.tryToSetUniqueName("TemporalAAOutput", true);
+    this.Oy.tryToSetUniqueName("TemporalAAMotionVector", true);
     this.Py = RenderableHelper.createFrameBuffer(engine, {
       width,
       height,
@@ -81,22 +72,31 @@ var TemporalAASystem = class {
       mipLevelCount: 1,
       createDepthBuffer: false
     });
-    this.Py.tryToSetUniqueName("TemporalAAHistory", true);
-    this.Wy = new Sampler(engine, {
+    this.Py.tryToSetUniqueName("TemporalAAOutput", true);
+    this.Qy = RenderableHelper.createFrameBuffer(engine, {
+      width,
+      height,
+      textureNum: 1,
+      textureFormats: [TextureFormat.RGBA16F],
+      mipLevelCount: 1,
+      createDepthBuffer: false
+    });
+    this.Qy.tryToSetUniqueName("TemporalAAHistory", true);
+    this.Xy = new Sampler(engine, {
       magFilter: TextureParameter.Linear,
       minFilter: TextureParameter.Linear,
       wrapS: TextureParameter.ClampToEdge,
       wrapT: TextureParameter.ClampToEdge
     });
-    this.Wy.create();
-    this.Sy = new Sampler(engine, {
+    this.Xy.create();
+    this.Ty = new Sampler(engine, {
       magFilter: TextureParameter.Nearest,
       minFilter: TextureParameter.Nearest,
       wrapS: TextureParameter.ClampToEdge,
       wrapT: TextureParameter.ClampToEdge
     });
-    this.Sy.create();
-    this.Ry = createMotionVectorMaterial(engine);
+    this.Ty.create();
+    this.Sy = createMotionVectorMaterial(engine);
     const motionVectorRenderPass = new RenderPass(engine);
     motionVectorRenderPass.tryToSetUniqueName("TemporalAAMotionVector", true);
     motionVectorRenderPass.clearColor = Vector4.fromCopy4(0, 0, 1, 0);
@@ -108,59 +108,59 @@ var TemporalAASystem = class {
     motionVectorRenderPass.setToRenderBlendWithZWritePrimitives(true);
     motionVectorRenderPass.setToRenderBlendWithoutZWritePrimitives(false);
     motionVectorRenderPass.setToRenderTranslucentPrimitives(false);
-    motionVectorRenderPass.setFramebuffer(this.Ny);
-    motionVectorRenderPass.setMaterial(this.Ry);
-    this.Ty = motionVectorRenderPass;
-    this.Ly = createTemporalAAResolveMaterial(engine);
-    setParamByName(this.Ly, "framebufferSize", Vector2.fromCopy2(width, height));
-    setParamByName(this.Ly, "historyTexture", {
-      texture: this.Py.getColorAttachedRenderTargetTexture(0),
-      sampler: this.Wy
+    motionVectorRenderPass.setFramebuffer(this.Oy);
+    motionVectorRenderPass.setMaterial(this.Sy);
+    this.Uy = motionVectorRenderPass;
+    this.My = createTemporalAAResolveMaterial(engine);
+    setParamByName(this.My, "framebufferSize", Vector2.fromCopy2(width, height));
+    setParamByName(this.My, "historyTexture", {
+      texture: this.Qy.getColorAttachedRenderTargetTexture(0),
+      sampler: this.Xy
     });
-    setParamByName(this.Ly, "velocityTexture", {
-      texture: this.Ny.getColorAttachedRenderTargetTexture(0),
-      sampler: this.Sy
+    setParamByName(this.My, "velocityTexture", {
+      texture: this.Oy.getColorAttachedRenderTargetTexture(0),
+      sampler: this.Ty
     });
     const resolveRenderPass = RenderPassHelper.createScreenDrawRenderPassWithBaseColorTexture(
       engine,
-      this.Ly,
+      this.My,
       currentColorTexture,
-      this.Sy
+      this.Ty
     );
     resolveRenderPass.tryToSetUniqueName("TemporalAAResolve", true);
     resolveRenderPass.isVrRendering = false;
     resolveRenderPass.isOutputForVr = false;
-    resolveRenderPass.setFramebuffer(this.Oy);
-    resolveRenderPass.setResolveFramebuffer2(this.Py);
-    this.$y = resolveRenderPass;
-    this.Uy = new Expression();
-    this.Uy.tryToSetUniqueName("TemporalAA", true);
-    this.Uy.addRenderPasses([motionVectorRenderPass, resolveRenderPass]);
+    resolveRenderPass.setFramebuffer(this.Py);
+    resolveRenderPass.setResolveFramebuffer2(this.Qy);
+    this.az = resolveRenderPass;
+    this.Vy = new Expression();
+    this.Vy.tryToSetUniqueName("TemporalAA", true);
+    this.Vy.addRenderPasses([motionVectorRenderPass, resolveRenderPass]);
   }
   /**
    * The expression that renders the motion vectors and resolves the anti-aliasing.
    * It has to run after the scene (opaque and transparent) is rendered into the current color texture.
    */
   get expression() {
-    return this.Uy;
+    return this.Vy;
   }
   /** The anti-aliased result (RGBA16F). */
   get outputTexture() {
-    return this.Oy.getColorAttachedRenderTargetTexture(0);
+    return this.Py.getColorAttachedRenderTargetTexture(0);
   }
   /** The motion vector texture (xy: the motion in texture coordinates, z: the depth). */
   get motionVectorTexture() {
-    return this.Ny.getColorAttachedRenderTargetTexture(0);
+    return this.Oy.getColorAttachedRenderTargetTexture(0);
   }
   /**
    * The weight of the current frame in the exponential blend for pixels that move by a pixel per frame or more
    * (0-1, default 0.1).
    */
   set currentFrameWeight(weight) {
-    setParamByName(this.Ly, "currentFrameWeight", weight);
+    setParamByName(this.My, "currentFrameWeight", weight);
   }
   get currentFrameWeight() {
-    return this.Ly.params.currentFrameWeight;
+    return this.My.params.currentFrameWeight;
   }
   /**
    * The weight of the current frame in the exponential blend for pixels that do not move (0-1, default 0.04).
@@ -168,21 +168,21 @@ var TemporalAASystem = class {
    * is clamped to it.
    */
   set staticFrameWeight(weight) {
-    setParamByName(this.Ly, "staticFrameWeight", weight);
+    setParamByName(this.My, "staticFrameWeight", weight);
   }
   get staticFrameWeight() {
-    return this.Ly.params.staticFrameWeight;
+    return this.My.params.staticFrameWeight;
   }
   /**
    * The size of the variance clipping box of the history in standard deviations (default 1). A large value
    * effectively disables the clipping, which makes wrong motion vectors visible as trails (for debugging).
    */
   set varianceClipGamma(gamma) {
-    setParamByName(this.Ly, "varianceClipGamma", gamma);
+    setParamByName(this.My, "varianceClipGamma", gamma);
   }
   /** The number of frames prepared since the creation or the last reset of the history. */
   get frameIndex() {
-    return this.Yy;
+    return this.Zy;
   }
   /**
    * Sets the entities whose opaque primitives are rendered into the motion vector target.
@@ -190,16 +190,16 @@ var TemporalAASystem = class {
    * @param entities - The entities rendered by the main expressions of the pipeline
    */
   setEntities(entities) {
-    this.Ty.clearEntities();
-    this.Ty.addEntities(entities);
-    this.Xy.setEntities(entities);
+    this.Uy.clearEntities();
+    this.Uy.addEntities(entities);
+    this.Yy.setEntities(entities);
   }
   /**
    * Discards the history: the next frame outputs the current frame without blending.
    * Call it when the view changes discontinuously (e.g. a camera cut).
    */
   resetHistory() {
-    this.Qy = false;
+    this.Ry = false;
   }
   /**
    * Prepares the next frame. Call it once per frame before `Engine.process`.
@@ -210,52 +210,52 @@ var TemporalAASystem = class {
     if (camera == null) {
       return;
     }
-    this.Ty.cameraComponent = camera;
-    if (camera !== this.My) {
-      if (this.My != null) {
-        this.My.jitterOffset = Vector2.zero();
+    this.Uy.cameraComponent = camera;
+    if (camera !== this.Ny) {
+      if (this.Ny != null) {
+        this.Ny.jitterOffset = Vector2.zero();
       }
-      this.My = camera;
-      this.Qy = false;
+      this.Ny = camera;
+      this.Ry = false;
     }
     MutableMatrix44.multiplyTo(
       camera.projectionMatrixWithoutJitter,
       camera.viewMatrix,
-      this._y
+      this.$y
     );
-    setParamByName(this.Ry, "previousViewProjectionMatrix", this._y);
-    const jitter = getTemporalAAJitter(this.Yy, this.em, this.Zy);
+    setParamByName(this.Sy, "previousViewProjectionMatrix", this.$y);
+    const jitter = getTemporalAAJitter(this.Zy, this.em, this._y);
     camera.jitterOffset = jitter;
-    setParamByName(this.Ry, "currentJitter", jitter);
-    setParamByName(this.Ly, "currentJitter", jitter);
-    this.Yy++;
-    if (this.Xy.update()) {
+    setParamByName(this.Sy, "currentJitter", jitter);
+    setParamByName(this.My, "currentJitter", jitter);
+    this.Zy++;
+    if (this.Yy.update()) {
       this.c._markGpuInstanceDataDirty();
     }
-    if (!this.Qy) {
-      this.Vy = 0;
+    if (!this.Ry) {
+      this.Wy = 0;
     }
-    setParamByName(this.Ly, "isHistoryValid", this.Qy);
-    setParamByName(this.Ly, "historyFrameCount", this.Vy);
-    this.Qy = true;
-    this.Vy = Math.min(this.Vy + 1, MAX_HISTORY_FRAME_COUNT);
+    setParamByName(this.My, "isHistoryValid", this.Ry);
+    setParamByName(this.My, "historyFrameCount", this.Wy);
+    this.Ry = true;
+    this.Wy = Math.min(this.Wy + 1, MAX_HISTORY_FRAME_COUNT);
   }
   /** The number of frames accumulated in the history, as passed to the resolve material in the last frame. */
   get historyFrameCount() {
-    return this.Ly.params.historyFrameCount;
+    return this.My.params.historyFrameCount;
   }
   /**
    * Releases the GPU resources and removes the jitter from the camera.
    */
   destroy3DAPIResources() {
-    if (this.My != null) {
-      this.My.jitterOffset = Vector2.zero();
-      this.My = void 0;
+    if (this.Ny != null) {
+      this.Ny.jitterOffset = Vector2.zero();
+      this.Ny = void 0;
     }
-    this.Ny.destroy3DAPIResources();
     this.Oy.destroy3DAPIResources();
     this.Py.destroy3DAPIResources();
-    this.Xy.clear();
+    this.Qy.destroy3DAPIResources();
+    this.Yy.clear();
   }
 };
 function _getTemporalAACamera(engine, renderPasses) {

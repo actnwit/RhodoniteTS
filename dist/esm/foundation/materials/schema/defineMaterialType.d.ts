@@ -89,7 +89,10 @@ export type MaterialTypeSchema = {
     readonly features: {
         readonly [name: string]: MaterialFeatureDef;
     };
-    /** The parameters, in the order of their memory layout. */
+    /**
+     * The parameters, in the order of their memory layout. The shaders read a value parameter with `get_<name>`, so its
+     * name must not be that of a getter Rhodonite's shaders already have (e.g. `lightDirection`, `time`).
+     */
     readonly params: {
         readonly [name: string]: SchemaParamDef;
     };
@@ -123,7 +126,7 @@ type DefaultPresence<D> = D extends {
 } ? 'on' : D extends {
     readonly default: false;
 } ? 'off' : 'maybe';
-type OptionPresence<V, D> = [V] extends [true] ? 'on' : [V] extends [false] ? 'off' : [V] extends [undefined] ? DefaultPresence<D> : 'maybe';
+type OptionPresence<V, D> = [V] extends [undefined] ? DefaultPresence<D> : [V] extends [true] ? 'on' : [V] extends [false] ? 'off' : 'maybe';
 type AllOf<A, B> = [A] extends ['off'] ? 'off' : [B] extends ['off'] ? 'off' : [A | B] extends ['on'] ? 'on' : 'maybe';
 /** Whether a feature is enabled for the options O: on, off, or not known at compile time. */
 type FeaturePresence<S extends MaterialTypeSchema, O, F> = F extends keyof S['features'] ? S['features'][F] extends {

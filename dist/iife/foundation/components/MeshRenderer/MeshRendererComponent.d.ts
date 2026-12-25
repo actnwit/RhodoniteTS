@@ -4,6 +4,7 @@ import type { IEntity } from '../../core/Entity';
 import { type EntityRepository } from '../../core/EntityRepository';
 import { type RenderBackendEnum } from '../../definitions/RenderBackend';
 import type { RenderPass } from '../../renderer/RenderPass';
+import type { RenderPassPart } from '../../renderer/RenderPassPart';
 import type { Engine } from '../../system/Engine';
 import type { ComponentToComponentMethods } from '../ComponentTypes';
 /**
@@ -186,7 +187,8 @@ export declare class MeshRendererComponent extends Component {
     static _getInstanceCullingState(renderPass: RenderPass): InstanceCullingState | undefined;
     /**
      * Appends the primitives of a mesh component to `outPrimitives` and computes the
-     * view depth for blended primitives.
+     * view depth for blended primitives. The opaque primitives of the same mesh do not get one: they are not sorted
+     * by it (see `__comparePrimitives`).
      */
     private static __appendPrimitivesOfMeshComponent;
     /**
@@ -204,7 +206,13 @@ export declare class MeshRendererComponent extends Component {
      * are still reordered.
      */
     private static __reorderOpaqueForMultiDraw;
-    /** Sort comparator shared by every render pass (avoids allocating a closure per frame). */
+    /**
+     * Sort comparator shared by every render pass (avoids allocating a closure per frame).
+     *
+     * Only blended primitives are ordered by view depth. The others with the same sort key keep the order they were
+     * collected in: their distance would change their order whenever something moves, which makes the WebGPU backend
+     * record their draws again.
+     */
     private static __comparePrimitives;
     /**
      * Builds the primitive UID list used for drawing. The trailing `-1` is the sentinel
@@ -226,14 +234,16 @@ export declare class MeshRendererComponent extends Component {
      * @param primitiveUids - Array of primitive UIDs to render
      * @param displayIdx - The index of the display to render to
      * @param engine - The engine instance
+     * @param part - The part of the render pass to render (WebGPU only). When omitted, the whole pass is rendered
      * @returns True if rendering was successful, false otherwise
      */
-    static common_$render({ renderPass, renderPassTickCount, primitiveUids, displayIdx, engine, }: {
+    static common_$render({ renderPass, renderPassTickCount, primitiveUids, displayIdx, engine, part, }: {
         renderPass: RenderPass;
         renderPassTickCount: Count;
         primitiveUids: PrimitiveUID[];
         displayIdx: Index;
         engine: Engine;
+        part?: RenderPassPart;
     }): boolean;
     /**
      * Instance-specific render method for this mesh renderer component.

@@ -23,7 +23,7 @@ var AttributeWeightShaderNode = class extends AbstractShaderNode {
       codeWGSL: AttributeWeightShaderityObjectWGSL.code
     });
     this.setShaderStage("Vertex");
-    this.Or.push({
+    this.Pr.push({
       compositionType: CompositionType.Vec4,
       componentType: ComponentType.Float,
       name: "outValue"

@@ -11,14 +11,14 @@ var WebGpuDeviceWrapper = class {
    *   format with a stencil aspect when the engine was created with `stencil: true`
    */
   constructor(canvas, gpuAdapter, gpuDevice, systemDepthFormat = "depth32float") {
-    this.yH = canvas;
-    this.AH = systemDepthFormat;
+    this.zH = canvas;
+    this.BH = systemDepthFormat;
     this.a = canvas.getContext("webgpu");
-    this.zH = gpuAdapter;
-    this.xH = gpuDevice;
+    this.AH = gpuAdapter;
+    this.yH = gpuDevice;
     const presentationFormat = navigator.gpu.getPreferredCanvasFormat();
     this.a.configure({
-      device: this.xH,
+      device: this.yH,
       format: presentationFormat,
       alphaMode: "premultiplied"
     });
@@ -29,7 +29,7 @@ var WebGpuDeviceWrapper = class {
    * @returns The canvas element used for WebGPU rendering
    */
   get canvas() {
-    return this.yH;
+    return this.zH;
   }
   /**
    * Gets the WebGPU adapter associated with this wrapper.
@@ -37,7 +37,7 @@ var WebGpuDeviceWrapper = class {
    * @returns The WebGPU adapter representing the graphics hardware
    */
   get gpuAdapter() {
-    return this.zH;
+    return this.AH;
   }
   /**
    * Gets the WebGPU device associated with this wrapper.
@@ -45,7 +45,7 @@ var WebGpuDeviceWrapper = class {
    * @returns The WebGPU device for executing GPU operations
    */
   get gpuDevice() {
-    return this.xH;
+    return this.yH;
   }
   /**
    * Gets the WebGPU canvas context associated with this wrapper.
@@ -57,7 +57,7 @@ var WebGpuDeviceWrapper = class {
   }
   /** The format of the depth buffer of the canvas and of WebXR, which every pipeline drawing there uses. */
   get systemDepthFormat() {
-    return this.AH;
+    return this.BH;
   }
 };
 export {

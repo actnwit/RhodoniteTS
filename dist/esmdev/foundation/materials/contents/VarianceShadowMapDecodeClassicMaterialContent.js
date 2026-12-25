@@ -22,7 +22,7 @@ var VarianceShadowMapDecodeClassicMaterialContent = class extends CustomMaterial
     args
   }) {
     var _a;
-    const encodedDepthCameraComponent = (_a = this.ur) != null ? _a : args.renderPass.cameraComponent;
+    const encodedDepthCameraComponent = (_a = this.vr) != null ? _a : args.renderPass.cameraComponent;
     setParamByName(material, "zNearInner", encodedDepthCameraComponent.zNearInner);
     setParamByName(material, "zFarInner", encodedDepthCameraComponent.zFarInner);
     setParamByName(material, "lightViewProjectionMatrix", encodedDepthCameraComponent.viewProjectionMatrix);
@@ -39,7 +39,7 @@ var VarianceShadowMapDecodeClassicMaterialContent = class extends CustomMaterial
    * @param depthCameraComponent - The camera component representing the light's view for shadow mapping
    */
   set depthCameraComponent(depthCameraComponent) {
-    this.ur = depthCameraComponent;
+    this.vr = depthCameraComponent;
   }
 };
 export {

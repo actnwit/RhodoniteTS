@@ -2,17 +2,17 @@
 import { CGAPIResourceRepository } from "../../foundation/renderer/CGAPIResourceRepository.js";
 var WebGLSamplers = class {
   constructor(resources) {
-    this.YG = CGAPIResourceRepository.InvalidCGAPIResourceUid;
     this.ZG = CGAPIResourceRepository.InvalidCGAPIResourceUid;
     this._G = CGAPIResourceRepository.InvalidCGAPIResourceUid;
     this.$G = CGAPIResourceRepository.InvalidCGAPIResourceUid;
-    this.kD = resources;
+    this.aH = CGAPIResourceRepository.InvalidCGAPIResourceUid;
+    this.lD = resources;
   }
-  get jD() {
-    return this.kD.getContextWrapper();
+  get kD() {
+    return this.lD.getContextWrapper();
   }
-  oD(obj) {
-    return this.kD.registerResource(obj);
+  pD(obj) {
+    return this.lD.registerResource(obj);
   }
   /**
    * Creates a new texture sampler with the specified filtering and wrapping parameters.
@@ -36,9 +36,9 @@ var WebGLSamplers = class {
     anisotropy,
     shadowCompareMode
   }) {
-    const gl = this.jD.getRawContextAsWebGL2();
+    const gl = this.kD.getRawContextAsWebGL2();
     const sampler = gl.createSampler();
-    const resourceHandle = this.oD(sampler);
+    const resourceHandle = this.pD(sampler);
     gl.samplerParameteri(sampler, gl.TEXTURE_MIN_FILTER, minFilter.index);
     gl.samplerParameteri(sampler, gl.TEXTURE_MAG_FILTER, magFilter.index);
     gl.samplerParameteri(sampler, gl.TEXTURE_WRAP_S, wrapS.index);
@@ -49,8 +49,8 @@ var WebGLSamplers = class {
       gl.samplerParameteri(sampler, gl.TEXTURE_COMPARE_FUNC, gl.LESS);
     }
     if (anisotropy) {
-      if (this.jD.webgl2ExtTFA) {
-        gl.samplerParameteri(sampler, this.jD.webgl2ExtTFA.TEXTURE_MAX_ANISOTROPY_EXT, 4);
+      if (this.kD.webgl2ExtTFA) {
+        gl.samplerParameteri(sampler, this.kD.webgl2ExtTFA.TEXTURE_MAX_ANISOTROPY_EXT, 4);
       }
     }
     return resourceHandle;
@@ -62,18 +62,18 @@ var WebGLSamplers = class {
    * @returns The handle of the clamp-to-edge linear sampler
    */
   createOrGetTextureSamplerClampToEdgeLinear() {
-    if (this.YG === CGAPIResourceRepository.InvalidCGAPIResourceUid) {
-      const gl = this.jD.getRawContextAsWebGL2();
+    if (this.ZG === CGAPIResourceRepository.InvalidCGAPIResourceUid) {
+      const gl = this.kD.getRawContextAsWebGL2();
       const sampler = gl.createSampler();
-      const resourceHandle = this.oD(sampler);
-      this.YG = resourceHandle;
+      const resourceHandle = this.pD(sampler);
+      this.ZG = resourceHandle;
       gl.samplerParameteri(sampler, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
       gl.samplerParameteri(sampler, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
       gl.samplerParameteri(sampler, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
       gl.samplerParameteri(sampler, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
       gl.samplerParameteri(sampler, gl.TEXTURE_WRAP_R, gl.CLAMP_TO_EDGE);
     }
-    return this.YG;
+    return this.ZG;
   }
   /**
    * Creates or returns an existing texture sampler with repeat wrapping and nearest filtering.
@@ -82,18 +82,18 @@ var WebGLSamplers = class {
    * @returns The handle of the repeat nearest sampler
    */
   createOrGetTextureSamplerRepeatNearest() {
-    if (this.ZG === CGAPIResourceRepository.InvalidCGAPIResourceUid) {
-      const gl = this.jD.getRawContextAsWebGL2();
+    if (this._G === CGAPIResourceRepository.InvalidCGAPIResourceUid) {
+      const gl = this.kD.getRawContextAsWebGL2();
       const sampler = gl.createSampler();
-      const resourceHandle = this.oD(sampler);
-      this.ZG = resourceHandle;
+      const resourceHandle = this.pD(sampler);
+      this._G = resourceHandle;
       gl.samplerParameteri(sampler, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
       gl.samplerParameteri(sampler, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
       gl.samplerParameteri(sampler, gl.TEXTURE_WRAP_S, gl.REPEAT);
       gl.samplerParameteri(sampler, gl.TEXTURE_WRAP_T, gl.REPEAT);
       gl.samplerParameteri(sampler, gl.TEXTURE_WRAP_R, gl.REPEAT);
     }
-    return this.ZG;
+    return this._G;
   }
   /**
    * Creates or returns an existing texture sampler with repeat wrapping and trilinear filtering.
@@ -102,18 +102,18 @@ var WebGLSamplers = class {
    * @returns The handle of the repeat trilinear sampler
    */
   createOrGetTextureSamplerRepeatTriLinear() {
-    if (this.$G === CGAPIResourceRepository.InvalidCGAPIResourceUid) {
-      const gl = this.jD.getRawContextAsWebGL2();
+    if (this.aH === CGAPIResourceRepository.InvalidCGAPIResourceUid) {
+      const gl = this.kD.getRawContextAsWebGL2();
       const sampler = gl.createSampler();
-      const resourceHandle = this.oD(sampler);
-      this.$G = resourceHandle;
+      const resourceHandle = this.pD(sampler);
+      this.aH = resourceHandle;
       gl.samplerParameteri(sampler, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
       gl.samplerParameteri(sampler, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
       gl.samplerParameteri(sampler, gl.TEXTURE_WRAP_S, gl.REPEAT);
       gl.samplerParameteri(sampler, gl.TEXTURE_WRAP_T, gl.REPEAT);
       gl.samplerParameteri(sampler, gl.TEXTURE_WRAP_R, gl.REPEAT);
     }
-    return this.$G;
+    return this.aH;
   }
   /**
    * Creates or returns an existing texture sampler configured for shadow mapping.
@@ -122,11 +122,11 @@ var WebGLSamplers = class {
    * @returns The handle of the shadow sampler
    */
   createOrGetTextureSamplerShadow() {
-    if (this._G === CGAPIResourceRepository.InvalidCGAPIResourceUid) {
-      const gl = this.jD.getRawContextAsWebGL2();
+    if (this.$G === CGAPIResourceRepository.InvalidCGAPIResourceUid) {
+      const gl = this.kD.getRawContextAsWebGL2();
       const sampler = gl.createSampler();
-      const resourceHandle = this.oD(sampler);
-      this._G = resourceHandle;
+      const resourceHandle = this.pD(sampler);
+      this.$G = resourceHandle;
       gl.samplerParameteri(sampler, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
       gl.samplerParameteri(sampler, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
       gl.samplerParameteri(sampler, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
@@ -134,7 +134,7 @@ var WebGLSamplers = class {
       gl.samplerParameteri(sampler, gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE);
       gl.samplerParameteri(sampler, gl.TEXTURE_COMPARE_FUNC, gl.LESS);
     }
-    return this._G;
+    return this.$G;
   }
 };
 export {

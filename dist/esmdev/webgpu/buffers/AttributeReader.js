@@ -3,34 +3,34 @@ import { ComponentType } from "../../foundation/definitions/ComponentType.js";
 var EmptyAccessOption = {};
 var AttributeReader = class {
   constructor(accessor) {
-    this.gH = 0;
-    this.hH = 4;
-    this.gu = 1;
+    this.hH = 0;
+    this.iH = 4;
+    this.hu = 1;
+    this.gH = false;
     this.fH = false;
-    this.eH = false;
     this._l = accessor;
     if (accessor === void 0) {
       return;
     }
-    this.gH = Math.min(accessor.numberOfComponents, 4);
-    this.hH = accessor.componentSizeInBytes;
+    this.hH = Math.min(accessor.numberOfComponents, 4);
+    this.iH = accessor.componentSizeInBytes;
     const componentType = accessor.componentType;
     const hasNormalizedFormat = accessor.numberOfComponents === 2 || accessor.numberOfComponents === 4;
     if (accessor.normalized && hasNormalizedFormat) {
       if (componentType === ComponentType.UnsignedByte) {
-        this.eH = true;
-        this.gu = 255;
+        this.fH = true;
+        this.hu = 255;
       } else if (componentType === ComponentType.Byte) {
-        this.eH = true;
-        this.gu = 127;
         this.fH = true;
+        this.hu = 127;
+        this.gH = true;
       } else if (componentType === ComponentType.UnsignedShort) {
-        this.eH = true;
-        this.gu = 65535;
-      } else if (componentType === ComponentType.Short) {
-        this.eH = true;
-        this.gu = 32767;
         this.fH = true;
+        this.hu = 65535;
+      } else if (componentType === ComponentType.Short) {
+        this.fH = true;
+        this.hu = 32767;
+        this.gH = true;
       }
     }
   }
@@ -40,15 +40,15 @@ var AttributeReader = class {
   /** Reads the component `c` of the element `i`. */
   read(i, c) {
     const accessor = this._l;
-    if (accessor === void 0 || c >= this.gH) {
+    if (accessor === void 0 || c >= this.hH) {
       return c === 3 ? 1 : 0;
     }
-    const value = accessor.getScalarAt(i, c * this.hH, EmptyAccessOption);
-    if (!this.eH) {
+    const value = accessor.getScalarAt(i, c * this.iH, EmptyAccessOption);
+    if (!this.fH) {
       return value;
     }
-    const normalized = value / this.gu;
-    return this.fH ? Math.max(normalized, -1) : normalized;
+    const normalized = value / this.hu;
+    return this.gH ? Math.max(normalized, -1) : normalized;
   }
 };
 export {

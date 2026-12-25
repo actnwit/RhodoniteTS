@@ -11,23 +11,23 @@ var Environment = class {
    */
   constructor(engine, descriptor = {}) {
     this.g = false;
-    this.Rx = false;
+    this.Sx = false;
     var _a, _b, _c;
     this.c = engine;
-    this.Lx = descriptor.diffuse;
-    this.Mx = descriptor.specular;
-    this.Nx = descriptor.sheen;
-    this.Ox = (_a = descriptor.diffuseContribution) != null ? _a : 1;
-    this.Px = (_b = descriptor.specularContribution) != null ? _b : 1;
-    this.fu = (_c = descriptor.rotation) != null ? _c : 0;
-    this.Sx = engine.environmentRepository._allocate(this);
+    this.Mx = descriptor.diffuse;
+    this.Nx = descriptor.specular;
+    this.Ox = descriptor.sheen;
+    this.Px = (_a = descriptor.diffuseContribution) != null ? _a : 1;
+    this.Qx = (_b = descriptor.specularContribution) != null ? _b : 1;
+    this.gu = (_c = descriptor.rotation) != null ? _c : 0;
+    this.Tx = engine.environmentRepository._allocate(this);
   }
   /**
    * The slot of this environment in the environment table. The shaders read the IBL values of a draw with the
    * environment SID of its render pass.
    */
   get environmentSID() {
-    return this.Sx;
+    return this.Tx;
   }
   /** Whether {@link destroy} was called. */
   get isDestroyed() {
@@ -35,15 +35,15 @@ var Environment = class {
   }
   /** The irradiance (diffuse) cube map. */
   get diffuseCubeMap() {
-    return this.Lx;
+    return this.Mx;
   }
   /** The prefiltered radiance (specular) cube map. */
   get specularCubeMap() {
-    return this.Mx;
+    return this.Nx;
   }
   /** The prefiltered sheen cube map, if any. Draws use the specular cube map when it is undefined. */
   get sheenCubeMap() {
-    return this.Nx;
+    return this.Ox;
   }
   /**
    * Sets the IBL cube maps. The diffuse and the specular cube maps are required for image-based lighting:
@@ -54,41 +54,41 @@ var Environment = class {
    * @param sheen - The prefiltered sheen cube map (optional)
    */
   setCubeMaps(diffuse, specular, sheen) {
-    this.Qx();
-    this.Lx = diffuse;
-    this.Mx = specular;
-    this.Nx = sheen;
+    this.Rx();
+    this.Mx = diffuse;
+    this.Nx = specular;
+    this.Ox = sheen;
   }
   /** The scale of the diffuse IBL term. */
   get diffuseContribution() {
-    return this.Ox;
+    return this.Px;
   }
   set diffuseContribution(value) {
-    this.Qx();
-    this.Ox = value;
+    this.Rx();
+    this.Px = value;
   }
   /** The scale of the specular IBL terms (specular, clearcoat and sheen). */
   get specularContribution() {
-    return this.Px;
+    return this.Qx;
   }
   set specularContribution(value) {
-    this.Qx();
-    this.Px = value;
+    this.Rx();
+    this.Qx = value;
   }
   /** The rotation of the environment around the Y axis, in radians. */
   get rotation() {
-    return this.fu;
+    return this.gu;
   }
   set rotation(value) {
-    this.Qx();
-    this.fu = value;
+    this.Rx();
+    this.gu = value;
   }
   /**
    * Frees the slot of this environment. Render passes that still reference it draw without image-based
    * lighting, as with the empty environment.
    */
   destroy() {
-    if (this.g || this.Rx) {
+    if (this.g || this.Sx) {
       return;
     }
     this.g = true;
@@ -104,12 +104,12 @@ var Environment = class {
    */
   _getShaderValues(out) {
     var _a, _b, _c, _d;
-    const diffuse = this.Lx;
-    const specular = this.Mx;
+    const diffuse = this.Mx;
+    const specular = this.Nx;
     out.mipCount = (_a = specular == null ? void 0 : specular.mipmapLevelNumber) != null ? _a : 1;
-    out.diffuseContribution = diffuse != null ? this.Ox : 0;
-    out.specularContribution = specular != null ? this.Px : 0;
-    out.rotation = this.fu;
+    out.diffuseContribution = diffuse != null ? this.Px : 0;
+    out.specularContribution = specular != null ? this.Qx : 0;
+    out.rotation = this.gu;
     out.diffuseHdriFormat = (_b = diffuse == null ? void 0 : diffuse.hdriFormat.index) != null ? _b : HdriFormat.LDR_SRGB.index;
     out.specularHdriFormat = (_c = specular == null ? void 0 : specular.hdriFormat.index) != null ? _c : HdriFormat.LDR_SRGB.index;
     out.iblMipLevelSkip = (_d = specular == null ? void 0 : specular.iblMipLevelSkip) != null ? _d : 0;
@@ -122,7 +122,7 @@ var Environment = class {
    */
   _getBindingKey() {
     const key = (texture) => texture == null ? "-1" : `${texture.textureUID}${texture.isTextureReady ? "" : "?"}`;
-    return `${key(this.Lx)}/${key(this.Mx)}/${key(this.Nx)}`;
+    return `${key(this.Mx)}/${key(this.Nx)}/${key(this.Ox)}`;
   }
   /**
    * Makes the environment read-only. Used for the built-in empty environment.
@@ -130,10 +130,10 @@ var Environment = class {
    * @internal
    */
   _makeReadOnly() {
-    this.Rx = true;
+    this.Sx = true;
   }
-  Qx() {
-    if (this.Rx) {
+  Rx() {
+    if (this.Sx) {
       throw new Error("The empty environment cannot be modified. Create an Environment and set it to the render pass.");
     }
   }

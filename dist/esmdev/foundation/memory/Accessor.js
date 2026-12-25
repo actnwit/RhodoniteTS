@@ -40,38 +40,38 @@ var _Accessor = class _Accessor {
     arrayLength,
     normalized
   }) {
-    this.vt = CompositionType.Unknown;
-    this.xt = ComponentType.Unknown;
-    this.uu = 0;
-    this.Bu = new Float32Array();
+    this.wt = CompositionType.Unknown;
+    this.yt = ComponentType.Unknown;
+    this.vu = 0;
+    this.Cu = new Float32Array();
     // init with a dummy Float32Array at first
-    this.yu = 0;
-    this.qu = 0;
-    this.Ft = MutableVector4.fromCopyArray([
+    this.zu = 0;
+    this.ru = 0;
+    this.Gt = MutableVector4.fromCopyArray([
       -Number.MAX_VALUE,
       -Number.MAX_VALUE,
       -Number.MAX_VALUE,
       -Number.MAX_VALUE
     ]);
-    this.Et = MutableVector4.fromCopyArray([
+    this.Ft = MutableVector4.fromCopyArray([
       Number.MAX_VALUE,
       Number.MAX_VALUE,
       Number.MAX_VALUE,
       Number.MAX_VALUE
     ]);
-    this.zu = 1;
-    this.Eu = false;
-    this.tu = true;
-    this.Du = 0;
+    this.Au = 1;
+    this.Fu = false;
+    this.uu = true;
+    this.Eu = 0;
     var _a, _b, _c, _d, _e, _f, _g, _h;
-    this.Au = bufferView;
-    this.vu = bufferView.byteOffsetInRawArrayBufferOfBuffer + byteOffsetInBufferView;
-    this.vt = compositionType;
-    this.xt = componentType;
-    this.uu = count;
-    this.zu = arrayLength;
+    this.Bu = bufferView;
+    this.wu = bufferView.byteOffsetInRawArrayBufferOfBuffer + byteOffsetInBufferView;
+    this.wt = compositionType;
+    this.yt = componentType;
+    this.vu = count;
+    this.Au = arrayLength;
     if (Is.exist(max)) {
-      this.Ft.setComponents(
+      this.Gt.setComponents(
         (_a = max[0]) != null ? _a : -Number.MAX_VALUE,
         (_b = max[1]) != null ? _b : -Number.MAX_VALUE,
         (_c = max[2]) != null ? _c : -Number.MAX_VALUE,
@@ -79,7 +79,7 @@ var _Accessor = class _Accessor {
       );
     }
     if (Is.exist(min)) {
-      this.Et.setComponents(
+      this.Ft.setComponents(
         (_e = min[0]) != null ? _e : Number.MAX_VALUE,
         (_f = min[1]) != null ? _f : Number.MAX_VALUE,
         (_g = min[2]) != null ? _g : Number.MAX_VALUE,
@@ -87,19 +87,19 @@ var _Accessor = class _Accessor {
       );
     }
     if (Is.exist(max) && Is.exist(min)) {
-      this.tu = false;
+      this.uu = false;
     }
     this.Kj = raw;
-    this.Eu = normalized;
-    this.qu = byteStride;
-    if (this.qu === 0) {
-      this.qu = this.vt.getNumberOfComponents() * this.xt.getSizeInBytes() * this.zu;
+    this.Fu = normalized;
+    this.ru = byteStride;
+    if (this.ru === 0) {
+      this.ru = this.wt.getNumberOfComponents() * this.yt.getSizeInBytes() * this.Au;
     }
-    const typedArrayClass = this.getTypedArrayClass(this.xt);
-    this.Cu = typedArrayClass;
-    const maxExceededSizeOnAoS = this.qu - this.vt.getNumberOfComponents() * this.xt.getSizeInBytes();
-    const sizeFromAccessorBeginToArrayBufferEnd = this.Kj.byteLength - this.vu;
-    const maxLimitSizeToAccess = this.byteStride * this.uu - maxExceededSizeOnAoS;
+    const typedArrayClass = this.getTypedArrayClass(this.yt);
+    this.Du = typedArrayClass;
+    const maxExceededSizeOnAoS = this.ru - this.wt.getNumberOfComponents() * this.yt.getSizeInBytes();
+    const sizeFromAccessorBeginToArrayBufferEnd = this.Kj.byteLength - this.wu;
+    const maxLimitSizeToAccess = this.byteStride * this.vu - maxExceededSizeOnAoS;
     if (sizeFromAccessorBeginToArrayBufferEnd < maxLimitSizeToAccess) {
       Logger.default.error(
         `Requesting a data size that exceeds the remaining capacity of the buffer: ${this.bufferView.buffer.name}.
@@ -107,35 +107,35 @@ var _Accessor = class _Accessor {
         this.__raw.byteLength: ${this.Kj.byteLength}
         this.__byteOffsetInRawArrayBufferOfBuffer: ${this.byteOffsetInRawArrayBufferOfBuffer}
         this.byteStride: ${this.byteStride}
-        this.__count: ${this.uu}
-        this.__raw.byteLength - this.__byteOffsetInRawArrayBufferOfBuffer: ${this.Kj.byteLength - this.vu}
-        this.byteStride * this.__count: ${this.byteStride * this.uu}
+        this.__count: ${this.vu}
+        this.__raw.byteLength - this.__byteOffsetInRawArrayBufferOfBuffer: ${this.Kj.byteLength - this.wu}
+        this.byteStride * this.__count: ${this.byteStride * this.vu}
         maxExceededSizeOnAoS: ${maxExceededSizeOnAoS}
         `
       );
     }
-    this.xu = new DataView(
+    this.yu = new DataView(
       this.Kj,
-      this.vu,
-      Math.min(this.qu * this.uu, this.Kj.byteLength - this.vu)
+      this.wu,
+      Math.min(this.ru * this.vu, this.Kj.byteLength - this.wu)
     );
-    if (this.vu % typedArrayClass.BYTES_PER_ELEMENT === 0) {
-      this.Bu = new typedArrayClass(
+    if (this.wu % typedArrayClass.BYTES_PER_ELEMENT === 0) {
+      this.Cu = new typedArrayClass(
         this.Kj,
-        this.vu,
-        this.vt.getNumberOfComponents() * this.uu
+        this.wu,
+        this.wt.getNumberOfComponents() * this.vu
       );
     } else {
       Logger.default.warn(`This Accessor's byteOffsetInRawArrayBufferOfBuffer is not aligned with the typedArrayClass's BYTES_PER_ELEMENT. So we need to copy the buffer.
 So the typedArray data got by getTypedArray() is copied data, not reference to the original buffer.
 `);
-      this.Fu();
+      this.Gu();
     }
-    this.ru = this.xu[this.getDataViewGetter(this.xt)].bind(
-      this.xu
+    this.su = this.yu[this.getDataViewGetter(this.yt)].bind(
+      this.yu
     );
-    this.su = this.xu[this.getDataViewSetter(this.xt)].bind(
-      this.xu
+    this.tu = this.yu[this.getDataViewSetter(this.yt)].bind(
+      this.yu
     );
   }
   /**
@@ -143,23 +143,23 @@ So the typedArray data got by getTypedArray() is copied data, not reference to t
    * This is necessary when the buffer offset is not aligned with the typed array's BYTES_PER_ELEMENT.
    * @private
    */
-  Fu() {
-    const typedArrayClass = this.getTypedArrayClass(this.xt);
+  Gu() {
+    const typedArrayClass = this.getTypedArrayClass(this.yt);
     const copyBuffer = this.Kj.slice(
-      this.vu,
-      this.vu + this.vt.getNumberOfComponents() * this.uu * typedArrayClass.BYTES_PER_ELEMENT
+      this.wu,
+      this.wu + this.wt.getNumberOfComponents() * this.vu * typedArrayClass.BYTES_PER_ELEMENT
     );
-    this.Bu = new typedArrayClass(copyBuffer);
+    this.Cu = new typedArrayClass(copyBuffer);
   }
   /**
    * Called when the accessor data is updated. Increments version and notifies associated primitives.
    * @private
    */
-  wu() {
+  xu() {
     var _a;
-    this.Du++;
+    this.Eu++;
     if (this._primitive != null) {
-      (_a = this._primitive.deref()) == null ? void 0 : _a.onAccessorUpdated(this.Du);
+      (_a = this._primitive.deref()) == null ? void 0 : _a.onAccessorUpdated(this.Eu);
     }
   }
   /**
@@ -254,17 +254,17 @@ So the typedArray data got by getTypedArray() is copied data, not reference to t
    */
   takeOne() {
     const arrayBufferOfBufferView = this.Kj;
-    if (this.yu >= this.uu) {
+    if (this.zu >= this.vu) {
       Logger.default.error("You are trying to allocate more than you have secured.");
     }
-    const subTypedArray = new this.Cu(
+    const subTypedArray = new this.Du(
       arrayBufferOfBufferView,
-      this.vu + this.qu * this.yu,
-      this.vt.getNumberOfComponents() * this.zu
+      this.wu + this.ru * this.zu,
+      this.wt.getNumberOfComponents() * this.Au
     );
     subTypedArray._accessor = this;
-    subTypedArray._idx_of_accessor = this.yu;
-    this.yu += 1;
+    subTypedArray._idx_of_accessor = this.zu;
+    this.zu += 1;
     return subTypedArray;
   }
   /**
@@ -277,13 +277,13 @@ So the typedArray data got by getTypedArray() is copied data, not reference to t
    */
   _takeExistedOne(idx) {
     const arrayBufferOfBufferView = this.Kj;
-    if (idx >= this.uu) {
+    if (idx >= this.vu) {
       Logger.default.error("You are trying to allocate more than you have secured.");
     }
-    const subTypedArray = new this.Cu(
+    const subTypedArray = new this.Du(
       arrayBufferOfBufferView,
-      this.vu + this.qu * idx,
-      this.vt.getNumberOfComponents() * this.zu
+      this.wu + this.ru * idx,
+      this.wt.getNumberOfComponents() * this.Au
     );
     subTypedArray._accessor = this;
     subTypedArray._idx_of_accessor = idx;
@@ -294,21 +294,21 @@ So the typedArray data got by getTypedArray() is copied data, not reference to t
    * @returns The count of taken elements
    */
   get takenCount() {
-    return this.yu;
+    return this.zu;
   }
   /**
    * Gets the number of components per element (e.g., 3 for Vec3, 4 for Vec4).
    * @returns The number of components
    */
   get numberOfComponents() {
-    return this.vt.getNumberOfComponents();
+    return this.wt.getNumberOfComponents();
   }
   /**
    * Gets the size in bytes of each component.
    * @returns The component size in bytes
    */
   get componentSizeInBytes() {
-    return this.xt.getSizeInBytes();
+    return this.yt.getSizeInBytes();
   }
   /**
    * Gets the size in bytes of each element (numberOfComponents * componentSizeInBytes).
@@ -323,28 +323,28 @@ So the typedArray data got by getTypedArray() is copied data, not reference to t
    * @returns The element count
    */
   get elementCount() {
-    return this.uu;
+    return this.vu;
   }
   /**
    * Gets the total byte length of all data in this accessor.
    * @returns The byte length
    */
   get byteLength() {
-    return this.qu * this.uu;
+    return this.ru * this.vu;
   }
   /**
    * Gets the component type of this accessor.
    * @returns The component type enum
    */
   get componentType() {
-    return this.xt;
+    return this.yt;
   }
   /**
    * Gets the composition type of this accessor.
    * @returns The composition type enum
    */
   get compositionType() {
-    return this.vt;
+    return this.wt;
   }
   /**
    * Gets the underlying TypedArray for this accessor.
@@ -352,7 +352,7 @@ So the typedArray data got by getTypedArray() is copied data, not reference to t
    * @returns The TypedArray containing the data
    */
   getTypedArray() {
-    return this.Bu;
+    return this.Cu;
   }
   /**
    * Sets the data from a TypedArray into this accessor.
@@ -363,26 +363,26 @@ So the typedArray data got by getTypedArray() is copied data, not reference to t
   setTypedArray(typedArray) {
     if (typedArray.buffer === this.Kj) {
     } else {
-      if (this.vt === CompositionType.Scalar) {
-        for (let i = 0; i < this.uu; i++) {
+      if (this.wt === CompositionType.Scalar) {
+        for (let i = 0; i < this.vu; i++) {
           this.setScalar(i, typedArray[i], { endian: true });
         }
-      } else if (this.vt === CompositionType.Vec2) {
-        for (let i = 0; i < this.uu; i++) {
+      } else if (this.wt === CompositionType.Vec2) {
+        for (let i = 0; i < this.vu; i++) {
           this.setVec2(i, typedArray[i * 2], typedArray[i * 2 + 1], { endian: true });
         }
-      } else if (this.vt === CompositionType.Vec3) {
-        for (let i = 0; i < this.uu; i++) {
+      } else if (this.wt === CompositionType.Vec3) {
+        for (let i = 0; i < this.vu; i++) {
           this.setVec3(i, typedArray[i * 3], typedArray[i * 3 + 1], typedArray[i * 3 + 2], { endian: true });
         }
-      } else if (this.vt === CompositionType.Vec4) {
-        for (let i = 0; i < this.uu; i++) {
+      } else if (this.wt === CompositionType.Vec4) {
+        for (let i = 0; i < this.vu; i++) {
           this.setVec4(i, typedArray[i * 4], typedArray[i * 4 + 1], typedArray[i * 4 + 2], typedArray[i * 4 + 3], {
             endian: true
           });
         }
-      } else if (this.vt === CompositionType.Mat3) {
-        for (let i = 0; i < this.uu; i++) {
+      } else if (this.wt === CompositionType.Mat3) {
+        for (let i = 0; i < this.vu; i++) {
           this.setMat3(
             i,
             typedArray[i * 9],
@@ -397,8 +397,8 @@ So the typedArray data got by getTypedArray() is copied data, not reference to t
             { endian: true }
           );
         }
-      } else if (this.vt === CompositionType.Mat4) {
-        for (let i = 0; i < this.uu; i++) {
+      } else if (this.wt === CompositionType.Mat4) {
+        for (let i = 0; i < this.vu; i++) {
           this.setMat4(
             i,
             typedArray[i * 16],
@@ -423,7 +423,7 @@ So the typedArray data got by getTypedArray() is copied data, not reference to t
       } else {
         throw new Error("Unexpected CompositionType!");
       }
-      this.Fu();
+      this.Gu();
     }
   }
   /**
@@ -452,7 +452,7 @@ So the typedArray data got by getTypedArray() is copied data, not reference to t
    * @returns True if using SoA layout
    */
   get isSoA() {
-    const isSoA = this.byteStride === this.vt.getNumberOfComponents() * this.xt.getSizeInBytes();
+    const isSoA = this.byteStride === this.wt.getNumberOfComponents() * this.yt.getSizeInBytes();
     return isSoA;
   }
   /**
@@ -462,7 +462,7 @@ So the typedArray data got by getTypedArray() is copied data, not reference to t
    * @returns The byte stride
    */
   get byteStride() {
-    return this.qu;
+    return this.ru;
   }
   /**
    * Gets a scalar value at the specified index.
@@ -475,7 +475,7 @@ So the typedArray data got by getTypedArray() is copied data, not reference to t
     if (indicesAccessor) {
       index = indicesAccessor.getScalar(i, {});
     }
-    return this.ru(this.qu * index, endian);
+    return this.su(this.ru * index, endian);
   }
   /**
    * Gets a scalar value at the specified index with a composition offset.
@@ -489,7 +489,7 @@ So the typedArray data got by getTypedArray() is copied data, not reference to t
     if (indicesAccessor) {
       index = indicesAccessor.getScalar(i, {});
     }
-    return this.ru(this.qu * index + compositionOffset, endian);
+    return this.su(this.ru * index + compositionOffset, endian);
   }
   /**
    * Gets a 2D vector as an array at the specified index.
@@ -504,8 +504,8 @@ So the typedArray data got by getTypedArray() is copied data, not reference to t
     }
     const byteSize = this.componentSizeInBytes;
     return [
-      this.ru(this.qu * index, endian),
-      this.ru(this.qu * index + 1 * byteSize, endian)
+      this.su(this.ru * index, endian),
+      this.su(this.ru * index + 1 * byteSize, endian)
     ];
   }
   /**
@@ -521,9 +521,9 @@ So the typedArray data got by getTypedArray() is copied data, not reference to t
     }
     const byteSize = this.componentSizeInBytes;
     return [
-      this.ru(this.qu * index, endian),
-      this.ru(this.qu * index + 1 * byteSize, endian),
-      this.ru(this.qu * index + 2 * byteSize, endian)
+      this.su(this.ru * index, endian),
+      this.su(this.ru * index + 1 * byteSize, endian),
+      this.su(this.ru * index + 2 * byteSize, endian)
     ];
   }
   /**
@@ -539,10 +539,10 @@ So the typedArray data got by getTypedArray() is copied data, not reference to t
     }
     const byteSize = this.componentSizeInBytes;
     return [
-      this.ru(this.qu * index, endian),
-      this.ru(this.qu * index + 1 * byteSize, endian),
-      this.ru(this.qu * index + 2 * byteSize, endian),
-      this.ru(this.qu * index + 3 * byteSize, endian)
+      this.su(this.ru * index, endian),
+      this.su(this.ru * index + 1 * byteSize, endian),
+      this.su(this.ru * index + 2 * byteSize, endian),
+      this.su(this.ru * index + 3 * byteSize, endian)
     ];
   }
   /**
@@ -558,15 +558,15 @@ So the typedArray data got by getTypedArray() is copied data, not reference to t
     }
     const byteSize = this.componentSizeInBytes;
     return [
-      this.ru(this.qu * index, endian),
-      this.ru(this.qu * index + 1 * byteSize, endian),
-      this.ru(this.qu * index + 2 * byteSize, endian),
-      this.ru(this.qu * index + 3 * byteSize, endian),
-      this.ru(this.qu * index + 4 * byteSize, endian),
-      this.ru(this.qu * index + 5 * byteSize, endian),
-      this.ru(this.qu * index + 6 * byteSize, endian),
-      this.ru(this.qu * index + 7 * byteSize, endian),
-      this.ru(this.qu * index + 8 * byteSize, endian)
+      this.su(this.ru * index, endian),
+      this.su(this.ru * index + 1 * byteSize, endian),
+      this.su(this.ru * index + 2 * byteSize, endian),
+      this.su(this.ru * index + 3 * byteSize, endian),
+      this.su(this.ru * index + 4 * byteSize, endian),
+      this.su(this.ru * index + 5 * byteSize, endian),
+      this.su(this.ru * index + 6 * byteSize, endian),
+      this.su(this.ru * index + 7 * byteSize, endian),
+      this.su(this.ru * index + 8 * byteSize, endian)
     ];
   }
   /**
@@ -582,22 +582,22 @@ So the typedArray data got by getTypedArray() is copied data, not reference to t
     }
     const byteSize = this.componentSizeInBytes;
     return [
-      this.ru(this.qu * index, endian),
-      this.ru(this.qu * index + 1 * byteSize, endian),
-      this.ru(this.qu * index + 2 * byteSize, endian),
-      this.ru(this.qu * index + 3 * byteSize, endian),
-      this.ru(this.qu * index + 4 * byteSize, endian),
-      this.ru(this.qu * index + 5 * byteSize, endian),
-      this.ru(this.qu * index + 6 * byteSize, endian),
-      this.ru(this.qu * index + 7 * byteSize, endian),
-      this.ru(this.qu * index + 8 * byteSize, endian),
-      this.ru(this.qu * index + 9 * byteSize, endian),
-      this.ru(this.qu * index + 10 * byteSize, endian),
-      this.ru(this.qu * index + 11 * byteSize, endian),
-      this.ru(this.qu * index + 12 * byteSize, endian),
-      this.ru(this.qu * index + 13 * byteSize, endian),
-      this.ru(this.qu * index + 14 * byteSize, endian),
-      this.ru(this.qu * index + 15 * byteSize, endian)
+      this.su(this.ru * index, endian),
+      this.su(this.ru * index + 1 * byteSize, endian),
+      this.su(this.ru * index + 2 * byteSize, endian),
+      this.su(this.ru * index + 3 * byteSize, endian),
+      this.su(this.ru * index + 4 * byteSize, endian),
+      this.su(this.ru * index + 5 * byteSize, endian),
+      this.su(this.ru * index + 6 * byteSize, endian),
+      this.su(this.ru * index + 7 * byteSize, endian),
+      this.su(this.ru * index + 8 * byteSize, endian),
+      this.su(this.ru * index + 9 * byteSize, endian),
+      this.su(this.ru * index + 10 * byteSize, endian),
+      this.su(this.ru * index + 11 * byteSize, endian),
+      this.su(this.ru * index + 12 * byteSize, endian),
+      this.su(this.ru * index + 13 * byteSize, endian),
+      this.su(this.ru * index + 14 * byteSize, endian),
+      this.su(this.ru * index + 15 * byteSize, endian)
     ];
   }
   /**
@@ -613,8 +613,8 @@ So the typedArray data got by getTypedArray() is copied data, not reference to t
     }
     const byteSize = this.componentSizeInBytes;
     return Vector2.fromCopyArray2([
-      this.ru(this.qu * index, endian),
-      this.ru(this.qu * index + 1 * byteSize, endian)
+      this.su(this.ru * index, endian),
+      this.su(this.ru * index + 1 * byteSize, endian)
     ]);
   }
   /**
@@ -630,9 +630,9 @@ So the typedArray data got by getTypedArray() is copied data, not reference to t
     }
     const byteSize = this.componentSizeInBytes;
     return Vector3.fromCopyArray([
-      this.ru(this.qu * index, endian),
-      this.ru(this.qu * index + 1 * byteSize, endian),
-      this.ru(this.qu * index + 2 * byteSize, endian)
+      this.su(this.ru * index, endian),
+      this.su(this.ru * index + 1 * byteSize, endian),
+      this.su(this.ru * index + 2 * byteSize, endian)
     ]);
   }
   /**
@@ -648,10 +648,10 @@ So the typedArray data got by getTypedArray() is copied data, not reference to t
     }
     const byteSize = this.componentSizeInBytes;
     return Vector4.fromCopyArray([
-      this.ru(this.qu * index, endian),
-      this.ru(this.qu * index + 1 * byteSize, endian),
-      this.ru(this.qu * index + 2 * byteSize, endian),
-      this.ru(this.qu * index + 3 * byteSize, endian)
+      this.su(this.ru * index, endian),
+      this.su(this.ru * index + 1 * byteSize, endian),
+      this.su(this.ru * index + 2 * byteSize, endian),
+      this.su(this.ru * index + 3 * byteSize, endian)
     ]);
   }
   /**
@@ -667,15 +667,15 @@ So the typedArray data got by getTypedArray() is copied data, not reference to t
     }
     const byteSize = this.componentSizeInBytes;
     return Matrix33.fromCopy9RowMajor(
-      this.ru(this.qu * index, endian),
-      this.ru(this.qu * index + 1 * byteSize, endian),
-      this.ru(this.qu * index + 2 * byteSize, endian),
-      this.ru(this.qu * index + 3 * byteSize, endian),
-      this.ru(this.qu * index + 4 * byteSize, endian),
-      this.ru(this.qu * index + 5 * byteSize, endian),
-      this.ru(this.qu * index + 6 * byteSize, endian),
-      this.ru(this.qu * index + 7 * byteSize, endian),
-      this.ru(this.qu * index + 8 * byteSize, endian)
+      this.su(this.ru * index, endian),
+      this.su(this.ru * index + 1 * byteSize, endian),
+      this.su(this.ru * index + 2 * byteSize, endian),
+      this.su(this.ru * index + 3 * byteSize, endian),
+      this.su(this.ru * index + 4 * byteSize, endian),
+      this.su(this.ru * index + 5 * byteSize, endian),
+      this.su(this.ru * index + 6 * byteSize, endian),
+      this.su(this.ru * index + 7 * byteSize, endian),
+      this.su(this.ru * index + 8 * byteSize, endian)
     );
   }
   /**
@@ -691,22 +691,22 @@ So the typedArray data got by getTypedArray() is copied data, not reference to t
     }
     const byteSize = this.componentSizeInBytes;
     return MutableMatrix44.fromCopy16RowMajor(
-      this.ru(this.qu * index, endian),
-      this.ru(this.qu * index + 1 * byteSize, endian),
-      this.ru(this.qu * index + 2 * byteSize, endian),
-      this.ru(this.qu * index + 3 * byteSize, endian),
-      this.ru(this.qu * index + 4 * byteSize, endian),
-      this.ru(this.qu * index + 5 * byteSize, endian),
-      this.ru(this.qu * index + 6 * byteSize, endian),
-      this.ru(this.qu * index + 7 * byteSize, endian),
-      this.ru(this.qu * index + 8 * byteSize, endian),
-      this.ru(this.qu * index + 9 * byteSize, endian),
-      this.ru(this.qu * index + 10 * byteSize, endian),
-      this.ru(this.qu * index + 11 * byteSize, endian),
-      this.ru(this.qu * index + 12 * byteSize, endian),
-      this.ru(this.qu * index + 13 * byteSize, endian),
-      this.ru(this.qu * index + 14 * byteSize, endian),
-      this.ru(this.qu * index + 15 * byteSize, endian)
+      this.su(this.ru * index, endian),
+      this.su(this.ru * index + 1 * byteSize, endian),
+      this.su(this.ru * index + 2 * byteSize, endian),
+      this.su(this.ru * index + 3 * byteSize, endian),
+      this.su(this.ru * index + 4 * byteSize, endian),
+      this.su(this.ru * index + 5 * byteSize, endian),
+      this.su(this.ru * index + 6 * byteSize, endian),
+      this.su(this.ru * index + 7 * byteSize, endian),
+      this.su(this.ru * index + 8 * byteSize, endian),
+      this.su(this.ru * index + 9 * byteSize, endian),
+      this.su(this.ru * index + 10 * byteSize, endian),
+      this.su(this.ru * index + 11 * byteSize, endian),
+      this.su(this.ru * index + 12 * byteSize, endian),
+      this.su(this.ru * index + 13 * byteSize, endian),
+      this.su(this.ru * index + 14 * byteSize, endian),
+      this.su(this.ru * index + 15 * byteSize, endian)
     );
   }
   /**
@@ -724,8 +724,8 @@ So the typedArray data got by getTypedArray() is copied data, not reference to t
     }
     const byteSize = this.componentSizeInBytes;
     return out.setComponents(
-      this.ru(this.qu * index, endian),
-      this.ru(this.qu * index + 1 * byteSize, endian)
+      this.su(this.ru * index, endian),
+      this.su(this.ru * index + 1 * byteSize, endian)
     );
   }
   /**
@@ -743,9 +743,9 @@ So the typedArray data got by getTypedArray() is copied data, not reference to t
     }
     const byteSize = this.componentSizeInBytes;
     return out.setComponents(
-      this.ru(this.qu * index, endian),
-      this.ru(this.qu * index + 1 * byteSize, endian),
-      this.ru(this.qu * index + 2 * byteSize, endian)
+      this.su(this.ru * index, endian),
+      this.su(this.ru * index + 1 * byteSize, endian),
+      this.su(this.ru * index + 2 * byteSize, endian)
     );
   }
   /**
@@ -763,10 +763,10 @@ So the typedArray data got by getTypedArray() is copied data, not reference to t
     }
     const byteSize = this.componentSizeInBytes;
     return out.setComponents(
-      this.ru(this.qu * index, endian),
-      this.ru(this.qu * index + 1 * byteSize, endian),
-      this.ru(this.qu * index + 2 * byteSize, endian),
-      this.ru(this.qu * index + 3 * byteSize, endian)
+      this.su(this.ru * index, endian),
+      this.su(this.ru * index + 1 * byteSize, endian),
+      this.su(this.ru * index + 2 * byteSize, endian),
+      this.su(this.ru * index + 3 * byteSize, endian)
     );
   }
   /**
@@ -784,15 +784,15 @@ So the typedArray data got by getTypedArray() is copied data, not reference to t
     }
     const byteSize = this.componentSizeInBytes;
     return out.setComponents(
-      this.ru(this.qu * index, endian),
-      this.ru(this.qu * index + 1 * byteSize, endian),
-      this.ru(this.qu * index + 2 * byteSize, endian),
-      this.ru(this.qu * index + 3 * byteSize, endian),
-      this.ru(this.qu * index + 4 * byteSize, endian),
-      this.ru(this.qu * index + 5 * byteSize, endian),
-      this.ru(this.qu * index + 6 * byteSize, endian),
-      this.ru(this.qu * index + 7 * byteSize, endian),
-      this.ru(this.qu * index + 8 * byteSize, endian)
+      this.su(this.ru * index, endian),
+      this.su(this.ru * index + 1 * byteSize, endian),
+      this.su(this.ru * index + 2 * byteSize, endian),
+      this.su(this.ru * index + 3 * byteSize, endian),
+      this.su(this.ru * index + 4 * byteSize, endian),
+      this.su(this.ru * index + 5 * byteSize, endian),
+      this.su(this.ru * index + 6 * byteSize, endian),
+      this.su(this.ru * index + 7 * byteSize, endian),
+      this.su(this.ru * index + 8 * byteSize, endian)
     );
   }
   /**
@@ -810,22 +810,22 @@ So the typedArray data got by getTypedArray() is copied data, not reference to t
     }
     const byteSize = this.componentSizeInBytes;
     return out.setComponents(
-      this.ru(this.qu * index, endian),
-      this.ru(this.qu * index + 1 * byteSize, endian),
-      this.ru(this.qu * index + 2 * byteSize, endian),
-      this.ru(this.qu * index + 3 * byteSize, endian),
-      this.ru(this.qu * index + 4 * byteSize, endian),
-      this.ru(this.qu * index + 5 * byteSize, endian),
-      this.ru(this.qu * index + 6 * byteSize, endian),
-      this.ru(this.qu * index + 7 * byteSize, endian),
-      this.ru(this.qu * index + 8 * byteSize, endian),
-      this.ru(this.qu * index + 9 * byteSize, endian),
-      this.ru(this.qu * index + 10 * byteSize, endian),
-      this.ru(this.qu * index + 11 * byteSize, endian),
-      this.ru(this.qu * index + 12 * byteSize, endian),
-      this.ru(this.qu * index + 13 * byteSize, endian),
-      this.ru(this.qu * index + 14 * byteSize, endian),
-      this.ru(this.qu * index + 15 * byteSize, endian)
+      this.su(this.ru * index, endian),
+      this.su(this.ru * index + 1 * byteSize, endian),
+      this.su(this.ru * index + 2 * byteSize, endian),
+      this.su(this.ru * index + 3 * byteSize, endian),
+      this.su(this.ru * index + 4 * byteSize, endian),
+      this.su(this.ru * index + 5 * byteSize, endian),
+      this.su(this.ru * index + 6 * byteSize, endian),
+      this.su(this.ru * index + 7 * byteSize, endian),
+      this.su(this.ru * index + 8 * byteSize, endian),
+      this.su(this.ru * index + 9 * byteSize, endian),
+      this.su(this.ru * index + 10 * byteSize, endian),
+      this.su(this.ru * index + 11 * byteSize, endian),
+      this.su(this.ru * index + 12 * byteSize, endian),
+      this.su(this.ru * index + 13 * byteSize, endian),
+      this.su(this.ru * index + 14 * byteSize, endian),
+      this.su(this.ru * index + 15 * byteSize, endian)
     );
   }
   /**
@@ -839,9 +839,9 @@ So the typedArray data got by getTypedArray() is copied data, not reference to t
     if (indicesAccessor) {
       index = indicesAccessor.getScalar(i, {});
     }
-    this.su(this.qu * index, value, endian);
-    this.tu = true;
-    this.wu();
+    this.tu(this.ru * index, value, endian);
+    this.uu = true;
+    this.xu();
   }
   /**
    * Sets a 2D vector at the specified index.
@@ -856,10 +856,10 @@ So the typedArray data got by getTypedArray() is copied data, not reference to t
       index = indicesAccessor.getScalar(i, {});
     }
     const sizeInBytes = this.componentSizeInBytes;
-    this.su(this.qu * index, x, endian);
-    this.su(this.qu * index + 1 * sizeInBytes, y, endian);
-    this.tu = true;
-    this.wu();
+    this.tu(this.ru * index, x, endian);
+    this.tu(this.ru * index + 1 * sizeInBytes, y, endian);
+    this.uu = true;
+    this.xu();
   }
   /**
    * Sets a 3D vector at the specified index.
@@ -875,11 +875,11 @@ So the typedArray data got by getTypedArray() is copied data, not reference to t
       index = indicesAccessor.getScalar(i, {});
     }
     const sizeInBytes = this.componentSizeInBytes;
-    this.su(this.qu * index, x, endian);
-    this.su(this.qu * index + 1 * sizeInBytes, y, endian);
-    this.su(this.qu * index + 2 * sizeInBytes, z, endian);
-    this.tu = true;
-    this.wu();
+    this.tu(this.ru * index, x, endian);
+    this.tu(this.ru * index + 1 * sizeInBytes, y, endian);
+    this.tu(this.ru * index + 2 * sizeInBytes, z, endian);
+    this.uu = true;
+    this.xu();
   }
   /**
    * Sets a 4D vector at the specified index.
@@ -896,12 +896,12 @@ So the typedArray data got by getTypedArray() is copied data, not reference to t
       index = indicesAccessor.getScalar(i, {});
     }
     const sizeInBytes = this.componentSizeInBytes;
-    this.su(this.qu * index, x, endian);
-    this.su(this.qu * index + 1 * sizeInBytes, y, endian);
-    this.su(this.qu * index + 2 * sizeInBytes, z, endian);
-    this.su(this.qu * index + 3 * sizeInBytes, w, endian);
-    this.tu = true;
-    this.wu();
+    this.tu(this.ru * index, x, endian);
+    this.tu(this.ru * index + 1 * sizeInBytes, y, endian);
+    this.tu(this.ru * index + 2 * sizeInBytes, z, endian);
+    this.tu(this.ru * index + 3 * sizeInBytes, w, endian);
+    this.uu = true;
+    this.xu();
   }
   /**
    * Sets a 3x3 matrix at the specified index.
@@ -923,17 +923,17 @@ So the typedArray data got by getTypedArray() is copied data, not reference to t
       index = indicesAccessor.getScalar(i, {});
     }
     const sizeInBytes = this.componentSizeInBytes;
-    this.su(this.qu * index, v0, endian);
-    this.su(this.qu * index + 1 * sizeInBytes, v1, endian);
-    this.su(this.qu * index + 2 * sizeInBytes, v2, endian);
-    this.su(this.qu * index + 3 * sizeInBytes, v3, endian);
-    this.su(this.qu * index + 4 * sizeInBytes, v4, endian);
-    this.su(this.qu * index + 5 * sizeInBytes, v5, endian);
-    this.su(this.qu * index + 6 * sizeInBytes, v6, endian);
-    this.su(this.qu * index + 7 * sizeInBytes, v7, endian);
-    this.su(this.qu * index + 8 * sizeInBytes, v8, endian);
-    this.tu = true;
-    this.wu();
+    this.tu(this.ru * index, v0, endian);
+    this.tu(this.ru * index + 1 * sizeInBytes, v1, endian);
+    this.tu(this.ru * index + 2 * sizeInBytes, v2, endian);
+    this.tu(this.ru * index + 3 * sizeInBytes, v3, endian);
+    this.tu(this.ru * index + 4 * sizeInBytes, v4, endian);
+    this.tu(this.ru * index + 5 * sizeInBytes, v5, endian);
+    this.tu(this.ru * index + 6 * sizeInBytes, v6, endian);
+    this.tu(this.ru * index + 7 * sizeInBytes, v7, endian);
+    this.tu(this.ru * index + 8 * sizeInBytes, v8, endian);
+    this.uu = true;
+    this.xu();
   }
   /**
    * Sets a 4x4 matrix at the specified index.
@@ -962,24 +962,24 @@ So the typedArray data got by getTypedArray() is copied data, not reference to t
       index = indicesAccessor.getScalar(i, {});
     }
     const sizeInBytes = this.componentSizeInBytes;
-    this.su(this.qu * index, v0, endian);
-    this.su(this.qu * index + 1 * sizeInBytes, v1, endian);
-    this.su(this.qu * index + 2 * sizeInBytes, v2, endian);
-    this.su(this.qu * index + 3 * sizeInBytes, v3, endian);
-    this.su(this.qu * index + 4 * sizeInBytes, v4, endian);
-    this.su(this.qu * index + 5 * sizeInBytes, v5, endian);
-    this.su(this.qu * index + 6 * sizeInBytes, v6, endian);
-    this.su(this.qu * index + 7 * sizeInBytes, v7, endian);
-    this.su(this.qu * index + 8 * sizeInBytes, v8, endian);
-    this.su(this.qu * index + 9 * sizeInBytes, v9, endian);
-    this.su(this.qu * index + 10 * sizeInBytes, v10, endian);
-    this.su(this.qu * index + 11 * sizeInBytes, v11, endian);
-    this.su(this.qu * index + 12 * sizeInBytes, v12, endian);
-    this.su(this.qu * index + 13 * sizeInBytes, v13, endian);
-    this.su(this.qu * index + 14 * sizeInBytes, v14, endian);
-    this.su(this.qu * index + 15 * sizeInBytes, v15, endian);
-    this.tu = true;
-    this.wu();
+    this.tu(this.ru * index, v0, endian);
+    this.tu(this.ru * index + 1 * sizeInBytes, v1, endian);
+    this.tu(this.ru * index + 2 * sizeInBytes, v2, endian);
+    this.tu(this.ru * index + 3 * sizeInBytes, v3, endian);
+    this.tu(this.ru * index + 4 * sizeInBytes, v4, endian);
+    this.tu(this.ru * index + 5 * sizeInBytes, v5, endian);
+    this.tu(this.ru * index + 6 * sizeInBytes, v6, endian);
+    this.tu(this.ru * index + 7 * sizeInBytes, v7, endian);
+    this.tu(this.ru * index + 8 * sizeInBytes, v8, endian);
+    this.tu(this.ru * index + 9 * sizeInBytes, v9, endian);
+    this.tu(this.ru * index + 10 * sizeInBytes, v10, endian);
+    this.tu(this.ru * index + 11 * sizeInBytes, v11, endian);
+    this.tu(this.ru * index + 12 * sizeInBytes, v12, endian);
+    this.tu(this.ru * index + 13 * sizeInBytes, v13, endian);
+    this.tu(this.ru * index + 14 * sizeInBytes, v14, endian);
+    this.tu(this.ru * index + 15 * sizeInBytes, v15, endian);
+    this.uu = true;
+    this.xu();
   }
   /**
    * Sets a 2D vector at the specified index using a Vector2 object.
@@ -993,10 +993,10 @@ So the typedArray data got by getTypedArray() is copied data, not reference to t
       index = indicesAccessor.getScalar(i, {});
     }
     const sizeInBytes = this.componentSizeInBytes;
-    this.su(this.qu * index, vec.x, endian);
-    this.su(this.qu * index + 1 * sizeInBytes, vec.y, endian);
-    this.tu = true;
-    this.wu();
+    this.tu(this.ru * index, vec.x, endian);
+    this.tu(this.ru * index + 1 * sizeInBytes, vec.y, endian);
+    this.uu = true;
+    this.xu();
   }
   /**
    * Sets a 3D vector at the specified index using a Vector3 object.
@@ -1010,11 +1010,11 @@ So the typedArray data got by getTypedArray() is copied data, not reference to t
       index = indicesAccessor.getScalar(i, {});
     }
     const sizeInBytes = this.componentSizeInBytes;
-    this.su(this.qu * index, vec.x, endian);
-    this.su(this.qu * index + 1 * sizeInBytes, vec.y, endian);
-    this.su(this.qu * index + 2 * sizeInBytes, vec.z, endian);
-    this.tu = true;
-    this.wu();
+    this.tu(this.ru * index, vec.x, endian);
+    this.tu(this.ru * index + 1 * sizeInBytes, vec.y, endian);
+    this.tu(this.ru * index + 2 * sizeInBytes, vec.z, endian);
+    this.uu = true;
+    this.xu();
   }
   /**
    * Sets a 4D vector at the specified index using a Vector4 object.
@@ -1028,12 +1028,12 @@ So the typedArray data got by getTypedArray() is copied data, not reference to t
       index = indicesAccessor.getScalar(i, {});
     }
     const sizeInBytes = this.componentSizeInBytes;
-    this.su(this.qu * index, vec.x, endian);
-    this.su(this.qu * index + 1 * sizeInBytes, vec.y, endian);
-    this.su(this.qu * index + 2 * sizeInBytes, vec.z, endian);
-    this.su(this.qu * index + 3 * sizeInBytes, vec.w, endian);
-    this.tu = true;
-    this.wu();
+    this.tu(this.ru * index, vec.x, endian);
+    this.tu(this.ru * index + 1 * sizeInBytes, vec.y, endian);
+    this.tu(this.ru * index + 2 * sizeInBytes, vec.z, endian);
+    this.tu(this.ru * index + 3 * sizeInBytes, vec.w, endian);
+    this.uu = true;
+    this.xu();
   }
   /**
    * Sets a 4x4 matrix at the specified index using a Matrix44 object.
@@ -1047,24 +1047,24 @@ So the typedArray data got by getTypedArray() is copied data, not reference to t
       index = indicesAccessor.getScalar(i, {});
     }
     const sizeInBytes = this.componentSizeInBytes;
-    this.su(this.qu * index, mat._v[0], endian);
-    this.su(this.qu * index + 1 * sizeInBytes, mat._v[1], endian);
-    this.su(this.qu * index + 2 * sizeInBytes, mat._v[2], endian);
-    this.su(this.qu * index + 3 * sizeInBytes, mat._v[3], endian);
-    this.su(this.qu * index + 4 * sizeInBytes, mat._v[4], endian);
-    this.su(this.qu * index + 5 * sizeInBytes, mat._v[5], endian);
-    this.su(this.qu * index + 6 * sizeInBytes, mat._v[6], endian);
-    this.su(this.qu * index + 7 * sizeInBytes, mat._v[7], endian);
-    this.su(this.qu * index + 8 * sizeInBytes, mat._v[8], endian);
-    this.su(this.qu * index + 9 * sizeInBytes, mat._v[9], endian);
-    this.su(this.qu * index + 10 * sizeInBytes, mat._v[10], endian);
-    this.su(this.qu * index + 11 * sizeInBytes, mat._v[11], endian);
-    this.su(this.qu * index + 12 * sizeInBytes, mat._v[12], endian);
-    this.su(this.qu * index + 13 * sizeInBytes, mat._v[13], endian);
-    this.su(this.qu * index + 14 * sizeInBytes, mat._v[14], endian);
-    this.su(this.qu * index + 15 * sizeInBytes, mat._v[15], endian);
-    this.tu = true;
-    this.wu();
+    this.tu(this.ru * index, mat._v[0], endian);
+    this.tu(this.ru * index + 1 * sizeInBytes, mat._v[1], endian);
+    this.tu(this.ru * index + 2 * sizeInBytes, mat._v[2], endian);
+    this.tu(this.ru * index + 3 * sizeInBytes, mat._v[3], endian);
+    this.tu(this.ru * index + 4 * sizeInBytes, mat._v[4], endian);
+    this.tu(this.ru * index + 5 * sizeInBytes, mat._v[5], endian);
+    this.tu(this.ru * index + 6 * sizeInBytes, mat._v[6], endian);
+    this.tu(this.ru * index + 7 * sizeInBytes, mat._v[7], endian);
+    this.tu(this.ru * index + 8 * sizeInBytes, mat._v[8], endian);
+    this.tu(this.ru * index + 9 * sizeInBytes, mat._v[9], endian);
+    this.tu(this.ru * index + 10 * sizeInBytes, mat._v[10], endian);
+    this.tu(this.ru * index + 11 * sizeInBytes, mat._v[11], endian);
+    this.tu(this.ru * index + 12 * sizeInBytes, mat._v[12], endian);
+    this.tu(this.ru * index + 13 * sizeInBytes, mat._v[13], endian);
+    this.tu(this.ru * index + 14 * sizeInBytes, mat._v[14], endian);
+    this.tu(this.ru * index + 15 * sizeInBytes, mat._v[15], endian);
+    this.uu = true;
+    this.xu();
   }
   /**
    * Copies data from a TypedArray into this accessor.
@@ -1093,8 +1093,8 @@ So the typedArray data got by getTypedArray() is copied data, not reference to t
           throw new Error("Other than vectors are currently not supported.");
       }
     }
-    this.tu = true;
-    this.wu();
+    this.uu = true;
+    this.xu();
   }
   /**
    * Sets a scalar value at the specified index with a composition offset.
@@ -1108,9 +1108,9 @@ So the typedArray data got by getTypedArray() is copied data, not reference to t
     if (indicesAccessor) {
       index = indicesAccessor.getScalar(i, {});
     }
-    this.su(this.qu * index + compositionOffset, value, endian);
-    this.tu = true;
-    this.wu();
+    this.tu(this.ru * index + compositionOffset, value, endian);
+    this.uu = true;
+    this.xu();
   }
   /**
    * Sets an element from another accessor with the same composition type.
@@ -1129,8 +1129,8 @@ So the typedArray data got by getTypedArray() is copied data, not reference to t
     } else if (this.compositionType.getNumberOfComponents() === 4) {
       this.setVec4AsVector(i, accessor.getVec4(j, {}), {});
     }
-    this.tu = true;
-    this.wu();
+    this.uu = true;
+    this.xu();
   }
   /**
    * Copies the entire buffer from another accessor.
@@ -1138,11 +1138,11 @@ So the typedArray data got by getTypedArray() is copied data, not reference to t
    */
   copyBuffer(accessor) {
     new Uint8Array(this.Kj).set(
-      new Uint8Array(accessor.Kj, accessor.vu, accessor.byteLength),
-      this.vu
+      new Uint8Array(accessor.Kj, accessor.wu, accessor.byteLength),
+      this.wu
     );
-    this.tu = true;
-    this.wu();
+    this.uu = true;
+    this.xu();
   }
   /**
    * Sets an element from another accessor, handling different composition types.
@@ -1205,8 +1205,8 @@ So the typedArray data got by getTypedArray() is copied data, not reference to t
         this.setVec4AsVector(i, vec, {});
       }
     }
-    this.tu = true;
-    this.wu();
+    this.uu = true;
+    this.xu();
   }
   /**
    * Adds an element from another accessor with the same composition type, scaled by a coefficient.
@@ -1226,8 +1226,8 @@ So the typedArray data got by getTypedArray() is copied data, not reference to t
     } else if (this.compositionType.getNumberOfComponents() === 4) {
       this.setVec4AsVector(i, Vector4.add(this.getVec4(i, {}), Vector4.multiply(accessor.getVec4(j, {}), coeff)), {});
     }
-    this.tu = true;
-    this.wu();
+    this.uu = true;
+    this.xu();
   }
   /**
    * Gets the underlying ArrayBuffer of the buffer view.
@@ -1241,35 +1241,35 @@ So the typedArray data got by getTypedArray() is copied data, not reference to t
    * @returns The DataView for accessing the buffer data
    */
   get dataViewOfBufferView() {
-    return this.xu;
+    return this.yu;
   }
   /**
    * Gets the byte offset within the buffer view.
    * @returns The byte offset in the buffer view
    */
   get byteOffsetInBufferView() {
-    return this.vu - this.Au.byteOffsetInRawArrayBufferOfBuffer;
+    return this.wu - this.Bu.byteOffsetInRawArrayBufferOfBuffer;
   }
   /**
    * Gets the byte offset within the buffer.
    * @returns The byte offset in the buffer
    */
   get byteOffsetInBuffer() {
-    return this.vu - this.Au.buffer.byteOffsetInRawArrayBuffer;
+    return this.wu - this.Bu.buffer.byteOffsetInRawArrayBuffer;
   }
   /**
    * Gets the byte offset in the raw ArrayBuffer of the buffer.
    * @returns The byte offset in the raw ArrayBuffer
    */
   get byteOffsetInRawArrayBufferOfBuffer() {
-    return this.vu;
+    return this.wu;
   }
   /**
    * Gets the BufferView that contains this accessor's data.
    * @returns The BufferView object
    */
   get bufferView() {
-    return this.Au;
+    return this.Bu;
   }
   /**
    * Sets the minimum and maximum values for this accessor.
@@ -1279,31 +1279,31 @@ So the typedArray data got by getTypedArray() is copied data, not reference to t
   setMinMax(min, max) {
     const componentN = this.compositionType.getNumberOfComponents();
     if (componentN === 1) {
-      this.Et._v[0] = min[0];
-      this.Ft._v[0] = max[0];
+      this.Ft._v[0] = min[0];
+      this.Gt._v[0] = max[0];
     } else if (componentN === 2) {
-      this.Et._v[0] = min[0];
-      this.Et._v[1] = min[1];
-      this.Ft._v[0] = max[0];
-      this.Ft._v[1] = max[1];
+      this.Ft._v[0] = min[0];
+      this.Ft._v[1] = min[1];
+      this.Gt._v[0] = max[0];
+      this.Gt._v[1] = max[1];
     } else if (componentN === 3) {
-      this.Et._v[0] = min[0];
-      this.Et._v[1] = min[1];
-      this.Et._v[2] = min[2];
-      this.Ft._v[0] = max[0];
-      this.Ft._v[1] = max[1];
-      this.Ft._v[2] = max[2];
+      this.Ft._v[0] = min[0];
+      this.Ft._v[1] = min[1];
+      this.Ft._v[2] = min[2];
+      this.Gt._v[0] = max[0];
+      this.Gt._v[1] = max[1];
+      this.Gt._v[2] = max[2];
     } else if (componentN === 4) {
-      this.Et._v[0] = min[0];
-      this.Et._v[1] = min[1];
-      this.Et._v[2] = min[2];
-      this.Et._v[3] = min[3];
-      this.Ft._v[0] = max[0];
-      this.Ft._v[1] = max[1];
-      this.Ft._v[2] = max[2];
-      this.Ft._v[3] = max[3];
+      this.Ft._v[0] = min[0];
+      this.Ft._v[1] = min[1];
+      this.Ft._v[2] = min[2];
+      this.Ft._v[3] = min[3];
+      this.Gt._v[0] = max[0];
+      this.Gt._v[1] = max[1];
+      this.Gt._v[2] = max[2];
+      this.Gt._v[3] = max[3];
     }
-    this.tu = false;
+    this.uu = false;
   }
   /**
    * Gets the minimum values for each component.
@@ -1311,29 +1311,8 @@ So the typedArray data got by getTypedArray() is copied data, not reference to t
    * @returns Array of minimum values
    */
   get min() {
-    if (this.tu) {
-      this.Gu();
-    }
-    const componentN = this.compositionType.getNumberOfComponents();
-    if (componentN === 4) {
-      return [this.Et._v[0], this.Et._v[1], this.Et._v[2], this.Et._v[3]];
-    }
-    if (componentN === 3) {
-      return [this.Et._v[0], this.Et._v[1], this.Et._v[2]];
-    }
-    if (componentN === 2) {
-      return [this.Et._v[0], this.Et._v[1]];
-    }
-    return [this.Et._v[0]];
-  }
-  /**
-   * Gets the maximum values for each component.
-   * Calculates min/max if dirty.
-   * @returns Array of maximum values
-   */
-  get max() {
-    if (this.tu) {
-      this.Gu();
+    if (this.uu) {
+      this.Hu();
     }
     const componentN = this.compositionType.getNumberOfComponents();
     if (componentN === 4) {
@@ -1348,84 +1327,105 @@ So the typedArray data got by getTypedArray() is copied data, not reference to t
     return [this.Ft._v[0]];
   }
   /**
+   * Gets the maximum values for each component.
+   * Calculates min/max if dirty.
+   * @returns Array of maximum values
+   */
+  get max() {
+    if (this.uu) {
+      this.Hu();
+    }
+    const componentN = this.compositionType.getNumberOfComponents();
+    if (componentN === 4) {
+      return [this.Gt._v[0], this.Gt._v[1], this.Gt._v[2], this.Gt._v[3]];
+    }
+    if (componentN === 3) {
+      return [this.Gt._v[0], this.Gt._v[1], this.Gt._v[2]];
+    }
+    if (componentN === 2) {
+      return [this.Gt._v[0], this.Gt._v[1]];
+    }
+    return [this.Gt._v[0]];
+  }
+  /**
    * Gets whether the data should be normalized.
    * @returns True if data should be normalized
    */
   get normalized() {
-    return this.Eu;
+    return this.Fu;
   }
   /**
    * Calculates the minimum and maximum values for all elements.
    * @private
    */
-  Gu() {
+  Hu() {
     const componentN = this.compositionType.getNumberOfComponents();
     if (componentN === 4) {
-      this.Ft.setComponents(-Number.MAX_VALUE, -Number.MAX_VALUE, -Number.MAX_VALUE, -Number.MAX_VALUE);
-      this.Et.setComponents(Number.MAX_VALUE, Number.MAX_VALUE, Number.MAX_VALUE, Number.MAX_VALUE);
+      this.Gt.setComponents(-Number.MAX_VALUE, -Number.MAX_VALUE, -Number.MAX_VALUE, -Number.MAX_VALUE);
+      this.Ft.setComponents(Number.MAX_VALUE, Number.MAX_VALUE, Number.MAX_VALUE, Number.MAX_VALUE);
       const vec4 = _Accessor.Dn;
       for (let i = 0; i < this.elementCount; i++) {
         this.getVec4To(i, vec4, {});
         for (let j = 0; j < 4; j++) {
-          if (this.Ft._v[j] < vec4._v[j]) {
-            this.Ft._v[j] = vec4._v[j];
+          if (this.Gt._v[j] < vec4._v[j]) {
+            this.Gt._v[j] = vec4._v[j];
           }
-          if (vec4._v[j] < this.Et._v[j]) {
-            this.Et._v[j] = vec4._v[j];
+          if (vec4._v[j] < this.Ft._v[j]) {
+            this.Ft._v[j] = vec4._v[j];
           }
         }
       }
     } else if (componentN === 3) {
-      this.Ft.setComponents(-Number.MAX_VALUE, -Number.MAX_VALUE, -Number.MAX_VALUE, -Number.MAX_VALUE);
-      this.Et.setComponents(Number.MAX_VALUE, Number.MAX_VALUE, Number.MAX_VALUE, Number.MAX_VALUE);
+      this.Gt.setComponents(-Number.MAX_VALUE, -Number.MAX_VALUE, -Number.MAX_VALUE, -Number.MAX_VALUE);
+      this.Ft.setComponents(Number.MAX_VALUE, Number.MAX_VALUE, Number.MAX_VALUE, Number.MAX_VALUE);
       const vec3 = _Accessor.Hc;
       for (let i = 0; i < this.elementCount; i++) {
         this.getVec3To(i, vec3, {});
         for (let j = 0; j < 3; j++) {
-          if (this.Ft._v[j] < vec3._v[j]) {
-            this.Ft._v[j] = vec3._v[j];
+          if (this.Gt._v[j] < vec3._v[j]) {
+            this.Gt._v[j] = vec3._v[j];
           }
-          if (vec3._v[j] < this.Et._v[j]) {
-            this.Et._v[j] = vec3._v[j];
+          if (vec3._v[j] < this.Ft._v[j]) {
+            this.Ft._v[j] = vec3._v[j];
           }
         }
       }
     } else if (componentN === 2) {
-      this.Ft.setComponents(-Number.MAX_VALUE, -Number.MAX_VALUE, -Number.MAX_VALUE, -Number.MAX_VALUE);
-      this.Et.setComponents(Number.MAX_VALUE, Number.MAX_VALUE, Number.MAX_VALUE, Number.MAX_VALUE);
-      const vec2 = _Accessor.Hu;
+      this.Gt.setComponents(-Number.MAX_VALUE, -Number.MAX_VALUE, -Number.MAX_VALUE, -Number.MAX_VALUE);
+      this.Ft.setComponents(Number.MAX_VALUE, Number.MAX_VALUE, Number.MAX_VALUE, Number.MAX_VALUE);
+      const vec2 = _Accessor.Iu;
       for (let i = 0; i < this.elementCount; i++) {
         this.getVec2To(i, vec2, {});
         for (let j = 0; j < 2; j++) {
-          if (this.Ft._v[j] < vec2._v[j]) {
-            this.Ft._v[j] = vec2._v[j];
+          if (this.Gt._v[j] < vec2._v[j]) {
+            this.Gt._v[j] = vec2._v[j];
           }
-          if (vec2._v[j] < this.Et._v[j]) {
-            this.Et._v[j] = vec2._v[j];
+          if (vec2._v[j] < this.Ft._v[j]) {
+            this.Ft._v[j] = vec2._v[j];
           }
         }
       }
     } else if (componentN === 1) {
-      this.Ft.setComponents(-Number.MAX_VALUE, -Number.MAX_VALUE, -Number.MAX_VALUE, -Number.MAX_VALUE);
-      this.Et.setComponents(Number.MAX_VALUE, Number.MAX_VALUE, Number.MAX_VALUE, Number.MAX_VALUE);
+      this.Gt.setComponents(-Number.MAX_VALUE, -Number.MAX_VALUE, -Number.MAX_VALUE, -Number.MAX_VALUE);
+      this.Ft.setComponents(Number.MAX_VALUE, Number.MAX_VALUE, Number.MAX_VALUE, Number.MAX_VALUE);
       for (let i = 0; i < this.elementCount; i++) {
         const scalar = this.getScalar(i, {});
-        if (this.Ft._v[0] < scalar) {
-          this.Ft._v[0] = scalar;
+        if (this.Gt._v[0] < scalar) {
+          this.Gt._v[0] = scalar;
         }
-        if (scalar < this.Et._v[0]) {
-          this.Et._v[0] = scalar;
+        if (scalar < this.Ft._v[0]) {
+          this.Ft._v[0] = scalar;
         }
       }
     }
-    this.tu = false;
+    this.uu = false;
   }
   /**
    * Gets whether the min/max values are dirty and need recalculation.
    * @returns True if min/max values are dirty
    */
   get isMinMaxDirty() {
-    return this.tu;
+    return this.uu;
   }
   /**
    * Gets the version number of this accessor.
@@ -1433,18 +1433,18 @@ So the typedArray data got by getTypedArray() is copied data, not reference to t
    * @returns The version number
    */
   get version() {
-    return this.Du;
+    return this.Eu;
   }
   /**
    * Gets the actual byte stride, accounting for zero stride.
    * @returns The actual byte stride
    */
   get actualByteStride() {
-    if (this.qu === 0) {
-      const actualByteStride = this.vt.getNumberOfComponents() * this.xt.getSizeInBytes() * this.zu;
+    if (this.ru === 0) {
+      const actualByteStride = this.wt.getNumberOfComponents() * this.yt.getSizeInBytes() * this.Au;
       return actualByteStride;
     }
-    return this.qu;
+    return this.ru;
   }
   /**
    * Checks if this accessor is the same as another accessor.
@@ -1458,7 +1458,7 @@ So the typedArray data got by getTypedArray() is copied data, not reference to t
 };
 _Accessor.Dn = MutableVector4.zero();
 _Accessor.Hc = MutableVector3.zero();
-_Accessor.Hu = MutableVector2.zero();
+_Accessor.Iu = MutableVector2.zero();
 var Accessor = _Accessor;
 export {
   Accessor

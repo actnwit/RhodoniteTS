@@ -19,64 +19,64 @@ import {
 var MaxPackableShadowSlot = 254;
 var LightClusterSystem = class {
   constructor(engine) {
-    this.xz = 0;
-    this.Jz = -1;
+    this.yz = 0;
+    this.Kz = -1;
     /** The ambient sum of the current frame, collected by __collectLights(). */
-    this.zz = new Float64Array(3);
-    this.az = 0;
+    this.Az = new Float64Array(3);
+    this.bz = 0;
     // The light lists of the current and the previous frame (for change detection)
-    this.mz = new Float64Array(0);
     this.nz = new Float64Array(0);
-    this.jz = new Float64Array(0);
     this.oz = new Float64Array(0);
+    this.kz = new Float64Array(0);
     this.pz = new Float64Array(0);
-    this.qz = 0;
-    this.Az = 0;
-    this.dz = 0;
-    /** The number of local lights that emit light (counted for Config.clusteredForwardMinLocalLightNumber). */
+    this.qz = new Float64Array(0);
+    this.rz = 0;
     this.Bz = 0;
-    this.Cz = -1;
+    this.ez = 0;
+    /** The number of local lights that emit light (counted for Config.clusteredForwardMinLocalLightNumber). */
+    this.Cz = 0;
     this.Dz = -1;
-    this.Uz = -1;
-    this.ez = [];
-    /** The camera component SID of each view slot (-1: free). */
-    this.bz = [];
-    /** Whether each view slot holds valid clusters for its camera, the current lights and the matrices below. */
+    this.Ez = -1;
+    this.Vz = -1;
     this.fz = [];
+    /** The camera component SID of each view slot (-1: free). */
+    this.cz = [];
+    /** Whether each view slot holds valid clusters for its camera, the current lights and the matrices below. */
+    this.gz = [];
     /** The view and projection matrices each view slot was built with. */
-    this.Ez = new Float32Array(0);
+    this.Fz = new Float32Array(0);
     /** The cameras whose `lightClusterViewInfo` currently points to a view region. */
-    this.kz = /* @__PURE__ */ new Set();
-    this.Fz = false;
+    this.lz = /* @__PURE__ */ new Set();
     this.Gz = false;
+    this.Hz = false;
     /** The order of the local lights of the view being built, sorted by view depth when the number of lights is large. */
-    this.Kz = [];
-    this.Hz = new Float64Array(0);
-    this.rz = new Float64Array(0);
+    this.Lz = [];
+    this.Iz = new Float64Array(0);
     this.sz = new Float64Array(0);
-    this.Iz = new Uint32Array(0);
+    this.tz = new Float64Array(0);
+    this.Jz = new Uint32Array(0);
     /** The GPU build inputs (sorted spheres, entries and slice ranges) of the views, stored per view slot. */
-    this.tz = new Float32Array(0);
-    this.gz = 0;
-    this.hz = [];
+    this.uz = new Float32Array(0);
+    this.hz = 0;
+    this.iz = [];
     /** The number of local lights of the view built in each slot. */
-    this.uz = [];
+    this.vz = [];
     /**
      * The byte ranges (in the GPU instance data) of the cluster tables and light index lists of the views. They are
      * large and written by this system or the compute shaders, so the generic upload of the GPU instance data skips them.
      */
-    this.vz = [];
-    /** The byte ranges built on the CPU since the last upload, which the rendering strategy uploads separately. */
     this.wz = [];
+    /** The byte ranges built on the CPU since the last upload, which the rendering strategy uploads separately. */
+    this.xz = [];
     /** The data of `u_lightClusterView` of the WebGL2 shaders (7 vec4). */
-    this.Lz = new Float32Array(LightClusterLayout.viewHeaderVec4Count * 4 + 4);
+    this.Mz = new Float32Array(LightClusterLayout.viewHeaderVec4Count * 4 + 4);
     this.c = engine;
   }
   /**
    * Incremented whenever this system writes to the GPU instance data.
    */
   get dataVersion() {
-    return this.xz;
+    return this.yz;
   }
   /**
    * Whether the cluster tables are built by WebGPU compute shaders instead of the CPU.
@@ -90,15 +90,15 @@ var LightClusterSystem = class {
    * @internal
    */
   _getGpuBuildParams() {
-    if (!this.isGpuBuild || this.hz.length === 0 || this.cz == null) {
+    if (!this.isGpuBuild || this.iz.length === 0 || this.dz == null) {
       return void 0;
     }
     return {
-      views: this.hz,
-      data: this.tz,
-      dataStride: this.gz,
-      localCapacity: this.az,
-      layout: this.cz
+      views: this.iz,
+      data: this.uz,
+      dataStride: this.hz,
+      localCapacity: this.bz,
+      layout: this.dz
     };
   }
   /**
@@ -108,7 +108,7 @@ var LightClusterSystem = class {
    * @internal
    */
   _getExcludedByteRanges() {
-    return this.vz;
+    return this.wz;
   }
   /**
    * Returns the byte ranges of the GPU instance data built on the CPU since the last call, and clears them.
@@ -117,8 +117,8 @@ var LightClusterSystem = class {
    * @internal
    */
   _takeDirtyByteRanges() {
-    const ranges = this.wz;
-    this.wz = [];
+    const ranges = this.xz;
+    this.xz = [];
     return ranges;
   }
   /**
@@ -129,11 +129,11 @@ var LightClusterSystem = class {
    * @internal
    */
   _getViewUniformData(cameraSid) {
-    const data = this.Lz;
+    const data = this.Mz;
     const headerLength = LightClusterLayout.viewHeaderVec4Count * 4;
-    const slot = cameraSid >= 0 ? this.bz.indexOf(cameraSid) : -1;
-    const region = slot >= 0 ? this.ez[slot] : void 0;
-    if (region == null || !this.kz.has(cameraSid)) {
+    const slot = cameraSid >= 0 ? this.cz.indexOf(cameraSid) : -1;
+    const region = slot >= 0 ? this.fz[slot] : void 0;
+    if (region == null || !this.lz.has(cameraSid)) {
       data.fill(0);
       data[headerLength] = -1;
       return data;
@@ -150,29 +150,29 @@ var LightClusterSystem = class {
    * @param expressions - The expressions rendered in this frame
    */
   update(expressions) {
-    if (!this.Mz()) {
+    if (!this.Nz()) {
       return;
     }
-    let isChanged = this.Nz();
+    let isChanged = this.Oz();
     const isLightsChanged = isChanged;
-    const isAmbientChanged = this.Oz();
+    const isAmbientChanged = this.Pz();
     const config = this.c.config;
     const isGpuBuild = this.isGpuBuild;
     const maxViewNumber = Math.max(0, Math.floor(config.clusteredForwardMaxViewNumber));
     const minLocalLightNumber = Math.max(1, Math.floor(config.clusteredForwardMinLocalLightNumber));
-    const cameraSids = config.isClusteredForwardEnabled && this.Bz >= minLocalLightNumber && maxViewNumber > 0 && !this.Fz ? this.Pz(expressions) : [];
+    const cameraSids = config.isClusteredForwardEnabled && this.Cz >= minLocalLightNumber && maxViewNumber > 0 && !this.Gz ? this.Qz(expressions) : [];
     if (isLightsChanged) {
-      this.Qz();
+      this.Rz();
       isChanged = true;
     }
-    this.hz.length = 0;
-    isChanged = this.Rz(cameraSids, maxViewNumber, isLightsChanged, isGpuBuild) || isChanged;
+    this.iz.length = 0;
+    isChanged = this.Sz(cameraSids, maxViewNumber, isLightsChanged, isGpuBuild) || isChanged;
     if (isChanged || isAmbientChanged) {
-      this.xz++;
+      this.yz++;
     }
   }
-  Mz() {
-    if (this.iz != null) {
+  Nz() {
+    if (this.jz != null) {
       return true;
     }
     const engine = this.c;
@@ -184,53 +184,53 @@ var LightClusterSystem = class {
     if (ambientValue == null) {
       return false;
     }
-    this.iz = value._v;
-    this.yz = ambientValue._v;
-    this.Jz = engine.globalDataRepository.getLocationOffsetOfProperty("clusteredLightData");
+    this.jz = value._v;
+    this.zz = ambientValue._v;
+    this.Kz = engine.globalDataRepository.getLocationOffsetOfProperty("clusteredLightData");
     const config = engine.config;
-    this.az = Math.min(
+    this.bz = Math.min(
       getLightListCapacity(config.maxLightListLength),
-      (this.iz.length / 4 - LightClusterLayout.globalHeaderVec4Count) * 4
+      (this.jz.length / 4 - LightClusterLayout.globalHeaderVec4Count) * 4
     );
-    this.mz = new Float64Array(this.az);
-    this.nz = new Float64Array(this.az);
-    this.jz = new Float64Array(this.az * 4);
-    this.oz = new Float64Array(this.az * 4);
-    this.pz = new Float64Array(this.az);
-    this.cz = getLightClusterViewLayout(
+    this.nz = new Float64Array(this.bz);
+    this.oz = new Float64Array(this.bz);
+    this.kz = new Float64Array(this.bz * 4);
+    this.pz = new Float64Array(this.bz * 4);
+    this.qz = new Float64Array(this.bz);
+    this.dz = getLightClusterViewLayout(
       config.clusteredForwardGridSize,
       config.clusteredForwardLightCapacityPerCluster
     );
-    this.Hz = new Float64Array(this.az);
-    this.rz = new Float64Array(this.az * 4);
-    this.sz = new Float64Array(this.az);
-    this.Iz = new Uint32Array(this.cz.gridZ * 2);
+    this.Iz = new Float64Array(this.bz);
+    this.sz = new Float64Array(this.bz * 4);
+    this.tz = new Float64Array(this.bz);
+    this.Jz = new Uint32Array(this.dz.gridZ * 2);
     const maxViewNumber = Math.max(0, Math.floor(config.clusteredForwardMaxViewNumber));
-    this.gz = this.az * 5 + this.cz.gridZ * 2;
-    this.tz = new Float32Array(maxViewNumber * this.gz);
-    this.bz = new Array(maxViewNumber).fill(-1);
-    this.fz = new Array(maxViewNumber).fill(false);
-    this.uz = new Array(maxViewNumber).fill(0);
-    this.Ez = new Float32Array(maxViewNumber * 32);
-    this.ez = new Array(maxViewNumber).fill(void 0);
+    this.hz = this.bz * 5 + this.dz.gridZ * 2;
+    this.uz = new Float32Array(maxViewNumber * this.hz);
+    this.cz = new Array(maxViewNumber).fill(-1);
+    this.gz = new Array(maxViewNumber).fill(false);
+    this.vz = new Array(maxViewNumber).fill(0);
+    this.Fz = new Float32Array(maxViewNumber * 32);
+    this.fz = new Array(maxViewNumber).fill(void 0);
     return true;
   }
   /**
    * Collects the enabled lights into the all-light list and the local light spheres.
    * @returns true if the lists changed since the previous frame
    */
-  Nz() {
+  Oz() {
     const lightComponents = this.c.componentRepository._getComponents(LightComponent);
-    const capacity = this.az;
-    const entries = this.mz;
-    const spheres = this.jz;
-    const localEntries = this.pz;
+    const capacity = this.bz;
+    const entries = this.nz;
+    const spheres = this.kz;
+    const localEntries = this.qz;
     const maxShadowSlot = Math.min(this.c.config.maxLightNumber - 1, MaxPackableShadowSlot);
     let globalCount = 0;
     let localCount = 0;
     let emittingLocalCount = 0;
     let isCapacityExceeded = false;
-    const ambientSum = this.zz;
+    const ambientSum = this.Az;
     ambientSum[0] = 0;
     ambientSum[1] = 0;
     ambientSum[2] = 0;
@@ -281,22 +281,22 @@ var LightClusterSystem = class {
         }
       }
     }
-    if (isCapacityExceeded && !this.Gz) {
+    if (isCapacityExceeded && !this.Hz) {
       Logger.default.warn(
         `LightClusterSystem: The number of enabled lights exceeds Config.maxLightListLength (${capacity}). The other lights are ignored.`
       );
-      this.Gz = true;
+      this.Hz = true;
     }
     entries.set(localEntries.subarray(0, localCount), globalCount);
     const allCount = globalCount + localCount;
-    this.qz = allCount;
-    this.Az = globalCount;
-    this.dz = localCount;
-    this.Bz = emittingLocalCount;
-    let isChanged = allCount !== this.Cz || globalCount !== this.Dz;
+    this.rz = allCount;
+    this.Bz = globalCount;
+    this.ez = localCount;
+    this.Cz = emittingLocalCount;
+    let isChanged = allCount !== this.Dz || globalCount !== this.Ez;
     if (!isChanged) {
       for (let i = 0; i < allCount; i++) {
-        if (entries[i] !== this.nz[i]) {
+        if (entries[i] !== this.oz[i]) {
           isChanged = true;
           break;
         }
@@ -304,17 +304,17 @@ var LightClusterSystem = class {
     }
     if (!isChanged) {
       for (let i = 0; i < localCount * 4; i++) {
-        if (spheres[i] !== this.oz[i]) {
+        if (spheres[i] !== this.pz[i]) {
           isChanged = true;
           break;
         }
       }
     }
     if (isChanged) {
-      this.nz.set(entries.subarray(0, allCount));
-      this.oz.set(spheres.subarray(0, localCount * 4));
-      this.Cz = allCount;
-      this.Dz = globalCount;
+      this.oz.set(entries.subarray(0, allCount));
+      this.pz.set(spheres.subarray(0, localCount * 4));
+      this.Dz = allCount;
+      this.Ez = globalCount;
     }
     return isChanged;
   }
@@ -323,9 +323,9 @@ var LightClusterSystem = class {
    * property.
    * @returns true if the value changed
    */
-  Oz() {
-    const data = this.yz;
-    const sum = this.zz;
+  Pz() {
+    const data = this.zz;
+    const sum = this.Az;
     const r = Math.fround(sum[0]);
     const g = Math.fround(sum[1]);
     const b = Math.fround(sum[2]);
@@ -344,20 +344,20 @@ var LightClusterSystem = class {
    * the entries, 4 per vec4. The shaders read the counts from the header: `globalCount` is how many entries they
    * read from the all-light list, and the rest of the list of a clustered fragment comes from the view region.
    */
-  Qz() {
-    const data = this.iz;
-    data[0] = this.qz;
-    data[1] = this.Az;
-    data[2] = this.dz;
+  Rz() {
+    const data = this.jz;
+    data[0] = this.rz;
+    data[1] = this.Bz;
+    data[2] = this.ez;
     data[3] = -1;
     const offset = LightClusterLayout.globalHeaderVec4Count * 4;
-    data.set(this.mz.subarray(0, this.qz), offset);
+    data.set(this.nz.subarray(0, this.rz), offset);
   }
   /**
    * Lists the cameras of the render passes that may draw lit materials, in the order of the render passes.
    * The rules are the same as the camera selection of the rendering strategies.
    */
-  Pz(expressions) {
+  Qz(expressions) {
     const engine = this.c;
     const webXRSystem = engine._webXRSystemIfEnabled;
     const cameraSids = [];
@@ -398,14 +398,14 @@ var LightClusterSystem = class {
    * `lightClusterViewInfo` of the cameras.
    * @returns true if anything was written
    */
-  Rz(cameraSids, maxViewNumber, isLightsChanged, isGpuBuild) {
+  Sz(cameraSids, maxViewNumber, isLightsChanged, isGpuBuild) {
     var _a, _b;
     const engine = this.c;
-    const layout = this.cz;
+    const layout = this.dz;
     let isChanged = false;
     const newSlotCameraSids = new Array(maxViewNumber).fill(-1);
     for (const sid of cameraSids) {
-      const slot = this.bz.indexOf(sid);
+      const slot = this.cz.indexOf(sid);
       if (slot >= 0) {
         newSlotCameraSids[slot] = sid;
       }
@@ -420,45 +420,45 @@ var LightClusterSystem = class {
       }
       newSlotCameraSids[slot] = sid;
     }
-    for (const sid of Array.from(this.kz)) {
+    for (const sid of Array.from(this.lz)) {
       if (!newSlotCameraSids.includes(sid)) {
         const camera = engine.componentRepository.getComponent(CameraComponent, sid);
         if (camera != null && camera._lightClusterViewInfoForGpu._v[0] !== -1) {
           camera._lightClusterViewInfoForGpu._v[0] = -1;
           isChanged = true;
         }
-        this.kz.delete(sid);
+        this.lz.delete(sid);
       }
     }
     for (let slot = 0; slot < maxViewNumber; slot++) {
       const sid = newSlotCameraSids[slot];
-      if (sid !== this.bz[slot]) {
-        this.bz[slot] = sid;
-        this.fz[slot] = false;
+      if (sid !== this.cz[slot]) {
+        this.cz[slot] = sid;
+        this.gz[slot] = false;
       }
       if (sid < 0) {
         continue;
       }
       const camera = engine.componentRepository.getComponent(CameraComponent, sid);
       if (camera == null) {
-        this.bz[slot] = -1;
+        this.cz[slot] = -1;
         continue;
       }
-      let region = this.ez[slot];
+      let region = this.fz[slot];
       if (region == null) {
-        region = this.Sz(layout.viewVec4Count);
+        region = this.Tz(layout.viewVec4Count);
         if (region == null) {
-          this.bz[slot] = -1;
+          this.cz[slot] = -1;
           continue;
         }
-        this.ez[slot] = region;
+        this.fz[slot] = region;
         const start = (region.vec4Base + LightClusterLayout.viewHeaderVec4Count) * 16;
-        this.vz.push([start, (region.vec4Base + layout.viewVec4Count) * 16]);
-        this.vz.sort((a, b) => a[0] - b[0]);
+        this.wz.push([start, (region.vec4Base + layout.viewVec4Count) * 16]);
+        this.wz.sort((a, b) => a[0] - b[0]);
       }
       const viewMatrix = camera.viewMatrix._v;
       const projectionMatrix = camera._projectionMatrixForGpu._v;
-      const matrices = this.Ez;
+      const matrices = this.Fz;
       const matrixOffset = slot * 32;
       let isMatrixChanged = false;
       for (let i = 0; i < 16; i++) {
@@ -467,7 +467,7 @@ var LightClusterSystem = class {
           break;
         }
       }
-      if (isLightsChanged || isMatrixChanged || !this.fz[slot]) {
+      if (isLightsChanged || isMatrixChanged || !this.gz[slot]) {
         matrices.set(viewMatrix, matrixOffset);
         matrices.set(projectionMatrix, matrixOffset + 16);
         writeLightClusterViewHeader(
@@ -475,30 +475,30 @@ var LightClusterSystem = class {
           0,
           viewMatrix,
           projectionMatrix,
-          this.jz,
-          this.dz,
+          this.kz,
+          this.ez,
           layout,
           camera.zNear,
           camera.zFar
         );
-        this.Tz(region.array, slot, isGpuBuild, layout);
-        this.uz[slot] = this.dz;
+        this.Uz(region.array, slot, isGpuBuild, layout);
+        this.vz[slot] = this.ez;
         if (!isGpuBuild) {
-          (_b = this[_a = "lz"]) != null ? _b : this[_a] = createLightClusterBuildScratch(layout);
+          (_b = this[_a = "mz"]) != null ? _b : this[_a] = createLightClusterBuildScratch(layout);
           buildLightClustersOnCpu(
             region.array,
             0,
             layout,
-            this.rz,
             this.sz,
-            this.dz,
-            this.lz
+            this.tz,
+            this.ez,
+            this.mz
           );
           const start = (region.vec4Base + LightClusterLayout.viewHeaderVec4Count) * 16;
-          const usedVec4Count = layout.tableVec4Count + this.lz.usedIndexVec4Count;
-          this.wz.push([start, start + usedVec4Count * 16]);
+          const usedVec4Count = layout.tableVec4Count + this.mz.usedIndexVec4Count;
+          this.xz.push([start, start + usedVec4Count * 16]);
         }
-        this.fz[slot] = true;
+        this.gz[slot] = true;
         isChanged = true;
       }
       const viewInfo = camera._lightClusterViewInfoForGpu._v;
@@ -506,17 +506,17 @@ var LightClusterSystem = class {
         viewInfo[0] = region.vec4Base;
         isChanged = true;
       }
-      this.kz.add(sid);
+      this.lz.add(sid);
     }
-    this.hz.length = 0;
+    this.iz.length = 0;
     if (isGpuBuild) {
       for (let slot = 0; slot < maxViewNumber; slot++) {
-        const region = this.ez[slot];
-        if (this.fz[slot] && region != null && this.bz[slot] >= 0) {
-          this.hz.push({
+        const region = this.fz[slot];
+        if (this.gz[slot] && region != null && this.cz[slot] >= 0) {
+          this.iz.push({
             viewVec4Base: region.vec4Base,
-            localCount: this.uz[slot],
-            dataOffset: slot * this.gz
+            localCount: this.vz[slot],
+            dataOffset: slot * this.hz
           });
         }
       }
@@ -532,15 +532,15 @@ var LightClusterSystem = class {
    *
    * For the GPU build, the sorted spheres, entries and ranges are copied to the GPU build data of the view.
    */
-  Tz(header, slot, isGpuBuild, layout) {
-    const localCount = this.dz;
+  Uz(header, slot, isGpuBuild, layout) {
+    const localCount = this.ez;
     const capacity = layout.clusterLightCapacity;
     const gridZ = layout.gridZ;
-    const spheres = this.jz;
-    const localEntries = this.pz;
-    const sortedSpheres = this.rz;
-    const sortedEntries = this.sz;
-    const ranges = this.Iz;
+    const spheres = this.kz;
+    const localEntries = this.qz;
+    const sortedSpheres = this.sz;
+    const sortedEntries = this.tz;
+    const ranges = this.Jz;
     if (localCount <= capacity) {
       sortedSpheres.set(spheres.subarray(0, localCount * 4));
       sortedEntries.set(localEntries.subarray(0, localCount));
@@ -549,8 +549,8 @@ var LightClusterSystem = class {
         ranges[z * 2 + 1] = localCount;
       }
     } else {
-      const depths = this.Hz;
-      const order = this.Kz;
+      const depths = this.Iz;
+      const order = this.Lz;
       order.length = localCount;
       const dx = header[12];
       const dy = header[13];
@@ -594,9 +594,9 @@ var LightClusterSystem = class {
       }
     }
     if (isGpuBuild) {
-      const dataOffset = slot * this.gz;
-      const localCapacity = this.az;
-      const data = this.tz;
+      const dataOffset = slot * this.hz;
+      const localCapacity = this.bz;
+      const data = this.uz;
       data.set(sortedSpheres.subarray(0, localCount * 4), dataOffset);
       data.set(sortedEntries.subarray(0, localCount), dataOffset + localCapacity * 4);
       const rangeBase = dataOffset + localCapacity * 5;
@@ -612,7 +612,7 @@ var LightClusterSystem = class {
    * shaders can read the table with the same `fetchElement` / `get_clusteredLightData` accessor as any other data,
    * and why the strategies have to skip it in the generic upload (see `_getExcludedByteRanges`).
    */
-  Sz(vec4Count) {
+  Tz(vec4Count) {
     const memoryManager = this.c.memoryManager;
     const byteLength = vec4Count * 16;
     const layerCount = this.c.config.bufferSizeDivisionRatiosForGPUInstanceDataUsage.length;
@@ -636,7 +636,7 @@ var LightClusterSystem = class {
       return { array, vec4Base: byteOffset / 16 };
     }
     Logger.default.warn("LightClusterSystem: Failed to allocate the light cluster data. All lights are evaluated.");
-    this.Fz = true;
+    this.Gz = true;
     return void 0;
   }
 };

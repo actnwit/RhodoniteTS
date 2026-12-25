@@ -1,4 +1,5 @@
 import type { RenderPass } from '../../foundation/renderer/RenderPass';
+import type { RenderPassPart } from '../../foundation/renderer/RenderPassPart';
 import type { Engine } from '../../foundation/system/Engine';
 import type { WebGPUResourceHandle } from '../../types/CommonTypes';
 import type { WebGpuDeviceWrapper } from '../context/WebGpuDeviceWrapper';
@@ -34,8 +35,8 @@ export interface WebGpuRenderBundleResources {
     clearRenderBundleCache(): void;
 }
 /**
- * Records, caches and executes the render bundles of the WebGPU backend. A bundle holds the commands of a
- * render pass, replayed every frame; the per-command setters skip commands that would set the state already
+ * Records, caches and executes the render bundles of the WebGPU backend. A bundle holds the commands of one part of a
+ * render pass (see `RenderPassPart`), replayed every frame; the per-command setters skip commands that would set the state already
  * set by the previous draw of the same encoder.
  *
  * Owned by `WebGpuResourceRepository`, which exposes these operations through its public methods.
@@ -53,11 +54,10 @@ export declare class WebGpuRenderBundles {
     private __renderBundleEncoderKey?;
     private __renderBundleEncoderOwner?;
     private __renderBundleEncoderDisplayIdx;
-    /**
-     * The cached render bundles by render pass and display, with the attachment state they were recorded for: a bundle
-     * can only be executed in a render pass with the same attachment formats and sample count.
-     */
+    /** The cached render bundles by render pass, display and part. See __toBundleKey. */
     private __renderBundles;
+    /** The number of the current frame, to find the cached bundles that are not used anymore. */
+    private __frame;
     /** Render bundles waiting to be executed in the open render pass. See __executeRenderBundle(). */
     private __pendingRenderBundles;
     constructor(resources: WebGpuRenderBundleResources);
@@ -85,6 +85,8 @@ export declare class WebGpuRenderBundles {
      * Ends the render bundle encoder without finishing it (the bundle is dropped).
      */
     clearRenderBundleEncoder(): void;
+    /** Notifies the start of a frame. */
+    beginFrame(): void;
     /**
      * Drops every cached render bundle. The GPU culling allocations of the dropped bundles are released by
      * the repository (see clearRenderBundleCache).
@@ -106,8 +108,13 @@ export declare class WebGpuRenderBundles {
      * created for (so the pipeline cache keys them by it).
      */
     getRenderBundleEncoderAttachmentStateKey(): string | undefined;
-    /** The cached render bundle of the render pass, if it was recorded for the attachment state the pass has now. */
-    private __getCachedRenderBundle;
+    private static __toBundleKey;
+    /** Drops a cached render bundle, and the GPU culling allocations of its draws. */
+    private __dropRenderBundle;
+    /**
+     * Drops the cached render bundles that were not used in the last frames.
+     */
+    private __dropUnusedRenderBundles;
     createRenderBundleEncoder(engine: Engine, renderPass: RenderPass, displayIdx: number): void;
     /**
      * Forgets the state recorded into the render bundle encoder. A new encoder starts without any
@@ -115,18 +122,34 @@ export declare class WebGpuRenderBundles {
      */
     private __resetBundleEncoderState;
     /**
-     * Executes a render bundle in the open render pass. Bundles are batched and executed with a
-     * single executeBundles() call when the pass is ended or handed out for direct drawing.
+     * Executes the batched render bundles in the open render pass.
      */
-    private __executeRenderBundle;
     executePendingBundles(): void;
     private __clearRenderBundleEncoder;
     /**
-     * Caches a recorded render bundle, or drops the cache when caching is disabled.
+     * Caches the result of a recording, or drops the cache when caching is disabled.
+     * @param renderBundle - The recorded bundle, or undefined when nothing was drawn
      */
     private __cacheRenderBundle;
-    renderWithRenderBundle(engine: Engine, renderPass: RenderPass, displayIdx: number): boolean;
-    renderWithRenderBundleAndKeepRenderPass(engine: Engine, renderPass: RenderPass, displayIdx: number): GPURenderPassEncoder | undefined;
-    finishRenderBundleEncoder(engine: Engine, renderPass: RenderPass, displayIdx: number): void;
-    finishRenderBundleEncoderAndKeepRenderPass(engine: Engine, renderPass: RenderPass, displayIdx: number): GPURenderPassEncoder | undefined;
+    /**
+     * Records a part of a render pass into a new render bundle and caches it.
+     * @returns The bundle, or undefined when nothing was drawn
+     */
+    private __recordRenderBundle;
+    /**
+     * Draws a render pass with its cached render bundles, and records the ones that are missing or whose draws changed.
+     *
+     * Only the changed part of the render pass is recorded again: the bundles of the other part and of the other render
+     * passes stay valid. All the parts are recorded before the first one is executed, because recording can end the open
+     * render pass (e.g. to generate mipmaps).
+     *
+     * @param recordPart - Records the draws of a part and returns whether something was drawn
+     * @param executesImmediately - Whether the bundles must be executed now, because the render pass encoder is used for
+     *   direct drawing afterwards. Otherwise they are batched until the pass is ended
+     * @returns Whether a part was recorded, and whether the render pass draws something
+     */
+    renderWithRenderBundles(engine: Engine, renderPass: RenderPass, displayIdx: number, recordPart: (part: RenderPassPart) => boolean, executesImmediately: boolean): {
+        isRecorded: boolean;
+        isDrawn: boolean;
+    };
 }

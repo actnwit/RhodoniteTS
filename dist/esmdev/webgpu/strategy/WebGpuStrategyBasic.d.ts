@@ -6,6 +6,7 @@ import type { Material } from '../../foundation/materials/core/Material';
 import { type MaterialRenderState } from '../../foundation/materials/core/MaterialRenderState';
 import type { CGAPIStrategy } from '../../foundation/renderer/CGAPIStrategy';
 import type { RenderPass } from '../../foundation/renderer/RenderPass';
+import type { RenderPassPart } from '../../foundation/renderer/RenderPassPart';
 import type { Engine } from '../../foundation/system/Engine';
 import type { Count, Index, PrimitiveUID } from '../../types/CommonTypes';
 /**
@@ -150,9 +151,10 @@ export declare class WebGpuStrategyBasic implements CGAPIStrategy {
      * @param renderPass - The render pass configuration containing rendering settings
      * @param renderPassTickCount - Current tick count for animation and timing purposes
      * @param displayIdx - The index of the display to render to
+     * @param part - The part of the render pass to render. When omitted, the whole pass is rendered
      * @returns True if any primitives were successfully rendered
      */
-    common_$render(primitiveUids: PrimitiveUID[], renderPass: RenderPass, _renderPassTickCount: Count, displayIdx: Index): boolean;
+    common_$render(primitiveUids: PrimitiveUID[], renderPass: RenderPass, _renderPassTickCount: Count, displayIdx: Index, part?: RenderPassPart): boolean;
     /**
      * Renders primitives without using vertex/index buffers.
      * This is used for special rendering modes like full-screen effects or procedural geometry.

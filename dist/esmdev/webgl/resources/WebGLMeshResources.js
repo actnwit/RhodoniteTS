@@ -5,17 +5,17 @@ import { Logger } from "../../foundation/misc/Logger.js";
 import { CGAPIResourceRepository } from "../../foundation/renderer/CGAPIResourceRepository.js";
 var WebGLMeshResources = class {
   constructor(engine, mesh) {
-    this.cF = [];
+    this.dF = [];
     /** Indices of __vaoUids that refer to a MultiDrawRepository-owned group VAO. */
-    this.iF = /* @__PURE__ */ new Set();
+    this.jF = /* @__PURE__ */ new Set();
     /** Number of the instances packed at the front of the variation VBO. */
-    this.eF = 0;
-    this.gF = -1;
+    this.fF = 0;
+    this.hF = -1;
     /** Stable slot range in the engine-wide instance SID table (multi-draw). */
-    this.dF = -1;
-    this.hF = 0;
+    this.eF = -1;
+    this.iF = 0;
     /** Id of the last culling pass that visited this mesh in the per-pass instance prepass. */
-    this.lF = -1;
+    this.mF = -1;
     this.c = engine;
     this.Sd = mesh;
   }
@@ -50,18 +50,18 @@ var WebGLMeshResources = class {
    * @param instanceNum - The number of instances
    */
   onVariationDataUpdated(entityInfo, instanceNum) {
-    this.jF = entityInfo == null ? void 0 : entityInfo.slice();
-    this.kF = entityInfo != null ? new Uint32Array(entityInfo.length) : void 0;
-    this.eF = instanceNum;
-    this.fF = void 0;
-    this.gF = -1;
+    this.kF = entityInfo == null ? void 0 : entityInfo.slice();
+    this.lF = entityInfo != null ? new Uint32Array(entityInfo.length) : void 0;
+    this.fF = instanceNum;
+    this.gF = void 0;
+    this.hF = -1;
   }
   /**
    * Forgets the content of the variation VBO when the mesh deletes it.
    */
   onVariationVBODeleted() {
-    this.jF = void 0;
     this.kF = void 0;
+    this.lF = void 0;
   }
   /**
    * Ensures that this mesh owns a contiguous range of stable instance slots in the
@@ -72,14 +72,14 @@ var WebGLMeshResources = class {
     const belongToEntities = this.Sd.meshEntitiesInner;
     const count = belongToEntities.length;
     const table = this.c.webglResourceRepository.instanceSidTable;
-    let base = this.dF;
-    if (base < 0 || this.hF !== count) {
+    let base = this.eF;
+    if (base < 0 || this.iF !== count) {
       if (base >= 0) {
-        table.free(base, this.hF);
+        table.free(base, this.iF);
       }
       base = table.allocate(count);
-      this.dF = base;
-      this.hF = count;
+      this.eF = base;
+      this.iF = count;
       table.writeIdentityRemap(base, count);
     }
     const INVALID_ID = 4294967295;
@@ -101,26 +101,26 @@ var WebGLMeshResources = class {
    * Releases the instance SID slots when no entity uses the mesh any more.
    */
   freeUnusedInstanceSidSlots() {
-    if (this.dF >= 0 && this.Sd.meshEntitiesInner.length === 0) {
-      this.c.webglResourceRepository.instanceSidTable.free(this.dF, this.hF);
-      this.dF = -1;
-      this.hF = 0;
+    if (this.eF >= 0 && this.Sd.meshEntitiesInner.length === 0) {
+      this.c.webglResourceRepository.instanceSidTable.free(this.eF, this.iF);
+      this.eF = -1;
+      this.iF = 0;
     }
   }
   /**
    * Gets the first stable instance slot of this mesh (multi-draw).
    */
   get instanceSidBase() {
-    return this.dF;
+    return this.eF;
   }
   /**
    * Visit stamp of the per-pass instance prepass (multi-draw).
    */
   get remapPrepassId() {
-    return this.lF;
+    return this.mF;
   }
   set remapPrepassId(id) {
-    this.lF = id;
+    this.mF = id;
   }
   /**
    * Packs the instance variation data of the instances that were not culled in a render pass
@@ -141,16 +141,16 @@ var WebGLMeshResources = class {
     const mesh = this.Sd;
     const entityInfo = mesh._variationEntityInfo;
     const entityUIDs = mesh._variationEntityUIDs;
-    const vboContent = this.jF;
-    const packed = this.kF;
+    const vboContent = this.kF;
+    const packed = this.lF;
     if (entityInfo === void 0 || entityUIDs === void 0 || vboContent === void 0 || packed === void 0 || mesh._variationVBOUid === CGAPIResourceRepository.InvalidCGAPIResourceUid) {
       return mesh.meshEntitiesInner.length;
     }
-    if (culledEntityStamp === this.fF && cullTick === this.gF) {
-      return this.eF;
+    if (culledEntityStamp === this.gF && cullTick === this.hF) {
+      return this.fF;
     }
-    this.fF = culledEntityStamp;
-    this.gF = cullTick;
+    this.gF = culledEntityStamp;
+    this.hF = cullTick;
     const instanceNum = entityUIDs.length;
     let count = 0;
     for (let i = 0; i < instanceNum; i++) {
@@ -181,7 +181,7 @@ var WebGLMeshResources = class {
       this.c.webglResourceRepository.updateVertexBufferWithTypedArray(mesh._variationVBOUid, packedData);
       vboContent.set(packedData);
     }
-    this.eF = count;
+    this.fF = count;
     return count;
   }
   /**
@@ -197,16 +197,16 @@ var WebGLMeshResources = class {
     if (entityUIDs === void 0) {
       return this.Sd.meshEntitiesInner.length;
     }
-    if (this.dF < 0) {
+    if (this.eF < 0) {
       this.ensureInstanceSidBase();
     }
-    if (culledEntityStamp === this.fF && cullTick === this.gF) {
-      return this.eF;
+    if (culledEntityStamp === this.gF && cullTick === this.hF) {
+      return this.fF;
     }
-    this.fF = culledEntityStamp;
-    this.gF = cullTick;
+    this.gF = culledEntityStamp;
+    this.hF = cullTick;
     const table = this.c.webglResourceRepository.instanceSidTable;
-    const base = this.dF;
+    const base = this.eF;
     const instanceNum = entityUIDs.length;
     let count = 0;
     for (let i = 0; i < instanceNum; i++) {
@@ -219,14 +219,14 @@ var WebGLMeshResources = class {
       table.setRemap(base + count, i);
       count++;
     }
-    this.eF = count;
+    this.fF = count;
     return count;
   }
   /**
    * Gets the VAO of the primitive at the specified index.
    */
   getVaoUid(index) {
-    return this.cF[index];
+    return this.dF[index];
   }
   /**
    * Updates the VAO (Vertex Array Object) for all primitives in this mesh.
@@ -238,8 +238,8 @@ var WebGLMeshResources = class {
       const primitive = primitives[i];
       const multiDrawGroup = primitive._multiDrawGroup;
       if ((multiDrawGroup == null ? void 0 : multiDrawGroup.vertexHandles) != null) {
-        this.cF[i] = multiDrawGroup.vertexHandles.vaoHandle;
-        this.iF.add(i);
+        this.dF[i] = multiDrawGroup.vertexHandles.vaoHandle;
+        this.jF.add(i);
         continue;
       }
       const vertexHandles = primitive.vertexHandles;
@@ -247,23 +247,23 @@ var WebGLMeshResources = class {
         Logger.default.warn("Need to create 3DAPIVertexData before update VAO");
         continue;
       }
-      if (Number.isNaN(this.cF[i]) || this.cF[i] === CGAPIResourceRepository.InvalidCGAPIResourceUid || vertexHandles.vaoHandle === CGAPIResourceRepository.InvalidCGAPIResourceUid) {
-        this.cF[i] = webglResourceRepository.createVertexArray();
-        vertexHandles.vaoHandle = this.cF[i];
+      if (Number.isNaN(this.dF[i]) || this.dF[i] === CGAPIResourceRepository.InvalidCGAPIResourceUid || vertexHandles.vaoHandle === CGAPIResourceRepository.InvalidCGAPIResourceUid) {
+        this.dF[i] = webglResourceRepository.createVertexArray();
+        vertexHandles.vaoHandle = this.dF[i];
       }
       webglResourceRepository.setVertexDataToPipeline(vertexHandles, primitive, this.Sd._variationVBOUid);
     }
     const multiDrawRepository = webglResourceRepository.getMultiDrawRepository(this.c);
     const removedHandles = /* @__PURE__ */ new Set();
-    for (let i = primitives.length; i < this.cF.length; i++) {
-      const vaoUid = this.cF[i];
+    for (let i = primitives.length; i < this.dF.length; i++) {
+      const vaoUid = this.dF[i];
       if (vaoUid && !multiDrawRepository.hasVaoHandle(vaoUid)) {
         if (!removedHandles.has(vaoUid)) {
           removedHandles.add(vaoUid);
           webglResourceRepository.deleteVertexArray(vaoUid);
         }
       }
-      this.cF[i] = CGAPIResourceRepository.InvalidCGAPIResourceUid;
+      this.dF[i] = CGAPIResourceRepository.InvalidCGAPIResourceUid;
     }
   }
   /**
@@ -274,27 +274,27 @@ var WebGLMeshResources = class {
     const webglResourceRepository = this.c.webglResourceRepository;
     const multiDrawRepository = webglResourceRepository.getMultiDrawRepository(this.c);
     const deletedHandles = /* @__PURE__ */ new Set();
-    for (let i = 0; i < this.cF.length; i++) {
-      const vaoUid = this.cF[i];
+    for (let i = 0; i < this.dF.length; i++) {
+      const vaoUid = this.dF[i];
       if (vaoUid && !deletedHandles.has(vaoUid) && !multiDrawRepository.hasVaoHandle(vaoUid)) {
         deletedHandles.add(vaoUid);
         webglResourceRepository.deleteVertexArray(vaoUid);
       }
-      this.cF[i] = CGAPIResourceRepository.InvalidCGAPIResourceUid;
+      this.dF[i] = CGAPIResourceRepository.InvalidCGAPIResourceUid;
     }
-    this.iF.clear();
+    this.jF.clear();
   }
   /**
    * Clears the VAO entries that point at multi-draw group VAOs. The groups own those
    * VAOs and delete them, so the mesh must forget them before the group is released.
    */
   clearMultiDrawVaoUids() {
-    for (const index of this.iF) {
-      if (index < this.cF.length) {
-        this.cF[index] = CGAPIResourceRepository.InvalidCGAPIResourceUid;
+    for (const index of this.jF) {
+      if (index < this.dF.length) {
+        this.dF[index] = CGAPIResourceRepository.InvalidCGAPIResourceUid;
       }
     }
-    this.iF.clear();
+    this.jF.clear();
   }
 };
 export {

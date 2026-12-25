@@ -12,35 +12,35 @@ import {
 import WebGLStrategyCommonMethod from "./WebGLStrategyCommonMethod.js";
 var WebGLStrategyMeshDrawer = class {
   constructor(engine, uploader, resources) {
-    this.eG = CGAPIResourceRepository.InvalidCGAPIResourceUid;
-    this.iG = -1;
+    this.fG = CGAPIResourceRepository.InvalidCGAPIResourceUid;
+    this.jG = -1;
     /**
      * The environment whose IBL cube maps are bound to the texture units of the current program, with the binding
      * version of the environment table at that time (see __bindEnvironmentTextures).
      */
-    this.fG = "";
+    this.gG = "";
     this.c = engine;
-    this.cG = uploader;
-    this.kD = resources;
+    this.dG = uploader;
+    this.lD = resources;
   }
   /** Drops the cached shader program so that the next draw binds it and the data texture again. */
   invalidateShaderCache() {
-    this.eG = CGAPIResourceRepository.InvalidCGAPIResourceUid;
-    this.fG = "";
+    this.fG = CGAPIResourceRepository.InvalidCGAPIResourceUid;
+    this.gG = "";
   }
   /**
    * Binds the IBL cube maps of the render pass's environment to the program's environment texture units, unless
    * they are already bound. Texture units are context state, so they are bound again after a program change (the
    * units may hold the textures of another program), and when the environment or its cube maps changed.
    */
-  jG(material, shaderProgram, renderPass, isProgramChanged) {
+  kG(material, shaderProgram, renderPass, isProgramChanged) {
     const environment = renderPass._getEffectiveEnvironment();
     const key = `${environment.environmentSID}:${this.c.environmentRepository.bindingVersion}`;
-    if (!isProgramChanged && key === this.fG) {
+    if (!isProgramChanged && key === this.gG) {
       return;
     }
     bindEnvironmentTexturesWebGL(this.c, material, shaderProgram, environment);
-    this.fG = key;
+    this.gG = key;
   }
   /**
    * Renders primitives without using vertex/index buffers.
@@ -63,20 +63,20 @@ var WebGLStrategyMeshDrawer = class {
   renderWithoutBuffers(gl, renderPass, isVRMainPass) {
     const material = renderPass.material;
     const primitive = renderPass._dummyPrimitiveForBufferLessRendering;
-    this.kD.setupShaderProgram(material, primitive);
+    this.lD.setupShaderProgram(material, primitive);
     if (isSkipDrawing(material, primitive)) {
       return false;
     }
     const shaderProgramUid = material.getShaderProgramUid(primitive);
     const shaderProgram = this.c.webglResourceRepository.getWebGLResource(shaderProgramUid);
     gl.useProgram(shaderProgram);
-    this.eG = shaderProgramUid;
-    this.cG.bindDataTexture(gl, shaderProgram);
-    this.cG.setCurrentComponentSIDsForEachPrimitive(gl, material, shaderProgram);
+    this.fG = shaderProgramUid;
+    this.dG.bindDataTexture(gl, shaderProgram);
+    this.dG.setCurrentComponentSIDsForEachPrimitive(gl, material, shaderProgram);
     const displayCount = WebGLStrategyCommonMethod.getDisplayCount(isVRMainPass, this.c._webXRSystemIfEnabled);
     WebGLStrategyCommonMethod.setWebGLParameters(this.c, material, gl);
     _setMaterialParametersToGpuWebGLWithoutInternalSetting(this.c, material, shaderProgram, true);
-    this.jG(material, shaderProgram, renderPass, true);
+    this.kG(material, shaderProgram, renderPass, true);
     WebGLStrategyCommonMethod.setDepthWriteAllowed(
       this.c,
       renderPass.depthWriteMask && material._isQueueDepthWritable()
@@ -85,12 +85,12 @@ var WebGLStrategyMeshDrawer = class {
     WebGLStrategyCommonMethod.setStencilReference(this.c, renderPass.stencilReference);
     WebGLStrategyCommonMethod.setStencilState(this.c, material, gl);
     const glw = this.c.webglResourceRepository.currentWebGLContextWrapper;
-    if (glw != null && this.gG(glw)) {
+    if (glw != null && this.hG(glw)) {
       gl.bindVertexArray(null);
       gl.vertexAttribI4ui(VertexAttribute.MaterialSid.getAttributeSlot(), material.materialSID, 0, 0, 0);
       gl.vertexAttribI4ui(VertexAttribute.Instance.getAttributeSlot(), 0, 0, 0, 0);
-      this.cG.setInstanceRemapIdentity(gl, shaderProgram);
-      this.cG.setInstanceSidDataTextureIndices(gl, shaderProgram);
+      this.dG.setInstanceRemapIdentity(gl, shaderProgram);
+      this.dG.setInstanceSidDataTextureIndices(gl, shaderProgram);
     }
     for (let displayIdx = 0; displayIdx < displayCount; displayIdx++) {
       if (isVRMainPass) {
@@ -98,9 +98,9 @@ var WebGLStrategyMeshDrawer = class {
       } else {
         this.c.webglResourceRepository.setViewport(this.c, renderPass.getViewport());
       }
-      this.cG.setCurrentComponentSIDsForEachDisplayIdx(renderPass, displayIdx, isVRMainPass);
-      this.cG.uploadCurrentComponentSIDs(gl, shaderProgram);
-      this.cG.uploadLightClusterView(gl, shaderProgram);
+      this.dG.setCurrentComponentSIDsForEachDisplayIdx(renderPass, displayIdx, isVRMainPass);
+      this.dG.uploadCurrentComponentSIDs(gl, shaderProgram);
+      this.dG.uploadLightClusterView(gl, shaderProgram);
       if (shaderProgram.vrState != null && isVRMainPass) {
         const vrState = this.c.globalDataRepository.getValue("vrState", 0);
         vrState._v[0] = 1;
@@ -116,7 +116,7 @@ var WebGLStrategyMeshDrawer = class {
     return true;
   }
   /** Whether the per-vertex materialSID / instanceBase attribute path is active. */
-  gG(glw) {
+  hG(glw) {
     return this.c.config.isMultiDrawEnabled && glw.webgl2ExtMD != null && this.c.webglResourceRepository.instanceSidTable.isSupported;
   }
   /**
@@ -124,7 +124,7 @@ var WebGLStrategyMeshDrawer = class {
    * materialSID when the per-vertex materialSID buffer must not be used
    * (non-grouped primitives and render-pass material overrides).
    */
-  kG(primitive, material, glw) {
+  lG(primitive, material, glw) {
     const slot = VertexAttribute.MaterialSid.getAttributeSlot();
     const group = primitive._multiDrawGroup;
     const gl = glw.getRawContextAsWebGL2();
@@ -178,7 +178,7 @@ var WebGLStrategyMeshDrawer = class {
     const mesh = primitive.mesh;
     const entity = mesh.meshEntitiesInner[0];
     const material = renderPass.getAppropriateMaterial(primitive);
-    this.kD.setupShaderProgram(material, primitive);
+    this.lD.setupShaderProgram(material, primitive);
     const instanceCullingState = MeshRendererComponent._getInstanceCullingState(renderPass);
     const instanceCount = mesh._webglResources.packVisibleInstancesToVariationVBO(
       instanceCullingState == null ? void 0 : instanceCullingState.culledEntityStamp,
@@ -188,37 +188,37 @@ var WebGLStrategyMeshDrawer = class {
       return false;
     }
     const primitiveIndex = mesh.getPrimitiveIndexInMesh(primitive);
-    this.kD.attachVertexDataInner(mesh, primitive, primitiveIndex, glw, mesh._variationVBOUid);
-    if (this.gG(glw)) {
-      this.kG(primitive, material, glw);
+    this.lD.attachVertexDataInner(mesh, primitive, primitiveIndex, glw, mesh._variationVBOUid);
+    if (this.hG(glw)) {
+      this.lG(primitive, material, glw);
     }
     let firstTimeForShaderProgram = false;
     let firstTimeForMaterial = false;
     const shaderProgramUid = material.getShaderProgramUid(primitive);
     if (isSkipDrawing(material, primitive)) {
-      this.kD.dettachVertexData(glw);
+      this.lD.dettachVertexData(glw);
       return false;
     }
-    if (shaderProgramUid !== this.eG || gl.HE) {
+    if (shaderProgramUid !== this.fG || gl.IE) {
       const shaderProgram = this.c.webglResourceRepository.getWebGLResource(shaderProgramUid);
       gl.useProgram(shaderProgram);
-      gl.HE = false;
-      this.cG.bindDataTexture(gl, shaderProgram);
-      this.dG = shaderProgram;
+      gl.IE = false;
+      this.dG.bindDataTexture(gl, shaderProgram);
+      this.eG = shaderProgram;
       firstTimeForShaderProgram = true;
       firstTimeForMaterial = true;
     }
-    if (((_b = this.hG) == null ? void 0 : _b.deref()) !== material) {
+    if (((_b = this.iG) == null ? void 0 : _b.deref()) !== material) {
       firstTimeForMaterial = true;
-      this.hG = new WeakRef(material);
+      this.iG = new WeakRef(material);
     }
-    if (this.iG !== material.stateVersion) {
+    if (this.jG !== material.stateVersion) {
       firstTimeForMaterial = true;
-      this.iG = material.stateVersion;
+      this.jG = material.stateVersion;
     }
-    if (this.gG(glw) && this.dG != null) {
-      this.cG.setInstanceRemapIdentity(gl, this.dG);
-      this.cG.setInstanceSidDataTextureIndices(gl, this.dG);
+    if (this.hG(glw) && this.eG != null) {
+      this.dG.setInstanceRemapIdentity(gl, this.eG);
+      this.dG.setInstanceSidDataTextureIndices(gl, this.eG);
     }
     const renderingArg = {
       glw,
@@ -227,7 +227,7 @@ var WebGLStrategyMeshDrawer = class {
       normalMatrix: entity.getSceneGraph().normalMatrixInner,
       isBillboard: entity.getSceneGraph().isBillboard,
       isVisible: entity.getSceneGraph().isVisible,
-      lightComponents: this.kD.getLightComponents(),
+      lightComponents: this.lD.getLightComponents(),
       renderPass,
       primitive,
       isVr: isVRMainPass,
@@ -237,19 +237,19 @@ var WebGLStrategyMeshDrawer = class {
       material._materialContent._setInternalSettingParametersToGpuWebGLPerShaderProgram({
         engine: this.c,
         material,
-        shaderProgram: this.dG,
+        shaderProgram: this.eG,
         firstTime: firstTimeForShaderProgram,
         args: renderingArg
       });
     }
-    this.jG(material, this.dG, renderPass, firstTimeForShaderProgram);
+    this.kG(material, this.eG, renderPass, firstTimeForShaderProgram);
     if (firstTimeForMaterial) {
-      this.cG.setCurrentComponentSIDsForEachPrimitive(gl, material, this.dG);
+      this.dG.setCurrentComponentSIDsForEachPrimitive(gl, material, this.eG);
       WebGLStrategyCommonMethod.setWebGLParameters(this.c, material, gl);
       _setMaterialParametersToGpuWebGL({
         engine: this.c,
         material,
-        shaderProgram: this.dG,
+        shaderProgram: this.eG,
         firstTime: firstTimeForMaterial,
         args: renderingArg
       });
@@ -257,7 +257,7 @@ var WebGLStrategyMeshDrawer = class {
     material._materialContent._setInternalSettingParametersToGpuWebGLPerPrimitive({
       engine: this.c,
       material,
-      shaderProgram: this.dG,
+      shaderProgram: this.eG,
       firstTime: firstTimeForMaterial,
       args: renderingArg
     });
@@ -267,14 +267,14 @@ var WebGLStrategyMeshDrawer = class {
       if (isVRMainPass) {
         WebGLStrategyCommonMethod.setVRViewport(this.c, renderPass, displayIdx);
       }
-      this.cG.setCurrentComponentSIDsForEachDisplayIdx(renderPass, displayIdx, isVRMainPass);
-      this.cG.uploadCurrentComponentSIDs(gl, this.dG);
-      this.cG.uploadLightClusterView(gl, this.dG);
-      if (this.dG.vrState != null && isVRMainPass && displayCount > 1) {
+      this.dG.setCurrentComponentSIDsForEachDisplayIdx(renderPass, displayIdx, isVRMainPass);
+      this.dG.uploadCurrentComponentSIDs(gl, this.eG);
+      this.dG.uploadLightClusterView(gl, this.eG);
+      if (this.eG.vrState != null && isVRMainPass && displayCount > 1) {
         const vrState = this.c.globalDataRepository.getValue("vrState", 0);
         vrState._v[0] = isVRMainPass ? 1 : 0;
         vrState._v[1] = displayIdx;
-        this.dG._gl.uniform2iv(this.dG.vrState, vrState._v);
+        this.eG._gl.uniform2iv(this.eG.vrState, vrState._v);
       }
       const useInstanceSidTexture = this.c.config.isMultiDrawEnabled && glw.webgl2ExtMD != null && this.c.webglResourceRepository.instanceSidTable.isSupported;
       if (useInstanceSidTexture && primitive._multiDrawGroup == null) {
@@ -319,7 +319,7 @@ var WebGLStrategyMeshDrawer = class {
         );
       }
     }
-    this.eG = shaderProgramUid;
+    this.fG = shaderProgramUid;
     return true;
   }
 };

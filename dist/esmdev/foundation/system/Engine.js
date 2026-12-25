@@ -45,47 +45,47 @@ import { ModuleManager } from "./ModuleManager.js";
 var _Engine = class _Engine extends RnObject {
   constructor(renderBackend, cgApiResourceRepository, maxGPUDataStorageSize, config, rnXRModule) {
     super();
-    this.DB = RenderBackend.None;
-    this.FB = new EngineState();
-    this.GB = 0;
-    this.vB = -1;
-    this.LB = [];
-    this.PB = new LightClusterSystemStub();
-    this.VB = false;
+    this.EB = RenderBackend.None;
+    this.GB = new EngineState();
+    this.HB = 0;
+    this.wB = -1;
+    this.MB = [];
+    this.QB = new LightClusterSystemStub();
+    this.WB = false;
     this.g = false;
-    this.SB = -1;
-    this.Lc = -1;
     this.TB = -1;
+    this.Lc = -1;
+    this.UB = -1;
     this.Mc = -1;
-    this.WB = 0;
-    this.XB = false;
+    this.XB = 0;
+    this.YB = false;
     /** Shader program cache map for this engine instance. Maps shader text to program UIDs. */
-    this.cC = /* @__PURE__ */ new Map();
-    this.AB = false;
-    this._B = -1;
-    this.yB = config != null ? config : new Config();
-    this.RB = new Logger();
-    this.RB.logLevel = this.yB.logLevel;
-    this._B = _Engine.ZB;
-    this.DB = renderBackend;
-    this.EB = cgApiResourceRepository;
-    this.NB = new ComponentMemoryRegistry();
-    this.MB = new ComponentRepository(this);
+    this.dC = /* @__PURE__ */ new Map();
+    this.BB = false;
+    this.$B = -1;
+    this.zB = config != null ? config : new Config();
+    this.SB = new Logger();
+    this.SB.logLevel = this.zB.logLevel;
+    this.$B = _Engine._B;
+    this.EB = renderBackend;
+    this.FB = cgApiResourceRepository;
+    this.OB = new ComponentMemoryRegistry();
+    this.NB = new ComponentRepository(this);
     this.Pe = new EntityRepository(this);
-    this.OB = new MaterialRepository();
+    this.PB = new MaterialRepository();
     this.Ai = MemoryManager.createInstanceIfNotCreated(this, maxGPUDataStorageSize);
     if (rnXRModule != null) {
-      this.$B(rnXRModule);
+      this.aC(rnXRModule);
     }
-    this.IB = GlobalDataRepository.init(this);
-    this.JB = new EnvironmentRepository(this);
-    _Engine.ZB++;
+    this.JB = GlobalDataRepository.init(this);
+    this.KB = new EnvironmentRepository(this);
+    _Engine._B++;
   }
   get engineUid() {
-    return this._B;
+    return this.$B;
   }
   static getEngine(objectUid) {
-    const engine = _Engine.YB.get(objectUid);
+    const engine = _Engine.ZB.get(objectUid);
     if (Is.not.exist(engine)) {
       return void 0;
     }
@@ -115,30 +115,30 @@ var _Engine = class _Engine extends RnObject {
    */
   destroy() {
     this.stopRenderLoop();
-    this.HB = void 0;
-    this.LB = [];
-    this.LA();
+    this.IB = void 0;
+    this.MB = [];
+    this.MA();
   }
   /**
    * Internal method that performs the actual resource cleanup.
    * Called after the render loop has fully stopped.
    */
-  LA() {
+  MA() {
     var _a, _b;
     this.g = true;
-    this.OB._makeShaderInvalidateToAllMaterials();
+    this.PB._makeShaderInvalidateToAllMaterials();
     const entities = this.Pe._getEntities();
     for (const entity of entities) {
       this.Pe.deleteEntity(entity.entityUID);
     }
-    if (Is.exist(this.zB)) {
-      this.zB.destroy();
-      this.zB = void 0;
+    if (Is.exist(this.AB)) {
+      this.AB.destroy();
+      this.AB = void 0;
     }
-    if (Is.exist(this.xB)) {
-      this.xB.clearCache();
+    if (Is.exist(this.yB)) {
+      this.yB.clearCache();
       try {
-        const deviceWrapper = this.xB.getWebGpuDeviceWrapper();
+        const deviceWrapper = this.yB.getWebGpuDeviceWrapper();
         if (deviceWrapper) {
           deviceWrapper.context.unconfigure();
         }
@@ -149,7 +149,7 @@ var _Engine = class _Engine extends RnObject {
       this.Ai.destroy();
       this.Ai = void 0;
     }
-    this.dC();
+    this.eC();
     TransformComponent._cleanupForEngine(this);
     SceneGraphComponent._cleanupForEngine(this);
     CameraComponent._cleanupForEngine(this);
@@ -160,15 +160,15 @@ var _Engine = class _Engine extends RnObject {
     AbstractMaterialContent._cleanupForEngine(this);
     _cleanupRenderPassHelperForEngine(this);
     _cleanupWebGLStatesCacheForEngine(this);
-    (_b = this.uB) == null ? void 0 : _b.destroy();
-    this.NB.destroy();
-    this.BB = void 0;
+    (_b = this.vB) == null ? void 0 : _b.destroy();
+    this.OB.destroy();
     this.CB = void 0;
-    this.GB = 0;
-    this.SB = -1;
-    this.Lc = -1;
+    this.DB = void 0;
+    this.HB = 0;
     this.TB = -1;
-    _Engine.YB.delete(this.objectUID);
+    this.Lc = -1;
+    this.UB = -1;
+    _Engine.ZB.delete(this.objectUID);
     this.unregister();
   }
   /**
@@ -185,16 +185,16 @@ var _Engine = class _Engine extends RnObject {
    * @param args - arguments you want to be passed to renderLoopFunc
    */
   startRenderLoop(renderLoopFunc, ...args) {
-    this.HB = renderLoopFunc;
-    this.LB = args;
-    if (this.vB !== -1) {
+    this.IB = renderLoopFunc;
+    this.MB = args;
+    if (this.wB !== -1) {
       this.stopRenderLoop();
     }
-    const animationFrameObject = this.aC();
-    this.KB = animationFrameObject;
+    const animationFrameObject = this.bC();
+    this.LB = animationFrameObject;
     const requestAnimationFrame = animationFrameObject.requestAnimationFrame.bind(animationFrameObject);
-    const webXRSystem = this.tB;
-    const webARSystem = this.wB;
+    const webXRSystem = this.uB;
+    const webARSystem = this.xB;
     const hasExtraArgs = args.length > 0;
     const callArgs = hasExtraArgs ? [0, ...args] : [];
     const invokeRenderLoopFunc = hasExtraArgs ? (time) => {
@@ -215,14 +215,14 @@ var _Engine = class _Engine extends RnObject {
       } else {
         invokeRenderLoopFunc(_time);
       }
-      this.vB = requestAnimationFrame(__renderLoopFunc);
+      this.wB = requestAnimationFrame(__renderLoopFunc);
     });
-    this.vB = requestAnimationFrame(__renderLoopFunc);
+    this.wB = requestAnimationFrame(__renderLoopFunc);
   }
-  aC() {
+  bC() {
     let animationFrameObject = window;
-    const webXRSystem = this.tB;
-    const webARSystem = this.wB;
+    const webXRSystem = this.uB;
+    const webARSystem = this.xB;
     if (webXRSystem == null ? void 0 : webXRSystem.requestedToEnterWebXR) {
       animationFrameObject = webXRSystem.xrSession;
     } else if (webARSystem == null ? void 0 : webARSystem.requestedToEnterWebAR) {
@@ -238,19 +238,19 @@ var _Engine = class _Engine extends RnObject {
    */
   stopRenderLoop() {
     var _a;
-    const animationFrameObject = (_a = this.KB) != null ? _a : this.aC();
-    if (this.vB !== -1) {
-      animationFrameObject.cancelAnimationFrame(this.vB);
+    const animationFrameObject = (_a = this.LB) != null ? _a : this.bC();
+    if (this.wB !== -1) {
+      animationFrameObject.cancelAnimationFrame(this.wB);
     }
-    this.vB = -1;
-    this.KB = void 0;
+    this.wB = -1;
+    this.LB = void 0;
   }
   /**
    * Restart a render loop.
    */
   restartRenderLoop() {
-    if (this.HB != null) {
-      this.startRenderLoop(this.HB, ...this.LB);
+    if (this.IB != null) {
+      this.startRenderLoop(this.IB, ...this.MB);
     }
   }
   /**
@@ -263,7 +263,7 @@ var _Engine = class _Engine extends RnObject {
    * @param clearColor - color to clear the canvas
    */
   processAuto(clearColor = Vector4.fromCopy4(0, 0, 0, 1)) {
-    if (Is.not.exist(this.BB)) {
+    if (Is.not.exist(this.CB)) {
       const expression = new Expression();
       const renderPassInit = new RenderPass(this);
       renderPassInit.toClearColorBuffer = true;
@@ -271,23 +271,23 @@ var _Engine = class _Engine extends RnObject {
       renderPassInit.clearColor = clearColor;
       const renderPassMain = new RenderPass(this);
       expression.addRenderPasses([renderPassInit, renderPassMain]);
-      this.BB = expression;
-      this.CB = renderPassMain;
+      this.CB = expression;
+      this.DB = renderPassMain;
     }
-    this.CB.clearEntities();
+    this.DB.clearEntities();
     const entities = this.Pe._getEntities();
-    this.CB.addEntities(entities);
-    this.process([this.BB]);
+    this.DB.addEntities(entities);
+    this.process([this.CB]);
   }
   process(value) {
-    const frameRenderer = this.uB;
-    const gpuTimerEnabled = this.AB;
+    const frameRenderer = this.vB;
+    const gpuTimerEnabled = this.BB;
     if (gpuTimerEnabled) {
       frameRenderer == null ? void 0 : frameRenderer.beginGpuTimer();
     }
     Time._processBegin(this);
-    this.eC();
-    if (!this.VB && LightComponent.getUpdateCount(this) > 0) {
+    this.fC();
+    if (!this.WB && LightComponent.getUpdateCount(this) > 0) {
       this._requestLightClusterSystem();
     }
     let expressions = value;
@@ -297,10 +297,10 @@ var _Engine = class _Engine extends RnObject {
     if (CameraComponent.getCurrent(this) === Component.InvalidObjectUID) {
       _Engine.createCamera(this);
     }
-    const time = this.IB.getValue("time", 0);
+    const time = this.JB.getValue("time", 0);
     time._v[0] = Time.timeFromSystemStart;
-    this.JB._update();
-    this.fC(expressions);
+    this.KB._update();
+    this.gC(expressions);
     Time._processEnd();
     if (gpuTimerEnabled) {
       frameRenderer == null ? void 0 : frameRenderer.endGpuTimer();
@@ -314,10 +314,10 @@ var _Engine = class _Engine extends RnObject {
    * `timestamp-query` feature in WebGPU), which add a small overhead. See {@link gpuTimeMilliseconds}.
    */
   get gpuTimerEnabled() {
-    return this.AB;
+    return this.BB;
   }
   set gpuTimerEnabled(flag) {
-    this.AB = flag;
+    this.BB = flag;
   }
   /**
    * Whether the GPU time can be measured in this environment.
@@ -325,7 +325,7 @@ var _Engine = class _Engine extends RnObject {
    */
   get isGpuTimerSupported() {
     var _a, _b;
-    return (_b = (_a = this.uB) == null ? void 0 : _a.isGpuTimerSupported) != null ? _b : false;
+    return (_b = (_a = this.vB) == null ? void 0 : _a.isGpuTimerSupported) != null ? _b : false;
   }
   /**
    * The GPU time spent on the latest measured process() call, in milliseconds.
@@ -339,10 +339,10 @@ var _Engine = class _Engine extends RnObject {
    */
   get gpuTimeMilliseconds() {
     var _a;
-    if (!this.AB) {
+    if (!this.BB) {
       return void 0;
     }
-    return (_a = this.uB) == null ? void 0 : _a.lastGpuTimeMilliseconds;
+    return (_a = this.vB) == null ? void 0 : _a.lastGpuTimeMilliseconds;
   }
   /**
    * The GPU time of each pass of the latest measured process() call, in milliseconds, keyed by the pass label.
@@ -355,34 +355,34 @@ var _Engine = class _Engine extends RnObject {
    */
   get gpuPassTimesMilliseconds() {
     var _a;
-    if (!this.AB) {
+    if (!this.BB) {
       return void 0;
     }
-    return (_a = this.uB) == null ? void 0 : _a.lastPassGpuTimesMilliseconds;
+    return (_a = this.vB) == null ? void 0 : _a.lastPassGpuTimesMilliseconds;
   }
   /**
    * Runs the process stages of the components. The frame renderer of the backend runs the Render stage; the
    * other stages run only when a component changed since the last frame, or when the frame renderer requires them.
    */
-  fC(expressions) {
-    const frameRenderer = this.uB;
-    const componentTids = this.MB.getComponentTIDs();
+  gC(expressions) {
+    const frameRenderer = this.vB;
+    const componentTids = this.NB.getComponentTIDs();
     for (const stage of Component._processStages) {
       if (stage === ProcessStage.Render) {
         if (frameRenderer != null) {
-          this.GB = frameRenderer.render(expressions, this.GB);
+          this.HB = frameRenderer.render(expressions, this.HB);
         }
-      } else if ((frameRenderer == null ? void 0 : frameRenderer.requiresNonRenderStages) === true || MeshRendererComponent.hasPendingLoad || this.gC() || TransformComponent.getUpdateCount(this) !== this.Lc || CameraComponent.getCurrentCameraUpdateCount(this) !== this.SB || Primitive.getPrimitiveCount() !== this.TB || LightComponent.getUpdateCount(this) !== this.Mc) {
+      } else if ((frameRenderer == null ? void 0 : frameRenderer.requiresNonRenderStages) === true || MeshRendererComponent.hasPendingLoad || this.hC() || TransformComponent.getUpdateCount(this) !== this.Lc || CameraComponent.getCurrentCameraUpdateCount(this) !== this.TB || Primitive.getPrimitiveCount() !== this.UB || LightComponent.getUpdateCount(this) !== this.Mc) {
         const commonMethodName = `common_${stage.methodName}`;
         for (const componentTid of componentTids) {
           const componentClass = ComponentRepository.getComponentClass(componentTid);
           const componentClass_commonMethod = componentClass[commonMethodName];
           if (componentClass_commonMethod) {
             componentClass_commonMethod({
-              renderBackend: this.DB,
+              renderBackend: this.EB,
               renderPass: void 0,
               processStage: stage,
-              renderPassTickCount: this.GB,
+              renderPassTickCount: this.HB,
               displayIdx: 0,
               engine: this
             });
@@ -395,19 +395,19 @@ var _Engine = class _Engine extends RnObject {
         LightComponent._updateLightGizmosByCameraChange(this);
       }
     }
-    this.SB = CameraComponent.getCurrentCameraUpdateCount(this);
-    this.hC();
+    this.TB = CameraComponent.getCurrentCameraUpdateCount(this);
+    this.iC();
     this.Lc = TransformComponent.getUpdateCount(this);
-    this.TB = Primitive.getPrimitiveCount();
+    this.UB = Primitive.getPrimitiveCount();
     this.Mc = LightComponent.getUpdateCount(this);
   }
-  eC() {
+  fC() {
     var _a;
     for (const hooks of _getComponentRuntimeHooks()) {
       (_a = hooks.beginFrame) == null ? void 0 : _a.call(hooks, this);
     }
   }
-  gC() {
+  hC() {
     var _a;
     for (const hooks of _getComponentRuntimeHooks()) {
       if (((_a = hooks.isDirty) == null ? void 0 : _a.call(hooks, this)) === true) {
@@ -416,13 +416,13 @@ var _Engine = class _Engine extends RnObject {
     }
     return false;
   }
-  hC() {
+  iC() {
     var _a;
     for (const hooks of _getComponentRuntimeHooks()) {
       (_a = hooks.markUpdated) == null ? void 0 : _a.call(hooks, this);
     }
   }
-  dC() {
+  eC() {
     var _a;
     for (const hooks of _getComponentRuntimeHooks()) {
       (_a = hooks.cleanup) == null ? void 0 : _a.call(hooks, this);
@@ -448,9 +448,9 @@ var _Engine = class _Engine extends RnObject {
     cameraEntity.getCamera().xMag = width / height;
     cameraEntity.getCamera().yMag = 1;
   }
-  iC() {
+  jC() {
     console.log(
-      `%cRhodonite%cWeb3D Library%c %cversion%c${VERSION.version}%c %cbranch%c${VERSION.branch}%c %cmode%c${this.DB.str}`,
+      `%cRhodonite%cWeb3D Library%c %cversion%c${VERSION.version}%c %cbranch%c${VERSION.branch}%c %cmode%c${this.EB.str}`,
       "font-weight: bold; padding: 4px 8px; border-radius: 6px 0px 0px 6px; background: linear-gradient(to right, #ff0084 0%,#ff0022 100%);",
       "padding: 4px; border-radius: 0px 6px 6px 0px; background: linear-gradient(to right, #8400ff 0%,#4400ff 100%);",
       "",
@@ -492,7 +492,7 @@ var _Engine = class _Engine extends RnObject {
    * them by ComponentTID: importing the classes there would create circular imports between the
    * components, the gizmos and the mesh helpers.
    */
-  static jC() {
+  static kC() {
     ComponentRepository._ensureComponentClassRegistered(TransformComponent);
     ComponentRepository._ensureComponentClassRegistered(SceneGraphComponent);
     ComponentRepository._ensureComponentClassRegistered(MeshComponent);
@@ -515,7 +515,7 @@ var _Engine = class _Engine extends RnObject {
     if (desc.backend === RenderBackend.WebGPU && typeof __RN_WEBGPU__ !== "undefined" && !__RN_WEBGPU__) {
       throw new Error("RenderBackend.WebGPU is unavailable: this build was bundled with __RN_WEBGPU__ = false.");
     }
-    _Engine.jC();
+    _Engine.kC();
     const rnXRModule = ((_c = desc.xr) != null ? _c : _Engine._loadXRByDefault) ? await ModuleManager.getInstance().loadModule("xr") : void 0;
     let maxGPUDataStorageSize = 0;
     let cgApiResourceRepository;
@@ -586,19 +586,19 @@ var _Engine = class _Engine extends RnObject {
       maxGPUDataStorageSize = 1024 ** 2 * 4 * 4;
     }
     const engine = new _Engine(desc.backend, cgApiResourceRepository, maxGPUDataStorageSize, desc.config, rnXRModule);
-    engine.FB.currentRenderBackend = desc.backend;
-    engine.yB.eventTargetDom = (_f = engine.yB.eventTargetDom) != null ? _f : desc.canvas;
+    engine.GB.currentRenderBackend = desc.backend;
+    engine.zB.eventTargetDom = (_f = engine.zB.eventTargetDom) != null ? _f : desc.canvas;
     if (desc.backend === RenderBackend.WebGPU) {
-      engine.xB = cgApiResourceRepository;
+      engine.yB = cgApiResourceRepository;
       const webgpuModule = ModuleManager.getInstance().getModule("webgpu");
-      engine.uB = new webgpuModule.WebGpuFrameRenderer(engine);
+      engine.vB = new webgpuModule.WebGpuFrameRenderer(engine);
     }
     if (desc.backend === RenderBackend.WebGL2) {
-      engine.UB = cgApiResourceRepository;
+      engine.VB = cgApiResourceRepository;
       const webglModule = ModuleManager.getInstance().getModule("webgl");
-      engine.uB = new webglModule.WebGLFrameRenderer(engine);
+      engine.vB = new webglModule.WebGLFrameRenderer(engine);
     }
-    engine.EB = cgApiResourceRepository;
+    engine.FB = cgApiResourceRepository;
     if (gpuIdentity !== void 0 && engine.config.isComputeSkinningWorkaroundEnabled) {
       const brokenGpu = findComputeDeformationBrokenGpu(gpuIdentity);
       if (brokenGpu !== void 0) {
@@ -610,11 +610,11 @@ var _Engine = class _Engine extends RnObject {
       }
     }
     if (desc.notToDisplayRnInfoAtInit !== true) {
-      engine.iC();
+      engine.jC();
     }
-    const globalDataRepository = engine.IB;
+    const globalDataRepository = engine.JB;
     globalDataRepository.initialize(desc.backend);
-    engine.JB._initialize();
+    engine.KB._initialize();
     if (desc.canvas != null && desc.backend === RenderBackend.WebGL2) {
       desc.canvas.addEventListener(
         "webglcontextlost",
@@ -629,57 +629,57 @@ var _Engine = class _Engine extends RnObject {
         engine.restartRenderLoop();
       });
     }
-    engine.zB = await DummyTextures.init(engine);
-    engine.FB.viewportAspectRatio = desc.canvas != null ? desc.canvas.width / desc.canvas.height : 1;
+    engine.AB = await DummyTextures.init(engine);
+    engine.GB.viewportAspectRatio = desc.canvas != null ? desc.canvas.width / desc.canvas.height : 1;
     return engine;
   }
   get renderBackend() {
-    return this.DB;
+    return this.EB;
   }
   resizeCanvas(width, height) {
     const repo = this.cgApiResourceRepository;
     repo.resizeCanvas(width, height);
-    this.FB.viewportAspectRatio = width / height;
+    this.GB.viewportAspectRatio = width / height;
   }
   getCanvasSize() {
     const repo = this.cgApiResourceRepository;
     return repo.getCanvasSize();
   }
   getCurrentWebGLContextWrapper() {
-    return this.EB.currentWebGLContextWrapper;
+    return this.FB.currentWebGLContextWrapper;
   }
   get entityRepository() {
     return this.Pe;
   }
   get componentRepository() {
-    return this.MB;
+    return this.NB;
   }
   get componentMemoryRegistry() {
-    return this.NB;
+    return this.OB;
   }
   /**
    * The WebXR (VR) system.
    * @throws If the XR support is not enabled (see {@link enableXR} and `EngineInitDescription.xr`)
    */
   get webXRSystem() {
-    if (this.tB == null) {
-      throw new Error(_Engine.bC);
+    if (this.uB == null) {
+      throw new Error(_Engine.cC);
     }
-    return this.tB;
+    return this.uB;
   }
   /**
    * The WebAR system.
    * @throws If the XR support is not enabled (see {@link enableXR} and `EngineInitDescription.xr`)
    */
   get webARSystem() {
-    if (this.wB == null) {
-      throw new Error(_Engine.bC);
+    if (this.xB == null) {
+      throw new Error(_Engine.cC);
     }
-    return this.wB;
+    return this.xB;
   }
   /** Whether the XR support (WebXR and WebAR systems) is enabled. */
   get isXREnabled() {
-    return this.tB != null;
+    return this.uB != null;
   }
   /**
    * The WebXR system, or undefined when the XR support is not enabled.
@@ -687,14 +687,14 @@ var _Engine = class _Engine extends RnObject {
    * @internal
    */
   get _webXRSystemIfEnabled() {
-    return this.tB;
+    return this.uB;
   }
   /**
    * The WebAR system, or undefined when the XR support is not enabled.
    * @internal
    */
   get _webARSystemIfEnabled() {
-    return this.wB;
+    return this.xB;
   }
   /**
    * Enables the WebXR/WebAR support after initialization by loading the XR module.
@@ -709,29 +709,29 @@ var _Engine = class _Engine extends RnObject {
    * ```
    */
   async enableXR() {
-    if (this.tB == null) {
+    if (this.uB == null) {
       const rnXRModule = await ModuleManager.getInstance().loadModule("xr");
-      if (this.tB == null) {
-        this.$B(rnXRModule);
+      if (this.uB == null) {
+        this.aC(rnXRModule);
       }
     }
-    return this.tB;
+    return this.uB;
   }
-  $B(rnXRModule) {
-    this.tB = rnXRModule.WebXRSystem.init(this);
-    this.wB = rnXRModule.WebARSystem.init(this);
+  aC(rnXRModule) {
+    this.uB = rnXRModule.WebXRSystem.init(this);
+    this.xB = rnXRModule.WebARSystem.init(this);
   }
   get memoryManager() {
     return this.Ai;
   }
   get globalDataRepository() {
-    return this.IB;
+    return this.JB;
   }
   /**
    * The environment table: the image-based lighting environments of the render passes (see {@link Environment}).
    */
   get environmentRepository() {
-    return this.JB;
+    return this.KB;
   }
   /**
    * Starts loading the light cluster system. Called when the first light is added; applications without lights
@@ -739,15 +739,15 @@ var _Engine = class _Engine extends RnObject {
    * @internal
    */
   _requestLightClusterSystem() {
-    if (this.g || this.QB != null) {
+    if (this.g || this.RB != null) {
       return;
     }
-    this.QB = import("../renderer/lightCluster/LightClusterSystem.js").then(({ LightClusterSystem }) => {
+    this.RB = import("../renderer/lightCluster/LightClusterSystem.js").then(({ LightClusterSystem }) => {
       if (this.g) {
         return;
       }
-      this.PB = new LightClusterSystem(this);
-      this.VB = true;
+      this.QB = new LightClusterSystem(this);
+      this.WB = true;
     }).catch((error) => {
       Logger.default.warn(`Failed to load the light cluster system: ${error}`);
     });
@@ -758,35 +758,35 @@ var _Engine = class _Engine extends RnObject {
    */
   async _ensureLightClusterSystem() {
     this._requestLightClusterSystem();
-    await this.QB;
-    return this.PB;
+    await this.RB;
+    return this.QB;
   }
   /**
    * The system that builds the light lists of Clustered Forward rendering.
    */
   get lightClusterSystem() {
-    return this.PB;
+    return this.QB;
   }
   get materialRepository() {
-    return this.OB;
+    return this.PB;
   }
   get webglResourceRepository() {
-    return this.UB;
+    return this.VB;
   }
   get cgApiResourceRepository() {
-    return this.EB;
-  }
-  get webGpuResourceRepository() {
-    return this.xB;
-  }
-  get dummyTextures() {
-    return this.zB;
-  }
-  get engineState() {
     return this.FB;
   }
-  get config() {
+  get webGpuResourceRepository() {
     return this.yB;
+  }
+  get dummyTextures() {
+    return this.AB;
+  }
+  get engineState() {
+    return this.GB;
+  }
+  get config() {
+    return this.zB;
   }
   /**
    * A version that is incremented when the GPU instance data was written outside the component update
@@ -796,7 +796,7 @@ var _Engine = class _Engine extends RnObject {
    * @internal
    */
   get _gpuInstanceDataVersion() {
-    return this.WB;
+    return this.XB;
   }
   /**
    * Requests an upload of the GPU instance data in the next prerender stage. Unlike a component update, it does
@@ -805,7 +805,7 @@ var _Engine = class _Engine extends RnObject {
    * @internal
    */
   _markGpuInstanceDataDirty() {
-    this.WB++;
+    this.XB++;
   }
   /**
    * Whether the morph weights uniform buffer also holds the blend shape weights of the previous frame (for the
@@ -814,7 +814,7 @@ var _Engine = class _Engine extends RnObject {
    * @internal
    */
   get _isPreviousMorphWeightsEnabled() {
-    return this.XB;
+    return this.YB;
   }
   /**
    * Makes the morph weights uniform buffer hold the blend shape weights of the previous frame as well.
@@ -826,10 +826,10 @@ var _Engine = class _Engine extends RnObject {
    * @internal
    */
   _enablePreviousMorphWeights() {
-    this.XB = true;
+    this.YB = true;
   }
   get logger() {
-    return this.RB;
+    return this.SB;
   }
   /**
    * Gets the shader program cache for this engine instance.
@@ -838,7 +838,7 @@ var _Engine = class _Engine extends RnObject {
    * @internal
    */
   get shaderProgramCache() {
-    return this.cC;
+    return this.dC;
   }
 };
 /**
@@ -847,9 +847,9 @@ var _Engine = class _Engine extends RnObject {
  * @internal
  */
 _Engine._loadXRByDefault = false;
-_Engine.YB = /* @__PURE__ */ new Map();
-_Engine.ZB = 0;
-_Engine.bC = "The XR support is not enabled. Initialize the engine with Engine.init({ xr: true }) or call await engine.enableXR() first. The default Rn namespace export enables it automatically.";
+_Engine.ZB = /* @__PURE__ */ new Map();
+_Engine._B = 0;
+_Engine.cC = "The XR support is not enabled. Initialize the engine with Engine.init({ xr: true }) or call await engine.enableXR() first. The default Rn namespace export enables it automatically.";
 var Engine = _Engine;
 export {
   Engine

@@ -15,17 +15,17 @@ var OpSmoothIntersectionShaderNode = class extends AbstractShaderNode {
       codeWGSL: OpSmoothIntersectionShaderityObjectWGSL.code
     });
     this.setShaderStage("Fragment");
-    this.Lr.push(new Socket("lhs", CompositionType.Scalar, ComponentType.Float, Scalar.fromCopyNumber(0)));
-    this.Lr.push(new Socket("rhs", CompositionType.Scalar, ComponentType.Float, Scalar.fromCopyNumber(0)));
-    this.Lr.push(
+    this.Mr.push(new Socket("lhs", CompositionType.Scalar, ComponentType.Float, Scalar.fromCopyNumber(0)));
+    this.Mr.push(new Socket("rhs", CompositionType.Scalar, ComponentType.Float, Scalar.fromCopyNumber(0)));
+    this.Mr.push(
       new Socket("smoothness", CompositionType.Scalar, ComponentType.Float, Scalar.fromCopyNumber(0.1))
     );
-    this.Or.push(
+    this.Pr.push(
       new Socket("outValue", CompositionType.Scalar, ComponentType.Float, Scalar.fromCopyNumber(0))
     );
   }
   getSocketOutput() {
-    return this.Or[0];
+    return this.Pr[0];
   }
 };
 export {

@@ -15,9 +15,9 @@ var AbstractReadableRenderTargetTexture = class extends AbstractRenderTargetText
     const data = cgApiResourceRepository.getTexturePixelData(
       this._textureResourceUid,
       this.em,
-      this.Zy,
-      (_b = (_a = this.sC) == null ? void 0 : _a.framebufferUID) != null ? _b : -1,
-      (_d = (_c = this.sC) == null ? void 0 : _c.whichColorAttachment(this)) != null ? _d : -1
+      this._y,
+      (_b = (_a = this.tC) == null ? void 0 : _a.framebufferUID) != null ? _b : -1,
+      (_d = (_c = this.tC) == null ? void 0 : _c.whichColorAttachment(this)) != null ? _d : -1
     );
     return data;
   }

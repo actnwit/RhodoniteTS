@@ -7,13 +7,13 @@ import { CGAPIResourceRepository } from "../../foundation/renderer/CGAPIResource
 import getRenderingStrategy from "../strategy/getRenderingStrategy.js";
 var WebGLShaderPrograms = class {
   constructor(resources) {
-    this.kD = resources;
+    this.lD = resources;
   }
-  get jD() {
-    return this.kD.getContextWrapper();
+  get kD() {
+    return this.lD.getContextWrapper();
   }
-  oD(obj) {
-    return this.kD.registerResource(obj);
+  pD(obj) {
+    return this.lD.registerResource(obj);
   }
   /**
    * Creates and compiles a shader program from vertex and fragment shader source code.
@@ -43,7 +43,7 @@ var WebGLShaderPrograms = class {
     attributeSemantics,
     onError
   }) {
-    const gl = this.jD.getRawContext();
+    const gl = this.kD.getRawContext();
     if (gl == null) {
       throw new Error("No WebGLRenderingContext set as Default.");
     }
@@ -52,7 +52,7 @@ var WebGLShaderPrograms = class {
     gl.shaderSource(vertexShader, vertexShaderStr);
     gl.compileShader(vertexShader);
     if (isDebugMode) {
-      const result = this.$E(
+      const result = this.aF(
         engine,
         material.materialTypeName,
         vertexShader,
@@ -67,7 +67,7 @@ var WebGLShaderPrograms = class {
     gl.shaderSource(fragmentShader, fragmentShaderStr);
     gl.compileShader(fragmentShader);
     if (isDebugMode) {
-      this.$E(engine, material.materialTypeName, fragmentShader, fragmentShaderStr, onError);
+      this.aF(engine, material.materialTypeName, fragmentShader, fragmentShaderStr, onError);
     }
     const shaderProgram = gl.createProgram();
     shaderProgram._engine = engine;
@@ -96,7 +96,7 @@ var WebGLShaderPrograms = class {
     bindAttribLocation(VertexAttribute.MaterialSid.getAttributeSlot(), "a_materialSid");
     gl.linkProgram(shaderProgram);
     if (isDebugMode) {
-      const result = this.aF(
+      const result = this.bF(
         engine,
         material.materialTypeName,
         shaderProgram,
@@ -107,8 +107,8 @@ var WebGLShaderPrograms = class {
         return CGAPIResourceRepository.InvalidCGAPIResourceUid;
       }
     }
-    shaderProgram.bF = this.rebuildProgramBySpector.bind(shaderProgram);
-    const resourceHandle = this.oD(shaderProgram);
+    shaderProgram.cF = this.rebuildProgramBySpector.bind(shaderProgram);
+    const resourceHandle = this.pD(shaderProgram);
     gl.deleteShader(vertexShader);
     gl.deleteShader(fragmentShader);
     return resourceHandle;
@@ -123,8 +123,8 @@ var WebGLShaderPrograms = class {
    * @param onError - Optional error callback function
    * @returns True if compilation succeeded, false otherwise
    */
-  $E(engine, materialTypeName, shader, shaderText, onError) {
-    const glw = this.jD;
+  aF(engine, materialTypeName, shader, shaderText, onError) {
+    const glw = this.kD;
     const gl = glw.getRawContext();
     if (Is.false(gl.getShaderParameter(shader, gl.COMPILE_STATUS)) && Is.false(gl.isContextLost())) {
       engine.logger.info(`MaterialTypeName: ${materialTypeName}`);
@@ -150,8 +150,8 @@ var WebGLShaderPrograms = class {
    * @param fragmentShaderText - The fragment shader source code for error reporting
    * @returns True if linking succeeded, false otherwise
    */
-  aF(engine, materialTypeName, shaderProgram, vertexShaderText, fragmentShaderText) {
-    const glw = this.jD;
+  bF(engine, materialTypeName, shaderProgram, vertexShaderText, fragmentShaderText) {
+    const glw = this.kD;
     const gl = glw.getRawContext();
     if (Is.false(gl.getProgramParameter(shaderProgram, gl.LINK_STATUS)) && Is.false(gl.isContextLost())) {
       engine.logger.info(`MaterialTypeName: ${materialTypeName}`);
@@ -205,8 +205,8 @@ var WebGLShaderPrograms = class {
   }
   getGlslDataUBODefinitionString() {
     let text = "";
-    const maxConventionblocks = this.jD.getMaxConventionUniformBlocks();
-    const alignedMaxUniformBlockSize = this.jD.getAlignedMaxUniformBlockSize();
+    const maxConventionblocks = this.kD.getMaxConventionUniformBlocks();
+    const alignedMaxUniformBlockSize = this.kD.getAlignedMaxUniformBlockSize();
     for (let i = 0; i < maxConventionblocks; i++) {
       text += `
 layout (std140) uniform Vec4Block${i} {
@@ -230,7 +230,7 @@ vec4 fetchVec4FromVec4Block(int vec4Idx) {
     return text;
   }
   getGlslDataUBOVec4SizeString() {
-    const alignedMaxUniformBlockSize = this.jD.getAlignedMaxUniformBlockSize();
+    const alignedMaxUniformBlockSize = this.kD.getAlignedMaxUniformBlockSize();
     return `const int dataUBOVec4Size = ${alignedMaxUniformBlockSize / 4 / 4};`;
   }
 };

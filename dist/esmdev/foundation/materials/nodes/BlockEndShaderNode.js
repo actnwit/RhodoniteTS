@@ -9,8 +9,8 @@ var BlockEndShaderNode = class extends AbstractShaderNode {
    */
   constructor() {
     super("blockEnd", {});
-    this.Nr += `_${this.Rr}`;
-    this.Mr = new BlockEndShader(this.Nr, this.Lr, this.Or);
+    this.Or += `_${this.Sr}`;
+    this.Nr = new BlockEndShader(this.Or, this.Mr, this.Pr);
   }
   /**
    * Adds a new input-output pair to the shader node with matching composition and component types.
@@ -24,15 +24,15 @@ var BlockEndShaderNode = class extends AbstractShaderNode {
     const input = {
       compositionType,
       componentType,
-      name: `value_${this.Lr.length}`
+      name: `value_${this.Mr.length}`
     };
     const output = {
       compositionType,
       componentType,
-      name: `outValue_${this.Or.length}`
+      name: `outValue_${this.Pr.length}`
     };
-    this.Lr.push(input);
-    this.Or.push(output);
+    this.Mr.push(input);
+    this.Pr.push(output);
   }
 };
 export {

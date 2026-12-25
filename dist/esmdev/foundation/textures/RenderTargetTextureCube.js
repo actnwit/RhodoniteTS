@@ -41,13 +41,13 @@ var RenderTargetTextureCube = class extends AbstractRenderTargetTexture {
     format: internalFormat
   }) {
     this.em = width;
-    this.Zy = height;
-    this.IC = mipLevelCount != null ? mipLevelCount : MathUtil.getMipLevelCount(width, height);
+    this._y = height;
+    this.JC = mipLevelCount != null ? mipLevelCount : MathUtil.getMipLevelCount(width, height);
     const { format, type } = TextureFormat.getPixelFormatAndComponentTypeFromTextureFormat(internalFormat);
-    this.CC = internalFormat;
-    this.JC = format;
+    this.DC = internalFormat;
+    this.KC = format;
     this.Gc = type;
-    this.tC();
+    this.uC();
   }
   /**
    * Creates the underlying 3D API texture resources for the cube render target.
@@ -56,13 +56,13 @@ var RenderTargetTextureCube = class extends AbstractRenderTargetTexture {
    *
    * @private
    */
-  tC() {
+  uC() {
     const cgApiResourceRepository = this.c.cgApiResourceRepository;
     const texture = cgApiResourceRepository.createRenderTargetTextureCube({
       width: this.em,
-      height: this.Zy,
-      mipLevelCount: this.IC,
-      format: this.CC
+      height: this._y,
+      mipLevelCount: this.JC,
+      format: this.DC
     });
     this._textureResourceUid = texture;
     this._textureViewResourceUid = cgApiResourceRepository.createTextureViewCube(this._textureResourceUid);
@@ -109,7 +109,7 @@ var RenderTargetTextureCube = class extends AbstractRenderTargetTexture {
    * @returns The total number of mip levels, including the base level
    */
   get mipmapLevelNumber() {
-    return this.IC;
+    return this.JC;
   }
   /**
    * Marks the texture as ready for use.
@@ -121,7 +121,7 @@ var RenderTargetTextureCube = class extends AbstractRenderTargetTexture {
    * and resource allocation.
    */
   setIsTextureReady() {
-    this.AC = true;
+    this.BC = true;
   }
 };
 export {

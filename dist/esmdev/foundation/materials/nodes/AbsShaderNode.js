@@ -17,41 +17,41 @@ var AbsShaderNode = class extends AbstractShaderNode {
       codeGLSL: AbsShaderityObjectGLSL.code,
       codeWGSL: AbsShaderityObjectWGSL.code
     });
-    this.Lr.push(new Socket("value", compositionType, componentType));
-    this.Or.push(new Socket("outValue", compositionType, componentType));
+    this.Mr.push(new Socket("value", compositionType, componentType));
+    this.Pr.push(new Socket("outValue", compositionType, componentType));
   }
   /**
    * Gets the input socket that accepts the value to compute the absolute value of.
    */
   getSocketInputValue() {
-    return this.Lr[0];
+    return this.Mr[0];
   }
   /**
    * Gets the output socket that contains the computed absolute value.
    */
   getSocketOutput() {
-    return this.Or[0];
+    return this.Pr[0];
   }
   /**
    * Gets the platform-specific shader function name for the abs operation.
    */
   getShaderFunctionNameDerivative(engine) {
     if (engine.engineState.currentRenderBackend === RenderBackend.WebGPU) {
-      if (this.Lr[0].compositionType === CompositionType.Scalar) {
-        return `${this.Nr}F32`;
+      if (this.Mr[0].compositionType === CompositionType.Scalar) {
+        return `${this.Or}F32`;
       }
-      if (this.Lr[0].compositionType === CompositionType.Vec2) {
-        return `${this.Nr}Vec2f`;
+      if (this.Mr[0].compositionType === CompositionType.Vec2) {
+        return `${this.Or}Vec2f`;
       }
-      if (this.Lr[0].compositionType === CompositionType.Vec3) {
-        return `${this.Nr}Vec3f`;
+      if (this.Mr[0].compositionType === CompositionType.Vec3) {
+        return `${this.Or}Vec3f`;
       }
-      if (this.Lr[0].compositionType === CompositionType.Vec4) {
-        return `${this.Nr}Vec4f`;
+      if (this.Mr[0].compositionType === CompositionType.Vec4) {
+        return `${this.Or}Vec4f`;
       }
       throw new Error("Not implemented");
     }
-    return this.Nr;
+    return this.Or;
   }
 };
 export {

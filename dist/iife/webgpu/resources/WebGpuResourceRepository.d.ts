@@ -14,6 +14,7 @@ import type { TextureData, VertexHandles } from '../../foundation/renderer/CGAPI
 import { CGAPIResourceRepository, type DirectTextureData, type ICGAPIResourceRepository, type ImageBitmapData } from '../../foundation/renderer/CGAPIResourceRepository';
 import type { FrameBuffer } from '../../foundation/renderer/FrameBuffer';
 import type { RenderPass } from '../../foundation/renderer/RenderPass';
+import type { RenderPassPart } from '../../foundation/renderer/RenderPassPart';
 import type { Engine } from '../../foundation/system/Engine';
 import type { IRenderable } from '../../foundation/textures/IRenderable';
 import type { Sampler } from '../../foundation/textures/Sampler';
@@ -430,7 +431,6 @@ export declare class WebGpuResourceRepository extends CGAPIResourceRepository im
         depthFormat?: GPUTextureFormat;
     };
     getOrCreateRenderPassEncoderForEffekseerExternalRendering(engine: Engine, renderPass: RenderPass, displayIdx: number): GPURenderPassEncoder | undefined;
-    createRenderBundleEncoder(engine: Engine, renderPass: RenderPass, displayIdx: number): void;
     /**
      * Returns the GPU timer, creating it on first use.
      * @internal Use Engine.gpuTimerEnabled and Engine.gpuTimeMilliseconds instead.
@@ -443,10 +443,16 @@ export declare class WebGpuResourceRepository extends CGAPIResourceRepository im
     private __flushRenderPassWork;
     private __clearRenderBundleCache;
     private __toClearRenderBundles;
-    renderWithRenderBundle(engine: Engine, renderPass: RenderPass, displayIdx: number): boolean;
-    renderWithRenderBundleAndKeepRenderPass(engine: Engine, renderPass: RenderPass, displayIdx: number): GPURenderPassEncoder | undefined;
-    finishRenderBundleEncoder(engine: Engine, renderPass: RenderPass, displayIdx: number): void;
-    finishRenderBundleEncoderAndKeepRenderPass(engine: Engine, renderPass: RenderPass, displayIdx: number): GPURenderPassEncoder | undefined;
+    /** Notifies the start of a frame to the render bundle cache. */
+    beginRenderBundleFrame(): void;
+    /**
+     * Draws a render pass with its cached render bundles, recording the missing ones.
+     * See WebGpuRenderBundles.renderWithRenderBundles.
+     */
+    renderWithRenderBundles(engine: Engine, renderPass: RenderPass, displayIdx: number, recordPart: (part: RenderPassPart) => boolean, executesImmediately: boolean): {
+        isRecorded: boolean;
+        isDrawn: boolean;
+    };
     endRenderPassEncoderForExternalRendering(): void;
     getOrCreateRenderPipeline(renderPipelineId: string, pipelineLayoutKey: string, pipelineLayout: GPUPipelineLayout, primitive: Primitive, material: Material, renderPass: RenderPass, zWrite: boolean, options?: {
         depthOnly?: boolean;

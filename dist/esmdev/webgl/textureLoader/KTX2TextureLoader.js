@@ -80,7 +80,7 @@ var KTX2TextureLoader = class _KTX2TextureLoader {
     if (typeof MSC_TRANSCODER === "undefined") {
       Logger.default.error("Failed to call MSC_TRANSCODER() function. Please check to import msc_basis_transcoder.js.");
     }
-    this.wG = this.zG();
+    this.xG = this.AG();
   }
   /**
    * Gets the singleton instance of KTX2TextureLoader.
@@ -113,7 +113,7 @@ var KTX2TextureLoader = class _KTX2TextureLoader {
    * ```
    */
   transcode(engine, uint8Array, { isSrgbFormatAllowed = false } = {}) {
-    const ktx2Container = this.AG(uint8Array);
+    const ktx2Container = this.BG(uint8Array);
     if (ktx2Container.pixelDepth > 0) {
       throw new Error("Only 2D textures are currently supported");
     }
@@ -124,17 +124,17 @@ var KTX2TextureLoader = class _KTX2TextureLoader {
       throw new Error("Cube textures are not currently supported");
     }
     if (ktx2Container.supercompressionScheme === KHR_SUPERCOMPRESSION_ZSTD) {
-      if (_KTX2TextureLoader.uG == null) {
-        _KTX2TextureLoader.uG = new ZSTDDecoder();
+      if (_KTX2TextureLoader.vG == null) {
+        _KTX2TextureLoader.vG = new ZSTDDecoder();
       }
-      return _KTX2TextureLoader.uG.init().then(() => {
-        return this.wG.then(() => {
-          return this.yG(engine, ktx2Container, isSrgbFormatAllowed);
+      return _KTX2TextureLoader.vG.init().then(() => {
+        return this.xG.then(() => {
+          return this.zG(engine, ktx2Container, isSrgbFormatAllowed);
         });
       });
     }
-    return this.wG.then(() => {
-      return this.yG(engine, ktx2Container, isSrgbFormatAllowed);
+    return this.xG.then(() => {
+      return this.zG(engine, ktx2Container, isSrgbFormatAllowed);
     });
   }
   /**
@@ -146,14 +146,14 @@ var KTX2TextureLoader = class _KTX2TextureLoader {
    * @returns A promise that resolves when the transcoder is ready
    * @private
    */
-  zG() {
+  AG() {
     return new Promise((resolve) => {
-      if (_KTX2TextureLoader.vG) {
+      if (_KTX2TextureLoader.wG) {
         resolve();
       }
       MSC_TRANSCODER().then((transcoderModule) => {
         transcoderModule.initTranscoders();
-        _KTX2TextureLoader.vG = transcoderModule;
+        _KTX2TextureLoader.wG = transcoderModule;
         resolve();
       });
     });
@@ -169,7 +169,7 @@ var KTX2TextureLoader = class _KTX2TextureLoader {
    * @returns An object containing the transcoding target string and compression type
    * @private
    */
-  BG(engine, hasAlpha) {
+  CG(engine, hasAlpha) {
     const webGLResourceRepository = engine.webglResourceRepository;
     const glw = webGLResourceRepository.currentWebGLContextWrapper;
     const astc = glw.webgl2ExtCTAstc || glw.webgl1ExtCTAstc;
@@ -230,7 +230,7 @@ var KTX2TextureLoader = class _KTX2TextureLoader {
    * @returns An object containing the transcoding target string and compression type
    * @private
    */
-  CG(engine, hasAlpha) {
+  DG(engine, hasAlpha) {
     const webGpuResourceRepository = engine.webGpuResourceRepository;
     const adapter = webGpuResourceRepository.getWebGpuDeviceWrapper().gpuAdapter;
     const astc = adapter.features.has("texture-compression-astc");
@@ -274,7 +274,7 @@ var KTX2TextureLoader = class _KTX2TextureLoader {
    * @returns The parsed KTX2 container with all metadata and texture data
    * @private
    */
-  AG(uint8Array) {
+  BG(uint8Array) {
     return read(uint8Array);
   }
   /**
@@ -292,7 +292,7 @@ var KTX2TextureLoader = class _KTX2TextureLoader {
    * @returns The transcoded texture data with all mipmap levels
    * @private
    */
-  yG(engine, ktx2Container, isSrgbFormatAllowed) {
+  zG(engine, ktx2Container, isSrgbFormatAllowed) {
     var _a, _b;
     const width = ktx2Container.pixelWidth;
     const height = ktx2Container.pixelHeight;
@@ -300,12 +300,12 @@ var KTX2TextureLoader = class _KTX2TextureLoader {
     const imageDescs = (_a = ktx2Container.globalData) == null ? void 0 : _a.imageDescs;
     const dfd = ktx2Container.dataFormatDescriptor[0];
     const compressedTextureFormat = dfd.colorModel === KHR_DF_MODEL_UASTC ? CompressedTextureFormat.UASTC4x4 : CompressedTextureFormat.ETC1S;
-    const hasAlpha = this.DG(dfd, compressedTextureFormat);
+    const hasAlpha = this.EG(dfd, compressedTextureFormat);
     const isVideo = false;
-    const transcoderModule = _KTX2TextureLoader.vG;
+    const transcoderModule = _KTX2TextureLoader.wG;
     const transcoder = compressedTextureFormat === CompressedTextureFormat.UASTC4x4 ? new transcoderModule.UastcImageTranscoder() : new transcoderModule.BasisLzEtc1sImageTranscoder();
     const textureFormat = compressedTextureFormat === CompressedTextureFormat.UASTC4x4 ? transcoderModule.TextureFormat.UASTC4x4 : transcoderModule.TextureFormat.ETC1S;
-    const { transcodeTargetStr, compressionTextureType } = engine.engineState.currentRenderBackend === RenderBackend.WebGPU ? this.CG(engine, hasAlpha) : this.BG(engine, hasAlpha);
+    const { transcodeTargetStr, compressionTextureType } = engine.engineState.currentRenderBackend === RenderBackend.WebGPU ? this.DG(engine, hasAlpha) : this.CG(engine, hasAlpha);
     const transcodeTarget = transcoderModule.TranscodeTarget[transcodeTargetStr];
     const colorSpace = colorSpaceOfKtx2TransferFunction(dfd.transferFunction);
     const srgbCompressionTextureType = colorSpace === "srgb" && isSrgbFormatAllowed ? ktx2SrgbCompressionTextureType(
@@ -332,7 +332,7 @@ var KTX2TextureLoader = class _KTX2TextureLoader {
       const levelBufferByteLength = imageInfo.numBlocksX * imageInfo.numBlocksY * UASTC_BLOCK_BYTE_LENGTH;
       if (ktx2Container.supercompressionScheme === KHR_SUPERCOMPRESSION_ZSTD) {
         levelBuffer = new Uint8Array(
-          _KTX2TextureLoader.uG.decode(
+          _KTX2TextureLoader.vG.decode(
             new Uint8Array(levelBuffer.buffer, levelBuffer.byteOffset, levelBuffer.byteLength),
             levelUncompressedByteLength
           )
@@ -416,11 +416,11 @@ var KTX2TextureLoader = class _KTX2TextureLoader {
    * @returns True if the texture has alpha channel data, false otherwise
    * @private
    */
-  DG(dfd, compressedTextureFormat) {
+  EG(dfd, compressedTextureFormat) {
     if (compressedTextureFormat === CompressedTextureFormat.UASTC4x4) {
-      return _KTX2TextureLoader.xG(dfd.samples[0]) === KTX2ChannelUASTC.RGBA;
+      return _KTX2TextureLoader.yG(dfd.samples[0]) === KTX2ChannelUASTC.RGBA;
     }
-    return dfd.samples.length === 2 && (_KTX2TextureLoader.xG(dfd.samples[0]) === KTX2ChannelETC1S.AAA || _KTX2TextureLoader.xG(dfd.samples[1]) === KTX2ChannelETC1S.AAA);
+    return dfd.samples.length === 2 && (_KTX2TextureLoader.yG(dfd.samples[0]) === KTX2ChannelETC1S.AAA || _KTX2TextureLoader.yG(dfd.samples[1]) === KTX2ChannelETC1S.AAA);
   }
   /**
    * Returns the KHR_DF channel ID of a DFD sample.
@@ -433,7 +433,7 @@ var KTX2TextureLoader = class _KTX2TextureLoader {
    * @returns The numeric KHR_DF channel ID
    * @private
    */
-  static xG(sample) {
+  static yG(sample) {
     var _a, _b;
     const versionTolerantSample = sample;
     return (_b = (_a = versionTolerantSample.channelType) != null ? _a : versionTolerantSample.channelID) != null ? _b : 0;

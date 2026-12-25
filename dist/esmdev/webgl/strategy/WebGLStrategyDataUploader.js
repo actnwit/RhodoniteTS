@@ -9,48 +9,48 @@ import { CGAPIResourceRepository } from "../../foundation/renderer/CGAPIResource
 import { WebGLDataTexture } from "../textures/WebGLDataTexture.js";
 var WebGLStrategyDataUploader = class {
   constructor(engine, onDataTextureRecreated) {
-    this.QF = CGAPIResourceRepository.InvalidCGAPIResourceUid;
+    this.RF = CGAPIResourceRepository.InvalidCGAPIResourceUid;
     /**
      * 1 when every mesh drawn in the current pass shows all of its instances, which lets the
      * vertex shader skip the remap texture fetch and read the SID texel directly.
      */
-    this.RF = 1;
+    this.SF = 1;
     this.c = engine;
-    this.OF = new WebGLDataTexture(engine, onDataTextureRecreated);
-    this.PF = this.c.globalDataRepository.getValue("currentComponentSIDs", 0);
+    this.PF = new WebGLDataTexture(engine, onDataTextureRecreated);
+    this.QF = this.c.globalDataRepository.getValue("currentComponentSIDs", 0);
   }
   /** Drops the data texture and the uniform buffer of the uploader. */
   destroy() {
     const webglResourceRepository = this.c.webglResourceRepository;
-    this.OF.destroy();
-    if (this.QF !== CGAPIResourceRepository.InvalidCGAPIResourceUid) {
-      webglResourceRepository.deleteUniformBuffer(this.QF);
-      this.QF = CGAPIResourceRepository.InvalidCGAPIResourceUid;
+    this.PF.destroy();
+    if (this.RF !== CGAPIResourceRepository.InvalidCGAPIResourceUid) {
+      webglResourceRepository.deleteUniformBuffer(this.RF);
+      this.RF = CGAPIResourceRepository.InvalidCGAPIResourceUid;
     }
   }
   /** Deletes the data texture; a new one is created on the next frame. */
   deleteDataTexture() {
-    this.OF.delete();
+    this.PF.delete();
   }
   /** Recreates the data texture after a mesh setup added morph target data. */
   recreateIfMorphDataGrew() {
-    this.OF.recreateIfMorphDataGrew();
+    this.PF.recreateIfMorphDataGrew();
   }
   /** Recreates the data texture when the instance SID / remap rows no longer fit. */
   recreateIfInstanceSidCapacityExceeded() {
-    this.OF.recreateIfInstanceSidCapacityExceeded();
+    this.PF.recreateIfInstanceSidCapacityExceeded();
   }
   /** Whether the data texture has to be recreated (none has been created yet). */
   isDataTextureInvalid() {
-    return this.OF.textureUid === CGAPIResourceRepository.InvalidCGAPIResourceUid;
+    return this.PF.textureUid === CGAPIResourceRepository.InvalidCGAPIResourceUid;
   }
   /** Uploads the GPU instance data (and the dirty light cluster ranges) into the data texture. */
   updateDataTexture() {
-    this.OF.update();
+    this.PF.update();
   }
   /** Re-binds the current component SIDs of the engine after GlobalDataRepository re-initialized them. */
   resetCurrentComponentSIDs() {
-    this.PF = this.c.globalDataRepository.getValue("currentComponentSIDs", 0);
+    this.QF = this.c.globalDataRepository.getValue("currentComponentSIDs", 0);
   }
   /**
    * Packs the visible instances of every mesh drawn in this pass into the engine-wide
@@ -73,9 +73,9 @@ var WebGLStrategyDataUploader = class {
     }
     const cullingState = MeshRendererComponent._getInstanceCullingState(renderPass);
     const anyCulled = cullingState != null && cullingState.culledEntityCount > 0;
-    this.RF = anyCulled ? 0 : 1;
+    this.SF = anyCulled ? 0 : 1;
     if (!anyCulled) {
-      this.OF.uploadInstanceSidTables(table, this.RF);
+      this.PF.uploadInstanceSidTables(table, this.SF);
       return;
     }
     const culledEntityStamp = cullingState.culledEntityStamp;
@@ -97,7 +97,7 @@ var WebGLStrategyDataUploader = class {
       mesh._webglResources.remapPrepassId = cullingId;
       mesh._webglResources.packVisibleInstancesToVariationVBO(culledEntityStamp, cullTick);
     }
-    this.OF.uploadInstanceSidTables(table, this.RF);
+    this.PF.uploadInstanceSidTables(table, this.SF);
   }
   /**
    * Sets the current component SIDs for each display index in VR/non-VR rendering.
@@ -117,7 +117,7 @@ var WebGLStrategyDataUploader = class {
    * - Sets camera component SID to -1 if no camera is available
    */
   setCurrentComponentSIDsForEachDisplayIdx(renderPass, displayIdx, isVRMainPass) {
-    this.PF._v[CURRENT_ENVIRONMENT_SID_INDEX] = renderPass._getEffectiveEnvironment().environmentSID;
+    this.QF._v[CURRENT_ENVIRONMENT_SID_INDEX] = renderPass._getEffectiveEnvironment().environmentSID;
     if (isVRMainPass) {
       let cameraComponentSid = -1;
       const webxrSystem = this.c._webXRSystemIfEnabled;
@@ -128,7 +128,7 @@ var WebGLStrategyDataUploader = class {
           cameraComponentSid = webxrSystem._getCameraComponentSIDAt(displayIdx);
         }
       }
-      this.PF._v[WellKnownComponentTIDs.CameraComponentTID] = cameraComponentSid;
+      this.QF._v[WellKnownComponentTIDs.CameraComponentTID] = cameraComponentSid;
     } else {
       let cameraComponent = renderPass.cameraComponent;
       if (cameraComponent == null) {
@@ -138,9 +138,9 @@ var WebGLStrategyDataUploader = class {
         );
       }
       if (cameraComponent) {
-        this.PF._v[WellKnownComponentTIDs.CameraComponentTID] = cameraComponent.componentSID;
+        this.QF._v[WellKnownComponentTIDs.CameraComponentTID] = cameraComponent.componentSID;
       } else {
-        this.PF._v[WellKnownComponentTIDs.CameraComponentTID] = -1;
+        this.QF._v[WellKnownComponentTIDs.CameraComponentTID] = -1;
       }
     }
   }
@@ -158,10 +158,10 @@ var WebGLStrategyDataUploader = class {
    * The material SID is stored at index 0 of the component SID array.
    */
   setCurrentComponentSIDsForEachPrimitive(_gl, material, _shaderProgram) {
-    if (this.PF == null) {
-      this.PF = this.c.globalDataRepository.getValue("currentComponentSIDs", 0);
+    if (this.QF == null) {
+      this.QF = this.c.globalDataRepository.getValue("currentComponentSIDs", 0);
     }
-    this.PF._v[0] = material.materialSID;
+    this.QF._v[0] = material.materialSID;
   }
   /**
    * Uploads the light cluster view of the camera of the draw (`u_lightClusterView`) when the program uses it and
@@ -177,7 +177,7 @@ var WebGLStrategyDataUploader = class {
     if (location == null) {
       return;
     }
-    const cameraSid = this.PF._v[WellKnownComponentTIDs.CameraComponentTID];
+    const cameraSid = this.QF._v[WellKnownComponentTIDs.CameraComponentTID];
     const lightClusterSystem = this.c.lightClusterSystem;
     const version = lightClusterSystem.dataVersion;
     if (program._lightClusterViewCameraSid === cameraSid && program._lightClusterViewVersion === version) {
@@ -193,9 +193,9 @@ var WebGLStrategyDataUploader = class {
    * consecutive draws of the same material (e.g. a shadow pass) do not need to upload again.
    */
   uploadCurrentComponentSIDs(gl, shaderProgram) {
-    const values = this.PF._v;
-    let lastValues = this.WF;
-    if (this.VF === shaderProgram && lastValues != null && lastValues.length === values.length) {
+    const values = this.QF._v;
+    let lastValues = this.XF;
+    if (this.WF === shaderProgram && lastValues != null && lastValues.length === values.length) {
       let isSame = true;
       for (let i = 0; i < values.length; i++) {
         if (lastValues[i] !== values[i]) {
@@ -210,10 +210,10 @@ var WebGLStrategyDataUploader = class {
     gl.uniform1fv(shaderProgram.currentComponentSIDs, values);
     if (lastValues == null || lastValues.length !== values.length) {
       lastValues = new Float32Array(values.length);
-      this.WF = lastValues;
+      this.XF = lastValues;
     }
     lastValues.set(values);
-    this.VF = shaderProgram;
+    this.WF = shaderProgram;
   }
   /**
    * Binds the data texture to the WebGL context for shader access.
@@ -234,7 +234,7 @@ var WebGLStrategyDataUploader = class {
    */
   bindDataTexture(gl, shaderProgram) {
     gl.uniform1i(shaderProgram.dataTexture, 0);
-    this.c.webglResourceRepository.bindTexture2D(0, this.OF.textureUid);
+    this.c.webglResourceRepository.bindTexture2D(0, this.PF.textureUid);
     const samplerUid = this.c.webglResourceRepository.createOrGetTextureSamplerRepeatNearest();
     this.c.webglResourceRepository.bindTextureSampler(0, samplerUid);
     this.bindInstanceSidTextures(gl, shaderProgram);
@@ -255,29 +255,29 @@ var WebGLStrategyDataUploader = class {
       return;
     }
     const program = shaderProgram;
-    if (program._F === void 0) {
-      program.SF = gl.getUniformLocation(
+    if (program.$F === void 0) {
+      program.TF = gl.getUniformLocation(
         shaderProgram,
         "u_instanceSidDataTextureIndex"
       );
-      program.UF = gl.getUniformLocation(
+      program.VF = gl.getUniformLocation(
         shaderProgram,
         "u_instanceRemapDataTextureIndex"
       );
-      program.TF = gl.getUniformLocation(shaderProgram, "u_instanceRemapIdentity");
-      program._F = null;
-    }
-    if (program.SF != null) {
-      gl.uniform1i(program.SF, this.OF.instanceSidBaseVec4);
-      program.XF = this.OF.instanceSidBaseVec4;
-    }
-    if (program.UF != null) {
-      gl.uniform1i(program.UF, this.OF.instanceRemapBaseVec4);
-      program.YF = this.OF.instanceRemapBaseVec4;
+      program.UF = gl.getUniformLocation(shaderProgram, "u_instanceRemapIdentity");
+      program.$F = null;
     }
     if (program.TF != null) {
-      gl.uniform1i(program.TF, this.RF);
-      program.ZF = this.RF;
+      gl.uniform1i(program.TF, this.PF.instanceSidBaseVec4);
+      program.YF = this.PF.instanceSidBaseVec4;
+    }
+    if (program.VF != null) {
+      gl.uniform1i(program.VF, this.PF.instanceRemapBaseVec4);
+      program.ZF = this.PF.instanceRemapBaseVec4;
+    }
+    if (program.UF != null) {
+      gl.uniform1i(program.UF, this.SF);
+      program._F = this.SF;
     }
   }
   /**
@@ -292,20 +292,20 @@ var WebGLStrategyDataUploader = class {
    * - Respecting alignment requirements for uniform buffer layouts
    */
   createAndUpdateUBO() {
-    if (this.$F()) {
+    if (this.aG()) {
       const glw = this.c.webglResourceRepository.currentWebGLContextWrapper;
       const alignedMaxUniformBlockSize = glw.getAlignedMaxUniformBlockSize();
       const maxConventionBlocks = glw.getMaxConventionUniformBlocks();
       const memoryManager = this.c.memoryManager;
       const buffer = memoryManager.getBuffer(BufferUse.GPUInstanceData);
-      if (this.QF === CGAPIResourceRepository.InvalidCGAPIResourceUid) {
-        this.QF = this.c.webglResourceRepository.setupUniformBufferDataArea(
+      if (this.RF === CGAPIResourceRepository.InvalidCGAPIResourceUid) {
+        this.RF = this.c.webglResourceRepository.setupUniformBufferDataArea(
           new Float32Array(buffer.getArrayBuffer())
         );
       } else {
         const array = new Float32Array(buffer.getArrayBuffer());
         this.c.webglResourceRepository.updateUniformBuffer(
-          this.QF,
+          this.RF,
           array,
           0,
           alignedMaxUniformBlockSize * maxConventionBlocks / 4
@@ -324,7 +324,7 @@ var WebGLStrategyDataUploader = class {
    * UBOs provide more efficient uniform data transfer for WebGL 2.0 contexts
    * and can store larger amounts of uniform data compared to individual uniforms.
    */
-  $F() {
+  aG() {
     return this.c.webglResourceRepository.currentWebGLContextWrapper.isWebGL2 && this.c.config.isUboEnabled;
   }
   /**
@@ -334,18 +334,18 @@ var WebGLStrategyDataUploader = class {
    */
   setInstanceSidDataTextureIndices(gl, shaderProgram) {
     const program = shaderProgram;
-    if (program.SF == null) {
+    if (program.TF == null) {
       return;
     }
-    const sidBase = this.OF.instanceSidBaseVec4;
-    if (program.XF !== sidBase) {
-      gl.uniform1i(program.SF, sidBase);
-      program.XF = sidBase;
+    const sidBase = this.PF.instanceSidBaseVec4;
+    if (program.YF !== sidBase) {
+      gl.uniform1i(program.TF, sidBase);
+      program.YF = sidBase;
     }
-    const remapBase = this.OF.instanceRemapBaseVec4;
-    if (program.YF !== remapBase) {
-      gl.uniform1i(program.UF, remapBase);
-      program.YF = remapBase;
+    const remapBase = this.PF.instanceRemapBaseVec4;
+    if (program.ZF !== remapBase) {
+      gl.uniform1i(program.VF, remapBase);
+      program.ZF = remapBase;
     }
   }
   /**
@@ -355,15 +355,15 @@ var WebGLStrategyDataUploader = class {
    */
   setInstanceRemapIdentity(gl, shaderProgram) {
     const program = shaderProgram;
-    if (program.TF == null) {
+    if (program.UF == null) {
       return;
     }
-    const identity = this.RF;
-    if (program.ZF === identity) {
+    const identity = this.SF;
+    if (program._F === identity) {
       return;
     }
-    gl.uniform1i(program.TF, identity);
-    program.ZF = identity;
+    gl.uniform1i(program.UF, identity);
+    program._F = identity;
   }
 };
 export {

@@ -26,9 +26,9 @@ var LessThanShaderNode = class extends AbstractShaderNode {
       codeGLSL: LessThanShaderityObjectGLSL.code,
       codeWGSL: LessThanShaderityObjectWGSL.code
     });
-    this.Lr.push(new Socket("lhs", CompositionType.Scalar, componentType));
-    this.Lr.push(new Socket("rhs", CompositionType.Scalar, componentType));
-    this.Or.push(new Socket("outValue", CompositionType.Scalar, ComponentType.Bool));
+    this.Mr.push(new Socket("lhs", CompositionType.Scalar, componentType));
+    this.Mr.push(new Socket("rhs", CompositionType.Scalar, componentType));
+    this.Pr.push(new Socket("outValue", CompositionType.Scalar, ComponentType.Bool));
   }
   /**
    * Gets the input socket for the left-hand side value.
@@ -36,7 +36,7 @@ var LessThanShaderNode = class extends AbstractShaderNode {
    * @returns The input socket for the left operand
    */
   getSocketInputLhs() {
-    return this.Lr[0];
+    return this.Mr[0];
   }
   /**
    * Gets the input socket for the right-hand side value.
@@ -44,7 +44,7 @@ var LessThanShaderNode = class extends AbstractShaderNode {
    * @returns The input socket for the right operand
    */
   getSocketInputRhs() {
-    return this.Lr[1];
+    return this.Mr[1];
   }
   /**
    * Gets the output socket that provides the comparison result.
@@ -52,7 +52,7 @@ var LessThanShaderNode = class extends AbstractShaderNode {
    * @returns The output socket containing the boolean comparison result
    */
   getSocketOutput() {
-    return this.Or[0];
+    return this.Pr[0];
   }
   /**
    * Gets the appropriate shader function name based on the current render backend and input type.
@@ -65,18 +65,18 @@ var LessThanShaderNode = class extends AbstractShaderNode {
    */
   getShaderFunctionNameDerivative(engine) {
     if (engine.engineState.currentRenderBackend === RenderBackend.WebGPU) {
-      if (this.Lr[0].componentType === ComponentType.Float) {
+      if (this.Mr[0].componentType === ComponentType.Float) {
         return "_lessThanF32";
       }
-      if (this.Lr[0].componentType === ComponentType.Int) {
+      if (this.Mr[0].componentType === ComponentType.Int) {
         return "_lessThanI32";
       }
-      if (this.Lr[0].componentType === ComponentType.UnsignedInt) {
+      if (this.Mr[0].componentType === ComponentType.UnsignedInt) {
         return "_lessThanU32";
       }
       throw new Error("Not supported component type.");
     }
-    return this.Nr;
+    return this.Or;
   }
 };
 export {

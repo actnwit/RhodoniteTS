@@ -21,11 +21,11 @@ var CalcBitangentShaderNode = class extends AbstractShaderNode {
       codeGLSL: CalcBitangentShaderityObjectGLSL.code,
       codeWGSL: CalcBitangentShaderityObjectWGSL.code
     });
-    this.Lr.push(new Socket("tangent", CompositionType.Vec4, ComponentType.Float));
-    this.Lr.push(new Socket("normalInWorld", CompositionType.Vec3, ComponentType.Float));
-    this.Lr.push(new Socket("worldMatrix", CompositionType.Mat4, ComponentType.Float));
-    this.Or.push(new Socket("outTangentInWorld", CompositionType.Vec3, ComponentType.Float));
-    this.Or.push(new Socket("outBitangentInWorld", CompositionType.Vec3, ComponentType.Float));
+    this.Mr.push(new Socket("tangent", CompositionType.Vec4, ComponentType.Float));
+    this.Mr.push(new Socket("normalInWorld", CompositionType.Vec3, ComponentType.Float));
+    this.Mr.push(new Socket("worldMatrix", CompositionType.Mat4, ComponentType.Float));
+    this.Pr.push(new Socket("outTangentInWorld", CompositionType.Vec3, ComponentType.Float));
+    this.Pr.push(new Socket("outBitangentInWorld", CompositionType.Vec3, ComponentType.Float));
   }
   /**
    * Gets the output socket that contains the tangent vector in world space.
@@ -33,7 +33,7 @@ var CalcBitangentShaderNode = class extends AbstractShaderNode {
    * @returns The output socket containing the tangent vector in world space
    */
   getSocketOutputTangentInWorld() {
-    return this.Or[0];
+    return this.Pr[0];
   }
   /**
    * Gets the output socket that contains the bitangent vector in world space.
@@ -41,7 +41,7 @@ var CalcBitangentShaderNode = class extends AbstractShaderNode {
    * @returns The output socket containing the bitangent vector in world space
    */
   getSocketOutputBitangentInWorld() {
-    return this.Or[1];
+    return this.Pr[1];
   }
 };
 export {

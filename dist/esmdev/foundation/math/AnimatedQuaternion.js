@@ -15,16 +15,16 @@ var AnimatedQuaternion = class extends Quaternion {
   constructor(animationSamplers, activeAnimationTrackName) {
     super(new Float32Array(4));
     this.pc = 0;
-    this.Lt = new AnimatedValueEvaluationState();
+    this.Mt = new AnimatedValueEvaluationState();
     this.isLoop = true;
-    this.Mt = animationSamplers;
-    this.Pt = activeAnimationTrackName;
+    this.Nt = animationSamplers;
     this.Qt = activeAnimationTrackName;
-    const animationSampler = this.Mt.get(this.Pt);
+    this.Rt = activeAnimationTrackName;
+    const animationSampler = this.Nt.get(this.Qt);
     if (animationSampler === void 0) {
       throw new Error("Animation channel not found");
     }
-    this.Ot = animationSampler;
+    this.Pt = animationSampler;
   }
   /**
    * Returns the quaternion values as a number array.
@@ -37,13 +37,13 @@ var AnimatedQuaternion = class extends Quaternion {
    * Drops the memoized interpolation result. Call this after mutating sampler data directly.
    */
   invalidateAnimationCache() {
-    this.Lt.invalidate();
+    this.Mt.invalidate();
   }
   /**
    * Number of actual interpolations performed. Intended for tests and benchmarks.
    */
   getEvaluationCount() {
-    return this.Lt.evaluationCount;
+    return this.Mt.evaluationCount;
   }
   /**
    * Gets the internal value array without allocating a copy. Do not mutate the returned array.
@@ -55,7 +55,7 @@ var AnimatedQuaternion = class extends Quaternion {
    * Sets the time and blending ratio and evaluates the value at most once.
    */
   setTimeAndBlendingRatio(time, blendingRatio) {
-    this.Tt = time;
+    this.Ut = time;
     this.pc = blendingRatio;
     this.update();
   }
@@ -68,7 +68,7 @@ var AnimatedQuaternion = class extends Quaternion {
       return;
     }
     this._v = array;
-    this.Lt.invalidate();
+    this.Mt.invalidate();
     this.update();
   }
   /**
@@ -77,7 +77,7 @@ var AnimatedQuaternion = class extends Quaternion {
    * @param time - The animation time in seconds
    */
   setTime(time) {
-    this.Tt = time;
+    this.Ut = time;
     this.update();
   }
   /**
@@ -85,7 +85,7 @@ var AnimatedQuaternion = class extends Quaternion {
    * Resets the local time and triggers an update.
    */
   useGlobalTime() {
-    this.Tt = void 0;
+    this.Ut = void 0;
     this.update();
   }
   /**
@@ -146,41 +146,41 @@ var AnimatedQuaternion = class extends Quaternion {
    */
   update() {
     var _a;
-    let time = (_a = this.Tt) != null ? _a : 0;
+    let time = (_a = this.Ut) != null ? _a : 0;
     if (this.isLoop) {
-      let duration = this.Ot.input[this.Ot.input.length - 1];
-      if (this.Nt !== void 0) {
+      let duration = this.Pt.input[this.Pt.input.length - 1];
+      if (this.Ot !== void 0) {
         duration = Math.min(
           duration,
-          this.Nt.input[this.Nt.input.length - 1]
+          this.Ot.input[this.Ot.input.length - 1]
         );
       }
       time = time % duration;
     }
-    const hasSecondSampler = this.Nt !== void 0;
-    if (!this.Lt.shouldEvaluate(time, this.pc, hasSecondSampler)) {
+    const hasSecondSampler = this.Ot !== void 0;
+    if (!this.Mt.shouldEvaluate(time, this.pc, hasSecondSampler)) {
       return;
     }
-    if (this.Nt === void 0) {
+    if (this.Ot === void 0) {
       __interpolateTo(
-        this.Ot,
+        this.Pt,
         time,
         AnimationAttribute.Quaternion.index,
         this._v,
-        this.Lt.firstCursor
+        this.Mt.firstCursor
       );
     } else {
       const firstValue = __interpolate(
+        this.Pt,
+        time,
+        AnimationAttribute.Quaternion.index,
+        this.Mt.firstCursor
+      );
+      const secondValue = __interpolate(
         this.Ot,
         time,
         AnimationAttribute.Quaternion.index,
-        this.Lt.firstCursor
-      );
-      const secondValue = __interpolate(
-        this.Nt,
-        time,
-        AnimationAttribute.Quaternion.index,
-        this.Lt.secondCursor
+        this.Mt.secondCursor
       );
       const q1 = Quaternion.fromCopy4(firstValue[0], firstValue[1], firstValue[2], firstValue[3]);
       const q2 = Quaternion.fromCopy4(secondValue[0], secondValue[1], secondValue[2], secondValue[3]);
@@ -190,7 +190,7 @@ var AnimatedQuaternion = class extends Quaternion {
       this._v[2] = q[2];
       this._v[3] = q[3];
     }
-    this.Lt.markEvaluated(time, this.pc);
+    this.Mt.markEvaluated(time, this.pc);
   }
   /**
    * Sets the first active animation track.
@@ -198,14 +198,14 @@ var AnimatedQuaternion = class extends Quaternion {
    */
   setFirstActiveAnimationTrackName(animationTrackName) {
     AnimationStateRepository.markAnimationBindingChanged();
-    this.Lt.invalidate();
-    this.Pt = animationTrackName;
-    const animationSampler = this.Mt.get(this.Pt);
+    this.Mt.invalidate();
+    this.Qt = animationTrackName;
+    const animationSampler = this.Nt.get(this.Qt);
     if (animationSampler === void 0) {
       Logger.default.info("Animation channel not found");
     } else {
-      this.Ot = animationSampler;
-      this.Qt = animationTrackName;
+      this.Pt = animationSampler;
+      this.Rt = animationTrackName;
     }
   }
   /**
@@ -214,14 +214,14 @@ var AnimatedQuaternion = class extends Quaternion {
    */
   setSecondActiveAnimationTrackName(animationTrackName) {
     AnimationStateRepository.markAnimationBindingChanged();
-    this.Lt.invalidate();
-    this.Rt = animationTrackName;
-    const animationSampler = this.Mt.get(this.Rt);
+    this.Mt.invalidate();
+    this.St = animationTrackName;
+    const animationSampler = this.Nt.get(this.St);
     if (animationSampler === void 0) {
       Logger.default.info("Animation channel not found");
     } else {
-      this.Nt = animationSampler;
-      this.St = animationTrackName;
+      this.Ot = animationSampler;
+      this.Tt = animationTrackName;
     }
   }
   /**
@@ -229,20 +229,20 @@ var AnimatedQuaternion = class extends Quaternion {
    * @returns The first active animation track name
    */
   getFirstActiveAnimationTrackName() {
-    return this.Pt;
+    return this.Qt;
   }
   getFirstActiveAnimationSamplerTrackName() {
-    return this.Qt;
+    return this.Rt;
   }
   /**
    * Gets the name of the second active animation track.
    * @returns The second active animation track name, or undefined if not set
    */
   getSecondActiveAnimationTrackName() {
-    return this.Rt;
+    return this.St;
   }
   getSecondActiveAnimationSamplerTrackName() {
-    return this.St;
+    return this.Tt;
   }
   /**
    * Gets the minimum start time for the specified animation track.
@@ -251,7 +251,7 @@ var AnimatedQuaternion = class extends Quaternion {
    * @throws {Error} When the specified animation track is not found
    */
   getMinStartInputTime(trackName) {
-    const animationSampler = this.Mt.get(trackName);
+    const animationSampler = this.Nt.get(trackName);
     if (animationSampler === void 0) {
       throw new Error("Animation channel not found");
     }
@@ -264,7 +264,7 @@ var AnimatedQuaternion = class extends Quaternion {
    * @throws {Error} When the specified animation track is not found
    */
   getMaxEndInputTime(trackName) {
-    const animationSampler = this.Mt.get(trackName);
+    const animationSampler = this.Nt.get(trackName);
     if (animationSampler === void 0) {
       throw new Error("Animation channel not found");
     }
@@ -275,7 +275,7 @@ var AnimatedQuaternion = class extends Quaternion {
    * @returns Array of all animation track names
    */
   getAllTrackNames() {
-    return Array.from(this.Mt.keys());
+    return Array.from(this.Nt.keys());
   }
   /**
    * Gets the animation sampler for the specified track.
@@ -284,7 +284,7 @@ var AnimatedQuaternion = class extends Quaternion {
    * @throws {Error} When the specified animation track is not found
    */
   getAnimationSampler(trackName) {
-    const animationSampler = this.Mt.get(trackName);
+    const animationSampler = this.Nt.get(trackName);
     if (animationSampler === void 0) {
       throw new Error("Animation channel not found");
     }
@@ -296,8 +296,8 @@ var AnimatedQuaternion = class extends Quaternion {
    */
   deleteAnimationSampler(trackName) {
     AnimationStateRepository.markAnimationBindingChanged();
-    this.Lt.invalidate();
-    this.Mt.delete(trackName);
+    this.Mt.invalidate();
+    this.Nt.delete(trackName);
   }
   /**
    * Sets or updates an animation sampler for the specified track.
@@ -306,16 +306,16 @@ var AnimatedQuaternion = class extends Quaternion {
    */
   setAnimationSampler(animationTrackName, animationSampler) {
     AnimationStateRepository.markAnimationBindingChanged();
-    this.Mt.set(animationTrackName, animationSampler);
-    if (animationTrackName === this.Qt || animationTrackName === this.Pt) {
+    this.Nt.set(animationTrackName, animationSampler);
+    if (animationTrackName === this.Rt || animationTrackName === this.Qt) {
+      this.Pt = animationSampler;
+      this.Rt = animationTrackName;
+    }
+    if (animationTrackName === this.Tt || animationTrackName === this.St) {
       this.Ot = animationSampler;
-      this.Qt = animationTrackName;
+      this.Tt = animationTrackName;
     }
-    if (animationTrackName === this.St || animationTrackName === this.Rt) {
-      this.Nt = animationSampler;
-      this.St = animationTrackName;
-    }
-    this.Lt.invalidate();
+    this.Mt.invalidate();
   }
 };
 export {

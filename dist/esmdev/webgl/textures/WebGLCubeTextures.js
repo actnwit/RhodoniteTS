@@ -8,20 +8,20 @@ import { WebGLExtension } from "../context/WebGLExtension.js";
 import { WebGLCubeTextureFileLoader } from "./WebGLCubeTextureFileLoader.js";
 var WebGLCubeTextures = class {
   constructor(resources) {
-    this.kD = resources;
-    this.FG = new WebGLCubeTextureFileLoader({
-      getContextWrapper: () => this.kD.getContextWrapper(),
+    this.lD = resources;
+    this.GG = new WebGLCubeTextureFileLoader({
+      getContextWrapper: () => this.lD.getContextWrapper(),
       createCubeTexture: (engine, mipLevelCount, images, width, height) => this.createCubeTexture(engine, mipLevelCount, images, width, height)
     });
   }
-  get jD() {
-    return this.kD.getContextWrapper();
+  get kD() {
+    return this.lD.getContextWrapper();
   }
-  oD(obj) {
-    return this.kD.registerResource(obj);
+  pD(obj) {
+    return this.lD.registerResource(obj);
   }
   getWebGLResource(handle) {
-    return this.kD.getWebGLResource(handle);
+    return this.lD.getWebGLResource(handle);
   }
   /**
    * create a CubeTexture
@@ -33,15 +33,15 @@ var WebGLCubeTextures = class {
    * @returns resource handle
    */
   createCubeTexture(engine, mipLevelCount, images, width, height) {
-    const gl = this.jD.getRawContext();
+    const gl = this.kD.getRawContext();
     const texture = gl.createTexture();
-    const resourceHandle = this.oD(texture);
-    this.jD.bindTextureCube(15, texture);
+    const resourceHandle = this.pD(texture);
+    this.kD.bindTextureCube(15, texture);
     const wrapS = TextureParameter.ClampToEdge;
     const wrapT = TextureParameter.ClampToEdge;
     let minFilter = TextureParameter.Linear;
     let magFilter = TextureParameter.Linear;
-    if (images[0].posX.hdriFormat === HdriFormat.HDR_LINEAR && this.jD.isNotSupportWebGL1Extension(engine.config, WebGLExtension.TextureFloatLinear)) {
+    if (images[0].posX.hdriFormat === HdriFormat.HDR_LINEAR && this.kD.isNotSupportWebGL1Extension(engine.config, WebGLExtension.TextureFloatLinear)) {
       if (mipLevelCount >= 2) {
         minFilter = TextureParameter.NearestMipmapNearest;
       } else {
@@ -60,7 +60,7 @@ var WebGLCubeTextures = class {
     sampler.create();
     const loadImageToGPU = (image, cubeMapSide, i) => {
       if (image.hdriFormat === HdriFormat.HDR_LINEAR) {
-        const gl2 = this.jD.getRawContextAsWebGL2();
+        const gl2 = this.kD.getRawContextAsWebGL2();
         gl2.texImage2D(
           cubeMapSide,
           i,
@@ -73,7 +73,7 @@ var WebGLCubeTextures = class {
           image.dataFloat
         );
       } else if (image.rgb9e5 != null) {
-        const gl2 = this.jD.getRawContextAsWebGL2();
+        const gl2 = this.kD.getRawContextAsWebGL2();
         gl2.texImage2D(
           cubeMapSide,
           i,
@@ -110,11 +110,11 @@ var WebGLCubeTextures = class {
       loadImageToGPU(image.posZ, gl.TEXTURE_CUBE_MAP_POSITIVE_Z, i);
       loadImageToGPU(image.negZ, gl.TEXTURE_CUBE_MAP_NEGATIVE_Z, i);
     }
-    if (this.jD.isWebGL2 && images.length > 0) {
-      const gl2 = this.jD.getRawContextAsWebGL2();
+    if (this.kD.isWebGL2 && images.length > 0) {
+      const gl2 = this.kD.getRawContextAsWebGL2();
       gl2.texParameteri(gl2.TEXTURE_CUBE_MAP, gl2.TEXTURE_MAX_LEVEL, images.length - 1);
     }
-    this.jD.unbindTextureCube(15);
+    this.kD.unbindTextureCube(15);
     return [resourceHandle, sampler];
   }
   /**
@@ -124,7 +124,7 @@ var WebGLCubeTextures = class {
    * @returns the WebGLResourceHandle for the generated Cube Texture
    */
   async createCubeTextureFromFiles(engine, baseUri, mipLevelCount, isNamePosNeg, hdriFormat) {
-    return this.FG.createCubeTextureFromFiles(engine, baseUri, mipLevelCount, isNamePosNeg, hdriFormat);
+    return this.GG.createCubeTextureFromFiles(engine, baseUri, mipLevelCount, isNamePosNeg, hdriFormat);
   }
   createCubeTextureFromBasis(basisFile, {
     magFilter = TextureParameter.Linear,
@@ -133,12 +133,12 @@ var WebGLCubeTextures = class {
     wrapT = TextureParameter.Repeat,
     border = 0
   }) {
-    const gl = this.jD.getRawContext();
+    const gl = this.kD.getRawContext();
     let basisCompressionType;
     let compressionType;
     const texture = gl.createTexture();
-    const resourceHandle = this.oD(texture);
-    this.jD.bindTextureCube(15, texture);
+    const resourceHandle = this.pD(texture);
+    this.kD.bindTextureCube(15, texture);
     const s3tc = gl.getExtension("WEBGL_compressed_texture_s3tc");
     if (s3tc) {
       basisCompressionType = BasisCompressionType.BC3;
@@ -202,7 +202,7 @@ var WebGLCubeTextures = class {
         );
       }
     }
-    this.jD.unbindTextureCube(15);
+    this.kD.unbindTextureCube(15);
     return { resourceHandle, width: baseLevelWidth, height: baseLevelHeight };
   }
   /**
@@ -217,7 +217,7 @@ var WebGLCubeTextures = class {
    * @returns Promise resolving to the pixel data as a Uint8Array (RGBA format)
    */
   async getCubeTexturePixelData(textureHandle, width, height, faceIndex) {
-    const gl = this.jD.getRawContext();
+    const gl = this.kD.getRawContext();
     const texture = this.getWebGLResource(textureHandle);
     const fbo = gl.createFramebuffer();
     gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
@@ -227,7 +227,7 @@ var WebGLCubeTextures = class {
     if (status !== gl.FRAMEBUFFER_COMPLETE) {
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
       gl.deleteFramebuffer(fbo);
-      return this.GG(gl, texture, width, height, faceIndex, true);
+      return this.HG(gl, texture, width, height, faceIndex, true);
     }
     const data = new Uint8Array(width * height * 4);
     gl.readPixels(0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, data);
@@ -246,7 +246,7 @@ var WebGLCubeTextures = class {
    * @param faceIndex - Index of the cube face (0=+X, 1=-X, 2=+Y, 3=-Y, 4=+Z, 5=-Z)
    * @param isHdrFormat - Whether the texture is HDR format (applies tone mapping and gamma correction if true)
    */
-  GG(gl, cubeTexture, width, height, faceIndex, isHdrFormat) {
+  HG(gl, cubeTexture, width, height, faceIndex, isHdrFormat) {
     const prevViewport = gl.getParameter(gl.VIEWPORT);
     const prevProgram = gl.getParameter(gl.CURRENT_PROGRAM);
     const prevVAO = gl.getParameter(gl.VERTEX_ARRAY_BINDING);

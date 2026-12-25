@@ -5,31 +5,31 @@ var RangeAllocator = class {
    */
   constructor(capacity) {
     /** Sorted, non-overlapping, non-adjacent free ranges. */
-    this.jL = [];
-    this.kL = [];
-    /** The live ranges, indexed by slot. A freed slot is reused by a later allocation. */
     this.mL = [];
-    this.oL = [];
-    this.iL = [];
     this.nL = [];
-    this.lL = 0;
-    this.az = capacity;
+    /** The live ranges, indexed by slot. A freed slot is reused by a later allocation. */
+    this.pL = [];
+    this.rL = [];
+    this.lL = [];
+    this.qL = [];
+    this.oL = 0;
+    this.bz = capacity;
     if (capacity > 0) {
-      this.jL.push(0);
-      this.kL.push(capacity);
+      this.mL.push(0);
+      this.nL.push(capacity);
     }
   }
   /** The size of the region. */
   get capacity() {
-    return this.az;
+    return this.bz;
   }
   /** The total size of the allocated ranges. */
   get usedSize() {
-    return this.lL;
+    return this.oL;
   }
   /** Whether no range is allocated. */
   get isEmpty() {
-    return this.lL === 0;
+    return this.oL === 0;
   }
   /**
    * Allocates a range.
@@ -42,8 +42,8 @@ var RangeAllocator = class {
       return void 0;
     }
     const step = alignment > 1 ? alignment : 1;
-    const offsets = this.jL;
-    const sizes = this.kL;
+    const offsets = this.mL;
+    const sizes = this.nL;
     for (let i = 0; i < offsets.length; i++) {
       const freeOffset = offsets[i];
       const freeSize = sizes[i];
@@ -66,8 +66,8 @@ var RangeAllocator = class {
       }
       offsets.splice(i, 1, ...replacementOffsets);
       sizes.splice(i, 1, ...replacementSizes);
-      this.lL += size;
-      return this.pL(alignedOffset, size);
+      this.oL += size;
+      return this.sL(alignedOffset, size);
     }
     return void 0;
   }
@@ -81,16 +81,16 @@ var RangeAllocator = class {
    */
   release(handle) {
     const slot = handle.slot;
-    if (handle.owner !== this || this.iL[slot] !== handle.generation || this.mL[slot] !== handle.offset || this.oL[slot] !== handle.size) {
+    if (handle.owner !== this || this.lL[slot] !== handle.generation || this.pL[slot] !== handle.offset || this.rL[slot] !== handle.size) {
       return false;
     }
     const offset = handle.offset;
     const size = handle.size;
-    this.iL[slot]++;
-    this.nL.push(slot);
-    this.lL -= size;
-    const offsets = this.jL;
-    const sizes = this.kL;
+    this.lL[slot]++;
+    this.qL.push(slot);
+    this.oL -= size;
+    const offsets = this.mL;
+    const sizes = this.nL;
     let low = 0;
     let high = offsets.length;
     while (low < high) {
@@ -122,21 +122,21 @@ var RangeAllocator = class {
   }
   /** The free ranges as [offset, size] pairs, for tests and debugging. */
   getFreeRanges() {
-    return this.jL.map((offset, i) => [offset, this.kL[i]]);
+    return this.mL.map((offset, i) => [offset, this.nL[i]]);
   }
   /** Mints the handle of a range that was just taken out of the free ranges. */
-  pL(offset, size) {
-    const slot = this.nL.length > 0 ? this.nL.pop() : this.mL.length;
-    this.mL[slot] = offset;
-    this.oL[slot] = size;
-    if (this.iL[slot] === void 0) {
-      this.iL[slot] = 0;
+  sL(offset, size) {
+    const slot = this.qL.length > 0 ? this.qL.pop() : this.pL.length;
+    this.pL[slot] = offset;
+    this.rL[slot] = size;
+    if (this.lL[slot] === void 0) {
+      this.lL[slot] = 0;
     }
     return {
       offset,
       size,
       slot,
-      generation: this.iL[slot],
+      generation: this.lL[slot],
       owner: this
     };
   }

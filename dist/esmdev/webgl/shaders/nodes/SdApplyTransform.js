@@ -8,12 +8,12 @@ var SdApplyTransformShader = class extends RaymarchingShaderPart {
    */
   constructor(shaderFunctionName, scaleGlobalName) {
     super();
-    this.Nr = shaderFunctionName;
-    this.Ct = scaleGlobalName;
+    this.Or = shaderFunctionName;
+    this.Dt = scaleGlobalName;
   }
   /** Name of the global that holds this node's smallest axis scale. */
   get scaleGlobalName() {
-    return this.Ct;
+    return this.Dt;
   }
   getVertexShaderDefinitions(_engine) {
     return "";
@@ -24,9 +24,9 @@ var SdApplyTransformShader = class extends RaymarchingShaderPart {
   getPixelShaderDefinitions(engine) {
     if (engine.engineState.currentRenderBackend === RenderBackend.WebGPU) {
       return `
-var<private> ${this.Ct}: f32 = 1.0;
-fn ${this.Nr}(position: vec3f, translation: vec3f, xyzEulerAngles: vec3f, scale: vec3f, outTransformedPosition: ptr<function, vec3f>) {
-  ${this.Ct} = clamp(min(abs(scale.x), min(abs(scale.y), abs(scale.z))), 0.0001, 1.0);
+var<private> ${this.Dt}: f32 = 1.0;
+fn ${this.Or}(position: vec3f, translation: vec3f, xyzEulerAngles: vec3f, scale: vec3f, outTransformedPosition: ptr<function, vec3f>) {
+  ${this.Dt} = clamp(min(abs(scale.x), min(abs(scale.y), abs(scale.z))), 0.0001, 1.0);
   let transform = createTransformMatrix(translation, xyzEulerAngles, scale);
   let inv = inverseTransform(transform);
   *outTransformedPosition = (inv * vec4f(position, 1.0)).xyz;
@@ -34,9 +34,9 @@ fn ${this.Nr}(position: vec3f, translation: vec3f, xyzEulerAngles: vec3f, scale:
 `;
     }
     return `
-float ${this.Ct} = 1.0;
-void ${this.Nr}(in vec3 position, in vec3 translation, in vec3 xyzEulerAngles, in vec3 scale, out vec3 outTransformedPosition) {
-  ${this.Ct} = clamp(min(abs(scale.x), min(abs(scale.y), abs(scale.z))), 0.0001, 1.0);
+float ${this.Dt} = 1.0;
+void ${this.Or}(in vec3 position, in vec3 translation, in vec3 xyzEulerAngles, in vec3 scale, out vec3 outTransformedPosition) {
+  ${this.Dt} = clamp(min(abs(scale.x), min(abs(scale.y), abs(scale.z))), 0.0001, 1.0);
   mat4 transform = createTransformMatrix(translation, xyzEulerAngles, scale);
   mat4 inv = inverseTransform(transform);
   outTransformedPosition = (inv * vec4(position, 1.0)).xyz;

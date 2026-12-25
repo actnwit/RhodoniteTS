@@ -1,7 +1,7 @@
 // src/webgpu/frame/WebGpuExternalRenderPass.ts
 var WebGpuExternalRenderPass = class {
   constructor(resources) {
-    this.kD = resources;
+    this.lD = resources;
   }
   getEffekseerRenderPassOptions(engine, renderPass, displayIdx = 0) {
     var _a;
@@ -17,11 +17,11 @@ var WebGpuExternalRenderPass = class {
     let colorFormat;
     if (resolveFramebuffer != null && resolveFramebuffer.colorAttachments.length > 0) {
       const textureResourceUid = resolveFramebuffer.colorAttachments[0]._textureResourceUid;
-      const texture = textureResourceUid != null ? this.kD.getResource(textureResourceUid) : void 0;
+      const texture = textureResourceUid != null ? this.lD.getResource(textureResourceUid) : void 0;
       colorFormat = texture == null ? void 0 : texture.format;
     } else if (framebuffer != null && framebuffer.colorAttachments.length > 0) {
       const textureResourceUid = framebuffer.colorAttachments[0]._textureResourceUid;
-      const texture = textureResourceUid != null ? this.kD.getResource(textureResourceUid) : void 0;
+      const texture = textureResourceUid != null ? this.lD.getResource(textureResourceUid) : void 0;
       colorFormat = texture == null ? void 0 : texture.format;
     } else if (((_a = engine._webXRSystemIfEnabled) == null ? void 0 : _a.isWebXRMode) && renderPass.isOutputForVr) {
       const view = engine.engineState.xrPoseWebGPU.views[displayIdx];
@@ -40,15 +40,15 @@ var WebGpuExternalRenderPass = class {
     return options;
   }
   getOrCreateRenderPassEncoderForEffekseerExternalRendering(engine, renderPass, displayIdx) {
-    this.kD.flushRenderPassWork();
-    this.kD.getRenderBundles().clearRenderBundleEncoder();
+    this.lD.flushRenderPassWork();
+    this.lD.getRenderBundles().clearRenderBundleEncoder();
     const framebuffer = renderPass.getFramebuffer();
     const resolveFramebuffer = renderPass.getResolveFramebuffer();
     const webxrSystem = engine._webXRSystemIfEnabled;
     const colorAttachments = [];
     if (resolveFramebuffer != null) {
       for (const colorAttachment of resolveFramebuffer.colorAttachments) {
-        const textureView = this.kD.getResource(
+        const textureView = this.lD.getResource(
           colorAttachment._textureViewAsRenderTargetResourceUid
         );
         colorAttachments.push({
@@ -59,7 +59,7 @@ var WebGpuExternalRenderPass = class {
       }
     } else if (framebuffer != null) {
       for (const colorAttachment of framebuffer.colorAttachments) {
-        const textureView = this.kD.getResource(
+        const textureView = this.lD.getResource(
           colorAttachment._textureViewAsRenderTargetResourceUid
         );
         colorAttachments.push({
@@ -81,7 +81,7 @@ var WebGpuExternalRenderPass = class {
       });
     } else {
       colorAttachments.push({
-        view: this.kD.getContextCurrentTextureView(),
+        view: this.lD.getContextCurrentTextureView(),
         loadOp: "load",
         storeOp: "store"
       });
@@ -93,20 +93,20 @@ var WebGpuExternalRenderPass = class {
       colorAttachments,
       label: `${renderPass.uniqueName}_EffekseerExternal`
     };
-    this.kD.addTimestampWrites(renderPassDescriptor);
-    this.kD.setRenderPassEncoder(this.kD.getCommandEncoder().beginRenderPass(renderPassDescriptor));
-    return this.kD.getRenderPassEncoder();
+    this.lD.addTimestampWrites(renderPassDescriptor);
+    this.lD.setRenderPassEncoder(this.lD.getCommandEncoder().beginRenderPass(renderPassDescriptor));
+    return this.lD.getRenderPassEncoder();
   }
   endRenderPassEncoderForExternalRendering() {
-    if (this.kD.getRenderPassEncoder() == null) {
+    if (this.lD.getRenderPassEncoder() == null) {
       return;
     }
-    const renderPassEncoder = this.kD.getRenderPassEncoder();
-    this.kD.getRenderBundles().executePendingBundles();
+    const renderPassEncoder = this.lD.getRenderPassEncoder();
+    this.lD.getRenderBundles().executePendingBundles();
     if (renderPassEncoder != null) {
-      this.kD.getRenderBundles().finishIntoPass(renderPassEncoder, void 0, -1, false);
+      this.lD.getRenderBundles().finishIntoPass(renderPassEncoder, void 0, -1, false);
     }
-    this.kD.endRenderPassEncoder();
+    this.lD.endRenderPassEncoder();
   }
 };
 export {

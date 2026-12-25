@@ -9,30 +9,30 @@ import { WebGLSamplers } from "./WebGLSamplers.js";
 import { WebGLTextureUploads } from "./WebGLTextureUploads.js";
 var WebGLTextures = class {
   constructor(resources) {
-    this.kD = resources;
-    this.cH = new WebGLCompressedTextures({
-      getContextWrapper: () => this.kD.getContextWrapper(),
-      registerResource: (obj) => this.kD.registerResource(obj)
+    this.lD = resources;
+    this.dH = new WebGLCompressedTextures({
+      getContextWrapper: () => this.lD.getContextWrapper(),
+      registerResource: (obj) => this.lD.registerResource(obj)
     });
-    this.aH = new WebGLSamplers({
-      getContextWrapper: () => this.kD.getContextWrapper(),
-      registerResource: (obj) => this.kD.registerResource(obj)
+    this.bH = new WebGLSamplers({
+      getContextWrapper: () => this.lD.getContextWrapper(),
+      registerResource: (obj) => this.lD.registerResource(obj)
     });
-    this.bH = new WebGLTextureUploads({
-      getContextWrapper: () => this.kD.getContextWrapper(),
-      registerResource: (obj) => this.kD.registerResource(obj),
-      getWebGLResource: (handle) => this.kD.getWebGLResource(handle),
-      generateMipmapsAndUnbind: (gl, width, height, generateMipmap) => this.dH(gl, width, height, generateMipmap)
+    this.cH = new WebGLTextureUploads({
+      getContextWrapper: () => this.lD.getContextWrapper(),
+      registerResource: (obj) => this.lD.registerResource(obj),
+      getWebGLResource: (handle) => this.lD.getWebGLResource(handle),
+      generateMipmapsAndUnbind: (gl, width, height, generateMipmap) => this.eH(gl, width, height, generateMipmap)
     });
   }
-  get jD() {
-    return this.kD.getContextWrapper();
+  get kD() {
+    return this.lD.getContextWrapper();
   }
-  oD(obj) {
-    return this.kD.registerResource(obj);
+  pD(obj) {
+    return this.lD.registerResource(obj);
   }
   getWebGLResource(handle) {
-    return this.kD.getWebGLResource(handle);
+    return this.lD.getWebGLResource(handle);
   }
   /**
    * Creates a 2D texture with immutable storage using texStorage2D.
@@ -51,12 +51,12 @@ var WebGLTextures = class {
     width,
     height
   }) {
-    const gl = this.jD.getRawContextAsWebGL2();
+    const gl = this.kD.getRawContextAsWebGL2();
     const texture = gl.createTexture();
-    this.jD.bindTexture2D(15, texture);
+    this.kD.bindTexture2D(15, texture);
     gl.texStorage2D(GL_TEXTURE_2D, levels, internalFormat.index, width, height);
-    const resourceHandle = this.oD(texture);
-    this.jD.unbindTexture2D(15);
+    const resourceHandle = this.pD(texture);
+    this.kD.unbindTexture2D(15);
     return resourceHandle;
   }
   /**
@@ -71,7 +71,7 @@ var WebGLTextures = class {
     anisotropy,
     shadowCompareMode
   }) {
-    return this.aH.createTextureSampler({
+    return this.bH.createTextureSampler({
       magFilter,
       minFilter,
       wrapS,
@@ -82,16 +82,16 @@ var WebGLTextures = class {
     });
   }
   createOrGetTextureSamplerClampToEdgeLinear() {
-    return this.aH.createOrGetTextureSamplerClampToEdgeLinear();
+    return this.bH.createOrGetTextureSamplerClampToEdgeLinear();
   }
   createOrGetTextureSamplerRepeatNearest() {
-    return this.aH.createOrGetTextureSamplerRepeatNearest();
+    return this.bH.createOrGetTextureSamplerRepeatNearest();
   }
   createOrGetTextureSamplerRepeatTriLinear() {
-    return this.aH.createOrGetTextureSamplerRepeatTriLinear();
+    return this.bH.createOrGetTextureSamplerRepeatTriLinear();
   }
   createOrGetTextureSamplerShadow() {
-    return this.aH.createOrGetTextureSamplerShadow();
+    return this.bH.createOrGetTextureSamplerShadow();
   }
   async createTextureFromImageBitmapData(imageData, {
     internalFormat,
@@ -101,7 +101,7 @@ var WebGLTextures = class {
     type,
     generateMipmap
   }) {
-    return this.bH.createTextureFromImageBitmapData(imageData, {
+    return this.cH.createTextureFromImageBitmapData(imageData, {
       internalFormat,
       width,
       height,
@@ -118,7 +118,7 @@ var WebGLTextures = class {
     type,
     generateMipmap
   }) {
-    return this.bH.createTextureFromHTMLImageElement(imageData, {
+    return this.cH.createTextureFromHTMLImageElement(imageData, {
       internalFormat,
       width,
       height,
@@ -139,7 +139,7 @@ var WebGLTextures = class {
     rowSizeByPixel,
     data
   }) {
-    this.bH.loadImageToMipLevelOfTexture2D({
+    this.cH.loadImageToMipLevelOfTexture2D({
       mipLevel,
       textureUid,
       format,
@@ -167,10 +167,10 @@ var WebGLTextures = class {
    * @returns The handle of the created texture array
    */
   createTextureArray(width, height, arrayLength, mipLevelCount, internalFormat, format, type, imageData) {
-    const gl = this.jD.getRawContextAsWebGL2();
+    const gl = this.kD.getRawContextAsWebGL2();
     const texture = gl.createTexture();
-    const resourceHandle = this.oD(texture);
-    this.jD.bindTexture2DArray(15, texture);
+    const resourceHandle = this.pD(texture);
+    this.kD.bindTexture2DArray(15, texture);
     gl.texStorage3D(gl.TEXTURE_2D_ARRAY, mipLevelCount, internalFormat.index, width, height, arrayLength);
     for (let layer = 0; layer < arrayLength; layer++) {
       gl.texSubImage3D(
@@ -192,7 +192,7 @@ var WebGLTextures = class {
         imageData
       );
     }
-    this.jD.unbindTexture2DArray(15);
+    this.kD.unbindTexture2DArray(15);
     return resourceHandle;
   }
   /**
@@ -212,12 +212,12 @@ var WebGLTextures = class {
     height,
     mipLevelCount
   }) {
-    const gl = this.jD.getRawContextAsWebGL2();
+    const gl = this.kD.getRawContextAsWebGL2();
     const texture = gl.createTexture();
-    const resourceHandle = this.oD(texture);
-    this.jD.bindTexture2D(15, texture);
+    const resourceHandle = this.pD(texture);
+    this.kD.bindTexture2D(15, texture);
     gl.texStorage2D(GL_TEXTURE_2D, mipLevelCount, format.index, width, height);
-    this.jD.unbindTexture2D(15);
+    this.kD.unbindTexture2D(15);
     return resourceHandle;
   }
   /**
@@ -242,10 +242,10 @@ var WebGLTextures = class {
     type,
     generateMipmap
   }) {
-    const gl = this.jD.getRawContextAsWebGL2();
+    const gl = this.kD.getRawContextAsWebGL2();
     const texture = gl.createTexture();
-    const resourceHandle = this.oD(texture);
-    this.jD.bindTexture2D(15, texture);
+    const resourceHandle = this.pD(texture);
+    this.kD.bindTexture2D(15, texture);
     const levels = generateMipmap ? MathUtil.getMipLevelCount(width, height) : 1;
     gl.texStorage2D(GL_TEXTURE_2D, levels, internalFormat.index, width, height);
     gl.texSubImage2D(
@@ -259,14 +259,14 @@ var WebGLTextures = class {
       type.index,
       imageData
     );
-    this.dH(gl, width, height, generateMipmap);
+    this.eH(gl, width, height, generateMipmap);
     return resourceHandle;
   }
   /**
    * Creates a compressed texture from pre-transcoded texture data for multiple mip levels.
    */
   async createCompressedTexture(textureDataArray, compressionTextureType) {
-    return this.cH.createCompressedTexture(textureDataArray, compressionTextureType);
+    return this.dH.createCompressedTexture(textureDataArray, compressionTextureType);
   }
   /**
    * Creates a compressed texture from a Basis Universal file.
@@ -274,7 +274,7 @@ var WebGLTextures = class {
   createCompressedTextureFromBasis(basisFile, {
     border
   }) {
-    return this.cH.createCompressedTextureFromBasis(basisFile, { border });
+    return this.dH.createCompressedTextureFromBasis(basisFile, { border });
   }
   /**
    * create a RenderTargetTexture
@@ -287,12 +287,12 @@ var WebGLTextures = class {
     mipLevelCount,
     format
   }) {
-    const gl = this.jD.getRawContextAsWebGL2();
+    const gl = this.kD.getRawContextAsWebGL2();
     const texture = gl.createTexture();
-    const resourceHandle = this.oD(texture);
-    this.jD.bindTexture2D(15, texture);
+    const resourceHandle = this.pD(texture);
+    this.kD.bindTexture2D(15, texture);
     gl.texStorage2D(gl.TEXTURE_2D, mipLevelCount, format.index, width, height);
-    this.jD.unbindTexture2D(15);
+    this.kD.unbindTexture2D(15);
     return resourceHandle;
   }
   /**
@@ -306,12 +306,12 @@ var WebGLTextures = class {
     internalFormat,
     arrayLength
   }) {
-    const gl = this.jD.getRawContextAsWebGL2();
+    const gl = this.kD.getRawContextAsWebGL2();
     const texture = gl.createTexture();
-    const resourceHandle = this.oD(texture);
-    this.jD.bindTexture2DArray(15, texture);
+    const resourceHandle = this.pD(texture);
+    this.kD.bindTexture2DArray(15, texture);
     gl.texStorage3D(gl.TEXTURE_2D_ARRAY, 1, internalFormat.index, width, height, arrayLength);
-    this.jD.unbindTexture2DArray(15);
+    this.kD.unbindTexture2DArray(15);
     return resourceHandle;
   }
   /**
@@ -325,17 +325,17 @@ var WebGLTextures = class {
     mipLevelCount,
     format
   }) {
-    const gl = this.jD.getRawContextAsWebGL2();
+    const gl = this.kD.getRawContextAsWebGL2();
     const texture = gl.createTexture();
-    const resourceHandle = this.oD(texture);
-    this.jD.bindTextureCube(15, texture);
+    const resourceHandle = this.pD(texture);
+    this.kD.bindTextureCube(15, texture);
     gl.texStorage2D(gl.TEXTURE_CUBE_MAP, mipLevelCount, format.index, width, height);
-    this.jD.unbindTextureCube(15);
+    this.kD.unbindTextureCube(15);
     return resourceHandle;
   }
   setWebGLTextureDirectly(webGLTexture) {
     const texture = webGLTexture;
-    const resourceHandle = this.oD(texture);
+    const resourceHandle = this.pD(texture);
     return resourceHandle;
   }
   async createTextureFromDataUri(dataUri, {
@@ -375,8 +375,8 @@ var WebGLTextures = class {
     type
   }) {
     const texture = this.getWebGLResource(textureUid);
-    this.jD.bindTexture2D(15, texture);
-    const gl = this.jD.getRawContextAsWebGL2();
+    this.kD.bindTexture2D(15, texture);
+    const gl = this.kD.getRawContextAsWebGL2();
     gl.texSubImage2D(
       gl.TEXTURE_2D,
       level,
@@ -388,7 +388,7 @@ var WebGLTextures = class {
       type.index,
       textureData
     );
-    this.jD.unbindTexture2D(15);
+    this.kD.unbindTexture2D(15);
   }
   /**
    * WebGL has no texture views: returns -1.
@@ -453,10 +453,10 @@ var WebGLTextures = class {
   }
   deleteTexture(textureHandle) {
     const texture = this.getWebGLResource(textureHandle);
-    const gl = this.jD.getRawContext();
+    const gl = this.kD.getRawContext();
     if (texture != null) {
       gl.deleteTexture(texture);
-      this.kD.deleteWebGLResource(textureHandle);
+      this.lD.deleteWebGLResource(textureHandle);
       Logger.default.debug(`gl.deleteTexture called: ${textureHandle}`);
     }
   }
@@ -464,18 +464,18 @@ var WebGLTextures = class {
     if (!MathUtil.isPowerOfTwoTexture(width, height) && MiscUtil.isIOS()) {
       return;
     }
-    const gl = this.jD.getRawContext();
+    const gl = this.kD.getRawContext();
     const texture = this.getWebGLResource(textureHandle);
-    this.jD.bindTexture2D(15, texture);
+    this.kD.bindTexture2D(15, texture);
     gl.generateMipmap(gl.TEXTURE_2D);
-    this.jD.unbindTexture2D(15);
+    this.kD.unbindTexture2D(15);
   }
   generateMipmapsCube(textureHandle, _width, _height) {
-    const gl = this.jD.getRawContext();
+    const gl = this.kD.getRawContext();
     const texture = this.getWebGLResource(textureHandle);
-    this.jD.bindTextureCube(15, texture);
+    this.kD.bindTextureCube(15, texture);
     gl.generateMipmap(gl.TEXTURE_CUBE_MAP);
-    this.jD.unbindTextureCube(15);
+    this.kD.unbindTextureCube(15);
   }
   /**
    * Reads the pixels of a render target texture as RGBA8, from the frame buffer object it is attached to.
@@ -490,7 +490,7 @@ var WebGLTextures = class {
    * @returns Promise that resolves to the pixel data, `width * 4` bytes per row, starting from the bottom row
    */
   async getTexturePixelData(_textureHandle, width, height, frameBufferUid, colorAttachmentIndex) {
-    const gl = this.jD.getRawContextAsWebGL2();
+    const gl = this.kD.getRawContextAsWebGL2();
     const fbo = this.getWebGLResource(frameBufferUid);
     if (fbo == null) {
       throw new Error("getTexturePixelData: the texture is not attached to a frame buffer object.");
@@ -515,9 +515,9 @@ var WebGLTextures = class {
    * @param height - Height of the texture
    * @param generateMipmap - Whether to generate mipmaps
    */
-  dH(gl, _width, _height, _generateMipmap) {
+  eH(gl, _width, _height, _generateMipmap) {
     gl.generateMipmap(gl.TEXTURE_2D);
-    this.jD.unbindTexture2D(15);
+    this.kD.unbindTexture2D(15);
   }
   /**
    * Reads a region of mip level 0 of a 2D texture as RGBA8, through a temporary frame buffer object.
@@ -535,7 +535,7 @@ var WebGLTextures = class {
    * @throws When the texture cannot be attached as a color buffer (e.g. a depth, compressed or RGB float texture)
    */
   getPixelDataFromTexture(texUid, x, y, width, height) {
-    const gl = this.jD.getRawContextAsWebGL2();
+    const gl = this.kD.getRawContextAsWebGL2();
     const texture = this.getWebGLResource(texUid);
     if (texture == null || width <= 0 || height <= 0) {
       return new Uint8Array(0);

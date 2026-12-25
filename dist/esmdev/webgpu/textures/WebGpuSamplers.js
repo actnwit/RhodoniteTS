@@ -6,14 +6,14 @@ var WebGpuSamplers = class {
      * The handles of the samplers created on each device, by descriptor. GPU samplers are immutable and never deleted,
      * so samplers with the same descriptor share one: bind groups binding equal samplers are then the same bind group.
      */
-    this.nM = /* @__PURE__ */ new WeakMap();
-    this.kD = resources;
+    this.qM = /* @__PURE__ */ new WeakMap();
+    this.lD = resources;
   }
-  get iH() {
-    return this.kD.getDeviceWrapper();
+  get jH() {
+    return this.lD.getDeviceWrapper();
   }
-  oD(obj) {
-    return this.kD.registerResource(obj);
+  pD(obj) {
+    return this.lD.registerResource(obj);
   }
   /**
    * Creates a texture sampler with the specified filtering and wrapping parameters.
@@ -36,7 +36,7 @@ var WebGpuSamplers = class {
     wrapR,
     anisotropy
   }) {
-    const gpuDevice = this.iH.gpuDevice;
+    const gpuDevice = this.jH.gpuDevice;
     const maxAnisotropy = anisotropy ? 4 : 1;
     const desc = {
       magFilter: magFilter.webgpu,
@@ -52,15 +52,15 @@ var WebGpuSamplers = class {
     if (desc.magFilter === "nearest" || desc.minFilter === "nearest" || desc.mipmapFilter === "nearest") {
       desc.maxAnisotropy = 1;
     }
-    let handles = this.nM.get(gpuDevice);
+    let handles = this.qM.get(gpuDevice);
     if (handles == null) {
       handles = /* @__PURE__ */ new Map();
-      this.nM.set(gpuDevice, handles);
+      this.qM.set(gpuDevice, handles);
     }
     const key = `${desc.magFilter},${desc.minFilter},${desc.mipmapFilter},${desc.addressModeU},${desc.addressModeV},${desc.addressModeW},${desc.maxAnisotropy}`;
     let samplerHandle = handles.get(key);
     if (samplerHandle == null) {
-      samplerHandle = this.oD(gpuDevice.createSampler(desc));
+      samplerHandle = this.pD(gpuDevice.createSampler(desc));
       handles.set(key, samplerHandle);
     }
     return samplerHandle;

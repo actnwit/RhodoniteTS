@@ -15,7 +15,7 @@ var RaymarchHitPositionShaderNode = class extends AbstractShaderNode {
       codeWGSL: RaymarchHitPositionShaderityObjectWGSL.code
     });
     this.setShaderStage("Fragment");
-    this.Or.push(
+    this.Pr.push(
       new Socket("outPosition", CompositionType.Vec4, ComponentType.Float, Vector4.fromCopy4(0, 0, 0, 1))
     );
   }
@@ -23,7 +23,7 @@ var RaymarchHitPositionShaderNode = class extends AbstractShaderNode {
    * Gets the output socket that contains the hit position in world space.
    */
   getSocketOutput() {
-    return this.Or[0];
+    return this.Pr[0];
   }
 };
 export {

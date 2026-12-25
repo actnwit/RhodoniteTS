@@ -30,53 +30,53 @@ var SplitVectorShaderNode = class extends AbstractShaderNode {
       codeGLSL: SplitVectorShaderityObjectGLSL.code,
       codeWGSL: SplitVectorShaderityObjectWGSL.code
     });
-    this.xt = componentType;
-    this.Lr.push({
+    this.yt = componentType;
+    this.Mr.push({
       compositionType: CompositionType.Vec4,
       componentType,
       name: "xyzw"
     });
-    this.Lr.push({
+    this.Mr.push({
       compositionType: CompositionType.Vec3,
       componentType,
       name: "xyz"
     });
-    this.Lr.push({
+    this.Mr.push({
       compositionType: CompositionType.Vec2,
       componentType,
       name: "xy"
     });
-    this.Or.push({
+    this.Pr.push({
       compositionType: CompositionType.Vec3,
       componentType,
       name: "xyz"
     });
-    this.Or.push({
+    this.Pr.push({
       compositionType: CompositionType.Vec2,
       componentType,
       name: "xy"
     });
-    this.Or.push({
+    this.Pr.push({
       compositionType: CompositionType.Vec2,
       componentType,
       name: "zw"
     });
-    this.Or.push({
+    this.Pr.push({
       compositionType: CompositionType.Scalar,
       componentType,
       name: "x"
     });
-    this.Or.push({
+    this.Pr.push({
       compositionType: CompositionType.Scalar,
       componentType,
       name: "y"
     });
-    this.Or.push({
+    this.Pr.push({
       compositionType: CompositionType.Scalar,
       componentType,
       name: "z"
     });
-    this.Or.push({
+    this.Pr.push({
       compositionType: CompositionType.Scalar,
       componentType,
       name: "w"
@@ -94,27 +94,27 @@ var SplitVectorShaderNode = class extends AbstractShaderNode {
   getShaderFunctionNameDerivative(engine) {
     if (engine.engineState.currentRenderBackend === RenderBackend.WebGPU) {
       let typeSuffix = "";
-      if (this.xt === ComponentType.Int) {
+      if (this.yt === ComponentType.Int) {
         typeSuffix = "I32";
-      } else if (this.xt === ComponentType.UnsignedInt) {
+      } else if (this.yt === ComponentType.UnsignedInt) {
         typeSuffix = "U32";
       }
       for (const inputConnection of this.inputConnections) {
         if (inputConnection != null) {
           if (inputConnection.inputNameOfThis === "xyzw") {
-            return `${this.Nr}XYZW${typeSuffix}`;
+            return `${this.Or}XYZW${typeSuffix}`;
           }
           if (inputConnection.inputNameOfThis === "xyz") {
-            return `${this.Nr}XYZ${typeSuffix}`;
+            return `${this.Or}XYZ${typeSuffix}`;
           }
           if (inputConnection.inputNameOfThis === "xy") {
-            return `${this.Nr}XY${typeSuffix}`;
+            return `${this.Or}XY${typeSuffix}`;
           }
         }
       }
       throw new Error("Not implemented");
     }
-    return this.Nr;
+    return this.Or;
   }
   /**
    * Generates shader code for calling the split vector function with appropriate input and output handling.

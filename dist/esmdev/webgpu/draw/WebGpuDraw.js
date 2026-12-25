@@ -2,7 +2,7 @@
 import { MeshRendererComponent } from "../../foundation/components/MeshRenderer/MeshRendererComponent.js";
 var WebGpuDraw = class {
   constructor(resources) {
-    this.kD = resources;
+    this.lD = resources;
   }
   /**
    * Executes a draw call for rendering a primitive with the specified material and render pass.
@@ -37,16 +37,16 @@ var WebGpuDraw = class {
       });
     }
     const environment = renderPass._getEffectiveEnvironment();
-    const attachmentStateKey = this.kD.getRenderBundles().getRenderBundleEncoderAttachmentStateKey();
+    const attachmentStateKey = this.lD.getRenderBundles().getRenderBundleEncoderAttachmentStateKey();
     const renderPipelineId = `${primitive._getFingerPrint()} ${renderPass.renderPassUID} ${zWrite} ${attachmentStateKey}`;
-    const bindGroups = this.kD.getBindGroups().getDrawBindGroups(
+    const bindGroups = this.lD.getBindGroups().getDrawBindGroups(
       engine,
       material,
       environment.diffuseCubeMap,
       environment.specularCubeMap,
       environment.sheenCubeMap
     );
-    const [pipeline, _recreated] = this.kD.getRenderPipelines().getOrCreateRenderPipeline(
+    const [pipeline, _recreated] = this.lD.getRenderPipelines().getOrCreateRenderPipeline(
       renderPipelineId,
       bindGroups.pipelineLayoutKey,
       bindGroups.pipelineLayout,
@@ -56,21 +56,21 @@ var WebGpuDraw = class {
       zWrite,
       options
     );
-    const renderBundles = this.kD.getRenderBundles();
+    const renderBundles = this.lD.getRenderBundles();
     renderBundles.setBindGroup(0, bindGroups.storage);
     renderBundles.setPipeline(pipeline);
     renderBundles.setBindGroup(1, bindGroups.texture);
     renderBundles.setBindGroup(2, bindGroups.sampler);
-    const culledDraw = isBufferLessRendering ? void 0 : this.$H(engine, primitive, primitive.mesh, renderPass, cameraId);
+    const culledDraw = isBufferLessRendering ? void 0 : this.aI(engine, primitive, primitive.mesh, renderPass, cameraId);
     if ((culledDraw == null ? void 0 : culledDraw.deformedVertexOffset) !== void 0) {
-      this.kD.getDrawParameters().selectDeformedVertexOffset(culledDraw.deformedVertexOffset);
+      this.lD.getDrawParameters().selectDeformedVertexOffset(culledDraw.deformedVertexOffset);
     }
-    renderBundles.setBindGroup(3, this.kD.getDrawParameters().getCurrentDrawParametersBindGroup());
+    renderBundles.setBindGroup(3, this.lD.getDrawParameters().getCurrentDrawParametersBindGroup());
     if (isBufferLessRendering) {
       renderBundles.draw(renderPass._drawVertexNumberForBufferLessRendering);
     } else {
       const mesh = primitive.mesh;
-      const getVertexBufferRange = (handle) => this.kD.getVertexBuffers()._getVertexBufferRange(handle);
+      const getVertexBufferRange = (handle) => this.lD.getVertexBuffers()._getVertexBufferRange(handle);
       const instanceBuffer = (_a = culledDraw == null ? void 0 : culledDraw.instanceVertexBuffer) != null ? _a : getVertexBufferRange(mesh._variationVBOUid);
       renderBundles.setVertexBuffer(0, instanceBuffer);
       const vboHandles = VertexHandles.vboHandles;
@@ -102,8 +102,8 @@ var WebGpuDraw = class {
    * @returns The indirect draw, or undefined to draw every instance directly (GPU culling disabled, not applicable,
    *   or its tables are full for this frame)
    */
-  $H(engine, primitive, mesh, renderPass, cameraId) {
-    const gpuCulling = this.kD.getGpuCulling();
+  aI(engine, primitive, mesh, renderPass, cameraId) {
+    const gpuCulling = this.lD.getGpuCulling();
     if (gpuCulling == null || !gpuCulling.isRecording || !mesh._isGpuCullable || !MeshRendererComponent._isGpuCullingActive(engine, renderPass)) {
       return void 0;
     }

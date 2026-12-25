@@ -8,16 +8,16 @@ import { Socket } from "../../core/Socket.js";
 var RaymarchObjectIdUniformShaderNode = class extends AbstractShaderNode {
   constructor() {
     super("raymarchObjectIdUniform", {});
-    this.Nr += `_${this.Rr}`;
-    this.Mr = new RaymarchObjectIdUniformShader(this.Nr);
+    this.Or += `_${this.Sr}`;
+    this.Nr = new RaymarchObjectIdUniformShader(this.Or);
     this.setShaderStage("Fragment");
-    this.Or.push(new Socket("outValue", CompositionType.Scalar, ComponentType.Float, Scalar.fromCopyNumber(0)));
+    this.Pr.push(new Socket("outValue", CompositionType.Scalar, ComponentType.Float, Scalar.fromCopyNumber(0)));
   }
   /**
    * Sets the shader semantic name of the per-component object id uniform.
    */
   setUniformDataName(value) {
-    this.Mr.setVariableName(value);
+    this.Nr.setVariableName(value);
   }
 };
 export {

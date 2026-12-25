@@ -5,13 +5,13 @@ import { getSharedSampler } from "../textures/Sampler.js";
 import { Environment } from "./Environment.js";
 var EnvironmentRepository = class {
   constructor(engine) {
-    this.Yx = 0;
-    this.Ux = [];
-    this.Wx = false;
-    this.Zx = new FinalizationRegistry(
-      (held) => this._x(held.sid, held.ref)
+    this.Zx = 0;
+    this.Vx = [];
+    this.Xx = false;
+    this._x = new FinalizationRegistry(
+      (held) => this.$x(held.sid, held.ref)
     );
-    this.$x = {
+    this.ay = {
       mipCount: 1,
       diffuseContribution: 0,
       specularContribution: 0,
@@ -21,7 +21,7 @@ var EnvironmentRepository = class {
       iblMipLevelSkip: 0
     };
     this.c = engine;
-    this.Tx = new Array(Math.max(1, engine.config.maxEnvironmentNumber)).fill(void 0);
+    this.Ux = new Array(Math.max(1, engine.config.maxEnvironmentNumber)).fill(void 0);
   }
   /**
    * Creates the built-in empty environment in slot 0. Called by `Engine.init` after the global data (which holds
@@ -30,31 +30,31 @@ var EnvironmentRepository = class {
    * @internal
    */
   _initialize() {
-    this.Wx = true;
+    this.Xx = true;
     try {
-      this.Vx = new Environment(this.c);
+      this.Wx = new Environment(this.c);
     } finally {
-      this.Wx = false;
+      this.Xx = false;
     }
-    this.Vx._makeReadOnly();
+    this.Wx._makeReadOnly();
   }
   /**
    * The built-in empty environment (slot 0): no cube maps and no contribution. Render passes without an
    * environment draw with it, so the materials skip the image-based lighting.
    */
   get empty() {
-    return this.Vx;
+    return this.Wx;
   }
   /** The number of slots of the table (`Config.maxEnvironmentNumber`). */
   get capacity() {
-    return this.Tx.length;
+    return this.Ux.length;
   }
   /**
    * Incremented when the cube maps that the draws bind may have changed: an environment was created or destroyed,
    * its cube maps changed or became ready, or a render pass got another environment.
    */
   get bindingVersion() {
-    return this.Yx;
+    return this.Zx;
   }
   /**
    * Returns the environment of a slot.
@@ -62,7 +62,7 @@ var EnvironmentRepository = class {
    */
   getEnvironment(environmentSID) {
     var _a;
-    return (_a = this.Tx[environmentSID]) == null ? void 0 : _a.deref();
+    return (_a = this.Ux[environmentSID]) == null ? void 0 : _a.deref();
   }
   /**
    * The samplers that WebGL2 binds with the IBL cube maps: the irradiance cube map is sampled without mipmaps, and
@@ -72,7 +72,7 @@ var EnvironmentRepository = class {
    * @internal
    */
   _getCubeSamplers() {
-    const samplers = this.Xx;
+    const samplers = this.Yx;
     if ((samplers == null ? void 0 : samplers.diffuse.created) && samplers.specular.created) {
       return samplers;
     }
@@ -81,7 +81,7 @@ var EnvironmentRepository = class {
       wrapT: TextureParameter.ClampToEdge,
       wrapR: TextureParameter.ClampToEdge
     };
-    this.Xx = {
+    this.Yx = {
       diffuse: getSharedSampler(this.c, {
         minFilter: TextureParameter.Linear,
         magFilter: TextureParameter.Linear,
@@ -93,36 +93,36 @@ var EnvironmentRepository = class {
         ...wrap
       })
     };
-    return this.Xx;
+    return this.Yx;
   }
   /** @internal */
   _allocate(environment) {
     var _a;
-    if (this.Wx) {
-      this.Tx[0] = new WeakRef(environment);
+    if (this.Xx) {
+      this.Ux[0] = new WeakRef(environment);
       return 0;
     }
-    for (let i = 1; i < this.Tx.length; i++) {
-      if (((_a = this.Tx[i]) == null ? void 0 : _a.deref()) == null) {
+    for (let i = 1; i < this.Ux.length; i++) {
+      if (((_a = this.Ux[i]) == null ? void 0 : _a.deref()) == null) {
         const ref = new WeakRef(environment);
-        this.Tx[i] = ref;
-        this.Ux[i] = "";
-        this.Zx.register(environment, { sid: i, ref }, ref);
+        this.Ux[i] = ref;
+        this.Vx[i] = "";
+        this._x.register(environment, { sid: i, ref }, ref);
         this._markBindingChanged();
         return i;
       }
     }
     throw new Error(
-      `No free slot in the environment table (Config.maxEnvironmentNumber = ${this.Tx.length}, including the empty environment). Destroy unused environments or raise Config.maxEnvironmentNumber.`
+      `No free slot in the environment table (Config.maxEnvironmentNumber = ${this.Ux.length}, including the empty environment). Destroy unused environments or raise Config.maxEnvironmentNumber.`
     );
   }
   /** @internal */
   _release(environment) {
     const sid = environment.environmentSID;
-    const ref = this.Tx[sid];
+    const ref = this.Ux[sid];
     if (ref != null && ref.deref() === environment) {
-      this.Zx.unregister(ref);
-      this._x(sid, ref);
+      this._x.unregister(ref);
+      this.$x(sid, ref);
     }
   }
   /**
@@ -130,7 +130,7 @@ var EnvironmentRepository = class {
    * @internal
    */
   _markBindingChanged() {
-    this.Yx++;
+    this.Zx++;
   }
   /**
    * Writes the IBL values of every environment into its slot of the GPU data. Called once per frame by
@@ -141,10 +141,10 @@ var EnvironmentRepository = class {
   _update() {
     var _a;
     const globalDataRepository = this.c.globalDataRepository;
-    const values = this.$x;
+    const values = this.ay;
     let isDataChanged = false;
-    for (let sid = 0; sid < this.Tx.length; sid++) {
-      const environment = (_a = this.Tx[sid]) == null ? void 0 : _a.deref();
+    for (let sid = 0; sid < this.Ux.length; sid++) {
+      const environment = (_a = this.Ux[sid]) == null ? void 0 : _a.deref();
       if (environment == null) {
         continue;
       }
@@ -160,8 +160,8 @@ var EnvironmentRepository = class {
       isDataChanged = writeIfChanged(hdriFormat._v, 1, values.specularHdriFormat) || isDataChanged;
       isDataChanged = writeIfChanged(iblMipLevelSkip._v, 0, values.iblMipLevelSkip) || isDataChanged;
       const bindingKey = environment._getBindingKey();
-      if (this.Ux[sid] !== bindingKey) {
-        this.Ux[sid] = bindingKey;
+      if (this.Vx[sid] !== bindingKey) {
+        this.Vx[sid] = bindingKey;
         this._markBindingChanged();
       }
     }
@@ -173,12 +173,12 @@ var EnvironmentRepository = class {
    * Frees a slot, unless it was already given to another environment, and resets its values to the empty
    * environment so that stale references (a destroyed environment) draw without image-based lighting.
    */
-  _x(sid, ref) {
-    if (this.Tx[sid] !== ref) {
+  $x(sid, ref) {
+    if (this.Ux[sid] !== ref) {
       return;
     }
-    this.Tx[sid] = void 0;
-    this.Ux[sid] = "";
+    this.Ux[sid] = void 0;
+    this.Vx[sid] = "";
     const iblParameter = this.c.globalDataRepository.getValue(ENVIRONMENT_SEMANTICS.iblParameter, sid);
     if (iblParameter != null) {
       iblParameter._v[0] = 1;

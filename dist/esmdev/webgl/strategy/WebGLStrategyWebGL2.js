@@ -24,29 +24,29 @@ var WebGLStrategyWebGL2 = class _WebGLStrategyWebGL2 {
    * GlobalDataRepository to avoid null reference errors during rendering.
    */
   constructor(engine) {
-    this.tG = -1;
+    this.uG = -1;
     this._totalSizeOfGPUShaderDataStorageExceptMorphData = 0;
-    this.pG = -1;
     this.qG = -1;
-    this.Mc = -1;
     this.rG = -1;
-    this.Lc = -1;
+    this.Mc = -1;
     this.sG = -1;
-    this.SB = -1;
+    this.Lc = -1;
+    this.tG = -1;
+    this.TB = -1;
     this.Nc = -1;
     this.c = engine;
-    this.lG = new WebGLMorphUniformBuffers(engine);
-    this.cG = new WebGLStrategyDataUploader(engine, () => {
-      this.nG.invalidateShaderCache();
+    this.mG = new WebGLMorphUniformBuffers(engine);
+    this.dG = new WebGLStrategyDataUploader(engine, () => {
+      this.oG.invalidateShaderCache();
     });
-    this.nG = new WebGLStrategyMeshDrawer(engine, this.cG, {
+    this.oG = new WebGLStrategyMeshDrawer(engine, this.dG, {
       setupShaderProgram: (material, primitive) => setupShaderProgram(material, primitive, this),
       attachVertexDataInner: (mesh, primitive, primitiveIndex, glw, instanceIDBufferUid) => this.attachVertexDataInner(mesh, primitive, primitiveIndex, glw, instanceIDBufferUid),
       dettachVertexData: (glw) => this.dettachVertexData(glw),
-      getLightComponents: () => this.oG
+      getLightComponents: () => this.pG
     });
-    this.mG = new WebGLStrategyMeshBatchRenderer(engine, {
-      renderInner: (primitiveUid, glw, renderPass, isVRMainPass, displayCount, deferred, primitive) => this.nG.renderInner(primitiveUid, glw, renderPass, isVRMainPass, displayCount, deferred, primitive),
+    this.nG = new WebGLStrategyMeshBatchRenderer(engine, {
+      renderInner: (primitiveUid, glw, renderPass, isVRMainPass, displayCount, deferred, primitive) => this.oG.renderInner(primitiveUid, glw, renderPass, isVRMainPass, displayCount, deferred, primitive),
       setupShaderProgram: (material, primitive) => setupShaderProgram(material, primitive, this)
     });
   }
@@ -86,8 +86,8 @@ var WebGLStrategyWebGL2 = class _WebGLStrategyWebGL2 {
       this.c.globalDataRepository._setUniformLocationsForWebGL2ModeOnly(material.getShaderProgramUid(primitive));
       webglResourceRepository.setUniformBlockBindingForMorphOffsetsAndWeights(
         programUid,
-        this.lG.morphOffsetsUniformBufferUid,
-        this.lG.morphWeightsUniformBufferUid
+        this.mG.morphOffsetsUniformBufferUid,
+        this.mG.morphWeightsUniformBufferUid
       );
     }
     return programUid;
@@ -147,15 +147,15 @@ var WebGLStrategyWebGL2 = class _WebGLStrategyWebGL2 {
       MeshComponent.alertNoMeshSet(meshComponent);
       return false;
     }
-    this.cG.resetCurrentComponentSIDs();
+    this.dG.resetCurrentComponentSIDs();
     if (!mesh.isSetUpDone()) {
       mesh._updateVBOAndVAO();
-      this.cG.recreateIfMorphDataGrew();
+      this.dG.recreateIfMorphDataGrew();
     }
     return true;
   }
   common_$load() {
-    this.lG.load();
+    this.mG.load();
   }
   /**
    * Deletes the current data texture and frees associated GPU resources.
@@ -167,7 +167,7 @@ var WebGLStrategyWebGL2 = class _WebGLStrategyWebGL2 {
    * and a new data texture will be created on the next rendering cycle.
    */
   deleteDataTexture() {
-    this.cG.deleteDataTexture();
+    this.dG.deleteDataTexture();
   }
   /**
    * Prepares the rendering pipeline before actual rendering begins.
@@ -184,21 +184,21 @@ var WebGLStrategyWebGL2 = class _WebGLStrategyWebGL2 {
    * provides optimal performance by updating only what has changed.
    */
   prerender() {
-    this.cG.recreateIfInstanceSidCapacityExceeded();
-    if (AnimationComponent.getIsAnimating(this.c) || TransformComponent.getUpdateCount(this.c) !== this.Lc || SceneGraphComponent.getUpdateCount(this.c) !== this.sG || CameraComponent.getCurrentCameraUpdateCount(this.c) !== this.SB || _getCameraControllerUpdateCount(this.c) !== this.Nc || this.c.materialRepository.stateVersion !== this.pG || this.c.lightClusterSystem.dataVersion !== this.qG || LightComponent.getUpdateCount(this.c) !== this.Mc || this.c._gpuInstanceDataVersion !== this.rG || this.cG.isDataTextureInvalid()) {
-      this.cG.updateDataTexture();
-      this.cG.createAndUpdateUBO();
+    this.dG.recreateIfInstanceSidCapacityExceeded();
+    if (AnimationComponent.getIsAnimating(this.c) || TransformComponent.getUpdateCount(this.c) !== this.Lc || SceneGraphComponent.getUpdateCount(this.c) !== this.tG || CameraComponent.getCurrentCameraUpdateCount(this.c) !== this.TB || _getCameraControllerUpdateCount(this.c) !== this.Nc || this.c.materialRepository.stateVersion !== this.qG || this.c.lightClusterSystem.dataVersion !== this.rG || LightComponent.getUpdateCount(this.c) !== this.Mc || this.c._gpuInstanceDataVersion !== this.sG || this.dG.isDataTextureInvalid()) {
+      this.dG.updateDataTexture();
+      this.dG.createAndUpdateUBO();
       this.Lc = TransformComponent.getUpdateCount(this.c);
-      this.sG = SceneGraphComponent.getUpdateCount(this.c);
-      this.SB = CameraComponent.getCurrentCameraUpdateCount(this.c);
+      this.tG = SceneGraphComponent.getUpdateCount(this.c);
+      this.TB = CameraComponent.getCurrentCameraUpdateCount(this.c);
       this.Nc = _getCameraControllerUpdateCount(this.c);
-      this.pG = this.c.materialRepository.stateVersion;
-      this.qG = this.c.lightClusterSystem.dataVersion;
+      this.qG = this.c.materialRepository.stateVersion;
+      this.rG = this.c.lightClusterSystem.dataVersion;
       this.Mc = LightComponent.getUpdateCount(this.c);
-      this.rG = this.c._gpuInstanceDataVersion;
+      this.sG = this.c._gpuInstanceDataVersion;
     }
-    this.lG.prerender();
-    this.oG = this.c.componentRepository.getComponentsWithType(LightComponent);
+    this.mG.prerender();
+    this.pG = this.c.componentRepository.getComponentsWithType(LightComponent);
   }
   /**
    * Attaches GPU data for a primitive (placeholder implementation).
@@ -315,17 +315,17 @@ var WebGLStrategyWebGL2 = class _WebGLStrategyWebGL2 {
     const displayCount = WebGLStrategyCommonMethod.getDisplayCount(isVRMainPass, this.c._webXRSystemIfEnabled);
     const primitives = renderPass._lastPrimitiveUids === primitiveUids ? renderPass._lastPrimitives : null;
     if (renderPass.isBufferLessRenderingMode()) {
-      this.nG.renderWithoutBuffers(gl, renderPass, isVRMainPass);
+      this.oG.renderWithoutBuffers(gl, renderPass, isVRMainPass);
       WebGLStrategyCommonMethod.resetDepthState(this.c, gl);
       WebGLStrategyCommonMethod.resetStencilState(this.c, gl);
       return true;
     }
-    this.cG.uploadInstanceTables(primitiveUids, renderPass, primitives);
+    this.dG.uploadInstanceTables(primitiveUids, renderPass, primitives);
     let renderedSomething = false;
     WebGLStrategyCommonMethod.setDepthWriteAllowed(this.c, renderPass.depthWriteMask);
     WebGLStrategyCommonMethod.setStencilReference(this.c, renderPass.stencilReference);
     if (renderPass._toRenderOpaquePrimitives) {
-      renderedSomething = this.mG.renderBucket(
+      renderedSomething = this.nG.renderBucket(
         primitiveUids,
         primitives,
         renderPass._lastOpaqueIndex,
@@ -338,7 +338,7 @@ var WebGLStrategyWebGL2 = class _WebGLStrategyWebGL2 {
       ) || renderedSomething;
     }
     if (renderPass._toRenderTranslucentPrimitives) {
-      renderedSomething = this.mG.renderBucket(
+      renderedSomething = this.nG.renderBucket(
         primitiveUids,
         primitives,
         renderPass._lastOpaqueIndex + 1,
@@ -351,7 +351,7 @@ var WebGLStrategyWebGL2 = class _WebGLStrategyWebGL2 {
       ) || renderedSomething;
     }
     if (renderPass._toRenderBlendWithZWritePrimitives) {
-      renderedSomething = this.mG.renderBucket(
+      renderedSomething = this.nG.renderBucket(
         primitiveUids,
         primitives,
         renderPass._lastTranslucentIndex + 1,
@@ -365,7 +365,7 @@ var WebGLStrategyWebGL2 = class _WebGLStrategyWebGL2 {
     }
     if (renderPass._toRenderBlendWithoutZWritePrimitives) {
       WebGLStrategyCommonMethod.setDepthWriteAllowed(this.c, false);
-      renderedSomething = this.mG.renderBucket(
+      renderedSomething = this.nG.renderBucket(
         primitiveUids,
         primitives,
         renderPass._lastBlendWithZWriteIndex + 1,
@@ -380,7 +380,7 @@ var WebGLStrategyWebGL2 = class _WebGLStrategyWebGL2 {
     WebGLStrategyCommonMethod.resetDepthState(this.c, gl);
     WebGLStrategyCommonMethod.resetStencilState(this.c, gl);
     this.dettachVertexData(glw);
-    this.tG = renderPassTickCount;
+    this.uG = renderPassTickCount;
     return renderedSomething;
   }
   /**
@@ -388,8 +388,8 @@ var WebGLStrategyWebGL2 = class _WebGLStrategyWebGL2 {
    * Should be called when the engine is being destroyed.
    */
   destroy() {
-    this.cG.destroy();
-    this.lG.destroy();
+    this.dG.destroy();
+    this.mG.destroy();
   }
   // $render(): void {}
 };

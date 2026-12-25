@@ -3,38 +3,38 @@ import { Vector4 } from "../../foundation/math/Vector4.js";
 import WebGLStrategyCommonMethod from "../strategy/WebGLStrategyCommonMethod.js";
 var WebGLDrawState = class {
   constructor(resources) {
-    this.kD = resources;
+    this.lD = resources;
   }
-  get jD() {
-    return this.kD.getContextWrapper();
+  get kD() {
+    return this.lD.getContextWrapper();
   }
-  oD(obj) {
-    return this.kD.registerResource(obj);
+  pD(obj) {
+    return this.lD.registerResource(obj);
   }
   getWebGLResource(handle) {
-    return this.kD.getWebGLResource(handle);
+    return this.lD.getWebGLResource(handle);
   }
   createTransformFeedback() {
-    const gl = this.jD.getRawContextAsWebGL2();
+    const gl = this.kD.getRawContextAsWebGL2();
     const transformFeedback = gl.createTransformFeedback();
-    const resourceHandle = this.oD(transformFeedback);
+    const resourceHandle = this.pD(transformFeedback);
     gl.bindTransformFeedback(gl.TRANSFORM_FEEDBACK, transformFeedback);
     return resourceHandle;
   }
   deleteTransformFeedback(transformFeedbackUid) {
-    const gl = this.jD.getRawContextAsWebGL2();
+    const gl = this.kD.getRawContextAsWebGL2();
     const transformFeedback = this.getWebGLResource(transformFeedbackUid);
     gl.deleteTransformFeedback(transformFeedback);
-    this.kD.deleteWebGLResource(transformFeedbackUid);
+    this.lD.deleteWebGLResource(transformFeedbackUid);
   }
   setViewport(engine, viewport) {
     var _a, _b;
     if (viewport) {
-      (_a = this.jD) == null ? void 0 : _a.setViewportAsVector4(viewport);
+      (_a = this.kD) == null ? void 0 : _a.setViewportAsVector4(viewport);
       engine.engineState.viewportAspectRatio = (viewport.z - viewport.x) / (viewport.w - viewport.y);
     } else {
-      (_b = this.jD) == null ? void 0 : _b.setViewport(0, 0, this.jD.width, this.jD.height);
-      engine.engineState.viewportAspectRatio = this.jD.width / this.jD.height;
+      (_b = this.kD) == null ? void 0 : _b.setViewport(0, 0, this.kD.width, this.kD.height);
+      engine.engineState.viewportAspectRatio = this.kD.width / this.kD.height;
     }
   }
   /**
@@ -48,32 +48,32 @@ var WebGLDrawState = class {
    */
   setScissorRect(renderPass) {
     var _a;
-    const gl = this.jD.getRawContextAsWebGL2();
+    const gl = this.kD.getRawContextAsWebGL2();
     const rect = renderPass == null ? void 0 : renderPass.getScissorRect();
     if (rect == null) {
       gl.disable(gl.SCISSOR_TEST);
       return;
     }
     const framebuffer = renderPass.getFramebuffer();
-    const targetHeight = (_a = framebuffer == null ? void 0 : framebuffer.height) != null ? _a : this.jD.canvas.height;
+    const targetHeight = (_a = framebuffer == null ? void 0 : framebuffer.height) != null ? _a : this.kD.canvas.height;
     gl.enable(gl.SCISSOR_TEST);
     gl.scissor(rect.x, targetHeight - (rect.y + rect.height), rect.width, rect.height);
   }
   clearFrameBuffer(engine, renderPass, _ = 0) {
     var _a, _b;
-    const gl = this.jD.getRawContext();
+    const gl = this.kD.getRawContext();
     const isCanvasTarget = renderPass.getFramebuffer() == null && !(((_a = engine._webXRSystemIfEnabled) == null ? void 0 : _a.isWebXRMode) && renderPass.isOutputForVr) && !((_b = engine._webARSystemIfEnabled) == null ? void 0 : _b.isWebARMode);
     let bufferBit = 0;
     if (renderPass.toClearColorBuffer) {
       gl.clearColor(renderPass.clearColor.x, renderPass.clearColor.y, renderPass.clearColor.z, renderPass.clearColor.w);
       bufferBit |= gl.COLOR_BUFFER_BIT;
     }
-    if (renderPass.toClearDepthBuffer && !(isCanvasTarget && !this.nD().depth)) {
+    if (renderPass.toClearDepthBuffer && !(isCanvasTarget && !this.oD().depth)) {
       WebGLStrategyCommonMethod.resetDepthState(engine, gl);
       gl.clearDepth(renderPass.clearDepth);
       bufferBit |= gl.DEPTH_BUFFER_BIT;
     }
-    if (renderPass.toClearStencilBuffer && !(isCanvasTarget && !this.nD().stencil)) {
+    if (renderPass.toClearStencilBuffer && !(isCanvasTarget && !this.oD().stencil)) {
       WebGLStrategyCommonMethod.resetStencilState(engine, gl);
       gl.clearStencil(renderPass.clearStencil);
       bufferBit |= gl.STENCIL_BUFFER_BIT;
@@ -87,29 +87,29 @@ var WebGLDrawState = class {
    * getContextAttributes() allocates a new object on every call. While the context is lost the
    * attributes are unknown, so both are reported as present and nothing is skipped.
    */
-  nD() {
-    const glw = this.jD;
-    let attributes = this.lD;
-    if (attributes == null || this.mD !== glw) {
+  oD() {
+    const glw = this.kD;
+    let attributes = this.mD;
+    if (attributes == null || this.nD !== glw) {
       const contextAttributes = glw.getRawContext().getContextAttributes();
       if (contextAttributes == null) {
         return { depth: true, stencil: true };
       }
       attributes = { depth: contextAttributes.depth !== false, stencil: contextAttributes.stencil === true };
-      this.lD = attributes;
-      this.mD = glw;
+      this.mD = attributes;
+      this.nD = glw;
     }
     return attributes;
   }
   resizeCanvas(width, height) {
-    this.jD.width = width;
-    this.jD.height = height;
-    this.jD.canvas.width = width;
-    this.jD.canvas.height = height;
-    this.jD.setViewportAsVector4(Vector4.fromCopyArray([0, 0, width, height]));
+    this.kD.width = width;
+    this.kD.height = height;
+    this.kD.canvas.width = width;
+    this.kD.canvas.height = height;
+    this.kD.setViewportAsVector4(Vector4.fromCopyArray([0, 0, width, height]));
   }
   switchDepthTest(flag) {
-    const gl = this.jD.getRawContext();
+    const gl = this.kD.getRawContext();
     if (flag) {
       gl.enable(gl.DEPTH_TEST);
     } else {
@@ -124,7 +124,7 @@ var WebGLDrawState = class {
    */
   bindTexture2D(textureSlotIndex, textureUid) {
     const texture = this.getWebGLResource(textureUid);
-    this.jD.bindTexture2D(textureSlotIndex, texture);
+    this.kD.bindTexture2D(textureSlotIndex, texture);
   }
   /**
    * Binds a texture sampler to the specified texture slot.
@@ -134,10 +134,10 @@ var WebGLDrawState = class {
    */
   bindTextureSampler(textureSlotIndex, samplerUid) {
     if (samplerUid === -1) {
-      this.jD.bindTextureSampler(textureSlotIndex, null);
+      this.kD.bindTextureSampler(textureSlotIndex, null);
     } else {
       const sampler = this.getWebGLResource(samplerUid);
-      this.jD.bindTextureSampler(textureSlotIndex, sampler);
+      this.kD.bindTextureSampler(textureSlotIndex, sampler);
     }
   }
   /**
@@ -148,7 +148,7 @@ var WebGLDrawState = class {
    */
   bindTextureCube(textureSlotIndex, textureUid) {
     const texture = this.getWebGLResource(textureUid);
-    this.jD.bindTextureCube(textureSlotIndex, texture);
+    this.kD.bindTextureCube(textureSlotIndex, texture);
   }
   /**
    * Binds a 2D texture array to the specified texture slot.
@@ -158,7 +158,7 @@ var WebGLDrawState = class {
    */
   bindTexture2DArray(textureSlotIndex, textureUid) {
     const texture = this.getWebGLResource(textureUid);
-    this.jD.bindTexture2DArray(textureSlotIndex, texture);
+    this.kD.bindTexture2DArray(textureSlotIndex, texture);
   }
 };
 export {

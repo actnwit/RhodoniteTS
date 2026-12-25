@@ -14,11 +14,11 @@ var WebGLFramebuffers = class {
      * The framebuffers whose depth attachment has a depth-stencil format, which attached its stencil as well
      * (`attachDepthBufferToFrameBufferObject`).
      */
-    this.SG = /* @__PURE__ */ new WeakSet();
-    this.kD = resources;
+    this.TG = /* @__PURE__ */ new WeakSet();
+    this.lD = resources;
   }
-  get jD() {
-    const glw = this.kD.getContextWrapper();
+  get kD() {
+    const glw = this.lD.getContextWrapper();
     if (glw == null) {
       throw new Error("No WebGLRenderingContext set as Default.");
     }
@@ -31,9 +31,9 @@ var WebGLFramebuffers = class {
    * @returns The handle of the created framebuffer object
    */
   createFrameBufferObject() {
-    const gl = this.jD.getRawContext();
+    const gl = this.kD.getRawContext();
     const fbo = gl.createFramebuffer();
-    return this.kD.registerResource(fbo);
+    return this.lD.registerResource(fbo);
   }
   /**
    * Attaches a color buffer (texture or renderbuffer) to a framebuffer object.
@@ -44,7 +44,7 @@ var WebGLFramebuffers = class {
    * @param renderable - The texture or renderbuffer to attach
    */
   attachColorBufferToFrameBufferObject(framebuffer, attachmentIndex, renderable) {
-    this.TG(framebuffer, renderable, this.jD.colorAttachment(attachmentIndex));
+    this.UG(framebuffer, renderable, this.kD.colorAttachment(attachmentIndex));
   }
   /**
    * Attaches a specific layer of a texture array to a framebuffer object.
@@ -57,8 +57,8 @@ var WebGLFramebuffers = class {
    * @param mipLevel - The mip level to attach
    */
   attachColorBufferLayerToFrameBufferObject(framebuffer, attachmentIndex, renderable, layerIndex, mipLevel) {
-    const attachment = this.jD.colorAttachment(attachmentIndex);
-    this.UG(framebuffer, renderable, (gl, texture) => {
+    const attachment = this.kD.colorAttachment(attachmentIndex);
+    this.VG(framebuffer, renderable, (gl, texture) => {
       gl.framebufferTextureLayer(gl.FRAMEBUFFER, attachment, texture, mipLevel, layerIndex);
     });
   }
@@ -73,8 +73,8 @@ var WebGLFramebuffers = class {
    * @param renderable - The cube texture to attach
    */
   attachColorBufferCubeToFrameBufferObject(framebuffer, attachmentIndex, faceIndex, mipLevel, renderable) {
-    const attachment = this.jD.colorAttachment(attachmentIndex);
-    this.UG(framebuffer, renderable, (gl, texture) => {
+    const attachment = this.kD.colorAttachment(attachmentIndex);
+    this.VG(framebuffer, renderable, (gl, texture) => {
       gl.framebufferTexture2D(
         gl.FRAMEBUFFER,
         attachment,
@@ -93,11 +93,11 @@ var WebGLFramebuffers = class {
   attachDepthBufferToFrameBufferObject(framebuffer, renderable) {
     const format = renderable._internalFormat;
     const isDepthStencil = format === TextureFormat.Depth24Stencil8 || format === TextureFormat.Depth32FStencil8;
-    this.TG(framebuffer, renderable, isDepthStencil ? DEPTH_STENCIL_ATTACHMENT : DEPTH_ATTACHMENT);
+    this.UG(framebuffer, renderable, isDepthStencil ? DEPTH_STENCIL_ATTACHMENT : DEPTH_ATTACHMENT);
     if (isDepthStencil) {
-      this.SG.add(framebuffer);
-    } else if (this.SG.delete(framebuffer)) {
-      this.WG(framebuffer, STENCIL_ATTACHMENT);
+      this.TG.add(framebuffer);
+    } else if (this.TG.delete(framebuffer)) {
+      this.XG(framebuffer, STENCIL_ATTACHMENT);
     }
   }
   /**
@@ -106,9 +106,9 @@ var WebGLFramebuffers = class {
    * @param framebuffer - The framebuffer
    * @param attachment - The attachment point
    */
-  WG(framebuffer, attachment) {
-    const gl = this.jD.getRawContextAsWebGL2();
-    const fbo = this.kD.getWebGLResource(framebuffer.framebufferUID);
+  XG(framebuffer, attachment) {
+    const gl = this.kD.getRawContextAsWebGL2();
+    const fbo = this.lD.getWebGLResource(framebuffer.framebufferUID);
     gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
     gl.framebufferRenderbuffer(gl.FRAMEBUFFER, attachment, gl.RENDERBUFFER, null);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
@@ -120,8 +120,8 @@ var WebGLFramebuffers = class {
    * @param renderable - The stencil texture or renderbuffer to attach
    */
   attachStencilBufferToFrameBufferObject(framebuffer, renderable) {
-    this.SG.delete(framebuffer);
-    this.TG(framebuffer, renderable, STENCIL_ATTACHMENT);
+    this.TG.delete(framebuffer);
+    this.UG(framebuffer, renderable, STENCIL_ATTACHMENT);
   }
   /**
    * Attaches a combined depth-stencil buffer to a framebuffer object.
@@ -130,8 +130,8 @@ var WebGLFramebuffers = class {
    * @param renderable - The depth-stencil texture or renderbuffer to attach
    */
   attachDepthStencilBufferToFrameBufferObject(framebuffer, renderable) {
-    this.SG.delete(framebuffer);
-    this.TG(framebuffer, renderable, DEPTH_STENCIL_ATTACHMENT);
+    this.TG.delete(framebuffer);
+    this.UG(framebuffer, renderable, DEPTH_STENCIL_ATTACHMENT);
   }
   /**
    * Attaches a whole renderable: every view of a `RenderTargetTexture2DArray` (multiview VR rendering), mip level 0
@@ -141,10 +141,10 @@ var WebGLFramebuffers = class {
    * @param renderable - The texture or renderbuffer to attach
    * @param attachment - The attachment point (GL_COLOR_ATTACHMENTi, GL_DEPTH_ATTACHMENT, ...)
    */
-  TG(framebuffer, renderable, attachment) {
-    this.UG(framebuffer, renderable, (gl, resource) => {
+  UG(framebuffer, renderable, attachment) {
+    this.VG(framebuffer, renderable, (gl, resource) => {
       if (renderable instanceof RenderTargetTexture2DArray) {
-        this.XG(
+        this.YG(
           gl,
           attachment,
           resource,
@@ -166,12 +166,12 @@ var WebGLFramebuffers = class {
    * @param renderable - The texture or renderbuffer to attach
    * @param attach - Attaches the WebGL object of the renderable to the bound FRAMEBUFFER
    */
-  UG(framebuffer, renderable, attach) {
-    const gl = this.jD.getRawContextAsWebGL2();
-    const fbo = this.kD.getWebGLResource(framebuffer.framebufferUID);
+  VG(framebuffer, renderable, attach) {
+    const gl = this.kD.getRawContextAsWebGL2();
+    const fbo = this.lD.getWebGLResource(framebuffer.framebufferUID);
     gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
     renderable._fbo = framebuffer;
-    attach(gl, this.kD.getWebGLResource(renderable._textureResourceUid));
+    attach(gl, this.lD.getWebGLResource(renderable._textureResourceUid));
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   }
   /**
@@ -184,8 +184,8 @@ var WebGLFramebuffers = class {
    * @param numViews - The number of views, starting at layer 0
    * @param samples - The sample count, used when the extension is multisampled
    */
-  XG(gl, attachment, texture, numViews, samples) {
-    const multiview = this.jD.webgl2ExtMLTVIEW;
+  YG(gl, attachment, texture, numViews, samples) {
+    const multiview = this.kD.webgl2ExtMLTVIEW;
     if (multiview.is_multisample) {
       multiview.framebufferTextureMultisampleMultiviewOVR(
         gl.DRAW_FRAMEBUFFER,
@@ -204,9 +204,9 @@ var WebGLFramebuffers = class {
    * create Renderbuffer
    */
   createRenderBuffer(width, height, internalFormat, isMSAA, sampleCountMSAA) {
-    const gl = this.jD.getRawContextAsWebGL2();
+    const gl = this.kD.getRawContextAsWebGL2();
     const renderBuffer = gl.createRenderbuffer();
-    const resourceHandle = this.kD.registerResource(renderBuffer);
+    const resourceHandle = this.lD.registerResource(renderBuffer);
     const format = gl[internalFormat.str];
     gl.bindRenderbuffer(gl.RENDERBUFFER, renderBuffer);
     if (isMSAA) {
@@ -226,12 +226,12 @@ var WebGLFramebuffers = class {
     if (framebuffer) {
       const renderBufferTargetEnums = renderPass.getRenderTargetColorAttachments();
       if (Is.exist(renderBufferTargetEnums)) {
-        this.jD.drawBuffers(renderBufferTargetEnums);
+        this.kD.drawBuffers(renderBufferTargetEnums);
       } else {
-        this.jD.drawBuffers(framebuffer.colorAttachmentsRenderBufferTargets);
+        this.kD.drawBuffers(framebuffer.colorAttachmentsRenderBufferTargets);
       }
     } else {
-      this.jD.drawBuffers([RenderBufferTarget.Back]);
+      this.kD.drawBuffers([RenderBufferTarget.Back]);
     }
   }
   /**
@@ -239,15 +239,15 @@ var WebGLFramebuffers = class {
    * @param framebuffer
    */
   bindFramebuffer(framebuffer) {
-    const gl = this.jD.getRawContext();
-    const fbo = framebuffer ? this.kD.getWebGLResource(framebuffer.framebufferUID) : null;
+    const gl = this.kD.getRawContext();
+    const fbo = framebuffer ? this.lD.getWebGLResource(framebuffer.framebufferUID) : null;
     gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
   }
   deleteFrameBufferObject(frameBufferObjectHandle) {
-    this.VG(frameBufferObjectHandle, (gl, fbo) => gl.deleteFramebuffer(fbo));
+    this.WG(frameBufferObjectHandle, (gl, fbo) => gl.deleteFramebuffer(fbo));
   }
   deleteRenderBuffer(renderBufferUid) {
-    this.VG(
+    this.WG(
       renderBufferUid,
       (gl, renderBuffer) => gl.deleteRenderbuffer(renderBuffer)
     );
@@ -258,13 +258,13 @@ var WebGLFramebuffers = class {
    * @param handle - The resource handle
    * @param deleteObject - Deletes the WebGL object
    */
-  VG(handle, deleteObject) {
-    const obj = this.kD.getWebGLResource(handle);
+  WG(handle, deleteObject) {
+    const obj = this.lD.getWebGLResource(handle);
     if (obj == null) {
       return;
     }
-    deleteObject(this.jD.getRawContextAsWebGL2(), obj);
-    this.kD.deleteWebGLResource(handle);
+    deleteObject(this.kD.getRawContextAsWebGL2(), obj);
+    this.lD.deleteWebGLResource(handle);
   }
 };
 export {

@@ -19,11 +19,11 @@ var SdBarXShaderNode = class extends AbstractShaderNode {
       codeWGSL: SdBarXShaderityObjectWGSL.code
     });
     this.setShaderStage("Fragment");
-    this.Lr.push(
+    this.Mr.push(
       new Socket("position", CompositionType.Vec3, ComponentType.Float, Vector3.fromCopy3(0, 0, 0))
     );
-    this.Lr.push(new Socket("width", CompositionType.Scalar, ComponentType.Float, Scalar.fromCopyNumber(1)));
-    this.Or.push(
+    this.Mr.push(new Socket("width", CompositionType.Scalar, ComponentType.Float, Scalar.fromCopyNumber(1)));
+    this.Pr.push(
       new Socket("outDistance", CompositionType.Scalar, ComponentType.Float, Scalar.fromCopyNumber(0))
     );
   }

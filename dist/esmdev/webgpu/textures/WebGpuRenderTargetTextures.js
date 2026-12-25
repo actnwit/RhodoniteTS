@@ -1,17 +1,17 @@
 // src/webgpu/textures/WebGpuRenderTargetTextures.ts
 var WebGpuRenderTargetTextures = class {
   constructor(resources) {
-    this.mM = /* @__PURE__ */ new WeakSet();
-    this.kD = resources;
+    this.pM = /* @__PURE__ */ new WeakSet();
+    this.lD = resources;
   }
-  get iH() {
-    return this.kD.getDeviceWrapper();
+  get jH() {
+    return this.lD.getDeviceWrapper();
   }
-  oD(obj) {
-    return this.kD.registerResource(obj);
+  pD(obj) {
+    return this.lD.registerResource(obj);
   }
   isRenderTarget(texture) {
-    return this.mM.has(texture);
+    return this.pM.has(texture);
   }
   /**
    * Creates a render target texture that can be used as a color attachment in framebuffers.
@@ -30,7 +30,7 @@ var WebGpuRenderTargetTextures = class {
     mipLevelCount,
     format
   }) {
-    const gpuDevice = this.iH.gpuDevice;
+    const gpuDevice = this.jH.gpuDevice;
     const textureDescriptor = {
       size: [width, height, 1],
       format: format.webgpu,
@@ -38,8 +38,8 @@ var WebGpuRenderTargetTextures = class {
       usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_SRC | GPUTextureUsage.COPY_DST | GPUTextureUsage.RENDER_ATTACHMENT
     };
     const gpuTexture = gpuDevice.createTexture(textureDescriptor);
-    this.mM.add(gpuTexture);
-    const textureHandle = this.oD(gpuTexture);
+    this.pM.add(gpuTexture);
+    const textureHandle = this.pD(gpuTexture);
     return textureHandle;
   }
   /**
@@ -59,7 +59,7 @@ var WebGpuRenderTargetTextures = class {
     internalFormat,
     arrayLength
   }) {
-    const gpuDevice = this.iH.gpuDevice;
+    const gpuDevice = this.jH.gpuDevice;
     const textureDescriptor = {
       dimension: "2d",
       size: [width, height, arrayLength],
@@ -68,8 +68,8 @@ var WebGpuRenderTargetTextures = class {
       usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_SRC | GPUTextureUsage.COPY_DST | GPUTextureUsage.RENDER_ATTACHMENT
     };
     const gpuTexture = gpuDevice.createTexture(textureDescriptor);
-    this.mM.add(gpuTexture);
-    const textureHandle = this.oD(gpuTexture);
+    this.pM.add(gpuTexture);
+    const textureHandle = this.pD(gpuTexture);
     return textureHandle;
   }
   /**
@@ -89,7 +89,7 @@ var WebGpuRenderTargetTextures = class {
     mipLevelCount,
     format
   }) {
-    const gpuDevice = this.iH.gpuDevice;
+    const gpuDevice = this.jH.gpuDevice;
     const textureDescriptor = {
       dimension: "2d",
       size: [width, height, 6],
@@ -98,7 +98,7 @@ var WebGpuRenderTargetTextures = class {
       usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_SRC | GPUTextureUsage.COPY_DST | GPUTextureUsage.RENDER_ATTACHMENT
     };
     const gpuTexture = gpuDevice.createTexture(textureDescriptor);
-    const textureHandle = this.oD(gpuTexture);
+    const textureHandle = this.pD(gpuTexture);
     return textureHandle;
   }
 };

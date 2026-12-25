@@ -17,48 +17,48 @@ var Atan2ShaderNode = class extends AbstractShaderNode {
       codeGLSL: Atan2ShaderityObjectGLSL.code,
       codeWGSL: Atan2ShaderityObjectWGSL.code
     });
-    this.Lr.push(new Socket("y", compositionType, componentType));
-    this.Lr.push(new Socket("x", compositionType, componentType));
-    this.Or.push(new Socket("outValue", compositionType, componentType));
+    this.Mr.push(new Socket("y", compositionType, componentType));
+    this.Mr.push(new Socket("x", compositionType, componentType));
+    this.Pr.push(new Socket("outValue", compositionType, componentType));
   }
   /**
    * Gets the input socket for the numerator (y) of atan2.
    */
   getSocketInputY() {
-    return this.Lr[0];
+    return this.Mr[0];
   }
   /**
    * Gets the input socket for the denominator (x) of atan2.
    */
   getSocketInputX() {
-    return this.Lr[1];
+    return this.Mr[1];
   }
   /**
    * Gets the output socket that contains the computed angle.
    */
   getSocketOutput() {
-    return this.Or[0];
+    return this.Pr[0];
   }
   /**
    * Gets the platform-specific shader function name for the atan2 operation.
    */
   getShaderFunctionNameDerivative(engine) {
     if (engine.engineState.currentRenderBackend === RenderBackend.WebGPU) {
-      if (this.Lr[0].compositionType === CompositionType.Scalar) {
-        return `${this.Nr}F32`;
+      if (this.Mr[0].compositionType === CompositionType.Scalar) {
+        return `${this.Or}F32`;
       }
-      if (this.Lr[0].compositionType === CompositionType.Vec2) {
-        return `${this.Nr}Vec2f`;
+      if (this.Mr[0].compositionType === CompositionType.Vec2) {
+        return `${this.Or}Vec2f`;
       }
-      if (this.Lr[0].compositionType === CompositionType.Vec3) {
-        return `${this.Nr}Vec3f`;
+      if (this.Mr[0].compositionType === CompositionType.Vec3) {
+        return `${this.Or}Vec3f`;
       }
-      if (this.Lr[0].compositionType === CompositionType.Vec4) {
-        return `${this.Nr}Vec4f`;
+      if (this.Mr[0].compositionType === CompositionType.Vec4) {
+        return `${this.Or}Vec4f`;
       }
       throw new Error("Not implemented");
     }
-    return this.Nr;
+    return this.Or;
   }
 };
 export {

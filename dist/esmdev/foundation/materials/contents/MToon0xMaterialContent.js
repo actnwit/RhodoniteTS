@@ -24,7 +24,7 @@ var MToon0xMaterialContent = class extends CustomMaterialContent {
   constructor(engine, init) {
     var _a, _b;
     super(engine, init);
-    this.sr = (_b = (_a = init.definitions) == null ? void 0 : _a.includes("RN_MTOON_OUTLINE_WIDTH_SCREEN")) != null ? _b : false;
+    this.tr = (_b = (_a = init.definitions) == null ? void 0 : _a.includes("RN_MTOON_OUTLINE_WIDTH_SCREEN")) != null ? _b : false;
   }
   /**
    * Sets the camera values for WebGPU rendering.
@@ -43,7 +43,7 @@ var MToon0xMaterialContent = class extends CustomMaterialContent {
       WellKnownComponentTIDs.CameraComponentTID,
       args.cameraComponentSid
     );
-    this.tr(material, cameraComponent);
+    this.ur(material, cameraComponent);
   }
   /**
    * Sets the camera values of the render pass's camera (or the current camera) for WebGL rendering.
@@ -65,11 +65,11 @@ var MToon0xMaterialContent = class extends CustomMaterialContent {
         CameraComponent.getCurrent(engine)
       );
     }
-    this.tr(material, cameraComponent);
+    this.ur(material, cameraComponent);
   }
-  tr(material, cameraComponent) {
+  ur(material, cameraComponent) {
     setParamByName(material, "cameraUp", cameraComponent.upInner);
-    if (this.sr) {
+    if (this.tr) {
       setParamByName(material, "aspect", cameraComponent.aspect);
     }
   }

@@ -49,6 +49,8 @@ export declare class Primitive extends RnObject {
     private static __primitives;
     _sortkey: PrimitiveSortKey;
     _viewDepth: number;
+    /** The largest value of `setRenderQueue`, which draws last within a translucency bucket. */
+    static readonly maxRenderQueue: number;
     private static __primitiveUidIdxHasMorph;
     private static __idxPrimitiveUidHasMorph;
     private static __primitiveCountHasMorph;
@@ -182,8 +184,12 @@ export declare class Primitive extends RnObject {
     /**
      * Sets the render queue value of this primitive.
      * Higher values draw later within the same translucency bucket.
-     * The queue is encoded into the viewport-layer bits of the sort key.
-     * @param queue - Value between 0 and 2^3-1 representing relative draw order
+     *
+     * Blended primitives with the same queue are sorted by view depth, so they can change places when they or the camera
+     * move, and WebGPU then records the blended draws of the render pass again. Giving them different queues keeps their
+     * order fixed, where the distance does not matter.
+     * @param queue - An integer between 0 and `Primitive.maxRenderQueue` representing the relative draw order. A value out
+     *   of the range is clamped with a warning
      */
     setRenderQueue(queue: number): void;
     /**

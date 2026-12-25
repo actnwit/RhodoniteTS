@@ -13,13 +13,13 @@ var OutUnionShaderNode = class extends AbstractShaderNode {
    */
   constructor() {
     super("outUnion", {});
-    this.zt = [];
     this.At = [];
-    this.Nr += `_${this.Rr}`;
-    this.Mr = new OutUnionShader(this.Nr);
+    this.Bt = [];
+    this.Or += `_${this.Sr}`;
+    this.Nr = new OutUnionShader(this.Or);
     this.setShaderStage("Fragment");
-    this.Lr.push(new Socket("value", CompositionType.Scalar, ComponentType.Float, Scalar.fromCopyNumber(0)));
-    this.Lr.push(new Socket("objectId", CompositionType.Scalar, ComponentType.Float, Scalar.fromCopyNumber(0)));
+    this.Mr.push(new Socket("value", CompositionType.Scalar, ComponentType.Float, Scalar.fromCopyNumber(0)));
+    this.Mr.push(new Socket("objectId", CompositionType.Scalar, ComponentType.Float, Scalar.fromCopyNumber(0)));
   }
   /**
    * Sets the per-component world matrix uniforms used to convert the local-space
@@ -27,8 +27,8 @@ var OutUnionShaderNode = class extends AbstractShaderNode {
    * @param uniformNames - Uniform names of the component's world matrices
    */
   setDistanceCorrectionUniformNames(uniformNames) {
-    this.zt = [...uniformNames];
-    this.Bt();
+    this.At = [...uniformNames];
+    this.Ct();
   }
   /**
    * Sets the per-`SdApplyTransform` scale globals of the transform nodes in this
@@ -36,14 +36,14 @@ var OutUnionShaderNode = class extends AbstractShaderNode {
    * @param globalNames - Global names written by the reachable transform nodes
    */
   setDistanceScaleGlobalNames(globalNames) {
-    this.At = [...globalNames];
-    this.Bt();
+    this.Bt = [...globalNames];
+    this.Ct();
   }
-  Bt() {
-    this.Mr = new OutUnionShader(
-      this.Nr,
-      this.zt,
-      this.At
+  Ct() {
+    this.Nr = new OutUnionShader(
+      this.Or,
+      this.At,
+      this.Bt
     );
   }
   /**
@@ -53,7 +53,7 @@ var OutUnionShaderNode = class extends AbstractShaderNode {
    * @returns The input socket that accepts Vec4 color values
    */
   getSocketInput() {
-    return this.Lr[0];
+    return this.Mr[0];
   }
 };
 export {

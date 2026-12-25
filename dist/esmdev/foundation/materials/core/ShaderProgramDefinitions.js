@@ -22,7 +22,7 @@ function getAlphaModeShaderDefinitions(material) {
   return alphaMode;
 }
 function getShaderProgramCacheKeyPrefix(engine, material, vertexAttributeDefines, definitions) {
-  return Component.getStateVersion(engine) + engine.materialRepository._getBufferViewVersion(material.Vr) + material.Vr + material._materialContent.getMaterialSemanticsVariantName() + vertexAttributeDefines + definitions;
+  return Component.getStateVersion(engine) + engine.materialRepository._getBufferViewVersion(material.Wr) + material.Wr + material._materialContent.getMaterialSemanticsVariantName() + vertexAttributeDefines + definitions;
 }
 function getVertexAttributeDefines(primitive) {
   let vertexAttributeDefines = "";

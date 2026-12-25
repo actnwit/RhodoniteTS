@@ -4,12 +4,12 @@ var DeferredRenderPipeline = class extends RnObject {
   constructor() {
     super(...arguments);
     this.em = 0;
-    this.Zy = 0;
+    this._y = 0;
     this.ki = [];
   }
   async setup(canvasWidth, canvasHeight) {
     this.em = canvasWidth;
-    this.Zy = canvasHeight;
+    this._y = canvasHeight;
   }
   setExpressions(expressions) {
     this.ki = expressions;

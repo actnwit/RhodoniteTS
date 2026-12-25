@@ -13,6 +13,7 @@ import { Vector4 } from '../math/Vector4';
 import type { Engine } from '../system/Engine';
 import type { Environment } from './Environment';
 import type { FrameBuffer } from './FrameBuffer';
+import type { RenderPassPart } from './RenderPassPart';
 type PrimitiveRnObjectUID = number;
 /**
  * A scissor rectangle in render-target pixels.
@@ -134,8 +135,10 @@ export declare class RenderPass extends RnObject {
     _drawStateVersion: number;
     /** @internal Whether something was rendered in the previous frame */
     _renderedSomethingBefore: boolean;
-    /** @internal Whether the sort render result has changed */
-    _isChangedSortRenderResult: boolean;
+    /** @internal Whether the last sort changed the draws of the opaque part (see `RenderPassPart`) */
+    _isOpaquePartChanged: boolean;
+    /** @internal Whether the last sort changed the draws of the blend part (see `RenderPassPart`) */
+    _isBlendPartChanged: boolean;
     /** Whether to render opaque primitives contained in this render pass */
     _toRenderOpaquePrimitives: boolean;
     /** Whether to render translucent primitives contained in this render pass */
@@ -187,6 +190,12 @@ export declare class RenderPass extends RnObject {
      * @returns True if buffer-less rendering is enabled (vertex count > 0)
      */
     isBufferLessRenderingMode(): boolean;
+    /**
+     * Whether the last sort left something to draw in a part of this render pass.
+     * @param part - The part of the render pass
+     * @internal
+     */
+    _hasDrawsOfPart(part: RenderPassPart): boolean;
     /**
      * Configures this render pass for buffer-less rendering mode.
      * In buffer-less rendering, vertices are generated procedurally without vertex buffers.

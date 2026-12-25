@@ -17,18 +17,18 @@ function setStencilOps(attachment, format, stencilClearValue) {
 }
 var WebGpuRenderPassEncoders = class _WebGpuRenderPassEncoders {
   constructor(resources) {
-    this.$I = -1;
-    this.cJ = RENDER_PASS_TARGET_KIND_NONE;
+    this.cJ = -1;
+    this.fJ = RENDER_PASS_TARGET_KIND_NONE;
     /** The stencil reference set on the open render pass encoder (a new encoder starts with 0). */
-    this.xy = 0;
-    this.dJ = [];
+    this.yy = 0;
+    this.gJ = [];
     /** Scratch array swapped with `__renderPassEncoderTargetViews` to avoid per-pass allocations. */
-    this.eJ = [];
+    this.hJ = [];
     /**
      * The clear of a render pass that draws nothing, not encoded yet. See clearFrameBuffer().
      * The object is reused to keep the per-frame path free of allocations.
      */
-    this.ZI = {
+    this.aJ = {
       active: false,
       targetKind: RENDER_PASS_TARGET_KIND_NONE,
       targetViews: [],
@@ -43,34 +43,34 @@ var WebGpuRenderPassEncoders = class _WebGpuRenderPassEncoders {
       clearStencil: 0
     };
     /** Whether a render pass recorded since the last submission attaches the current system depth texture. */
-    this.jJ = false;
-    this.kD = resources;
-    this.bJ = new WebGpuExternalRenderPass({
-      getResource: (handle) => this.jH(handle),
-      getRenderBundles: () => this.kD.getRenderBundles(),
-      getCommandEncoder: () => this.kD.getCommandEncoder(),
-      getContextCurrentTextureView: () => this.gJ(),
-      addTimestampWrites: (renderPassDescriptor) => this.pJ(renderPassDescriptor),
+    this.mJ = false;
+    this.lD = resources;
+    this.eJ = new WebGpuExternalRenderPass({
+      getResource: (handle) => this.kH(handle),
+      getRenderBundles: () => this.lD.getRenderBundles(),
+      getCommandEncoder: () => this.lD.getCommandEncoder(),
+      getContextCurrentTextureView: () => this.jJ(),
+      addTimestampWrites: (renderPassDescriptor) => this.sJ(renderPassDescriptor),
       flushRenderPassWork: () => this.flushRenderPassWork(),
-      getRenderPassEncoder: () => this.YI,
+      getRenderPassEncoder: () => this.$I,
       setRenderPassEncoder: (renderPassEncoder) => {
-        this.YI = renderPassEncoder;
+        this.$I = renderPassEncoder;
       },
-      endRenderPassEncoder: () => this.hJ()
+      endRenderPassEncoder: () => this.kJ()
     });
   }
-  get iH() {
-    return this.kD.getDeviceWrapper();
+  get jH() {
+    return this.lD.getDeviceWrapper();
   }
-  jH(handle) {
-    return this.kD.getResource(handle);
+  kH(handle) {
+    return this.lD.getResource(handle);
   }
-  JE() {
-    return this.kD.getGpuTimer();
+  KE() {
+    return this.lD.getGpuTimer();
   }
   /** The render pass encoder that is currently open, if any. */
   getRenderPassEncoder() {
-    return this.YI;
+    return this.$I;
   }
   /**
    * Defers a depth-only clear of the system depth texture with nothing drawn after it in this frame.
@@ -78,35 +78,35 @@ var WebGpuRenderPassEncoders = class _WebGpuRenderPassEncoders {
    * passes: the clear is deferred to the next render pass that attaches it (see __beginRenderPass).
    */
   deferPendingSystemDepthClearForFlush() {
-    const pendingClear = this.ZI;
-    if (pendingClear.active && !pendingClear.isColorClear && !pendingClear.isStencilClear && pendingClear.targetKind === RENDER_PASS_TARGET_KIND_CANVAS && pendingClear.targetViews[pendingClear.targetViews.length - 1] === this.kD.getSystemDepthTextureView()) {
-      this.fJ = pendingClear.clearDepth;
-      this.lJ();
+    const pendingClear = this.aJ;
+    if (pendingClear.active && !pendingClear.isColorClear && !pendingClear.isStencilClear && pendingClear.targetKind === RENDER_PASS_TARGET_KIND_CANVAS && pendingClear.targetViews[pendingClear.targetViews.length - 1] === this.lD.getSystemDepthTextureView()) {
+      this.iJ = pendingClear.clearDepth;
+      this.oJ();
     }
   }
   /** A recreated system depth texture starts empty, so a deferred clear of the old one is dropped. */
   resetDeferredSystemDepthClear() {
-    this.fJ = void 0;
+    this.iJ = void 0;
   }
   /**
    * Whether commands recorded and not submitted yet (render passes, or the pending clear) attach the current system
    * depth texture, which must then stay alive until they are submitted.
    */
   isSystemDepthTextureReferenced() {
-    if (this.jJ) {
+    if (this.mJ) {
       return true;
     }
-    const pendingClear = this.ZI;
-    const systemDepthTextureView = this.kD.getSystemDepthTextureView();
+    const pendingClear = this.aJ;
+    const systemDepthTextureView = this.lD.getSystemDepthTextureView();
     return pendingClear.active && pendingClear.targetViews.includes(systemDepthTextureView);
   }
   /** Called after a submission and when the system depth texture is replaced (nothing recorded attaches the new one). */
   resetRecordedSystemDepthTexture() {
-    this.jJ = false;
+    this.mJ = false;
   }
   /** The canvas texture view of the frame is dropped after the frame is submitted. */
   resetContextTextureView() {
-    this.kJ = void 0;
+    this.nJ = void 0;
   }
   /**
    * Creates a render pass encoder for immediate rendering commands.
@@ -117,41 +117,41 @@ var WebGpuRenderPassEncoders = class _WebGpuRenderPassEncoders {
    * @param displayIdx - The display index for stereo rendering (0 for left eye, 1 for right eye)
    */
   createRenderPassEncoder(engine, renderPass, displayIdx) {
-    const targetViews = this.eJ;
-    const targetKind = this.qJ(engine, renderPass, targetViews);
-    if (this.YI != null && this._I === renderPass && this.$I === displayIdx && !this.ZI.active && targetKind === this.cJ && _WebGpuRenderPassEncoders.iJ(targetViews, this.dJ)) {
-      this.mJ(renderPass);
+    const targetViews = this.hJ;
+    const targetKind = this.tJ(engine, renderPass, targetViews);
+    if (this.$I != null && this.bJ === renderPass && this.cJ === displayIdx && !this.aJ.active && targetKind === this.fJ && _WebGpuRenderPassEncoders.lJ(targetViews, this.gJ)) {
+      this.pJ(renderPass);
       return;
     }
     let mergePendingClear = false;
-    const pendingClear = this.ZI;
+    const pendingClear = this.aJ;
     if (pendingClear.active) {
-      if (targetKind !== RENDER_PASS_TARGET_KIND_NONE && targetKind === pendingClear.targetKind && _WebGpuRenderPassEncoders.iJ(targetViews, pendingClear.targetViews)) {
+      if (targetKind !== RENDER_PASS_TARGET_KIND_NONE && targetKind === pendingClear.targetKind && _WebGpuRenderPassEncoders.lJ(targetViews, pendingClear.targetViews)) {
         mergePendingClear = true;
       } else {
-        this.nJ();
+        this.qJ();
       }
     }
-    if (this.YI != null) {
-      if (!mergePendingClear && targetKind !== RENDER_PASS_TARGET_KIND_NONE && targetKind === this.cJ && !renderPass.toClearColorBuffer && !renderPass.toClearDepthBuffer && !renderPass.toClearStencilBuffer && _WebGpuRenderPassEncoders.iJ(targetViews, this.dJ)) {
-        this._I = renderPass;
-        this.$I = displayIdx;
-        this.mJ(renderPass);
+    if (this.$I != null) {
+      if (!mergePendingClear && targetKind !== RENDER_PASS_TARGET_KIND_NONE && targetKind === this.fJ && !renderPass.toClearColorBuffer && !renderPass.toClearDepthBuffer && !renderPass.toClearStencilBuffer && _WebGpuRenderPassEncoders.lJ(targetViews, this.gJ)) {
+        this.bJ = renderPass;
+        this.cJ = displayIdx;
+        this.pJ(renderPass);
         return;
       }
-      this.hJ();
+      this.kJ();
     }
-    this.rJ(engine, renderPass, displayIdx, mergePendingClear);
+    this.uJ(engine, renderPass, displayIdx, mergePendingClear);
     if (mergePendingClear) {
-      this.lJ();
+      this.oJ();
     }
-    if (this.YI != null) {
-      this._I = renderPass;
-      this.$I = displayIdx;
-      this.cJ = targetKind;
-      this.mJ(renderPass);
-      this.eJ = this.dJ;
-      this.dJ = targetViews;
+    if (this.$I != null) {
+      this.bJ = renderPass;
+      this.cJ = displayIdx;
+      this.fJ = targetKind;
+      this.pJ(renderPass);
+      this.hJ = this.gJ;
+      this.gJ = targetViews;
     }
   }
   /**
@@ -159,17 +159,17 @@ var WebGpuRenderPassEncoders = class _WebGpuRenderPassEncoders {
    * reference of the pass encoder when they are executed, so the bundles batched for the previous reference are
    * executed first.
    */
-  mJ(renderPass) {
-    const renderPassEncoder = this.YI;
+  pJ(renderPass) {
+    const renderPassEncoder = this.$I;
     const reference = renderPass.stencilReference;
-    if (renderPassEncoder == null || reference === this.xy) {
+    if (renderPassEncoder == null || reference === this.yy) {
       return;
     }
-    this.kD.getRenderBundles().executePendingBundles();
+    this.lD.getRenderBundles().executePendingBundles();
     renderPassEncoder.setStencilReference(reference);
-    this.xy = reference;
+    this.yy = reference;
   }
-  static iJ(a, b) {
+  static lJ(a, b) {
     if (a.length !== b.length) {
       return false;
     }
@@ -186,12 +186,12 @@ var WebGpuRenderPassEncoders = class _WebGpuRenderPassEncoders {
    *
    * @returns The kind of the target, or `RENDER_PASS_TARGET_KIND_NONE` if the render pass must not be merged.
    */
-  qJ(engine, renderPass, out) {
+  tJ(engine, renderPass, out) {
     var _a;
     out.length = 0;
     const framebuffer = renderPass.getFramebuffer();
     const resolveFramebuffer = renderPass.getResolveFramebuffer();
-    const webGpuResources = { get: (handle) => this.jH(handle) };
+    const webGpuResources = { get: (handle) => this.kH(handle) };
     if (resolveFramebuffer != null && framebuffer != null) {
       for (let i = 0; i < resolveFramebuffer.colorAttachments.length; i++) {
         const colorAttachment = framebuffer.colorAttachments[i];
@@ -199,7 +199,7 @@ var WebGpuRenderPassEncoders = class _WebGpuRenderPassEncoders {
         out.push(webGpuResources.get(colorAttachment._textureViewAsRenderTargetResourceUid));
         out.push(webGpuResources.get(resolveColorAttachment._textureViewAsRenderTargetResourceUid));
       }
-      let depthTextureView = this.kD.getSystemDepthTextureView();
+      let depthTextureView = this.lD.getSystemDepthTextureView();
       const depthAttachment = framebuffer.depthAttachment;
       if (depthAttachment != null && webGpuResources.get(depthAttachment._textureResourceUid) != null) {
         depthTextureView = webGpuResources.get(depthAttachment._textureViewResourceUid);
@@ -222,8 +222,8 @@ var WebGpuRenderPassEncoders = class _WebGpuRenderPassEncoders {
     if (((_a = engine._webXRSystemIfEnabled) == null ? void 0 : _a.isWebXRMode) && renderPass.isOutputForVr) {
       return RENDER_PASS_TARGET_KIND_NONE;
     }
-    out.push(this.gJ());
-    out.push(this.kD.getSystemDepthTextureView());
+    out.push(this.jJ());
+    out.push(this.lD.getSystemDepthTextureView());
     return RENDER_PASS_TARGET_KIND_CANVAS;
   }
   /**
@@ -232,12 +232,12 @@ var WebGpuRenderPassEncoders = class _WebGpuRenderPassEncoders {
    * When the browser accepts a GPUTexture where a GPUTextureView is expected (the texture's default
    * view is used), the texture itself is returned. This saves a `createView()` call per frame.
    */
-  gJ() {
-    let view = this.kJ;
+  jJ() {
+    let view = this.nJ;
     if (view == null) {
-      const texture = this.iH.context.getCurrentTexture();
-      view = _WebGpuRenderPassEncoders.sJ(this.iH.gpuDevice) ? texture : texture.createView();
-      this.kJ = view;
+      const texture = this.jH.context.getCurrentTexture();
+      view = _WebGpuRenderPassEncoders.vJ(this.jH.gpuDevice) ? texture : texture.createView();
+      this.nJ = view;
     }
     return view;
   }
@@ -245,8 +245,8 @@ var WebGpuRenderPassEncoders = class _WebGpuRenderPassEncoders {
    * Detects once whether a GPUTexture can be passed as a render pass attachment view.
    * Browsers that do not support it throw a TypeError while converting the descriptor.
    */
-  static sJ(gpuDevice) {
-    let supported = _WebGpuRenderPassEncoders.oJ;
+  static vJ(gpuDevice) {
+    let supported = _WebGpuRenderPassEncoders.rJ;
     if (supported !== void 0) {
       return supported;
     }
@@ -267,37 +267,37 @@ var WebGpuRenderPassEncoders = class _WebGpuRenderPassEncoders {
     } finally {
       texture == null ? void 0 : texture.destroy();
     }
-    _WebGpuRenderPassEncoders.oJ = supported;
+    _WebGpuRenderPassEncoders.rJ = supported;
     return supported;
   }
   /**
    * Begins a render pass on the frame's command encoder. A deferred clear of the system depth
    * texture (see flush()) is applied here to the first render pass that attaches it.
    */
-  aJ(renderPassDescriptor) {
+  dJ(renderPassDescriptor) {
     const depthStencilAttachment = renderPassDescriptor.depthStencilAttachment;
-    const isSystemDepthTextureAttached = depthStencilAttachment != null && depthStencilAttachment.view === this.kD.getSystemDepthTextureView();
+    const isSystemDepthTextureAttached = depthStencilAttachment != null && depthStencilAttachment.view === this.lD.getSystemDepthTextureView();
     if (isSystemDepthTextureAttached) {
-      this.jJ = true;
+      this.mJ = true;
     }
-    const deferredDepthClearValue = this.fJ;
+    const deferredDepthClearValue = this.iJ;
     if (deferredDepthClearValue !== void 0) {
       if (isSystemDepthTextureAttached) {
         if (depthStencilAttachment.depthLoadOp === "load") {
           depthStencilAttachment.depthLoadOp = "clear";
           depthStencilAttachment.depthClearValue = deferredDepthClearValue;
         }
-        this.fJ = void 0;
+        this.iJ = void 0;
       }
     }
-    this.pJ(renderPassDescriptor);
-    this.xy = 0;
-    return this.kD.getCommandEncoder().beginRenderPass(renderPassDescriptor);
+    this.sJ(renderPassDescriptor);
+    this.yy = 0;
+    return this.lD.getCommandEncoder().beginRenderPass(renderPassDescriptor);
   }
   /** Lets the GPU timer measure the render pass while a frame is being measured. */
-  pJ(renderPassDescriptor) {
+  sJ(renderPassDescriptor) {
     var _a;
-    const gpuTimer = this.JE();
+    const gpuTimer = this.KE();
     if (gpuTimer == null || renderPassDescriptor.timestampWrites != null) {
       return;
     }
@@ -310,12 +310,12 @@ var WebGpuRenderPassEncoders = class _WebGpuRenderPassEncoders {
    * Encodes the pending clear (see clearFrameBuffer) as a render pass of its own.
    * Anything recorded in the open render pass happened before the clear, so it is ended first.
    */
-  nJ() {
-    const pendingClear = this.ZI;
+  qJ() {
+    const pendingClear = this.aJ;
     if (!pendingClear.active) {
       return;
     }
-    this.hJ();
+    this.kJ();
     const targetViews = pendingClear.targetViews;
     const colorCount = targetViews.length - 1;
     const colorAttachments = [];
@@ -343,16 +343,16 @@ var WebGpuRenderPassEncoders = class _WebGpuRenderPassEncoders {
         pendingClear.isStencilClear ? pendingClear.clearStencil : void 0
       );
     }
-    const renderPassEncoder = this.aJ({
+    const renderPassEncoder = this.dJ({
       colorAttachments,
       depthStencilAttachment,
       label: pendingClear.label
     });
-    this.lJ();
+    this.oJ();
     renderPassEncoder.end();
   }
-  lJ() {
-    const pendingClear = this.ZI;
+  oJ() {
+    const pendingClear = this.aJ;
     pendingClear.active = false;
     pendingClear.targetViews.length = 0;
     pendingClear.depthFormat = void 0;
@@ -365,8 +365,8 @@ var WebGpuRenderPassEncoders = class _WebGpuRenderPassEncoders {
    * directly on the command encoder (copies, mipmap generation, external rendering, submission).
    */
   flushRenderPassWork() {
-    this.nJ();
-    this.hJ();
+    this.qJ();
+    this.kJ();
   }
   /**
    * Ends the open render pass encoder, if any.
@@ -375,26 +375,26 @@ var WebGpuRenderPassEncoders = class _WebGpuRenderPassEncoders {
    * same render pass. Otherwise it belongs to a render pass that is still being recorded (the open
    * encoder is just being kept for merging) and must stay pending.
    */
-  hJ() {
-    const renderPassEncoder = this.YI;
+  kJ() {
+    const renderPassEncoder = this.$I;
     if (renderPassEncoder == null) {
       return;
     }
-    this.kD.getRenderBundles().executePendingBundles();
-    this.kD.getRenderBundles().finishIntoPass(renderPassEncoder, this._I, this.$I);
+    this.lD.getRenderBundles().executePendingBundles();
+    this.lD.getRenderBundles().finishIntoPass(renderPassEncoder, this.bJ, this.cJ);
     renderPassEncoder.end();
-    this.YI = void 0;
-    this._I = void 0;
-    this.$I = -1;
-    this.cJ = RENDER_PASS_TARGET_KIND_NONE;
+    this.$I = void 0;
+    this.bJ = void 0;
+    this.cJ = -1;
+    this.fJ = RENDER_PASS_TARGET_KIND_NONE;
   }
   /**
    * Begins a new render pass encoder for the render pass. The caller must have ended any open encoder.
    */
-  rJ(engine, renderPass, displayIdx, mergePendingClear) {
+  uJ(engine, renderPass, displayIdx, mergePendingClear) {
     const framebuffer = renderPass.getFramebuffer();
     const resolveFramebuffer = renderPass.getResolveFramebuffer();
-    const pendingClear = mergePendingClear ? this.ZI : void 0;
+    const pendingClear = mergePendingClear ? this.aJ : void 0;
     let clearValue;
     if (renderPass.toClearColorBuffer) {
       clearValue = {
@@ -421,15 +421,15 @@ var WebGpuRenderPassEncoders = class _WebGpuRenderPassEncoders {
     }
     const colorLoadOp = clearValue != null ? "clear" : "load";
     const depthLoadOp = depthClearValue != null ? "clear" : "load";
-    const systemDepthFormat = this.iH.systemDepthFormat;
+    const systemDepthFormat = this.jH.systemDepthFormat;
     const webxrSystem = engine._webXRSystemIfEnabled;
     if (resolveFramebuffer != null && framebuffer != null) {
-      let depthTextureView = this.kD.getSystemDepthTextureView();
+      let depthTextureView = this.lD.getSystemDepthTextureView();
       let depthFormat = systemDepthFormat;
       if (framebuffer.depthAttachment != null) {
-        const depthTexture = this.jH(framebuffer.depthAttachment._textureResourceUid);
+        const depthTexture = this.kH(framebuffer.depthAttachment._textureResourceUid);
         if (depthTexture != null) {
-          depthTextureView = this.jH(framebuffer.depthAttachment._textureViewResourceUid);
+          depthTextureView = this.kH(framebuffer.depthAttachment._textureViewResourceUid);
           depthFormat = depthTexture.format;
         }
       }
@@ -449,8 +449,8 @@ var WebGpuRenderPassEncoders = class _WebGpuRenderPassEncoders {
       for (let i = 0; i < resolveFramebuffer.colorAttachments.length; i++) {
         const colorAttachment = framebuffer.colorAttachments[i];
         const resolveColorAttachment = resolveFramebuffer.colorAttachments[i];
-        const textureView = this.jH(colorAttachment._textureViewAsRenderTargetResourceUid);
-        let resolveTextureView = this.jH(
+        const textureView = this.kH(colorAttachment._textureViewAsRenderTargetResourceUid);
+        let resolveTextureView = this.kH(
           resolveColorAttachment._textureViewAsRenderTargetResourceUid
         );
         colorAttachments.push({
@@ -462,14 +462,14 @@ var WebGpuRenderPassEncoders = class _WebGpuRenderPassEncoders {
         });
       }
       renderPassDescriptor.colorAttachments = colorAttachments;
-      this.YI = this.aJ(renderPassDescriptor);
+      this.$I = this.dJ(renderPassDescriptor);
     } else if (framebuffer != null) {
       let depthTextureView;
       let depthFormat;
       if (framebuffer.depthAttachment != null) {
-        const depthTexture = this.jH(framebuffer.depthAttachment._textureResourceUid);
+        const depthTexture = this.kH(framebuffer.depthAttachment._textureResourceUid);
         if (depthTexture != null) {
-          depthTextureView = this.jH(
+          depthTextureView = this.kH(
             framebuffer.depthAttachment._textureViewAsRenderTargetResourceUid
           );
           depthFormat = depthTexture.format;
@@ -492,7 +492,7 @@ var WebGpuRenderPassEncoders = class _WebGpuRenderPassEncoders {
       };
       const colorAttachments = [];
       for (let colorAttachment of framebuffer.colorAttachments) {
-        const textureView = this.jH(colorAttachment._textureViewAsRenderTargetResourceUid);
+        const textureView = this.kH(colorAttachment._textureViewAsRenderTargetResourceUid);
         colorAttachments.push({
           view: textureView,
           clearValue,
@@ -501,7 +501,7 @@ var WebGpuRenderPassEncoders = class _WebGpuRenderPassEncoders {
         });
       }
       renderPassDescriptor.colorAttachments = colorAttachments;
-      this.YI = this.aJ(renderPassDescriptor);
+      this.$I = this.dJ(renderPassDescriptor);
     } else if ((webxrSystem == null ? void 0 : webxrSystem.isWebXRMode) && renderPass.isOutputForVr) {
       const colorAttachments = [];
       const view = engine.engineState.xrPoseWebGPU.views[displayIdx];
@@ -526,19 +526,19 @@ var WebGpuRenderPassEncoders = class _WebGpuRenderPassEncoders {
         colorAttachments,
         depthStencilAttachment
       };
-      this.YI = this.aJ(renderPassDescriptor);
+      this.$I = this.dJ(renderPassDescriptor);
     } else {
       const renderPassDescriptor = {
         colorAttachments: [
           {
-            view: this.gJ(),
+            view: this.jJ(),
             clearValue,
             loadOp: colorLoadOp,
             storeOp: "store"
           }
         ],
         depthStencilAttachment: {
-          view: this.kD.getSystemDepthTextureView(),
+          view: this.lD.getSystemDepthTextureView(),
           depthClearValue,
           depthLoadOp,
           depthStoreOp: "store"
@@ -546,35 +546,35 @@ var WebGpuRenderPassEncoders = class _WebGpuRenderPassEncoders {
         label: renderPass.uniqueName
       };
       setStencilOps(renderPassDescriptor.depthStencilAttachment, systemDepthFormat, stencilClearValue);
-      this.YI = this.aJ(renderPassDescriptor);
+      this.$I = this.dJ(renderPassDescriptor);
     }
   }
   /** The format of the depth view that __collectRenderPassTargetViews collects for the render pass, if any. */
-  tJ(renderPass, targetKind) {
+  wJ(renderPass, targetKind) {
     var _a, _b;
     if (targetKind === RENDER_PASS_TARGET_KIND_CANVAS) {
-      return this.iH.systemDepthFormat;
+      return this.jH.systemDepthFormat;
     }
     const depthAttachment = (_a = renderPass.getFramebuffer()) == null ? void 0 : _a.depthAttachment;
     if (depthAttachment == null) {
       return void 0;
     }
-    return (_b = this.jH(depthAttachment._textureResourceUid)) == null ? void 0 : _b.format;
+    return (_b = this.kH(depthAttachment._textureResourceUid)) == null ? void 0 : _b.format;
   }
   /**
    * Whether the depth buffer that a clear of the render pass would attach has a stencil. A framebuffer without a depth
    * attachment has none: the system depth buffer that an MSAA pass attaches then is not its.
    */
-  uJ(renderPass) {
+  xJ(renderPass) {
     const framebuffer = renderPass.getFramebuffer();
     if (framebuffer == null) {
-      return hasStencilAspect(this.iH.systemDepthFormat);
+      return hasStencilAspect(this.jH.systemDepthFormat);
     }
     const depthAttachment = framebuffer.depthAttachment;
     if (depthAttachment == null) {
       return false;
     }
-    const depthTexture = this.jH(depthAttachment._textureResourceUid);
+    const depthTexture = this.kH(depthAttachment._textureResourceUid);
     return depthTexture == null || hasStencilAspect(depthTexture.format);
   }
   /**
@@ -585,34 +585,34 @@ var WebGpuRenderPassEncoders = class _WebGpuRenderPassEncoders {
    * @param renderPass - The render pass containing clear settings and target framebuffer
    */
   clearFrameBuffer(engine, renderPass, displayIdx) {
-    if (this._I === renderPass) {
-      this._I = void 0;
-      this.$I = -1;
+    if (this.bJ === renderPass) {
+      this.bJ = void 0;
+      this.cJ = -1;
     }
     if (renderPass.entities.length > 0) {
       return;
     }
-    const toClearStencil = renderPass.toClearStencilBuffer && this.uJ(renderPass);
+    const toClearStencil = renderPass.toClearStencilBuffer && this.xJ(renderPass);
     if (!renderPass.toClearColorBuffer && !renderPass.toClearDepthBuffer && !toClearStencil) {
       return;
     }
     const webXRSystem = engine._webXRSystemIfEnabled;
     const isXrTarget = renderPass.getFramebuffer() == null && (webXRSystem == null ? void 0 : webXRSystem.isWebXRMode) && renderPass.isOutputForVr;
     if (renderPass.getResolveFramebuffer() == null && !isXrTarget) {
-      const targetViews = this.eJ;
-      const targetKind = this.qJ(engine, renderPass, targetViews);
-      const pendingClear = this.ZI;
+      const targetViews = this.hJ;
+      const targetKind = this.tJ(engine, renderPass, targetViews);
+      const pendingClear = this.aJ;
       if (pendingClear.active) {
-        if (targetKind !== pendingClear.targetKind || !_WebGpuRenderPassEncoders.iJ(targetViews, pendingClear.targetViews)) {
-          this.nJ();
+        if (targetKind !== pendingClear.targetKind || !_WebGpuRenderPassEncoders.lJ(targetViews, pendingClear.targetViews)) {
+          this.qJ();
         }
       }
       if (!pendingClear.active) {
         pendingClear.active = true;
         pendingClear.targetKind = targetKind;
-        pendingClear.depthFormat = this.tJ(renderPass, targetKind);
+        pendingClear.depthFormat = this.wJ(renderPass, targetKind);
         pendingClear.label = renderPass.uniqueName;
-        this.eJ = pendingClear.targetViews;
+        this.hJ = pendingClear.targetViews;
         pendingClear.targetViews = targetViews;
       }
       if (renderPass.toClearColorBuffer) {
@@ -641,7 +641,7 @@ var WebGpuRenderPassEncoders = class _WebGpuRenderPassEncoders {
       const framebuffer = renderPass.getFramebuffer();
       if (framebuffer != null) {
         for (let colorAttachment of framebuffer.colorAttachments) {
-          const textureView = this.jH(
+          const textureView = this.kH(
             colorAttachment._textureViewAsRenderTargetResourceUid
           );
           colorAttachments.push({
@@ -675,7 +675,7 @@ var WebGpuRenderPassEncoders = class _WebGpuRenderPassEncoders {
         });
       } else {
         colorAttachments.push({
-          view: this.gJ(),
+          view: this.jJ(),
           clearValue: {
             r: renderPass.clearColor.x,
             g: renderPass.clearColor.y,
@@ -693,10 +693,10 @@ var WebGpuRenderPassEncoders = class _WebGpuRenderPassEncoders {
       const framebuffer = renderPass.getFramebuffer();
       let depthFormat;
       if (framebuffer != null && framebuffer.depthAttachment != null) {
-        const depthTextureView = this.jH(
+        const depthTextureView = this.kH(
           framebuffer.depthAttachment._textureViewAsRenderTargetResourceUid
         );
-        depthFormat = this.jH(framebuffer.depthAttachment._textureResourceUid).format;
+        depthFormat = this.kH(framebuffer.depthAttachment._textureResourceUid).format;
         depthStencilAttachment = {
           view: depthTextureView,
           depthClearValue: renderPass.clearDepth,
@@ -717,9 +717,9 @@ var WebGpuRenderPassEncoders = class _WebGpuRenderPassEncoders {
           depthStoreOp: "store"
         };
       } else {
-        depthFormat = this.iH.systemDepthFormat;
+        depthFormat = this.jH.systemDepthFormat;
         depthStencilAttachment = {
-          view: this.kD.getSystemDepthTextureView(),
+          view: this.lD.getSystemDepthTextureView(),
           depthClearValue: renderPass.clearDepth,
           depthLoadOp,
           depthStoreOp: "store"
@@ -732,21 +732,21 @@ var WebGpuRenderPassEncoders = class _WebGpuRenderPassEncoders {
       depthStencilAttachment,
       label: renderPass.uniqueName
     };
-    const passEncoder = this.aJ(renderPassDescriptor);
+    const passEncoder = this.dJ(renderPassDescriptor);
     passEncoder.end();
   }
   getEffekseerRenderPassOptions(engine, renderPass, displayIdx = 0) {
-    return this.bJ.getEffekseerRenderPassOptions(engine, renderPass, displayIdx);
+    return this.eJ.getEffekseerRenderPassOptions(engine, renderPass, displayIdx);
   }
   getOrCreateRenderPassEncoderForEffekseerExternalRendering(engine, renderPass, displayIdx) {
-    return this.bJ.getOrCreateRenderPassEncoderForEffekseerExternalRendering(
+    return this.eJ.getOrCreateRenderPassEncoderForEffekseerExternalRendering(
       engine,
       renderPass,
       displayIdx
     );
   }
   endRenderPassEncoderForExternalRendering() {
-    this.bJ.endRenderPassEncoderForExternalRendering();
+    this.eJ.endRenderPassEncoderForExternalRendering();
   }
 };
 export {

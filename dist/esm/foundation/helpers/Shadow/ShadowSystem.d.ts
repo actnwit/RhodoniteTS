@@ -178,6 +178,14 @@ export declare class ShadowSystem {
      */
     setDepthBiasPV(entities: ISceneGraphEntity[], additionalMaterials?: readonly Material[]): void;
     /**
+     * Sets the current bias matrices on a material that has not received them yet.
+     *
+     * This runs for every material on every frame, so materials without the parameter are skipped with a map lookup.
+     * Leaving them to setParamByName() is expensive: it reports the missing parameter with an error object, which
+     * captures a stack trace.
+     */
+    private __updateDepthBiasPVOfMaterial;
+    /**
      * Applies the last computed shadow state (shadow maps, index list and bias matrices)
      * to materials that are assigned after getExpressions() ran, for example the
      * raymarching material of the buffer-less full-screen pass.

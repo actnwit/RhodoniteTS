@@ -105,6 +105,8 @@ export declare class WebGpuGpuCulling {
     finishRecording(bundleKey: string | undefined): void;
     /** Drops the render bundle recording in progress. See GpuCullingRegistry.abortRecording. */
     abortRecording(): void;
+    /** Retires the allocations of a cached render bundle (the bundle is dropped). */
+    retireBundle(bundleKey: string): void;
     /** Retires the allocations of all the cached render bundles (the bundle cache is cleared). */
     retireAllBundles(): void;
     /**
