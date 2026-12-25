@@ -268,12 +268,16 @@ Most applications need no change.
   schema, in the shaders (`get_<name>`) and where it is set. The list is in
   `src/foundation/materials/schema/ReservedParamNames.ts`.
 - **Render queue.** `Primitive.setRenderQueue` takes integers from 0 to 1023 instead of 0 to 7. Values above 7 were
-  clamped to 7 and are now distinct, and 7 is no longer the last place: use `Primitive.maxRenderQueue` to draw last.
-  A value that is not an integer in the range logs a warning. In the sort key (`setSortKey`),
+  clamped to 7 and are now distinct, and 7 is no longer the largest value: use `Primitive.maxRenderQueue` to draw a
+  blended primitive last among those of its translucency type. Do not rely on the queue for the draw order of opaque
+  primitives (see the next item). A value that is not an integer in the range logs a warning. In the sort key
+  (`setSortKey`),
   `PrimitiveSortKey_BitLength_RenderQueue` is 10 and `PrimitiveSortKey_BitOffset_TranslucencyType` moved accordingly;
   use the constants instead of numbers.
 - **Draw order of opaque primitives.** Only blended primitives are sorted by view depth. The opaque primitives of a mesh
-  that also has blended ones were too; with the same sort key, they now keep the order they were collected in.
+  that also has blended ones were too; with the same sort key, they are now sorted in the order they were collected in.
+  This is not always the final draw order: WebGPU draws the sorted opaque primitives from the last to the first, and
+  WebGL2 with multi-draw regroups them.
 - **WebGPU render bundles.** `createRenderBundleEncoder`, `renderWithRenderBundle`,
   `renderWithRenderBundleAndKeepRenderPass`, `finishRenderBundleEncoder` and
   `finishRenderBundleEncoderAndKeepRenderPass` of `WebGpuResourceRepository` are removed. The engine uses
