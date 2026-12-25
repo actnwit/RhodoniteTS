@@ -26,6 +26,7 @@ import {
 } from '../../materials/core/MaterialRenderState';
 import type { CGAPIStrategy } from '../../renderer/CGAPIStrategy';
 import type { RenderPass } from '../../renderer/RenderPass';
+import type { RenderPassPart } from '../../renderer/RenderPassPart';
 import type { Engine } from '../../system/Engine';
 import { ModuleManager } from '../../system/ModuleManager';
 import { CameraComponent } from '../Camera/CameraComponent';
@@ -93,6 +94,22 @@ export type InstanceCullingState = {
   /** Globally unique id of the latest culling. */
   readonly cullingId: number;
 };
+
+/** Whether `count` primitive UIDs of `a` from `offsetA` are the ones of `b` from `offsetB`, in the same order. */
+function _isSameUidRange(
+  a: readonly PrimitiveUID[],
+  offsetA: Index,
+  b: readonly PrimitiveUID[],
+  offsetB: Index,
+  count: Count
+): boolean {
+  for (let i = 0; i < count; i++) {
+    if (a[offsetA + i] !== b[offsetB + i]) {
+      return false;
+    }
+  }
+  return true;
+}
 
 /**
  * MeshRendererComponent is a component that manages the rendering of a mesh entity.
@@ -407,40 +424,35 @@ export class MeshRendererComponent extends Component {
 
     const primitiveUids = MeshRendererComponent.__createPrimitiveUids(primitives);
 
-    let resultChanged = isDrawStateChanged;
-    if (_lastOpaqueIndex !== renderPass._lastOpaqueIndex) {
-      renderPass._lastOpaqueIndex = _lastOpaqueIndex;
-      resultChanged ||= true;
-    }
-    if (_lastTranslucentIndex !== renderPass._lastTranslucentIndex) {
-      renderPass._lastTranslucentIndex = _lastTranslucentIndex;
-      resultChanged ||= true;
-    }
-    if (_lastBlendWithZWriteIndex !== renderPass._lastBlendWithZWriteIndex) {
-      renderPass._lastBlendWithZWriteIndex = _lastBlendWithZWriteIndex;
-      resultChanged ||= true;
-    }
-    if (_lastBlendWithoutZWriteIndex !== renderPass._lastBlendWithoutZWriteIndex) {
-      renderPass._lastBlendWithoutZWriteIndex = _lastBlendWithoutZWriteIndex;
-      resultChanged ||= true;
-    }
+    // Check if a primitive or the order of the primitives has changed: the WebGPU render bundles must then be
+    // re-recorded. The culling can also replace an opaque primitive with another one while the counts stay the same.
+    // The opaque and the blend part are recorded into separate bundles, so they are compared separately. The blend
+    // part is compared by its own positions: it is the same when only the number of the draws before it changed.
+    const lastPrimitiveUids = renderPass._lastPrimitiveUids;
+    const isFirstSort = lastPrimitiveUids.length === 0;
+    const opaquePartCount = _lastTranslucentIndex + 1;
+    const lastOpaquePartCount = renderPass._lastTranslucentIndex + 1;
+    const isOpaquePartChanged =
+      isDrawStateChanged ||
+      isFirstSort ||
+      _lastOpaqueIndex !== renderPass._lastOpaqueIndex ||
+      opaquePartCount !== lastOpaquePartCount ||
+      !_isSameUidRange(primitiveUids, 0, lastPrimitiveUids, 0, opaquePartCount);
+    const blendPartCount = primitives.length - opaquePartCount;
+    const isBlendPartChanged =
+      isDrawStateChanged ||
+      isFirstSort ||
+      blendPartCount !== renderPass._lastBlendWithoutZWriteIndex + 1 - lastOpaquePartCount ||
+      _lastBlendWithZWriteIndex - _lastTranslucentIndex !==
+        renderPass._lastBlendWithZWriteIndex - renderPass._lastTranslucentIndex ||
+      !_isSameUidRange(primitiveUids, opaquePartCount, lastPrimitiveUids, lastOpaquePartCount, blendPartCount);
+    renderPass._isOpaquePartChanged = isOpaquePartChanged;
+    renderPass._isBlendPartChanged = isBlendPartChanged;
 
-    if (primitiveUids.length !== renderPass._lastPrimitiveUids.length) {
-      resultChanged ||= true;
-    } else {
-      // Check if a primitive or the order of the primitives has changed. All the ranges are compared: the culling
-      // can replace an opaque primitive with another one while the counts stay the same, and the WebGPU render
-      // bundles must then be re-recorded.
-      const lastPrimitiveUids = renderPass._lastPrimitiveUids;
-      for (let i = 0; i < primitiveUids.length; i++) {
-        if (primitiveUids[i] !== lastPrimitiveUids[i]) {
-          resultChanged ||= true;
-          break;
-        }
-      }
-    }
-    renderPass._isChangedSortRenderResult = resultChanged;
-
+    renderPass._lastOpaqueIndex = _lastOpaqueIndex;
+    renderPass._lastTranslucentIndex = _lastTranslucentIndex;
+    renderPass._lastBlendWithZWriteIndex = _lastBlendWithZWriteIndex;
+    renderPass._lastBlendWithoutZWriteIndex = _lastBlendWithoutZWriteIndex;
     renderPass._lastPrimitiveUids = primitiveUids;
     // The scratch array is only refilled by the next sort, which also replaces
     // `_lastPrimitiveUids`, so the pair stays consistent for the render strategies.
@@ -450,7 +462,7 @@ export class MeshRendererComponent extends Component {
     renderPass._lastCameraControllerComponentsUpdateCount = _getCameraControllerUpdateCount(engine);
     renderPass._lastSceneGraphComponentsUpdateCount = SceneGraphComponent.getUpdateCount(engine);
     renderPass._lastMultiDrawGroupVersion = multiDrawGroupVersion;
-    if (resultChanged) {
+    if (isOpaquePartChanged || isBlendPartChanged) {
       renderPass._renderedSomethingBefore = true;
     }
 
@@ -747,7 +759,8 @@ export class MeshRendererComponent extends Component {
 
   /**
    * Appends the primitives of a mesh component to `outPrimitives` and computes the
-   * view depth for blended primitives.
+   * view depth for blended primitives. The opaque primitives of the same mesh do not get one: they are not sorted
+   * by it (see `__comparePrimitives`).
    */
   private static __appendPrimitivesOfMeshComponent(
     meshComponent: MeshComponent,
@@ -760,18 +773,13 @@ export class MeshRendererComponent extends Component {
     }
     const meshPrimitives = mesh.primitives;
     const primitiveCount = meshPrimitives.length;
-    let isBlendExist = false;
+    let viewDepth: number | undefined;
     for (let i = 0; i < primitiveCount; i++) {
       const primitive = meshPrimitives[i];
       outPrimitives.push(primitive);
-      if (!isBlendExist && isBlend(primitive)) {
-        isBlendExist = true;
-      }
-    }
-    if (isBlendExist) {
-      const viewDepth = meshComponent.calcViewDepth(cameraComponent);
-      for (let i = 0; i < primitiveCount; i++) {
-        meshPrimitives[i]._viewDepth = viewDepth;
+      if (isBlend(primitive)) {
+        viewDepth ??= meshComponent.calcViewDepth(cameraComponent);
+        primitive._viewDepth = viewDepth;
       }
     }
   }
@@ -878,13 +886,19 @@ export class MeshRendererComponent extends Component {
     }
   }
 
-  /** Sort comparator shared by every render pass (avoids allocating a closure per frame). */
+  /**
+   * Sort comparator shared by every render pass (avoids allocating a closure per frame).
+   *
+   * Only blended primitives are ordered by view depth. The others with the same sort key keep the order they were
+   * collected in: their distance would change their order whenever something moves, which makes the WebGPU backend
+   * record their draws again.
+   */
   private static __comparePrimitives(a: Primitive, b: Primitive) {
     const delta = a._sortkey - b._sortkey;
     if (delta !== 0) {
       return delta;
     }
-    return a._viewDepth - b._viewDepth;
+    return isBlend(a) ? a._viewDepth - b._viewDepth : 0;
   }
 
   /**
@@ -963,6 +977,7 @@ export class MeshRendererComponent extends Component {
    * @param primitiveUids - Array of primitive UIDs to render
    * @param displayIdx - The index of the display to render to
    * @param engine - The engine instance
+   * @param part - The part of the render pass to render (WebGPU only). When omitted, the whole pass is rendered
    * @returns True if rendering was successful, false otherwise
    */
   static common_$render({
@@ -971,17 +986,19 @@ export class MeshRendererComponent extends Component {
     primitiveUids,
     displayIdx,
     engine,
+    part,
   }: {
     renderPass: RenderPass;
     renderPassTickCount: Count;
     primitiveUids: PrimitiveUID[];
     displayIdx: Index;
     engine: Engine;
+    part?: RenderPassPart;
   }): boolean {
     // Call common_$render of WebGLRenderingStrategy
     return MeshRendererComponent.__cgApiRenderingStrategyMap
       .get(engine.objectUID)!
-      .common_$render(primitiveUids, renderPass, renderPassTickCount, displayIdx);
+      .common_$render(primitiveUids, renderPass, renderPassTickCount, displayIdx, part);
   }
 
   /**

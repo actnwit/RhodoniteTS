@@ -23,6 +23,7 @@ import { Logger } from '../../foundation/misc/Logger';
 import type { CGAPIStrategy } from '../../foundation/renderer/CGAPIStrategy';
 import { isSkipDrawing } from '../../foundation/renderer/RenderingCommonMethods';
 import type { RenderPass } from '../../foundation/renderer/RenderPass';
+import type { RenderPassPart } from '../../foundation/renderer/RenderPassPart';
 import type { Engine } from '../../foundation/system/Engine';
 import type { Count, Index, PrimitiveUID } from '../../types/CommonTypes';
 import { getWgslGlobalPropertyAccessor, getWgslMaterialPropertyAccessor } from '../buffers/ShaderPropertyAccessorWGSL';
@@ -379,13 +380,15 @@ export class WebGpuStrategyBasic implements CGAPIStrategy {
    * @param renderPass - The render pass configuration containing rendering settings
    * @param renderPassTickCount - Current tick count for animation and timing purposes
    * @param displayIdx - The index of the display to render to
+   * @param part - The part of the render pass to render. When omitted, the whole pass is rendered
    * @returns True if any primitives were successfully rendered
    */
   common_$render(
     primitiveUids: PrimitiveUID[],
     renderPass: RenderPass,
     _renderPassTickCount: Count,
-    displayIdx: Index
+    displayIdx: Index,
+    part?: RenderPassPart
   ): boolean {
     if (renderPass.isBufferLessRenderingMode()) {
       // Reported as rendered even when the material cannot be drawn: the pass still opens its attachments (clear,
@@ -397,7 +400,9 @@ export class WebGpuStrategyBasic implements CGAPIStrategy {
     this.__isSamplerLimitSkipInPass = false;
     let renderedSomething = false;
     const isZWrite = renderPass.isDepthTest && renderPass.depthWriteMask;
-    const useDepthPrepass = this.__isDepthPrepassAvailable(primitiveUids, renderPass);
+    const isOpaquePartRendered = part !== 'blend';
+    const isBlendPartRendered = part !== 'opaque';
+    const useDepthPrepass = isOpaquePartRendered && this.__isDepthPrepassAvailable(primitiveUids, renderPass);
     // Draw the opaque primitives depth-only first, so the color pass can reject hidden fragments before shading.
     if (useDepthPrepass) {
       for (let i = renderPass._lastOpaqueIndex; i >= 0; i--) {
@@ -405,7 +410,7 @@ export class WebGpuStrategyBasic implements CGAPIStrategy {
       }
     }
     // For opaque primitives
-    if (renderPass._toRenderOpaquePrimitives) {
+    if (isOpaquePartRendered && renderPass._toRenderOpaquePrimitives) {
       for (let i = renderPass._lastOpaqueIndex; i >= 0; i--) {
         // Drawing from the nearest object
         const primitiveUid = primitiveUids[i];
@@ -417,7 +422,7 @@ export class WebGpuStrategyBasic implements CGAPIStrategy {
     }
 
     // For translucent primitives
-    if (renderPass._toRenderTranslucentPrimitives) {
+    if (isOpaquePartRendered && renderPass._toRenderTranslucentPrimitives) {
       // Draw Translucent primitives
       for (let i = renderPass._lastOpaqueIndex + 1; i <= renderPass._lastTranslucentIndex; i++) {
         const primitiveUid = primitiveUids[i];
@@ -426,7 +431,7 @@ export class WebGpuStrategyBasic implements CGAPIStrategy {
       }
     }
 
-    if (renderPass._toRenderBlendWithZWritePrimitives) {
+    if (isBlendPartRendered && renderPass._toRenderBlendWithZWritePrimitives) {
       // Draw Blend primitives with ZWrite
       for (let i = renderPass._lastTranslucentIndex + 1; i <= renderPass._lastBlendWithZWriteIndex; i++) {
         const primitiveUid = primitiveUids[i];
@@ -435,7 +440,7 @@ export class WebGpuStrategyBasic implements CGAPIStrategy {
       }
     }
 
-    if (renderPass._toRenderBlendWithoutZWritePrimitives) {
+    if (isBlendPartRendered && renderPass._toRenderBlendWithoutZWritePrimitives) {
       // Draw Blend primitives without ZWrite
       for (let i = renderPass._lastBlendWithZWriteIndex + 1; i <= renderPass._lastBlendWithoutZWriteIndex; i++) {
         const primitiveUid = primitiveUids[i];

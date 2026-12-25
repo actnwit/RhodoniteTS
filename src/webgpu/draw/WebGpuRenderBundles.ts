@@ -1,10 +1,29 @@
+import { Logger } from '../../foundation/misc/Logger';
 import type { RenderPass } from '../../foundation/renderer/RenderPass';
+import type { RenderPassPart } from '../../foundation/renderer/RenderPassPart';
 import type { Engine } from '../../foundation/system/Engine';
 import type { RenderBuffer } from '../../foundation/textures/RenderBuffer';
 import type { WebGLResourceHandle, WebGPUResourceHandle } from '../../types/CommonTypes';
 import type { WebGpuDeviceWrapper } from '../context/WebGpuDeviceWrapper';
 import type { WebGpuGpuCulling } from '../gpuDriven/WebGpuGpuCulling';
 import type { WebGpuResource } from '../resources/WebGpuResourceRepository';
+
+/** The parts of a render pass in drawing order, each recorded into a render bundle of its own. */
+const RENDER_PASS_PARTS: readonly RenderPassPart[] = ['opaque', 'blend'];
+
+/**
+ * A cached bundle that was not used for this number of frames is dropped when another one is recorded. The render pass
+ * it belongs to may be gone: an application can create new render passes instead of reusing them.
+ */
+const UNUSED_RENDER_BUNDLE_LIFETIME = 10;
+
+type CachedRenderBundle = {
+  /** Undefined when the part was recorded without any draw, so that it is not recorded again on every frame. */
+  renderBundle: GPURenderBundle | undefined;
+  /** The attachment state the bundle was recorded for: it can only be executed in a render pass with the same one. */
+  attachmentStateKey: string;
+  lastUsedFrame: number;
+};
 
 /** The part of a buffer range that a vertex or index buffer binding needs. */
 export type BufferRangeBinding = { buffer: GPUBuffer; offset: number; size: number };
@@ -34,8 +53,8 @@ export interface WebGpuRenderBundleResources {
 }
 
 /**
- * Records, caches and executes the render bundles of the WebGPU backend. A bundle holds the commands of a
- * render pass, replayed every frame; the per-command setters skip commands that would set the state already
+ * Records, caches and executes the render bundles of the WebGPU backend. A bundle holds the commands of one part of a
+ * render pass (see `RenderPassPart`), replayed every frame; the per-command setters skip commands that would set the state already
  * set by the previous draw of the same encoder.
  *
  * Owned by `WebGpuResourceRepository`, which exposes these operations through its public methods.
@@ -53,11 +72,10 @@ export class WebGpuRenderBundles {
   private __renderBundleEncoderKey?: string;
   private __renderBundleEncoderOwner?: RenderPass;
   private __renderBundleEncoderDisplayIdx = -1;
-  /**
-   * The cached render bundles by render pass and display, with the attachment state they were recorded for: a bundle
-   * can only be executed in a render pass with the same attachment formats and sample count.
-   */
-  private __renderBundles: Map<string, { renderBundle: GPURenderBundle; attachmentStateKey: string }> = new Map();
+  /** The cached render bundles by render pass, display and part. See __toBundleKey. */
+  private __renderBundles: Map<string, CachedRenderBundle> = new Map();
+  /** The number of the current frame, to find the cached bundles that are not used anymore. */
+  private __frame = 0;
   /** Render bundles waiting to be executed in the open render pass. See __executeRenderBundle(). */
   private __pendingRenderBundles: GPURenderBundle[] = [];
 
@@ -164,6 +182,11 @@ export class WebGpuRenderBundles {
    */
   clearRenderBundleEncoder() {
     this.__clearRenderBundleEncoder();
+  }
+
+  /** Notifies the start of a frame. */
+  beginFrame() {
+    this.__frame++;
   }
 
   /**
@@ -273,13 +296,26 @@ export class WebGpuRenderBundles {
     return this.__renderBundleEncoderKey;
   }
 
-  /** The cached render bundle of the render pass, if it was recorded for the attachment state the pass has now. */
-  private __getCachedRenderBundle(engine: Engine, renderPass: RenderPass, displayIdx: number) {
-    const cached = this.__renderBundles.get(`${renderPass.renderPassUID}-${displayIdx}`);
-    if (cached == null || cached.attachmentStateKey !== this.__getAttachmentStateKey(engine, renderPass, displayIdx)) {
-      return undefined;
+  private static __toBundleKey(renderPass: RenderPass, displayIdx: number, part: RenderPassPart) {
+    return `${renderPass.renderPassUID}-${displayIdx}-${part}`;
+  }
+
+  /** Drops a cached render bundle, and the GPU culling allocations of its draws. */
+  private __dropRenderBundle(bundleKey: string) {
+    if (this.__renderBundles.delete(bundleKey)) {
+      this.__getGpuCulling()?.retireBundle(bundleKey);
     }
-    return cached.renderBundle;
+  }
+
+  /**
+   * Drops the cached render bundles that were not used in the last frames.
+   */
+  private __dropUnusedRenderBundles() {
+    for (const [bundleKey, cached] of this.__renderBundles) {
+      if (this.__frame - cached.lastUsedFrame > UNUSED_RENDER_BUNDLE_LIFETIME) {
+        this.__dropRenderBundle(bundleKey);
+      }
+    }
   }
 
   createRenderBundleEncoder(engine: Engine, renderPass: RenderPass, displayIdx: number) {
@@ -316,13 +352,8 @@ export class WebGpuRenderBundles {
   }
 
   /**
-   * Executes a render bundle in the open render pass. Bundles are batched and executed with a
-   * single executeBundles() call when the pass is ended or handed out for direct drawing.
+   * Executes the batched render bundles in the open render pass.
    */
-  private __executeRenderBundle(renderBundle: GPURenderBundle) {
-    this.__pendingRenderBundles.push(renderBundle);
-  }
-
   executePendingBundles() {
     const pendingRenderBundles = this.__pendingRenderBundles;
     const renderPassEncoder = this.__resources.getRenderPassEncoder();
@@ -345,96 +376,108 @@ export class WebGpuRenderBundles {
   }
 
   /**
-   * Caches a recorded render bundle, or drops the cache when caching is disabled.
+   * Caches the result of a recording, or drops the cache when caching is disabled.
+   * @param renderBundle - The recorded bundle, or undefined when nothing was drawn
    */
-  private __cacheRenderBundle(engine: Engine, renderBundleKey: string, renderBundle: GPURenderBundle) {
+  private __cacheRenderBundle(engine: Engine, bundleKey: string, renderBundle: GPURenderBundle | undefined) {
     if (engine.config.cacheWebGpuRenderBundles) {
-      this.__getGpuCulling()?.finishRecording(renderBundleKey);
-      this.__renderBundles.set(renderBundleKey, { renderBundle, attachmentStateKey: this.__renderBundleEncoderKey! });
+      this.__getGpuCulling()?.finishRecording(bundleKey);
+      this.__renderBundles.set(bundleKey, {
+        renderBundle,
+        attachmentStateKey: this.__renderBundleEncoderKey!,
+        lastUsedFrame: this.__frame,
+      });
+      this.__dropUnusedRenderBundles();
     } else {
       this.__getGpuCulling()?.finishRecording(undefined);
       this.__resources.clearRenderBundleCache();
     }
   }
 
-  renderWithRenderBundle(engine: Engine, renderPass: RenderPass, displayIdx: number) {
+  /**
+   * Records a part of a render pass into a new render bundle and caches it.
+   * @returns The bundle, or undefined when nothing was drawn
+   */
+  private __recordRenderBundle(
+    engine: Engine,
+    renderPass: RenderPass,
+    displayIdx: number,
+    part: RenderPassPart,
+    recordPart: (part: RenderPassPart) => boolean
+  ): GPURenderBundle | undefined {
+    this.createRenderBundleEncoder(engine, renderPass, displayIdx);
+    const isDrawn = recordPart(part);
+    const renderBundle = isDrawn ? this.__renderBundleEncoder!.finish() : undefined;
+    this.__cacheRenderBundle(engine, WebGpuRenderBundles.__toBundleKey(renderPass, displayIdx, part), renderBundle);
+    this.__clearRenderBundleEncoder();
+    return renderBundle;
+  }
+
+  /**
+   * Draws a render pass with its cached render bundles, and records the ones that are missing or whose draws changed.
+   *
+   * Only the changed part of the render pass is recorded again: the bundles of the other part and of the other render
+   * passes stay valid. All the parts are recorded before the first one is executed, because recording can end the open
+   * render pass (e.g. to generate mipmaps).
+   *
+   * @param recordPart - Records the draws of a part and returns whether something was drawn
+   * @param executesImmediately - Whether the bundles must be executed now, because the render pass encoder is used for
+   *   direct drawing afterwards. Otherwise they are batched until the pass is ended
+   * @returns Whether a part was recorded, and whether the render pass draws something
+   */
+  renderWithRenderBundles(
+    engine: Engine,
+    renderPass: RenderPass,
+    displayIdx: number,
+    recordPart: (part: RenderPassPart) => boolean,
+    executesImmediately: boolean
+  ): { isRecorded: boolean; isDrawn: boolean } {
     this.__resources.prepareRenderBundles(engine);
-    if (renderPass._isChangedSortRenderResult || !engine.config.cacheWebGpuRenderBundles) {
+    if (!engine.config.cacheWebGpuRenderBundles) {
       this.__resources.clearRenderBundleCache();
     }
 
-    // A bundle recorded for other attachment formats is recorded again (and replaces the cached one).
-    const renderBundle = this.__getCachedRenderBundle(engine, renderPass, displayIdx);
-    if (renderBundle != null) {
-      this.__resources.ensureRenderPassEncoder(engine, renderPass, displayIdx);
-
-      if (this.__resources.getRenderPassEncoder() != null) {
-        this.__executeRenderBundle(renderBundle);
-        // The pass is intentionally left open so that following render passes targeting the same
-        // attachments can be merged into it. It is ended on demand or in flush().
-        return true;
+    const attachmentStateKey = this.__getAttachmentStateKey(engine, renderPass, displayIdx);
+    const renderBundles: GPURenderBundle[] = [];
+    let isRecorded = false;
+    for (const part of RENDER_PASS_PARTS) {
+      const bundleKey = WebGpuRenderBundles.__toBundleKey(renderPass, displayIdx, part);
+      const isChanged = part === 'opaque' ? renderPass._isOpaquePartChanged : renderPass._isBlendPartChanged;
+      if (isChanged) {
+        this.__dropRenderBundle(bundleKey);
+      }
+      if (!renderPass._hasDrawsOfPart(part)) {
+        continue;
+      }
+      const cached = this.__renderBundles.get(bundleKey);
+      let renderBundle: GPURenderBundle | undefined;
+      // A bundle recorded for other attachment formats is recorded again (and replaces the cached one).
+      if (cached != null && cached.attachmentStateKey === attachmentStateKey) {
+        cached.lastUsedFrame = this.__frame;
+        renderBundle = cached.renderBundle;
+      } else {
+        isRecorded = true;
+        renderBundle = this.__recordRenderBundle(engine, renderPass, displayIdx, part, recordPart);
+      }
+      if (renderBundle != null) {
+        renderBundles.push(renderBundle);
       }
     }
-
-    return false;
-  }
-
-  renderWithRenderBundleAndKeepRenderPass(
-    engine: Engine,
-    renderPass: RenderPass,
-    displayIdx: number
-  ): GPURenderPassEncoder | undefined {
-    this.__resources.prepareRenderBundles(engine);
-    if (renderPass._isChangedSortRenderResult || !engine.config.cacheWebGpuRenderBundles) {
-      this.__resources.clearRenderBundleCache();
+    if (renderBundles.length === 0) {
+      return { isRecorded, isDrawn: false };
     }
 
-    const renderBundle = this.__getCachedRenderBundle(engine, renderPass, displayIdx);
-    if (renderBundle != null) {
-      this.__resources.ensureRenderPassEncoder(engine, renderPass, displayIdx);
-
-      if (this.__resources.getRenderPassEncoder() != null) {
-        this.__executeRenderBundle(renderBundle);
-        // The encoder is handed out for direct drawing, so the batched bundles must be executed now.
-        this.executePendingBundles();
-        this.__clearRenderBundleEncoder();
-        return this.__resources.getRenderPassEncoder();
-      }
-    }
-
-    return undefined;
-  }
-
-  finishRenderBundleEncoder(engine: Engine, renderPass: RenderPass, displayIdx: number) {
+    // The pass is intentionally left open so that following render passes targeting the same
+    // attachments can be merged into it. It is ended on demand or in flush().
     this.__resources.ensureRenderPassEncoder(engine, renderPass, displayIdx);
-
-    if (this.__resources.getRenderPassEncoder() != null && this.__renderBundleEncoder != null) {
-      const renderBundle = this.__renderBundleEncoder.finish();
-      this.__cacheRenderBundle(engine, `${renderPass.renderPassUID}-${displayIdx}`, renderBundle);
-      this.__executeRenderBundle(renderBundle);
-      // Left open for merging. See renderWithRenderBundle().
-      this.__clearRenderBundleEncoder();
-    } else {
-      console.log('renderPassEncoder is null');
+    if (this.__resources.getRenderPassEncoder() == null) {
+      Logger.default.warn('The render bundles are not executed because the render pass could not be opened.');
+      return { isRecorded, isDrawn: true };
     }
-  }
-
-  finishRenderBundleEncoderAndKeepRenderPass(
-    engine: Engine,
-    renderPass: RenderPass,
-    displayIdx: number
-  ): GPURenderPassEncoder | undefined {
-    this.__resources.ensureRenderPassEncoder(engine, renderPass, displayIdx);
-
-    if (this.__resources.getRenderPassEncoder() != null && this.__renderBundleEncoder != null) {
-      const renderBundle = this.__renderBundleEncoder.finish();
-      this.__cacheRenderBundle(engine, `${renderPass.renderPassUID}-${displayIdx}`, renderBundle);
-      this.__executeRenderBundle(renderBundle);
-      this.__clearRenderBundleEncoder();
+    this.__pendingRenderBundles.push(...renderBundles);
+    if (executesImmediately) {
+      this.executePendingBundles();
     }
-    // The encoder is handed out for direct drawing, so the batched bundles must be executed now.
-    this.executePendingBundles();
-
-    return this.__resources.getRenderPassEncoder();
+    return { isRecorded, isDrawn: true };
   }
 }

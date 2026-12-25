@@ -39,6 +39,7 @@ export class WebGpuFrameRenderer implements FrameRenderer {
     const webGpuResourceRepository = engine.webGpuResourceRepository;
     const webxrSystem = engine._webXRSystemIfEnabled;
     let tickCount = renderPassTickCount;
+    webGpuResourceRepository.beginRenderBundleFrame();
 
     // The light lists must be written before the strategy uploads the GPU instance data in prerender.
     engine.lightClusterSystem.update(expressions);
@@ -71,7 +72,8 @@ export class WebGpuFrameRenderer implements FrameRenderer {
           let primitiveUids: PrimitiveUID[];
           if (renderPassTickCount === undefined) {
             renderPassTickCount = tickCount;
-            renderPass._isChangedSortRenderResult = false;
+            renderPass._isOpaquePartChanged = false;
+            renderPass._isBlendPartChanged = false;
             primitiveUids = MeshRendererComponent.sort_$render(engine, renderPass);
             if (renderPassTickCountMap != null) {
               renderPassTickCountMap.set(renderPassUid, renderPassTickCount);
@@ -266,52 +268,29 @@ export class WebGpuFrameRenderer implements FrameRenderer {
     primitiveUids: PrimitiveUID[];
     displayIdx: number;
     shouldKeepRenderPassForEffekseer: boolean;
-  }): GPURenderPassEncoder | undefined {
+  }) {
+    if (!renderPass._renderedSomethingBefore) {
+      return;
+    }
     const engine = this.__engine;
-    let renderPassEncoderForEffekseer: GPURenderPassEncoder | undefined;
-    let doRender = renderPass._renderedSomethingBefore;
-    if (doRender) {
-      if (shouldKeepRenderPassForEffekseer) {
-        renderPassEncoderForEffekseer = webGpuResourceRepository.renderWithRenderBundleAndKeepRenderPass(
-          engine,
-          renderPass,
-          displayIdx
-        );
-        doRender = renderPassEncoderForEffekseer == null;
-      } else {
-        doRender = !webGpuResourceRepository.renderWithRenderBundle(engine, renderPass, displayIdx);
-      }
-      engine.engineState.webgpuRenderBundleMode ||= doRender;
-    }
-
-    if (!doRender) {
-      return renderPassEncoderForEffekseer;
-    }
-
-    // The render bundle could not be reused (first frame, cache invalidation,
-    // or changed sort order), so record fresh commands. Creating the bundle
-    // encoder only here avoids descriptor computation and GPU encoder
-    // allocation on every frame where a cached bundle is executed.
-    webGpuResourceRepository.createRenderBundleEncoder(engine, renderPass, displayIdx);
-
-    const renderedSomething = MeshRendererComponent.common_$render({
-      renderPass: renderPass,
-      renderPassTickCount,
-      primitiveUids,
-      displayIdx,
+    // A part is recorded when its render bundle cannot be reused (first frame, cache invalidation, or changed draws).
+    const { isRecorded, isDrawn } = webGpuResourceRepository.renderWithRenderBundles(
       engine,
-    });
-    renderPass._renderedSomethingBefore = renderedSomething;
-    if (!renderedSomething) {
-      return renderPassEncoderForEffekseer;
-    }
-
-    if (shouldKeepRenderPassForEffekseer) {
-      return webGpuResourceRepository.finishRenderBundleEncoderAndKeepRenderPass(engine, renderPass, displayIdx);
-    }
-
-    webGpuResourceRepository.finishRenderBundleEncoder(engine, renderPass, displayIdx);
-    return undefined;
+      renderPass,
+      displayIdx,
+      part =>
+        MeshRendererComponent.common_$render({
+          renderPass,
+          renderPassTickCount,
+          primitiveUids,
+          displayIdx,
+          engine,
+          part,
+        }),
+      shouldKeepRenderPassForEffekseer
+    );
+    engine.engineState.webgpuRenderBundleMode ||= isRecorded || !isDrawn;
+    renderPass._renderedSomethingBefore = isDrawn;
   }
 
   get isGpuTimerSupported(): boolean {

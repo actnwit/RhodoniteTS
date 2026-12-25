@@ -3,6 +3,7 @@ import { createMeshEntity } from '../components/MeshRenderer/createMeshEntity';
 import { createGroupEntity } from '../components/SceneGraph/createGroupEntity';
 import type { SceneGraphComponent } from '../components/SceneGraph/SceneGraphComponent';
 import { Mesh } from '../geometry/Mesh';
+import { Primitive } from '../geometry/Primitive';
 import { Joint } from '../geometry/shapes/Joint';
 import type { IMeshEntity, ISceneGraphEntity } from '../helpers/EntityHelper';
 import { MutableQuaternion } from '../math/MutableQuaternion';
@@ -155,7 +156,7 @@ export class JointGizmo extends Gizmo {
       const primitive = new Joint(engine);
       primitive.generate({});
       primitive.setWorldPositions(JointGizmo.__origin, JointGizmo.__unitY, 1);
-      primitive.setRenderQueue(7);
+      primitive.setRenderQueue(Primitive.maxRenderQueue);
       sharedMesh.addPrimitive(primitive);
       JointGizmo.__sharedMeshMap.set(engineUID, sharedMesh);
     }

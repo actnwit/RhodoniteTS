@@ -243,7 +243,7 @@ describe('WebGpuRenderPassEncoders clearing', () => {
 
     for (currentRun = 0; currentRun < 2; currentRun++) {
       context.encoders.clearFrameBuffer(context.engine, pass, 0);
-      // finishRenderBundleEncoder: the encoder is ensured, then the bundle recorded for this run is executed into it.
+      // renderWithRenderBundles: the encoder is ensured, then the bundle recorded for this run is executed into it.
       context.encoders.createRenderPassEncoder(context.engine, pass, 0);
     }
 

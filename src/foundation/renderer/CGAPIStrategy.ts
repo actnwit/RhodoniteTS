@@ -1,6 +1,7 @@
 import type { Count, Index, PrimitiveUID } from '../../types/CommonTypes';
 import type { MeshComponent } from '../components/Mesh/MeshComponent';
 import type { RenderPass } from './RenderPass';
+import type { RenderPassPart } from './RenderPassPart';
 
 /**
  * Strategy interface for Computer Graphics API implementations.
@@ -37,13 +38,15 @@ export interface CGAPIStrategy {
    * @param renderPass - The render pass context containing rendering configuration
    * @param renderPassTickCount - The current tick count for the render pass, used for timing and animation
    * @param displayIdx - The index of the display to render to
+   * @param part - The part of the render pass to render (WebGPU only). When omitted, the whole pass is rendered
    * @returns True if the rendering operation was successful, false otherwise
    */
   common_$render(
     primitiveUids: PrimitiveUID[],
     renderPass: RenderPass,
     renderPassTickCount: Count,
-    displayIdx: Index
+    displayIdx: Index,
+    part?: RenderPassPart
   ): boolean;
 
   /**
